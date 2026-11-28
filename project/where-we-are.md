@@ -79,9 +79,12 @@ friend's exam are not part of Monday morning.
       with Claude Code on Sonnet beside it (paid, spend to agree). Then
       the card's finding line on the site.
 - [ ] **"Enforce HTTPS"** on GitHub Pages, and check `https://auspex.bot`.
-- [ ] **The user's five questions** on the site: dark only, the wording
-      changed from "attempt" to "try", the multi-turn claim's limit to the
-      built-in harness, a preview image, Sonnet.
+- [ ] **Art, owed by the user**: a logo, a favicon and a preview image for
+      links. There is none; a link's card is text only until then.
+- [x] Decided (the user, 2026-11-28): the site is dark only; "try" stands
+      where the copy said "attempt"; the multi-turn claim keeps no caveat on
+      the page (that it is the built-in harness only belongs in the docs);
+      `agent-onboarding` is run on Sonnet too.
 - [ ] **`/agent.md` tested by an agent** that has seen none of this.
 - [ ] **The line-by-line read** of the page against the repository, and the
       quoted strings of the five citations checked against the live pages.
