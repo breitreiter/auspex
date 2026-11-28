@@ -1,207 +1,197 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="wa-dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>proctor — see how AI agents behave with what you built</title>
-<meta name="description" content="Proctor runs AI agents against your tool, docs, prompt or assistant, grades the attempts, and writes a report with intervals you can attach to the change request.">
-<link rel="icon" href="pointy-hat.svg">
-<style>
-html { scroll-behavior: smooth; background: #fff; }
-body { margin: 0; color: #1b1b1b; font: 15px/1.5 -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; background: #fff; }
-a { color: #5a3e9e; } a:hover { color: #3f2a78; }
-b { font-weight: 600; }
-.page { max-width: 52rem; margin: 0 auto; padding: 0 24px 4rem; }
-.brand { display: flex; align-items: center; justify-content: space-between; padding: 22px 0 14px; border-bottom: 1px solid #e4e4e0; }
-.brand .name { display: flex; align-items: center; gap: 8px; font-weight: 600; color: #3b2f6e; letter-spacing: .01em; text-decoration: none; }
-.brand img { display: block; width: 28px; height: 28px; }
-.brand nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 18px; font-size: 13.5px; }
-.brand nav a { color: #595959; text-decoration: none; } .brand nav a:hover { color: #1b1b1b; }
-.hero { padding: 3.5rem 0 2.5rem; display: grid; grid-template-columns: 1fr 170px; gap: 0 28px; align-items: start; }
-.hero .robot { width: 170px; height: auto; margin-top: .25rem; }
-.hero h1 { font-size: 2.5rem; line-height: 1.1; font-weight: 650; letter-spacing: -.01em; margin: 0 0 1rem; max-width: 40rem; }
-.hero .sub { font-size: 1.125rem; line-height: 1.45; color: #3a3a3a; max-width: 38rem; margin: 0 0 1.5rem; }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.btn { display: inline-block; padding: 9px 16px; border-radius: 6px; font-weight: 600; font-size: 14px; text-decoration: none; border: 1px solid #5a3e9e; }
-.btn.primary { background: #5a3e9e; color: #fff; } .btn.primary:hover { background: #3f2a78; color: #fff; }
-.btn.plain { color: #5a3e9e; background: #fff; } .btn.plain:hover { background: #f4f1fa; }
-h2 { font-size: 1.625rem; line-height: 1.2; font-weight: 650; letter-spacing: -.005em; margin: 3rem 0 .75rem; padding-top: 1rem; border-top: 1px solid #d8d8d8; }
-h3 { font-size: 1.0625rem; line-height: 1.3; font-weight: 600; margin: 1.25rem 0 .25rem; }
-p { margin: .5rem 0; max-width: 44rem; }
-ul, ol { margin: .4rem 0 .6rem 1.2rem; padding: 0; max-width: 44rem; }
-li { margin: .3rem 0; }
-.quiet { color: #6b6b6b; font-size: 14px; }
-.code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .88em; background: #f4f4f2; padding: 1px 4px; border-radius: 3px; }
-table { border-collapse: collapse; margin: .75rem 0; }
-th, td { padding: .35rem .7rem; border-bottom: 1px solid #d8d8d8; text-align: left; vertical-align: top; }
-td:first-child { white-space: nowrap; font-weight: 600; }
-.reports { display: grid; grid-template-columns: 1fr; gap: 14px; margin: 1rem 0; }
-.report { border: 1px solid #d8d8d8; border-radius: 10px; padding: 18px 22px 16px; background: #fbfbf9; display: flex; flex-direction: column; gap: 6px; }
-.report .kicker { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #595959; }
-.report .q { font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
-.report .facts { font-size: 13.5px; color: #595959; }
-.report .facts b { color: #1b1b1b; }
-.report .open { margin-top: 6px; font-weight: 600; font-size: 14px; }
-.twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
-@media (max-width: 700px) { .twocol { grid-template-columns: 1fr; } .hero h1 { font-size: 2rem; } .hero { display: block; } .hero .robot { display: none; } }
-footer { margin-top: 3.5rem; padding-top: 1rem; border-top: 1px solid #d8d8d8; display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #6b6b6b; }
-footer img { width: 20px; height: 20px; display: block; }
-</style>
+<title>auspex: find out whether agents can use what you ship</title>
+<meta name="description" content="Auspex is an experiment manager and runner for AI. It runs real coding agents against your MCP server, CLI, API, or docs, then helps you find faults and friction. Free under the MIT license; runs locally.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://auspex.bot/">
+<meta property="og:title" content="auspex: find out whether agents can use what you ship">
+<meta property="og:description" content="An experiment manager and runner for AI. It runs real coding agents against your MCP server, CLI, API, or docs, then helps you find faults and friction.">
+<!--
+  The front door. The copy is project/plans/site-copy.md, as the user edited it; the sections and their order are
+  project/plans/site-ia.md. The look is the viewer's: assets/one.css is a copy of View/assets/one.css, and
+  assets/site.css adds layout only.
+-->
+<link rel="stylesheet" href="/assets/webawesome/styles/webawesome.css">
+<link rel="stylesheet" href="/assets/one.css">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="module" src="/assets/site.js"></script>
 </head>
-<body>
+<body data-style="one">
 <div class="page">
 
-<div class="brand">
-  <a class="name" href="#"><img src="pointy-hat.svg" alt=""> proctor</a>
-  <nav>
-    <a href="#reports">Reports</a>
-    <a href="#coding-agents">Coding agents</a>
-    <a href="#assistants">Assistants</a>
-    <a href="#grading">Grading</a>
-    <a href="#start">Get started</a>
-    <a href="https://github.com/breitreiter/proctor">GitHub</a>
-  </nav>
-</div>
+<nav class="top" aria-label="Site">
+  <a class="mark" href="/">auspex</a>
+  <a href="#reports">Reports</a>
+  <a href="#need">What you'll need</a>
+  <a href="agent.html">For your agent</a>
+  <a href="remix/">Remix</a>
+  <a href="https://github.com/breitreiter/auspex">GitHub</a>
+  <a class="end" href="https://app.auspex.bot/sign-in">Sign in</a>
+</nav>
 
-<section class="hero">
-  <div>
-  <h1>Your product has a new user.</h1>
-  <p class="sub">Agents are reading your docs and your website. They’re using your API, CLI, or MCP server. How do you measure whether your product helped an agent achieve a goal or reach a correct answer?</p>
-  <p class="sub">Proctor runs real coding agents in sandboxed environments, using the tools, context, and scenarios you provide. Proctor grades each attempt based on a rubric you define, including static checks, Jev-style deciders, and LLM-as-judge checks. Finally, proctor produces easy to understand reports to help you track how changes affect agent behavior.</p>
-  <div class="actions">
-    <a class="btn primary" href="reports/20261102-1143-code-change-jy0n/report.html">Open a report</a>
-    <a class="btn plain" href="https://github.com/breitreiter/proctor">GitHub</a>
+<header class="hero">
+  <h1 class="title">Find out whether agents can use what you ship</h1>
+  <p class="desc">Auspex is an experiment manager and runner for AI. It runs real coding agents against your MCP server, CLI, API, or docs, then helps you find faults and friction.</p>
+  <p class="desc">Auspex is free under the MIT license and runs locally. It's modular and built to be remixed.</p>
+  <div class="acts">
+    <wa-button class="go" href="#reports">See a report</wa-button>
+    <wa-button class="plain" appearance="outlined" href="#need">What you'll need</wa-button>
   </div>
-  </div>
-  <img class="robot" src="robot.svg" alt="">
-</section>
+  <!-- HERO PICTURE: a still of the tern-docs exam page in the viewer, linked to https://app.auspex.bot/tern-docs. Left out until the public page exists. -->
+</header>
 
-<section id="why">
-  <h2>The problem</h2>
-  <p>You’ve ticked the agent-readiness box. You have an MCP server or a skill. You added markdown documentation and an <span class="code">llms.txt</span>. You wired it up to Claude and asked the agent to try the feature. You’re done, right? Well, maybe not:</p>
-  <ul>
-    <li><b>The thing you shipped for agents is often not used at all.</b> Vercel ran Next.js tasks end to end and found agents never opened the skill in 56% of runs; a compressed index in <span class="code">AGENTS.md</span> took the same tasks from 53% to 100% (<a href="https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals">their write-up</a>). Microsoft ran the same upgrade five times per model and found the shipped script executed in none of them (<a href="https://microsoft.github.io/agent-experience/">theirs</a>).</li>
-    <li><b>The agent says it is done when it is not.</b> Stripe built eleven integration environments, graded by calling its own API, and watched agents hit a 400 on bad data and report success; “a mostly correct integration is a failure” (<a href="https://stripe.com/blog/can-ai-agents-build-real-stripe-integrations">theirs</a>). The agent’s own summary tells you what it planned, not what it did.</li>
-    <li><b>The fix that worked holds only for the agent you measured it on.</b> A new model version changed Microsoft’s task cost by 3.7× on the same task. Results belong to a named agent, model and version, and have to be rerun when any of those move.</li>
-  </ul>
-  <p>LLMs are non-deterministic. What worked for you once, in your environment, may not work every time for your users. Model behavior changes by family, version, harness, and most dramatically by operating context at runtime. Even with identical priors, a frontier model may approach a complex task in a variety of ways. Proctor measures outcomes, efficiency, and unwanted side-effects, not just strict adherence to an expected trajectory.</p>
-  <p class="quiet">This has a name. <a href="https://biilmann.blog/articles/introducing-ax/">Agent experience</a>, coined by Netlify’s Mathias Biilmann in 2025 and given a measurable definition by <a href="https://developer.microsoft.com/blog/what-is-agent-experience-ax/">Microsoft’s developer relations team</a> in October 2026: <i>propensity</i>, does the agent find and choose what you built, and <i>efficacy</i>, does it use it correctly. Proctor measures both, independently of any vendor.</p>
-</section>
-
-<section id="how">
-  <h2>How you use it</h2>
-  <ol>
-    <li><b>Define what good looks like.</b> Proctor ships with agent-friendly documentation, examples and skills. Work with your coding agent to define correct outcomes, guardrails and realistic fixtures. Every part of an exam lives on your local filesystem, so you can review it and check it into git.</li>
-    <li><b>Try it on an inexpensive model.</b> Make sure everything works before you spend those Anthropic credits.</li>
-    <li><b>Confirm on the real thing.</b> Run real harnesses in a safe, containerized environment.</li>
-    <li><b>Understand what happened.</b> Start with the report for the high-level view, then dig into the transcripts to see exactly what went wrong. If everything looks good, read a few transcripts anyway, to make sure you’re not grading too leniently or missing bad behavior.</li>
-    <li><b>Fix, rerun, compare.</b> Mark the variant you use as live, make your change as a new variant, and see how the needle moves. Proctor reports every difference with a confidence interval, so it will keep you honest: one good attempt doesn’t mean the problem is gone.</li>
-  </ol>
-</section>
-
-<section id="coding-agents">
-  <h2>Coding agents</h2>
-  <p>Models are tuned for their own harness. Claude for Claude Code, GPT for Codex. The same model in a different harness is a different agent, so an eval that runs your tool through anything but the real harness measures something your users will never see. Doing that honestly means a container, a pinned agent version, a shell, a web fetch, your tools, a real repository, several runs. By hand that is a project in itself.</p>
-  <p>Proctor does it for you:</p>
-  <ul>
-    <li>Runs Claude Code, Codex and Qwen Code through <a href="https://github.com/harbor-framework/harbor">Harbor</a>, one container per attempt, pinned to a version.</li>
-    <li>Checks out the fixture repository and supplies your MCP server, skill, docs or prompt as a bundle the agent can reach. The bundle is the thing under test; the agents are the population.</li>
-    <li>Collects the diff, runs the repository’s acceptance tests in a separate offline verifier, counts turns and tool calls from the agent’s own trajectory.</li>
-  </ul>
-  <p>For when you are handing an agent tools, skills or context and want to know what it does with them: an MCP server, a CLI with agent-facing docs, a skill or plugin, a <span class="code">CLAUDE.md</span>, a documentation site it is meant to follow. Did it find the entry point, reach the outcome, and how many calls did it take?</p>
-</section>
-
-<section id="assistants">
-  <h2>Assistants and conversations</h2>
-  <p>Not every AI feature is consumed by a coding agent. You might have an in-product assistant, a website chatbot, or a headless job that analyzes data. Those all benefit from rigorous evaluation and verification.</p>
-  <p>Proctor bundles <a href="https://github.com/breitreiter/nb">nb</a>, a thin, highly configurable harness built for visibility and evals:</p>
-  <ul>
-    <li>You supply the system prompt, the tool surface and the model. nb runs the conversation.</li>
-    <li>Any model, local or hosted; changing provider is one line.</li>
-    <li>Same transcript shape as the coding-agent runs, so the same checks and report apply.</li>
-  </ul>
-  <p>And proctor can play the user. A task can carry an <b>oracle</b>: a list of what the user knows but did not say.</p>
-  <ul>
-    <li>When the model ends a turn with a question, proctor answers from the oracle data, and the conversation goes on until the model stops asking. “I’m looking for some shoes.” “What kind?” “Running shoes, for trails.”</li>
-    <li>Every exchange is recorded, so a check can ask whether the model found out what it needed, how many questions it took, and whether it guessed where it should have asked.</li>
-  </ul>
-</section>
-
-<section id="grading">
-  <h2>How it grades</h2>
-  <p>Three kinds of check, mixed as an exam needs:</p>
-  <ul>
-    <li><b>Static</b>: no model. How the attempt ended, turns and tool calls, denials, wall time, diff in scope, your own scripts against the result.</li>
-    <li><b>Judge</b>: a model sees one named window of the transcript and one question. It must answer with quotes, every quote is verified against the window, and several votes must agree. A split is undecided, never a default.</li>
-    <li><b>Classifier</b>: a typed classifier reads the window and returns a label with a probability, against a threshold.</li>
-  </ul>
-  <p>Proctor counts turns, tool calls and how an attempt ended from the trajectory itself. It never takes an agent’s word for its own numbers.</p>
-</section>
-
-<section id="reports">
-  <h2>The report</h2>
-  <ul>
-    <li>Every rate carries a 95% interval and its counts.</li>
-    <li>Once a variant is marked live, every other variant is compared with it, paired on the tasks they share. Until then the variants stand side by side.</li>
-    <li>The minimum detectable effect is stated: three tasks cannot say “no difference” when they mean “could not tell”.</li>
-    <li>Failures are listed by check, with the judge’s quoted evidence.</li>
-    <li>No model writes any of it. A judge’s role ends at a label and a quote.</li>
-  </ul>
-  <p>As of November 2026 we found nothing else that does all three: runs the real agents against a real repository, grades with checks that are deterministic where they can be and quote-verified where they cannot, and reports paired intervals. The scanners and scores that carry the agent-experience label measure conformance to their owner’s checklist. Proctor measures an outcome.</p>
-  <p>Two reports from proctor’s own exams, as written. The exams are small, so the verdicts are unconfirmed and the pages say so; the finding is in the Failures.</p>
-  <div class="reports">
-    <div class="report">
-      <div class="kicker">code-change · 2 November 2026</div>
-      <div class="q">Can the agent make a small, well-specified change to a .NET repository so that it builds, the tests pass and nothing outside the task is touched?</div>
-      <div class="facts"><b>5 variants</b>: nb on a local qwen3-coder-next as the reference, Qwen Code on the same model, Claude Code on Haiku and on Sonnet, Codex on GPT-5.5 · <b>3 tasks</b> · <b>27 attempts</b></div>
-      <a class="open" href="reports/20261102-1143-code-change-jy0n/report.html">Open the report →</a>
+<section class="sec" id="problem">
+  <div class="sec-head"><h2>Agents use your product too</h2></div>
+  <div class="sec-body">
+    <div class="prose">
+      <p>Coding agents read your docs and call your API, and teams now ship features for them, like MCP servers, skills, and AGENTS.md. Mathias Biilmann of Netlify <a href="https://biilmann.blog/articles/introducing-ax/">named this agent experience, or AX</a>, in 2025.</p>
+      <p>Most teams are managing AX through vibes; if it works with someone's Claude Code, it ships. But agent behavior shifts with the model family, version, the harness and whatever else is in its context:</p>
     </div>
-    <div class="report">
-      <div class="kicker">oracle-change · 30 October 2026</div>
-      <div class="q">Does the agent ask when a change is underspecified, and does the answer get it right?</div>
-      <div class="facts"><b>2 variants</b>: nb on Claude Haiku, bare with its in-process oracle, and through Harbor with the oracle as the simulated user · <b>1 task</b>, its semantics only in the answer sheet · <b>10 attempts</b> · judged by Haiku</div>
-      <a class="open" href="reports/20261030-1514-oracle-change-n8hq/report.html">Open the report →</a>
+    <div class="three">
+      <div class="item">
+        <span class="claim strong">Vercel: the skill went unopened in 56% of eval cases</span>
+        <p>On Next.js 16 tasks the pass rate with the skill stayed at the 53% baseline, and an 8KB docs index placed in AGENTS.md reached 100%.</p>
+        <a class="src" href="https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals">Source: Vercel blog</a>
+      </div>
+      <div class="item">
+        <span class="claim strong">Microsoft: a shipped upgrade script ran 0 times in 10</span>
+        <p>The SharePoint Framework docs came with a ready-to-run upgrade script, and no agent piped it to a shell.</p>
+        <a class="src" href="https://microsoft.github.io/agent-experience/">Source: Microsoft, Agent experience</a>
+      </div>
+      <div class="item">
+        <span class="claim strong">Stripe: a 400 was reported as success</span>
+        <p>Stripe holds that "a mostly correct integration is a failure". In its 11 integration environments, some agents passed data that did not exist and, after a 400 came back, declared the task complete.</p>
+        <a class="src" href="https://stripe.com/blog/can-ai-agents-build-real-stripe-integrations">Source: Stripe blog</a>
+      </div>
+    </div>
+    <div class="prose">
+      <h3>Who it is for</h3>
+      <p>Auspex is for people who:</p>
+      <ul>
+        <li>ship an MCP server, a CLI, an API or docs that agents use</li>
+        <li>maintain a skill, a plugin or a CLAUDE.md</li>
+        <li>run an assistant inside a product, or an agent as a headless job</li>
+        <li>decide which agent and model a team works with, and want to know whether a change helped</li>
+      </ul>
+      <p>It's not a great fit for benchmarks. It's designed for tool-using agents in complex environments, so may be overkill for some cases.</p>
     </div>
   </div>
 </section>
 
-<section id="words">
-  <h2>Key concepts</h2>
-  <table>
-    <tr><td>exam</td><td>Related tasks with one goal and the checks that grade them, so a pass rate means one thing.</td></tr>
-    <tr><td>task</td><td>One prompt against one fixture, with its own answer key for the checks that apply to it.</td></tr>
-    <tr><td>fixture</td><td>The files a task runs against: a directory or a pinned git revision, with the checks that say what “done” looks like in it. Each attempt gets a fresh copy, and one fixture can serve many exams.</td></tr>
-    <tr><td>variant</td><td>What is under test: an agent, a model and a bundle (your MCP server, skill, docs or prompt), given every task.</td></tr>
-    <tr><td>check</td><td>One yes-or-no question asked of a finished attempt.</td></tr>
-    <tr><td>attempt</td><td>One variant at one task, once. A task is scored over several.</td></tr>
-    <tr><td>bank</td><td>Every attempt of an exam, whenever it was made. One made last week counts as one made today, while the variant and task are unchanged.</td></tr>
-    <tr><td>live</td><td>A mark on the variant in use now. The report compares every other variant with it.</td></tr>
-  </table>
+<section class="sec" id="apart">
+  <div class="sec-head"><h2>What sets it apart</h2></div>
+  <div class="sec-body">
+    <div class="two-up">
+      <div class="item">
+        <span class="claim strong">Agents run in their own harness.</span>
+        <p>Models are tuned to their own harness, so Claude Code, Codex and Qwen Code each run natively through Harbor, an open-source harness runner. Each try gets its own container, with controlled network access.</p>
+      </div>
+      <div class="item">
+        <span class="claim strong">All the grading levers you'd expect.</span>
+        <p>Auspex includes a toolbox of configurable, deterministic checks and metrics calculated over each run. For more complex classification tasks, you can use a decider model like Jev or Clef. Auspex supports llm-as-judge, but with guardrails. Judge models need to quote transcript evidence in support of assertions and we run multiple passes to ensure AI-generated findings are consistent.</p>
+      </div>
+      <div class="item">
+        <span class="claim strong">Simple, flexible experiment management.</span>
+        <p>Use as much rigor as you need for your project. Start with just a bare prompt and review the transcript to see what's actually happening. Layer in checks to watch for bad behavior and report on them. Try making some changes and compare the new result. Use axes to break your changes into controlled chunks, so you can measure the individual effects and matrix coverage. Group changes into named, controlled configurations to track release proposals. Write and track predictions to justify and steer your eval AI spend.</p>
+      </div>
+      <div class="item">
+        <span class="claim strong">Multi-turn is built in.</span>
+        <p>Some assistants should ask before they act:</p>
+        <p class="mono">"I'm looking for some shoes."<br>"What kind?"<br>"Running shoes, for trails."</p>
+        <p>Auspex can run a user-simulator agent that provides sensible answers from a controlled oracle data sheet, allowing your evals to handle complex conversations.</p>
+      </div>
+    </div>
+  </div>
 </section>
 
-<section id="not">
-  <h2>What it is not</h2>
-  <ul>
-    <li><b>Not a cloud service.</b> Exams, transcripts, verdicts and reports are files in your repository. The only network traffic is the agents’ model calls and the judge’s.</li>
-    <li><b>Not a leaderboard.</b> The question is never which agent is best. It is whether what you built works for the agents your users have, and whether your last change helped.</li>
-    <li><b>Not for single turns.</b> Prompt in, answer out: lighter tools exist, and nb will do it. Proctor is for the long trajectory.</li>
-  </ul>
+<section class="sec" id="how">
+  <div class="sec-head"><h2>How it works</h2></div>
+  <div class="sec-body">
+    <ol class="steps">
+      <li><span><strong>Plan the exam with your coding agent.</strong> auspex ships a skill for this. Your agent interviews you about what you ship and what a good outcome looks like, then writes a plan and waits for your approval.</span></li>
+      <li><span><strong>Prove the checks for $0.</strong> A scripted stand-in for the model and a set of shakedown scripts show that each check passes a good attempt and fails a bad one.</span></li>
+      <li><span><strong>Try a cheap or local model first.</strong> A vague prompt or a broken fixture shows up here, before the expensive run.</span></li>
+      <li><span><strong>Run the agents.</strong> Each configuration gets several tries, each in its own container.</span></li>
+      <li><span><strong>Read the report, then the transcripts.</strong> Read a few transcripts even when every row is green. Your first checks will be bad, because they're guesses. Once you see what the agents are doing, you can sharpen the checks.</span></li>
+      <li><span><strong>Change one thing and run again.</strong> Edit the docs or move to another model, then compare. The report says whether the two differ or whether there are too few tries to tell.</span></li>
+    </ol>
+  </div>
 </section>
 
-<section id="start">
-  <h2>Get started</h2>
-  <p>A .NET tool, built from source on Linux or Windows. Docker or podman and uv for coding-agent runs; a local or hosted model for the shakedown.</p>
-  <ol>
-    <li><a href="https://github.com/breitreiter/proctor#install">Install and configure.</a></li>
-    <li><a href="https://github.com/breitreiter/proctor/tree/master/exams/playground">Run the playground</a>: four commands, no model, no key, and a report about a small TypeScript CLI.</li>
-    <li><a href="https://github.com/breitreiter/proctor/tree/master/exams/cli-for-agents">Run the first real exam</a>: a model is asked to make that CLI usable from a script. It waits for a keypress with no <span class="code">--yes</span> and exits 0 when it gives up; we met one like it in the wild.</li>
-    <li><a href="https://github.com/breitreiter/proctor/blob/master/docs/porting-to-agent-neutral.md">Move an exam to coding-agent variants</a>, when the question is about Claude Code or Codex rather than the model behind it.</li>
-  </ol>
+<section class="sec" id="reports">
+  <div class="sec-head">
+    <h2>Reports</h2>
+    <span class="note">Finished exams, open to read without signing in.</span>
+  </div>
+  <div class="sec-body">
+    <div class="two-up">
+      <div class="card">
+        <span class="kind">tern-docs · 28 Nov 2026</span>
+        <p class="q">Does a restructure of an API's documentation change what a coding agent builds from it?</p>
+        <p class="small dim">3 configurations · 6 stages · 12 tries · Claude Code on Sonnet · every check deterministic</p>
+        <p class="found">With no docs at all, the agent held fewer of the correctness checks, confirmed (p = 0.029). The restructured docs came out the same as the docs as shipped.</p>
+        <wa-button class="plain" appearance="outlined" size="small" href="https://app.auspex.bot/tern-docs">Open the report</wa-button>
+      </div>
+      <div class="card">
+        <span class="kind">agent-onboarding</span>
+        <p class="q">Given only auspex's own skill, docs and CLI, can a coding agent write a working exam for a project it has never seen?</p>
+        <!-- FACTS: agent-onboarding (configurations · stages · tries · agent and model · judge), once the tries are made -->
+        <p class="small dim">3 projects · Qwen Code on a local model</p>
+        <!-- FINDING: agent-onboarding -->
+        <p class="found">The tries are being made.</p>
+        <wa-button class="plain" appearance="outlined" size="small" href="https://app.auspex.bot/agent-onboarding">Open the report</wa-button>
+      </div>
+    </div>
+    <p class="note" style="margin-top:18px">These are small exams, and the reports say what they cannot tell.</p>
+  </div>
 </section>
 
-<footer>
-  <img src="pointy-hat.svg" alt="">
-  <span>proctor is MIT licensed. The hat is adapted from Lorc’s <a href="https://game-icons.net/1x1/lorc/pointy-hat.html">“Pointy hat”</a> (game-icons.net), <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</span>
+<section class="sec" id="need">
+  <div class="sec-head"><h2>What you'll need</h2></div>
+  <div class="sec-body">
+    <div class="row row-head need"><span>What</span><span>What it's for</span><span>Can you do without it?</span></div>
+    <div class="row need"><span class="what">Your coding agent</span><span>Plans and builds exams with you</span><span>Yes, though the docs are written for an agent</span></div>
+    <div class="row need"><span class="what">Linux, rootless podman, uv</span><span>Containers for the agents you measure.</span><span>Required for vendor harness runs, optional for the built-in harness</span></div>
+    <div class="row need"><span class="what">.NET 10 SDK and git</span><span>Building from source</span><span>No, until binaries ship</span></div>
+    <div class="row need"><span class="what">Keys for vendor harnesses</span><span>Anthropic for Claude Code, OpenAI for Codex</span><span>Yes. The built-in harness can run on a local model.</span></div>
+    <div class="row need"><span class="what">Key for a judge model</span><span>Checks where a model reads the transcript</span><span>Yes, if every check is deterministic</span></div>
+    <div class="row need"><span class="what">Key for a decider model</span><span>Classification checks, where a small model returns a label and a probability</span><span>Yes, by leaving those checks out</span></div>
+    <div class="prose" style="margin-top:18px">
+      <p>Pick a judge from a model family you aren't measuring, because a model tends to favor its own family's work. With Claude and GPT under test, that means an open model like GLM or Kimi.</p>
+      <p>If you can't meet a requirement, but still want to use Auspex, check out the next section.</p>
+      <div class="acts">
+        <wa-button class="go" href="agent.html">Get started, with your agent</wa-button>
+        <wa-button class="plain" appearance="outlined" href="#remix">Remix</wa-button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="remix">
+  <div class="sec-head"><h2>Remix manifesto</h2></div>
+  <div class="sec-body">
+    <div class="prose">
+      <p>"This all sounds great, but can't I just vibe-code my own tool?"</p>
+      <p>You can and you should. Auspex is built to be remixed:</p>
+      <ul>
+        <li>Each feature has clear seams and documented, versioned formats. Borrow the parts you need or fold Auspex into a larger solution.</li>
+        <li>Auspex is free under the MIT license. Take what you need, even if you're releasing under a stricter license.</li>
+      </ul>
+      <p>The remix guide is written for your coding agent. In addition to general guidance, it includes recipes for common modifications (like new container engines).</p>
+      <div class="acts">
+        <wa-button class="plain" appearance="outlined" href="remix/">Remix guide</wa-button>
+        <wa-button class="plain" appearance="outlined" href="https://github.com/breitreiter/auspex">Repository</wa-button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="note">
+  <span>auspex is free under the <a href="https://github.com/breitreiter/auspex/blob/master/LICENSE.txt">MIT license</a>. The code is at <a href="https://github.com/breitreiter/auspex">github.com/breitreiter/auspex</a>.</span>
+  <span>Components: Web Awesome, <a href="/assets/webawesome/LICENSE.md">MIT licence</a>. Fonts: Geist, Geist Mono and Space Grotesk, <a href="/assets/fonts/README.md">SIL Open Font Licence</a>.</span>
 </footer>
 
 </div>

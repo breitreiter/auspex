@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" class="wa-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For your agent · auspex</title>
+<!-- Renders a markdown guide on the page from the file itself (assets/md.js), so the guide has one source:
+     the .md an agent fetches raw is the one a person reads here. Pages serves .md raw because of docs/.nojekyll. -->
+<link rel="stylesheet" href="/assets/webawesome/styles/webawesome.css">
+<link rel="stylesheet" href="/assets/one.css">
+<link rel="stylesheet" href="/assets/site.css">
+<script type="module" src="/assets/md.js"></script>
+</head>
+<body data-style="one">
+<div class="page">
+
+<nav class="top" aria-label="Site">
+  <a class="mark" href="/">auspex</a>
+  <a href="/#reports">Reports</a>
+  <a href="/#need">What you'll need</a>
+  <a href="/agent.html">For your agent</a>
+  <a href="/remix/">Remix</a>
+  <a href="https://github.com/breitreiter/auspex">GitHub</a>
+  <a class="end" href="https://app.auspex.bot/sign-in">Sign in</a>
+</nav>
+
+<p class="raw">One document for you and your coding agent. Hand your agent the raw file and ask it to help you set up auspex: <a class="mono" data-raw href="/agent.md">https://auspex.bot/agent.md</a></p>
+<article class="md" id="doc" data-doc="agent.md" data-reader="read.html">
+  <noscript>This page renders a markdown file with a script. Without one, read the file itself: <a href="/agent.md">agent.md</a></noscript>
+</article>
+
+<footer class="note">
+  <span>auspex is free under the <a href="https://github.com/breitreiter/auspex/blob/master/LICENSE.txt">MIT license</a>. The code is at <a href="https://github.com/breitreiter/auspex">github.com/breitreiter/auspex</a>.</span>
+  <span>Components: Web Awesome, <a href="/assets/webawesome/LICENSE.md">MIT licence</a>. Fonts: Geist, Geist Mono and Space Grotesk, <a href="/assets/fonts/README.md">SIL Open Font Licence</a>. Markdown: marked, <a href="/assets/marked/LICENSE.md">MIT licence</a>.</span>
+</footer>
+
+</div>
+</body>
+</html>

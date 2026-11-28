@@ -72,9 +72,9 @@ writes any of it; a judge's role ends at a label and a quote.
 `auspex compare` and `auspex coverage` give the same answers as JSON,
 for a coding agent answering a person.
 
-Two example reports are in [`docs/reports/`](docs/reports/), HTML only.
-They were rendered by a much earlier version, in its words and its
-shape, and are kept as they were.
+Two exams are published, tries and transcripts included, at
+[app.auspex.bot](https://app.auspex.bot), and the site is
+[auspex.bot](https://auspex.bot).
 
 ## Install
 

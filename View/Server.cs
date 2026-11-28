@@ -10,7 +10,9 @@ namespace Auspex.View;
 using Results = Microsoft.AspNetCore.Http.Results;
 
 /// <summary>The one server: loopback only, every page behind a per-start token, every asset out of the assembly
-/// through one handler. There is no development mode and nothing is read relative to the working directory.</summary>
+/// through one handler. There is no development mode and nothing is read relative to the working directory.
+/// Started open (<c>--public</c>), it listens on every address and asks for no token: that is for a root made to be
+/// published, holding only exams anyone may read, and it is how app.auspex.bot serves its public exams.</summary>
 public static class Server
 {
     public const string AssetPrefix = "assets/";
@@ -19,18 +21,18 @@ public static class Server
         [.. typeof(Server).Assembly.GetManifestResourceNames().Where(n => n.StartsWith(AssetPrefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal)];
 
     /// <summary>Starts on the port (0 picks a free one) and returns the app with the URL to open, token included.</summary>
-    public static async Task<(WebApplication App, string Url)> Start(string root, int port)
+    public static async Task<(WebApplication App, string Url)> Start(string root, int port, bool open = false)
     {
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
-        builder.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, port));
+        builder.WebHost.ConfigureKestrel(k => k.Listen(open ? IPAddress.Any : IPAddress.Loopback, port));
         var app = builder.Build();
 
         var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
         const string cookie = "auspex";
 
         // An attempt can hold keys in its config snapshots, so nothing is served without the token the start printed.
-        app.Use(async (context, next) =>
+        if (!open) app.Use(async (context, next) =>
         {
             if (context.Request.Query["t"] == token)
             {
@@ -49,6 +51,33 @@ public static class Server
             await next();
         });
 
+        // A published root does not change under the server, so a page rendered once is kept: every page recomputes
+        // its exam's report, which is more than a small host should do per visitor.
+        if (open)
+        {
+            var kept = new System.Collections.Concurrent.ConcurrentDictionary<string, byte[]>();
+            app.Use(async (context, next) =>
+            {
+                var key = context.Request.Path + context.Request.QueryString;
+                if (context.Request.Method != "GET" || context.Request.Path.StartsWithSegments("/assets")) { await next(); return; }
+                if (kept.TryGetValue(key, out var page))
+                {
+                    context.Response.ContentType = "text/html; charset=utf-8";
+                    await context.Response.Body.WriteAsync(page);
+                    return;
+                }
+                var body = context.Response.Body;
+                using var buffer = new MemoryStream();
+                context.Response.Body = buffer;
+                try { await next(); }
+                finally { context.Response.Body = body; }
+                var bytes = buffer.ToArray();
+                if (context.Response.StatusCode == 200 && context.Response.ContentType?.StartsWith("text/html", StringComparison.Ordinal) == true && kept.Count < 2000) kept[key] = bytes;
+                await body.WriteAsync(bytes);
+            });
+            app.MapGet("/healthz", () => Results.Text("ok"));
+            app.MapGet("/sign-in", () => Html(SignIn()));
+        }
         app.MapGet("/", () => Html(IndexPage.Render(root)));
         app.MapGet("/assets/{**name}", (string name) =>
             typeof(Server).Assembly.GetManifestResourceStream(AssetPrefix + name) is { } stream ? Results.Stream(stream, ContentType(name)) : Results.NotFound());
@@ -79,8 +108,15 @@ public static class Server
 
         await app.StartAsync();
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
-        return (app, $"{address}/?t={token}");
+        return (app, open ? address : $"{address}/?t={token}");
     }
+
+    /// <summary>Where the site's "Sign in" lands while there is nothing to sign in to: the exams here are public, and sharing one's own is by invitation, not yet open.</summary>
+    static string SignIn() =>
+        Pages.Close(Pages.Open("Sign in", [("exams", "/"), ("sign in", null)])
+            .Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">closed beta</span><h1 class=\"title\">Sign in</h1>")
+            .Append("<p class=\"desc\">Sharing your own reports here is a closed beta, by invitation, and invitations are not open yet. Nothing here needs an account: the <a href=\"/\">exams on this site</a> are public.</p>")
+            .Append("<p class=\"desc\">Auspex itself is free and runs on your own machine. It is in <a href=\"https://github.com/breitreiter/auspex\">the repository</a>, and <a href=\"https://auspex.bot\">auspex.bot</a> says what you need to start.</p></header>"));
 
     static IResult Html(string page) => Results.Content(page, "text/html; charset=utf-8");
 

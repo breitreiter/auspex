@@ -1,0 +1,24 @@
+# auspex
+
+> Auspex is an experiment manager and runner for AI. It runs real coding agents (Claude Code, Codex, Qwen Code, or its built-in harness) against an MCP server, CLI, API or docs, grades every stage of every try with checks, and reports how one version of your work compares with another. It is free under the MIT license and runs locally.
+
+To set auspex up with a person, read the first document and follow it. Never handle an API key: keys go in at the person's own prompt in `auspex setup`.
+
+## Start here
+
+- [Getting started, for a person and their coding agent](https://auspex.bot/agent.md): install, the ground rules for an agent, a first report with no model and no key, then planning an exam
+
+## Guides
+
+- [The CLI](https://auspex.bot/cli.md): every verb and flag, what a try is, the report files
+- [Configuration](https://auspex.bot/configuration.md): the reference for exam, stage, axis, value, fixture, check and auspex.json
+- [Podman](https://auspex.bot/podman.md): what a machine needs for the sandbox coding agents run in
+- [Network](https://auspex.bot/network.md): what an agent's container can reach
+- [Fixtures with services](https://auspex.bot/service-fixtures.md)
+- [Porting to coding agents](https://auspex.bot/porting-to-agent-neutral.md): what an exam needs for a try through Harbor
+- [Porting from suites](https://auspex.bot/porting-from-suites.md): for someone coming from proctor 0.3
+- [Remix](https://auspex.bot/remix/README.md): building on auspex, the seams and what is promised
+
+## Source
+
+- [Repository](https://github.com/breitreiter/auspex): the code, the example exams under `exams/`, and the skills under `skills/`

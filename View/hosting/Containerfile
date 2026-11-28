@@ -1,0 +1,8 @@
+# The public viewer: `auspex-view /root --public`, on a root made by make-root.py and baked in.
+# Built from a context that holds app/ (dotnet publish of View/) and root/; deploy.sh makes both.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+COPY app/ /app/
+COPY root/ /root-published/
+EXPOSE 8080
+USER $APP_UID
+ENTRYPOINT ["dotnet", "/app/auspex-view.dll", "/root-published", "--public", "--port", "8080"]
