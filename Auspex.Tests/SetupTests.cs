@@ -43,7 +43,7 @@ public class SetupTests
             Catalogue.Kinds.Select(k => k.Kind));
         foreach (var kind in Catalogue.Kinds)
         {
-            Assert.Equal($"https://breitreiter.github.io/proctor/providers.html#{kind.Kind}", kind.HelpUrl);
+            Assert.Equal($"https://auspex.bot/providers.html#{kind.Kind}", kind.HelpUrl);
             Assert.False(string.IsNullOrWhiteSpace(kind.Where), kind.Kind);
             Assert.Contains(kind.Fields, f => f.Name == "ApiKey" && f.Secret);
             Assert.All(kind.Serves.Concat(kind.ByHand ?? []), job => Assert.Contains(job.TrimEnd('?'), Catalogue.Jobs));

@@ -88,6 +88,14 @@ the prompt, so nothing leaves your machine. This is the loop once (run,
 grade, report), with a report to read before you measure anything.
 `exams/playground/README.md` explains each part of the exam.
 
+`summary.md` is the report as text. To read the same tries in a browser,
+down to each transcript, start the viewer from the repository's root. It
+prints the address to open, reads the files auspex wrote and changes none:
+
+```bash
+dotnet View/bin/Debug/net10.0/auspex-view.dll .
+```
+
 ## 2. A hosted model on Gemini's free tier
 
 Who: you run `auspex setup` and enter the key. You or your agent run the

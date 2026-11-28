@@ -21,7 +21,7 @@ record ProviderKind(
     Dictionary<string, string>? Agents = null)
 {
     /// <summary>The site page holding each kind's key-page links; the binary carries only this, never a vendor URL.</summary>
-    public const string SiteBase = "https://breitreiter.github.io/proctor/";
+    public const string SiteBase = "https://auspex.bot/";
 
     public string HelpUrl => SiteBase + Help;
 
