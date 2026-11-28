@@ -37,6 +37,12 @@ def main():
         definition = json.load(open(os.path.join(root, "exams", exam, "exam.json")))
         shutil.copytree(os.path.join(root, "exams", exam), os.path.join(dest, "exams", exam), ignore=LITTER)
         fixtures = set(re.findall(r'"fixture":\s*"([^"]+)"', json.dumps(definition)))
+        # A hook or a script the exam borrows from another exam (../<exam>/hooks/x.sh) is part of what it is.
+        for borrowed in sorted(set(re.findall(r'"(\.\./[^"]+)"', json.dumps(definition)))):
+            src = os.path.normpath(os.path.join(root, "exams", exam, borrowed))
+            dst = os.path.normpath(os.path.join(dest, "exams", exam, borrowed))
+            if os.path.isfile(src) and src.startswith(root + os.sep) and not os.path.exists(dst):
+                os.makedirs(os.path.dirname(dst), exist_ok=True); shutil.copy2(src, dst)
         for fixture in sorted(fixtures):
             if not os.path.exists(os.path.join(dest, "fixtures", fixture)):
                 shutil.copytree(os.path.join(root, "fixtures", fixture), os.path.join(dest, "fixtures", fixture), ignore=LITTER)
