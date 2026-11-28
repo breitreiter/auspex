@@ -30,15 +30,11 @@ exams/codex.toml
 
 # Fixture checkouts, builds and git files, made by auspex
 .auspex/
-# The frozen bench was made by proctor 0.3, which kept its work here
-bench/**/.proctor/
 
 # Reports are derived data written by `auspex report`; the smoke exam's are not worth committing
 /reports/
 
 
-# the bench's raw tier (bench is its own auspex root at an earlier version, which wrote runs/)
-bench/systemone/root/runs/
 
 # Python
 __pycache__/

@@ -2,7 +2,7 @@
 type: plan
 title: Jev trial — measuring the bounded tier
 created: 2026-09-20
-status: open; steps 0 and 1 are the long pole and can start now
+status: open; steps 0 and 1 are the long pole and can start now. `bench/systemone/`, which this plan names, was moved out of this repository on 2026-11-28 and is kept privately
 ---
 
 > Vocabulary: written before [suite-task-check.md](suite-task-check.md)

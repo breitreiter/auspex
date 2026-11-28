@@ -93,7 +93,7 @@ repository at a revision from before the rename, so their prompts, scripts
 and the pinned build keep the old name until they are pinned again, and a
 real try of either waits for that (their shakedowns pass). Records keep it
 too: `project/archive/`, `project/learnings/`, `project/view/`, most of
-`project/plans/`, past CHANGELOG entries, `bench/`, captured fixtures and the
+`project/plans/`, past CHANGELOG entries, captured fixtures and the
 published reports. "proctor 0.3" is what `master` was before the merge.
 
 **Attempts made by an earlier version** (log entries with no stages, no try
@@ -187,7 +187,7 @@ in the order the verbs run them. Every file is one concern:
 | `project/` | the brief, the plans, the learnings and the loose ends (`todo.md`); `archive/` holds built and dropped plans and the old bug notes, in the earlier words |
 
 The directories are for reading, not for namespaces: everything is
-`namespace Auspex` (the viewer is `Auspex.View`). The data directories `exams/`, `fixtures/`, `bench/`,
+`namespace Auspex` (the viewer is `Auspex.View`). The data directories `exams/`, `fixtures/`,
 `bank/`, `log/`, `exams-seen/` and `reports/` are lowercase and excluded from compilation in
 `Auspex.csproj`.
 
@@ -517,10 +517,12 @@ The directories are for reading, not for namespaces: everything is
   fail, `no 3/3, expected yes — "…"`; a `decide` likewise says
   `, expected <answer>` whenever its label is not it), so the
   matrix tooltip shows evidence without opening the attempt.
-- **Calibration is the bench's, not auspex's.** A threshold or a rubric
-  earns a place in `grading.correctness` by the numbers in `project/plans/jev-trial.md`;
+- **Calibration is not auspex's job.** Whether a judge, a threshold or a
+  rubric can be trusted is measured outside auspex, by whoever chooses it;
   auspex records which judge, model and prompt hash graded an attempt (the
-  report's reproducibility section) and carries no kappa.
+  report's reproducibility section) and carries no kappa. The bench that
+  measured the first decider (`project/plans/jev-trial.md`, September 2026)
+  was moved out of this repository on 2026-11-28.
 - **Check values from the stage.** A built-in field whose value is
   `"@expect"` reads `expect.<check name>.<field>` from the stage, then
   `expect.<field>`; a stage with neither yields `error`, never "does not

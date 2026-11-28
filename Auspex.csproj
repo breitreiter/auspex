@@ -13,8 +13,8 @@
 
   <!-- The test project and the data directories sit under this root but are not compiled into the exe. -->
   <ItemGroup>
-    <Compile Remove="Auspex.Tests\**;View\**;bench\**;exams\**;fixtures\**;attempts\**;bank\**;log\**;exams-seen\**;reports\**" />
-    <None Remove="Auspex.Tests\**;View\**;bench\**;exams\**;fixtures\**;attempts\**;bank\**;log\**;exams-seen\**;reports\**" />
+    <Compile Remove="Auspex.Tests\**;View\**;exams\**;fixtures\**;attempts\**;bank\**;log\**;exams-seen\**;reports\**" />
+    <None Remove="Auspex.Tests\**;View\**;exams\**;fixtures\**;attempts\**;bank\**;log\**;exams-seen\**;reports\**" />
   </ItemGroup>
 
   <!-- The report's logo, inlined as a data URI; auspex's own Harbor agents (nb, Qwen Code), compiled into each run with a configuration that uses one; setup's provider catalogue. -->
