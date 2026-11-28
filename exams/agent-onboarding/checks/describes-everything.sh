@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Do the written exam carry a description and each stage an `about`? The report prints one beside every id;
-# proctor falls back to a prompt line for a stage, but a reader deserves a sentence. (An axis's `about` and a
-# value's `note` proctor requires itself, so `validates` holds those.)
+# auspex falls back to a prompt line for a stage, but a reader deserves a sentence. (An axis's `about` and a
+# value's `note` auspex requires itself, so `validates` holds those.)
 set -uo pipefail
 . "$AUSPEX_EXAM_DIR/checks/written.sh"
 def="$WRITTEN_DIR/exam.json"

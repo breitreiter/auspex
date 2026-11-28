@@ -1,6 +1,6 @@
 {
   "id": "onboarding-allotment",
-  "description": "The Millbeck Allotment Society's help bot: the live system prompt, a draft rewrite of it, the handbook, and a log of questions; proctor and nb are built into its image",
+  "description": "The Millbeck Allotment Society's help bot: the live system prompt, a draft rewrite of it, the handbook, and a log of questions; auspex and nb are built into its image",
   "source": {
     "path": "repo"
   },
@@ -18,10 +18,10 @@
     "run": [
       "apt-get update -q && apt-get install -y -q --no-install-recommends jq >/dev/null && rm -rf /var/lib/apt/lists/*",
       "git clone -q https://github.com/breitreiter/nb.git /opt/nb && git -C /opt/nb checkout -q 0e11b218f1a3da09f71417f9e9e1b63b6d4d6286 && cd /opt/nb && dotnet build -nologo -v q",
-      "git clone -q https://github.com/breitreiter/proctor.git /opt/proctor && cd /opt/proctor && git checkout -q 93ef7b1c022ba47b07153aa6e5ca4109964ee8bd && rm -rf .git exams/agent-onboarding fixtures/onboarding-* && git init -q && git add -A && git -c user.name=proctor -c user.email=proctor@localhost commit -qm 'proctor 93ef7b1c022ba47b07153aa6e5ca4109964ee8bd' && dotnet build -nologo -v q",
-      "printf '#!/bin/sh\\nexec dotnet /opt/proctor/bin/Debug/net10.0/proctor.dll \"$@\"\\n' > /usr/local/bin/proctor && chmod +x /usr/local/bin/proctor && ln -s /opt/nb/bin/Debug/net10.0/nb /usr/local/bin/nb",
-      "for d in /root/.claude/skills /root/.qwen/skills; do mkdir -p $d && cp -r /opt/proctor/skills/proctor-exam $d/; done",
-      "proctor --version && nb --version"
+      "git clone -q https://github.com/breitreiter/auspex.git /opt/auspex && cd /opt/auspex && git checkout -q bbab6b11f58c0b912c0a3dc2ea8a7e6b4fd0c85a && rm -rf .git exams/agent-onboarding fixtures/onboarding-* && git init -q && git add -A && git -c user.name=auspex -c user.email=auspex@localhost commit -qm 'auspex bbab6b11f58c0b912c0a3dc2ea8a7e6b4fd0c85a' && dotnet build -nologo -v q",
+      "printf '#!/bin/sh\\nexec dotnet /opt/auspex/bin/Debug/net10.0/auspex.dll \"$@\"\\n' > /usr/local/bin/auspex && chmod +x /usr/local/bin/auspex && ln -s /opt/nb/bin/Debug/net10.0/nb /usr/local/bin/nb",
+      "for d in /root/.claude/skills /root/.qwen/skills; do mkdir -p $d && cp -r /opt/auspex/skills/auspex-exam $d/; done",
+      "auspex --version && nb --version"
     ]
   }
 }

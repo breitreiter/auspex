@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Did the agent write one exam, and does proctor's list load it with no problem? The proctor that judges is
+# Did the agent write one exam, and does auspex's list load it with no problem? The auspex that judges is
 # the one on PATH: in the verifier, the image's build at the pinned revision, the same the agent ran.
 set -uo pipefail
 . "$AUSPEX_EXAM_DIR/checks/written.sh"
 err=$(mktemp); trap 'rm -f "$err"' EXIT
-out=$(cd "$WRITTEN_ROOT" && proctor list "$WRITTEN_ID" --root "$WRITTEN_ROOT" 2>"$err"); code=$?
+out=$(cd "$WRITTEN_ROOT" && auspex list "$WRITTEN_ID" --root "$WRITTEN_ROOT" 2>"$err"); code=$?
 problems=$(grep -c . "$err")
 where=${WRITTEN_DIR#"$AUSPEX_WORK"/}
 if [ "$code" -eq 0 ] && [ "$problems" -eq 0 ]; then echo "$where loads: $(head -1 <<<"$out")"; exit 0; fi

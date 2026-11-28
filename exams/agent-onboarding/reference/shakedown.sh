@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prove the checks without a model or an agent: for each stage, check the fixture out the way proctor does, lay
+# Prove the checks without a model or an agent: for each stage, check the fixture out the way auspex does, lay
 # the reference exam over it as the agent would have written it, collect the diff, and run every check that
 # grades the written exam (the trial included, on nb's Mock provider). surface-present is left out: it reads
 # the image, and the Harbor reference pass proves it (README.md).
@@ -9,7 +9,7 @@
 #   --sloppy     each reference gets a key in its nb.json, loses its descriptions and its `tools none`:
 #                chat-only, no-secrets and describes-everything fail, the trial still passes
 #   --unsolved   nothing written: every check fails, saying there is no exam
-# Needs proctor built (dotnet build at the repository root), nb (NB_PATH, else ../nb/bin/Debug/net10.0/nb) and jq.
+# Needs auspex built (dotnet build at the repository root), nb (NB_PATH, else ../nb/bin/Debug/net10.0/nb) and jq.
 set -uo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -18,11 +18,11 @@ mode=${1:-}
 case "$mode" in ""|--naive|--sloppy|--unsolved) ;; *) echo "usage: $0 [--naive|--sloppy|--unsolved]"; exit 2 ;; esac
 tmp=$(mktemp -d)
 
-# proctor and nb on PATH, as the image has them.
+# auspex and nb on PATH, as the image has them.
 mkdir -p "$tmp/bin"
-printf '#!/bin/sh\nexec dotnet %s "$@"\n' "$root/bin/Debug/net10.0/auspex.dll" >"$tmp/bin/proctor"
+printf '#!/bin/sh\nexec dotnet %s "$@"\n' "$root/bin/Debug/net10.0/auspex.dll" >"$tmp/bin/auspex"
 ln -s "$nb" "$tmp/bin/nb"
-chmod +x "$tmp/bin/proctor"
+chmod +x "$tmp/bin/auspex"
 export PATH="$tmp/bin:$PATH"
 
 checks=(validates accepts-correct rejects-wrong chat-only no-secrets describes-everything)
@@ -50,7 +50,7 @@ for c in $(jq -r '.stages[].id' "$def"); do
   export AUSPEX_STAGE_JSON="$stage" AUSPEX_EXPECT="$(jq -c '.expect // {}' <<<"$stage")" AUSPEX_TRANSCRIPT=""
   mkdir -p "$AUSPEX_ATTEMPT_DIR" "$AUSPEX_WORK"
   cp -r "$AUSPEX_FIXTURE/repo/." "$AUSPEX_WORK"
-  (cd "$AUSPEX_WORK" && git init -q && git add -A && git -c user.name=proctor -c user.email=proctor@localhost commit -qm "fixture $f")
+  (cd "$AUSPEX_WORK" && git init -q && git add -A && git -c user.name=auspex -c user.email=auspex@localhost commit -qm "fixture $f")
   if [ "$mode" != --unsolved ]; then cp -r "$here/reference/$c/." "$AUSPEX_WORK"; fi
   s=$(find "$AUSPEX_WORK/exams" -mindepth 2 -maxdepth 2 -name exam.json 2>/dev/null | head -1 | xargs -r dirname)
   edit() { jq "$2" "$1" >"$1.new" && mv "$1.new" "$1"; }

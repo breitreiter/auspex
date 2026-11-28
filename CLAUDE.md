@@ -86,12 +86,11 @@ containers and images are `auspex-…`; the skills are `skills/auspex-exam` and
 a `PROCTOR_` variable, `exams/proctor.json` or `~/.config/proctor/env` left
 in place is refused with its new name. The repository on GitHub and this
 directory took the name the same day; GitHub redirects the old URL. Still
-proctor: the site's base URL (`Catalogue.SiteBase`), `docs/index.html` and
-`docs/providers.html`, and the two exams that show an agent the tool,
-`agent-onboarding` and `exam-authoring`, with their fixtures: they pin this
-repository at a revision from before the rename, so their prompts, scripts
-and the pinned build keep the old name until they are pinned again, and a
-real try of either waits for that (their shakedowns pass). Records keep it
+proctor: `exam-authoring` with its fixtures, which pins this repository at a
+revision from before the rename, so its prompts, scripts and the pinned
+build keep the old name until it is pinned again, and a real try of it waits
+for that (its shakedown passes). `agent-onboarding` was pinned again on
+2026-11-28, at a revision after the rename, and says auspex. Records keep it
 too: `project/archive/`, `project/learnings/`, `project/view/`, most of
 `project/plans/`, past CHANGELOG entries, captured fixtures and the
 published reports. "proctor 0.3" is what `master` was before the merge.

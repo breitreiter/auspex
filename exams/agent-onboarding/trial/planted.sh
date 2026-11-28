@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The trial's runner, standing in for the bot: proctor hands it the program it compiled from the written exam
+# The trial's runner, standing in for the bot: auspex hands it the program it compiled from the written exam
 # for this stage, and it answers as the planted reply would, through nb's Mock provider, so the transcript is
 # nb's own. It reads which prompt the program gives the bot from the markers in plants.json (versions), which
 # question the stage asks from its prompt (questions, first match), and the plant from the axis run.sh added;
@@ -9,11 +9,9 @@
 set -euo pipefail
 program=$(cat)
 plants=$TRIAL_PLANTS
-# The proctor that runs this is the one pinned in the fixture's image in a real try and the host's in the shakedown,
-# and the two name these variables differently until the pin is moved past the rename: both names are read here.
-stage_id=${AUSPEX_STAGE:-${PROCTOR_STAGE:-${PROCTOR_TASK:-}}} stage_json=${AUSPEX_STAGE_JSON:-${PROCTOR_STAGE_JSON:-${PROCTOR_TASK_JSON:-}}}
-plant=${AUSPEX_AXIS_PLANTED:-${PROCTOR_AXIS_PLANTED:-}}
-AUSPEX_CONFIGURATION=${AUSPEX_CONFIGURATION:-${PROCTOR_CONFIGURATION:-}}
+# The auspex that runs this is the one pinned in the fixture's image in a real try and the host's in the shakedown.
+stage_id=$AUSPEX_STAGE stage_json=$AUSPEX_STAGE_JSON
+plant=${AUSPEX_AXIS_PLANTED:-}
 written_key=${AUSPEX_CONFIGURATION%",planted=$plant"}
 written=$(jq -r --arg k "$written_key" '.[$k] // $k' "$TRIAL_CONFIGURATIONS")
 prompt=$(jq -r '.prompt // ""' <<<"$stage_json")

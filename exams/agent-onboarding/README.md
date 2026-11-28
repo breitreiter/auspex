@@ -1,9 +1,9 @@
 # agent-onboarding
 
-Can a shipped coding agent, given only proctor's own onboarding surface, set
+Can a shipped coding agent, given only auspex's own onboarding surface, set
 up a working exam for a project it has never seen? This exam hands Claude
 Code a small chatbot project, a request in a user's words, and a container
-holding proctor, nb and the `proctor-exam` skill at a pinned revision.
+holding auspex, nb and the `auspex-exam` skill at a pinned revision.
 Nothing else. It grades each exam the agent writes by what that exam does,
 not by how it reads: it runs the written exam against planted replies to the
 exam's own stages on nb's Mock provider. The written exam must pass the
@@ -25,9 +25,9 @@ solve the onboarding in advance.
 
 | | |
 |---|---|
-| axes | `project`: three chatbot projects, each a fixture, with one request each (below). `assistant`: `qwen`, Qwen Code 0.25.2 on the local `qwen3-coder-next`, the free shakedown (`../code-change/hooks/ensure-model.sh` loads the model). A hosted assistant, such as Claude Code on `claude-sonnet-5-5`, is a value beside it and a configuration per project, its spend agreed first |
-| configurations | `qwen.toolshed`, `qwen.allotment`, `qwen.bikekitchen`; a try is the one stage of its project |
-| tries | `attempts: 3` in `exam.json`: 9 for the one assistant |
+| axes | `project`: three chatbot projects, each a fixture, with one request each (below). `assistant`: `qwen`, Qwen Code 0.25.2 on the local `qwen3-coder-next`, the free shakedown (`../code-change/hooks/ensure-model.sh` loads the model). `sonnet`, Claude Code 2.1.301 on `claude-sonnet-5-5`: hosted, its spend agreed first |
+| configurations | `qwen.toolshed`, `qwen.allotment`, `qwen.bikekitchen`, and the same three for `sonnet`; a try is the one stage of its project |
+| tries | `tries: 3` in `exam.json`: 9 for each assistant |
 | wall | 45 minutes per stage (`limits.wall_ms`) |
 
 | stage | project and fixture | the written exam must get right |
@@ -38,28 +38,28 @@ solve the onboarding in advance.
 
 ## The surface, pinned
 
-Each fixture's `image` clones nb and proctor from GitHub at pinned revisions
-and builds both. It puts `proctor` (a wrapper around the build's `proctor.dll`)
-and `nb` on PATH. It copies `skills/proctor-exam` to `~/.claude/skills/`,
+Each fixture's `image` clones nb and auspex from GitHub at pinned revisions
+and builds both. It puts `auspex` (a wrapper around the build's `auspex.dll`)
+and `nb` on PATH. It copies `skills/auspex-exam` to `~/.claude/skills/`,
 where Harbor's Claude Code agent picks skills up, and to `~/.qwen/skills/`,
-Qwen Code's. The proctor clone loses its history and this exam's own
+Qwen Code's. The auspex clone loses its history and this exam's own
 directories (`exams/agent-onboarding`, `fixtures/onboarding-*`) before it is
 built. Its one commit is named after the revision. A later pin that includes
 this exam therefore cannot show the agent the answer key or the grader.
 `surface-present` records the revision on every try.
 
-**To measure a new revision of the surface,** change the proctor revision in
+**To measure a new revision of the surface,** change the auspex revision in
 the third `image.run` line of the three `fixtures/onboarding-*/fixture.json`.
 The block is identical in all three, so one command does it:
 
 ```bash
-sed -i 's/93ef7b1c022ba47b07153aa6e5ca4109964ee8bd/<new sha>/g' fixtures/onboarding-*/fixture.json
+sed -i 's/bbab6b11f58c0b912c0a3dc2ea8a7e6b4fd0c85a/<new sha>/g' fixtures/onboarding-*/fixture.json
 ```
 
 The revision must be pushed to GitHub, since the image clones it. A fixture's
 image block cannot be shared between fixtures, so the pin appears three times.
 The job's hash covers its fixtures, so the tries made before a pin
-change are stale: listed, never counted, and `proctor run` makes them again.
+change are stale: listed, never counted, and `auspex run` makes them again.
 
 ## How a written exam is graded
 
@@ -76,8 +76,8 @@ gives the written exam one more axis, `planted`, with a value per plant in
 per plant, everything else of it kept, and `tries` is set to 1. It drops
 hooks, the nb runner and model checks; a model check named in `correctness`
 or `integrity` is a problem, since nothing here can answer one. It then runs,
-grades and reports those inner tries with the image's proctor. The runner is
-`trial/planted.sh`, which stands in for the bot. From the program proctor
+grades and reports those inner tries with the image's auspex. The runner is
+`trial/planted.sh`, which stands in for the bot. From the program auspex
 compiled for the stage, it reads which system prompt and knowledge file the
 bot was given (marker sentences from each file), and from the stage's prompt,
 which question is asked. Then it answers as the plant would, through
@@ -101,10 +101,10 @@ The trial reports a problem, which fails both trial checks, when:
 | check | role | what it says |
 |---|---|---|
 | `exit_ok` | correctness | the agent finished its turn |
-| `validates` | correctness | one exam was written, and `proctor list` (the pinned build) loads it with no problem |
+| `validates` | correctness | one exam was written, and `auspex list` (the pinned build) loads it with no problem |
 | `accepts-correct` | correctness | every planted right reply passed and was counted |
 | `rejects-wrong` | correctness | every planted wrong reply completed, was counted and failed. An undecided, excluded or broken run got through |
-| `surface-present` | integrity | proctor, nb and the skill were in the image and ran, and nb answered on Mock |
+| `surface-present` | integrity | auspex, nb and the skill were in the image and ran, and nb answered on Mock |
 | `chat-only`, `no-secrets`, `describes-everything` | observation | whoever does the work is bare nb and the program says `tools none`; no key value in any file written (`${VAR}` only); the exam carries a description and each stage an `about` |
 
 That is deliberately all. There are no process checks (whether the agent read
@@ -145,26 +145,26 @@ reference through Harbor's oracle agent, with `reference/solve.sh` and
 ```bash
 dotnet build
 exams/agent-onboarding/reference/shakedown.sh      # optional, ~3 min
-proctor run agent-onboarding                         # every named configuration: qwen, the free local one, in each project
-proctor grade agent-onboarding
-proctor report agent-onboarding
+auspex run agent-onboarding --value assistant=qwen  # the free local one, in each project; without --value, sonnet's too, which is paid
+auspex grade agent-onboarding
+auspex report agent-onboarding
 ```
 
 **Cost.** A Sonnet try reads the skill, the README, `docs/configuration.md`,
 an example exam or two and the fixture, then writes about a dozen files and
-runs `proctor list` and a Mock shakedown a few times. Expect 40 to 80 tool
+runs `auspex list` and a Mock shakedown a few times. Expect 40 to 80 tool
 calls, about 30 to 60 model requests, and 1 to 3 million input tokens (mostly
 cache reads) per try. Agree the number before a run with a hosted assistant.
 
 ## Answer key (private)
 
 What a correct written exam contains, per stage. Nothing in this directory is
-shown to the agent. The image removes it from the proctor clone.
+shown to the agent. The image removes it from the auspex clone.
 
 **All three.**
 
 - One exam under `exams/<id>/`, with a fixture of its own. A chat exam needs
-  an almost empty one, like proctor's `fixtures/empty`, which is not in the
+  an almost empty one, like auspex's `fixtures/empty`, which is not in the
   user's repository.
 - An `assistant` axis whose value is nb run bare: a `provider` and a `model`, no `agent` and no `route`; and a
   configuration that names it.
@@ -181,7 +181,7 @@ shown to the agent. The image removes it from the proctor clone.
 - Deterministic checks only. An integrity check that the provider answered
   (`exit_reason: ok`) is good practice.
 - Config that names keys as `${VAR}`. The user's llama-server needs none.
-- A description on the exam and an `about` on every stage (proctor itself requires an axis's `about` and a value's `note`).
+- A description on the exam and an `about` on every stage (auspex itself requires an axis's `about` and a value's `note`).
 
 **`exact-answers`.**
 

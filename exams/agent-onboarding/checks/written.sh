@@ -2,7 +2,7 @@
 # Not a check: every check sources it. Finds the exam the agent wrote in $AUSPEX_WORK, from what git says is
 # new or changed since the fixture commit, so it works in Harbor's offline verifier (the diff applied, no
 # transcript) and on the host alike. The prompt names no exam id and no layout, so the exam may sit under
-# any root: <root>/exams/<id>/exam.json. Proctor's own scratch (.auspex/, bank/, log/, exams-seen/, reports/) is ignored, and
+# any root: <root>/exams/<id>/exam.json. Auspex's own scratch (.auspex/, bank/, log/, exams-seen/, reports/) is ignored, and
 # so is an exam whose id says it is a scratch copy when there is another. Sets WRITTEN_ROOT (absolute),
 # WRITTEN_ID and WRITTEN_DIR, or prints why there is nothing to grade and exits 1.
 found=$(git -C "$AUSPEX_WORK" status --porcelain --untracked-files=all 2>/dev/null \
