@@ -47,19 +47,17 @@ Nobody is shown a report in person; an earlier version of this page said a
 hiring manager would be, which was wrong. The usability sessions and the
 friend's exam are not part of Monday morning.
 
-### Where each stands today
+### Where each stands (2026-11-28, evening)
 
-| | stands | plan |
-|---|---|---|
-| `app.auspex.bot` | **nothing built.** No `publish` verb, no snapshot mode in the viewer, no container file for the viewer. On Azure: no resource group, and the subscription is not registered for Container Apps. No Google OAuth client. No DNS record for `app` | `plans/report-hosting.md`: decisions, and proposals not yet agreed |
-| `auspex.bot` | **nothing built.** The domain answers with the registrar's parking page. GitHub Pages is not enabled on the repository. `docs/index.html` is the old proctor page | `plans/site.md`, `site-ia.md` |
-| The site's copy | sections 1 to 4, 6 and 8 drafted and edited by the user | `plans/site-copy.md` |
-| The setup documentation | `docs/getting-started.md`, written for a person and their agent, to be served at `/agent.md` too. Walked from a clean clone on 2026-11-28: install, setup with every job skipped, `playground` to a report and the viewer all work. Step 2 (Gemini) was not walked, having no key. The viewer was missing from it and was added | `site-ia.md`, "For your agent" |
-| The remix documentation | **nothing written.** `docs/remix/` does not exist; the plan has six decisions open | `plans/remix.md` |
-| The first public exam | `tern-docs`: 12 tries made today, graded, reported. Not yet read by hand for host and gateway names, which the plan asks before anything is public | below |
-| The second public exam | **not chosen for certain.** The plans name `agent-onboarding`, which has no tries and waits for layer 10 of the rename | `site.md`, "Evidence" |
-| A logo | none; the hat is retired | `todo.md` |
-| Setup's help links | point at `https://auspex.bot/providers.html` as of today, dead until the site is up | layer 6 |
+| | stands |
+|---|---|
+| `app.auspex.bot` | **live**, over HTTPS, with `tern-docs` and `agent-onboarding` public and no sign-in. It is the viewer started `--public` on a root made by `View/hosting/make-root.py`, baked into an image (`View/hosting/Containerfile`) and run as one Container App (`auspex-rg`, East US). `/sign-in` is a page that says closed beta. No `publish` verb, no accounts, no snapshots by date: a new publish is a new image. The image is built with podman here and pushed; built by the registry from an uploaded context, the tries read as stale, not looked into |
+| `auspex.bot` | **live over HTTP**; GitHub Pages serves `docs/` and its certificate was being issued. "Enforce HTTPS" is the user's to tick once it is offered |
+| The site | the front door with the user's copy, `providers.html` restyled with its anchors kept, the guide raw at `/agent.md` and rendered at `agent.html`, `llms.txt`. Dark only. No logo, favicon or preview image. The hero picture is left out |
+| The setup documentation | `docs/getting-started.md`, walked from a clean clone through `playground` and the viewer. Step 2 (Gemini) not walked. Not yet tested by an agent that has seen none of this |
+| The remix documentation | a first pass in `docs/remix/`: seams, promises, four recipes, three of them run. `plans/remix.md`'s own seams table is stale beside it |
+| `tern-docs` | published. The machine's name, paths and gateway are replaced in the published copy; the transcripts were searched for names and keys, not read line by line |
+| `agent-onboarding` | pinned after the rename (layer 10) and published with nine tries of Qwen Code on the local model: **0 of 9 passed**, and seven wrote no exam auspex could find, most inventing a YAML file. Claude Code on Sonnet is named in each project and has no tries: paid, not agreed. The site's card for it still says the tries are being made |
 
 ### `tern-docs`, as it reads today
 
@@ -77,26 +75,22 @@ friend's exam are not part of Monday morning.
 
 ### To do before Monday morning
 
-- [ ] **Agree the cut for `app.auspex.bot`.** The plan as proposed (a
-      `publish` verb, content-addressed blobs, sign-in with an invite list)
-      is more than a day and a half. What the post needs is two public
-      exams readable without signing in.
-- [ ] **What only the user can do**: the DNS records at the registrar
-      (apex and `www` to GitHub Pages, `app` to Azure), a Google OAuth
-      client if sign-in is in the cut, the yes to making resources on
-      Azure, and the yes to turning on GitHub Pages.
-- [ ] **A snapshot mode in the viewer** and a container for it.
-- [ ] **The two exams published**, each read by hand first.
-- [ ] **The site**: the shell on the viewer's tokens, the copy, the report
-      cards linked to the public exams, `providers.html` restyled with its
-      anchors kept, a placeholder mark for the logo.
-- [ ] **`/agent.md`** served from `docs/getting-started.md`, and tested by
-      an agent that has seen none of this.
-- [ ] **A first pass at `docs/remix/`.**
+- [ ] **Decide what `agent-onboarding` shows**: Qwen's 0 of 9 as it is, or
+      with Claude Code on Sonnet beside it (paid, spend to agree). Then
+      the card's finding line on the site.
+- [ ] **"Enforce HTTPS"** on GitHub Pages, and check `https://auspex.bot`.
+- [ ] **The user's five questions** on the site: dark only, the wording
+      changed from "attempt" to "try", the multi-turn claim's limit to the
+      built-in harness, a preview image, Sonnet.
+- [ ] **`/agent.md` tested by an agent** that has seen none of this.
 - [ ] **The line-by-line read** of the page against the repository, and the
       quoted strings of the five citations checked against the live pages.
-- [x] **`tern-docs` has tries the tool reads.**
-- [x] **Setup's help links say auspex.bot** (layer 6).
+- [ ] **`tern-docs` for a stranger**: "the standard changed" on both
+      predictions, six checks with no `why`.
+- [x] `app.auspex.bot` live with two public exams.
+- [x] `auspex.bot` live, with the setup guide and a first pass at remix.
+- [x] DNS, the Azure resources, GitHub Pages.
+- [x] Setup's help links say auspex.bot (layer 6).
 
 ### After the post
 
