@@ -86,6 +86,13 @@ Write the plan as a short `exams/<id>/PLAN.md`: the question in one
 sentence, the stages with their checks, the axes and the configurations to run, the number of tries and the cost,
 and what result would change the user's mind. Get approval before Part 2.
 
+**When nobody is there to approve.** If the user asked for the exam to be
+built and is not answering (a headless session, or "just build it"), do
+not stop at the plan. Write `PLAN.md` with the assumptions you made in
+place of their answers, marked as not yet approved, and carry on through
+the build and every free step of "Prove it before anyone pays". Only a
+paid run waits for them.
+
 **On numbers.** The `n` of a comparison is tries, never stages: stages
 share an environment, so they share causes, and auspex compares one
 configuration's tries with another's. Each try gives two numbers, how
@@ -128,7 +135,9 @@ once; an attempt is one stage of it), bank, live, prediction.
   local secrets. Point it at a pinned `{"git": ..., "rev": ...}`, a
   snapshot under `fixtures/<id>/repo/`, or exclude those directories with
   `source.exclude`. An exam that needs no repository uses a fixture with an
-  almost empty `repo/` (auspex's `fixtures/empty`).
+  almost empty `repo/` (auspex's `fixtures/empty`). Its `repo/` must hold
+  at least one file, such as a `README.md`: git does not keep an empty
+  directory, and auspex refuses a fixture whose `repo/` is missing.
 - **What is under test belongs to a value, the stages' world to the
   fixture.** The README version, the tool description, the skill: a
   value's `files`, laid over the checkout, or a parameter it sets, which
@@ -136,6 +145,19 @@ once; an attempt is one stage of it), bank, live, prediction.
   repository the stages run in: the fixture. A value sets only
   parameters the fixture (or, for the program template, the exam)
   declares under `params`.
+- **What is under test is brought into the exam; it is never pointed at.**
+  The user's prompt, handbook or docs usually live elsewhere in their
+  repository (`bot/`, `docs/`). A value's `files` and a tree parameter
+  take a directory inside the exam, and a path with `..` is refused. Copy
+  what is under test to `exams/<id>/values/<axis>/<value>/` as real files
+  (a symlink does not survive being copied or cloned), or name a pinned
+  revision: `{"git": url, "rev": sha, "paths": [...]}`. Copy everything
+  the deployed thing reads, not only its prompt: a bot that answers from
+  a handbook is tested with the handbook. To give a model several files,
+  use one `@file` directive for each, or one file that holds them all;
+  do not build the file in a hook: includes are resolved when auspex
+  compiles the program, on the host, against the exam directory.
+  Say in `PLAN.md` that the copy is a snapshot and when it was taken.
 - **A value says what it changes.** Its `note` is one sentence on what it
   changes for the agent; `auspex build <id>` shows what it really
   changes in the starting workspace, with nothing run, to read against
@@ -236,6 +258,9 @@ once; an attempt is one stage of it), bank, live, prediction.
    for the failing side). Or nb's Mock provider gives a scripted answer:
    a prompt of `MOCK:response=<text>` makes Mock reply `<text>`
    (`exams/readme-answers/reference/shakedown.sh`, with `--wrong`).
+   Prove it through `auspex run`, `grade` and `report`, never by running
+   a hook or a check by hand: only a real run shows that the program
+   compiles, the hooks run where auspex runs them, and no try is lost.
 3. `auspex build <id>`: what each value changes, read against its note.
 4. One try of one configuration on a free or local model (`"tries": 1`
    for now, and `auspex run <id> --configuration <name>`), read the
