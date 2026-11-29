@@ -52,8 +52,8 @@ friend's exam are not part of Monday morning.
 | | stands |
 |---|---|
 | `app.auspex.bot` | **live**, over HTTPS, with `tern-docs` and `agent-onboarding` public and no sign-in. It is the viewer started `--public` on a root made by `View/hosting/make-root.py`, baked into an image (`View/hosting/Containerfile`) and run as one Container App (`auspex-rg`, East US). `/sign-in` is a page that says closed beta. No `publish` verb, no accounts, no snapshots by date: a new publish is a new image. The image is built with podman here and pushed; built by the registry from an uploaded context, the tries read as stale, not looked into |
-| `auspex.bot` | **live over HTTP**; GitHub Pages serves `docs/` and its certificate was being issued. "Enforce HTTPS" is the user's to tick once it is offered |
-| The site | the front door with the user's copy, `providers.html` restyled with its anchors kept, the guide raw at `/agent.md` and rendered at `agent.html`, `llms.txt`. Dark only. No logo, favicon or preview image. The hero picture is left out |
+| `auspex.bot` | **live over HTTPS** (2026-11-29); GitHub Pages serves `docs/`, and HTTP redirects |
+| The site | the front door rebuilt on 2026-11-29 from the user's design canvas "auspex.bot home", board A (`docs/index.html`, `docs/assets/home.css`), with the mark, a favicon, a preview image for links (`docs/assets/card.png`) and a still of `tern-docs` in the hero. Three departures from the canvas: the .NET SDK is "needed", since no binaries ship (#6); the Google figure's words say what the source measured (6.8% of 117 prompts passed for Gemini 3.0 without the skill; 93% is the remainder); steps 1 to 3 of the track are grey so the loop alone is lime. Before that: the user's copy, `providers.html` restyled with its anchors kept, the guide raw at `/agent.md` and rendered at `agent.html`, `llms.txt`. Dark only. The other pages (`agent.html`, `read.html`, `remix/`, `providers.html`) keep the report's form and take the mark in their nav from `site.css` |
 | The setup documentation | `docs/getting-started.md`, walked from a clean clone through `playground` and the viewer. Step 2 (Gemini) not walked. Not yet tested by an agent that has seen none of this |
 | The remix documentation | a first pass in `docs/remix/`: seams, promises, four recipes, three of them run. `plans/remix.md`'s own seams table is stale beside it |
 | `tern-docs` | published. The machine's name, paths and gateway are replaced in the published copy; the transcripts were searched for names and keys, not read line by line |
@@ -76,18 +76,32 @@ friend's exam are not part of Monday morning.
 ### To do before Monday morning
 
 - [x] `agent-onboarding` shows both agents, and the card has its finding.
-- [ ] **Read why Sonnet failed five tries** before anyone asks: what in the
-      skill or the docs each one tripped on is the point of the exam.
-- [ ] **"Enforce HTTPS"** on GitHub Pages, and check `https://auspex.bot`.
-- [ ] **Art, owed by the user**: a logo, a favicon and a preview image for
-      links. There is none; a link's card is text only until then.
+- [x] Why Sonnet failed five tries (skimmed 2026-11-29). toolshed 1: its
+      late-fee check took the figure and not the unit, the agent's own miss.
+      toolshed 2: a try hook wrote the prompt file into the work directory
+      and the program `@`-included it; the include was not found at compile,
+      and every try of the trial was lost. Why is not established, and may
+      be Auspex's. toolshed 3: copied `fixtures/empty` with an empty `repo/`,
+      which git drops. bikekitchen 2: wrote `PLAN.md` and stopped for the
+      approval the skill asks for, with nobody there. bikekitchen 3: a tree
+      parameter outside the exam was refused, so it copied `system.md` only
+      and left the bot's knowledge out. What to fix, in order: the skill does
+      not say how to bring what is under test in from outside `exams/` (all
+      four builders outside allotment hit that refusal and improvised); the
+      `fixtures/empty` recipe needs a file in `repo/`; the approval gate has
+      no word for an unattended session.
+- [x] `https://auspex.bot` answers and HTTP redirects to it (2026-11-29).
+- [x] Art: the mark (an eye in a triangle), the favicon and the preview
+      image, from the user's canvas (2026-11-29). The viewer at
+      `app.auspex.bot` does not carry the mark yet.
 - [x] Decided (the user, 2026-11-28): the site is dark only; "try" stands
       where the copy said "attempt"; the multi-turn claim keeps no caveat on
       the page (that it is the built-in harness only belongs in the docs);
       `agent-onboarding` is run on Sonnet too.
 - [ ] **`/agent.md` tested by an agent** that has seen none of this.
-- [ ] **The line-by-line read** of the page against the repository, and the
-      quoted strings of the five citations checked against the live pages.
+- [ ] **The line-by-line read** of the page against the repository. The
+      three citations on the new front door were checked against their
+      pages on 2026-11-29; the Google one was reworded.
 - [ ] **`tern-docs` for a stranger**: "the standard changed" on both
       predictions, six checks with no `why`.
 - [x] `app.auspex.bot` live with two public exams.

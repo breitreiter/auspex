@@ -1,197 +1,262 @@
 <!doctype html>
-<html lang="en" class="wa-dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>auspex: find out whether agents can use what you ship</title>
-<meta name="description" content="Auspex is an experiment manager and runner for AI. It runs real coding agents against your MCP server, CLI, API, or docs, then helps you find faults and friction. Free under the MIT license; runs locally.">
+<title>Auspex: find out whether agents can use what you ship</title>
+<meta name="description" content="Auspex runs real coding agents against your MCP server, CLI, API or docs, grades every try, and reports what changed, with how sure it is. Free under the MIT license; runs on your machine.">
+<meta name="theme-color" content="#101418">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="alternate icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Auspex">
 <meta property="og:url" content="https://auspex.bot/">
-<meta property="og:title" content="auspex: find out whether agents can use what you ship">
-<meta property="og:description" content="An experiment manager and runner for AI. It runs real coding agents against your MCP server, CLI, API, or docs, then helps you find faults and friction.">
+<meta property="og:title" content="Auspex: find out whether agents can use what you ship">
+<meta property="og:description" content="Auspex runs real coding agents against your MCP server, CLI, API or docs, grades every try, and reports what changed, with how sure it is.">
+<meta property="og:image" content="https://auspex.bot/assets/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Auspex mark, an eye in a triangle, beside the name">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://auspex.bot/assets/card.png">
 <!--
-  The front door. The copy is project/plans/site-copy.md, as the user edited it; the sections and their order are
-  project/plans/site-ia.md. The look is the viewer's: assets/one.css is a copy of View/assets/one.css, and
-  assets/site.css adds layout only.
+  The front door, from the design canvas "auspex.bot home", board A (the user, 2026-11-29). The colours and the six
+  type roles are the viewer's (assets/one.css is a copy of View/assets/one.css); assets/home.css adds this page's
+  own roles and section forms. The still in the hero is a crop of https://app.auspex.bot/tern-docs.
 -->
-<link rel="stylesheet" href="/assets/webawesome/styles/webawesome.css">
 <link rel="stylesheet" href="/assets/one.css">
-<link rel="stylesheet" href="/assets/site.css">
-<script type="module" src="/assets/site.js"></script>
+<link rel="stylesheet" href="/assets/home.css">
 </head>
-<body data-style="one">
-<div class="page">
+<body>
+<div class="home">
 
-<nav class="top" aria-label="Site">
-  <a class="mark" href="/">auspex</a>
+<div class="wrap">
+<nav class="nav" aria-label="Site">
+  <a class="lockup" href="/"><img src="/assets/mark.svg" width="26" height="23" alt="">auspex</a>
   <a href="#reports">Reports</a>
   <a href="#need">What you'll need</a>
-  <a href="agent.html">For your agent</a>
-  <a href="remix/">Remix</a>
+  <a href="/agent.html">For your agent</a>
+  <a href="/remix/">Remix</a>
   <a href="https://github.com/breitreiter/auspex">GitHub</a>
   <a class="end" href="https://app.auspex.bot/sign-in">Sign in</a>
 </nav>
+</div>
 
+<div class="wrap">
 <header class="hero">
-  <h1 class="title">Find out whether agents can use what you ship</h1>
-  <p class="desc">Auspex is an experiment manager and runner for AI. It runs real coding agents against your MCP server, CLI, API, or docs, then helps you find faults and friction.</p>
-  <p class="desc">Auspex is free under the MIT license and runs locally. It's modular and built to be remixed.</p>
-  <div class="acts">
-    <wa-button class="go" href="#reports">See a report</wa-button>
-    <wa-button class="plain" appearance="outlined" href="#need">What you'll need</wa-button>
+  <div class="say col">
+    <span class="eyebrow">evals for agent experience</span>
+    <h1>Find out whether agents can use what you ship</h1>
+    <p class="sub">Auspex runs real coding agents against your MCP server, CLI, API or docs, grades every try, and reports what changed, with how sure it is.</p>
+    <div class="acts">
+      <a class="btn-go" href="#reports">See a report</a>
+      <a class="btn-plain" href="#need">What you'll need</a>
+    </div>
+    <p class="fine">Free under the MIT license. Runs on your machine. Built to be remixed.</p>
   </div>
-  <!-- HERO PICTURE: a still of the tern-docs exam page in the viewer, linked to https://app.auspex.bot/tern-docs. Left out until the public page exists. -->
+  <figure>
+    <a class="still" href="https://app.auspex.bot/tern-docs">
+      <div class="bar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span>app.auspex.bot/tern-docs</span></div>
+      <img src="/assets/tern-docs.png" width="1400" height="568" alt="The tern-docs report: three configurations of four tries each. With no docs the agent held fewer correctness checks than with the docs as shipped, confirmed; the restructured docs made no difference.">
+    </a>
+    <figcaption class="fine">A real report: does restructuring an API's docs change what a coding agent builds from them?</figcaption>
+  </figure>
 </header>
+</div>
 
-<section class="sec" id="problem">
-  <div class="sec-head"><h2>Agents use your product too</h2></div>
-  <div class="sec-body">
-    <div class="prose">
-      <p>Coding agents read your docs and call your API, and teams now ship features for them, like MCP servers, skills, and AGENTS.md. Mathias Biilmann of Netlify <a href="https://biilmann.blog/articles/introducing-ax/">named this agent experience, or AX</a>, in 2025.</p>
-      <p>Most teams are managing AX through vibes; if it works with someone's Claude Code, it ships. But agent behavior shifts with the model family, version, the harness and whatever else is in its context:</p>
+<section class="band" id="problem">
+<div class="wrap">
+  <div class="split">
+    <h2 class="h-title">Agents use your product too</h2>
+    <p class="lead">Coding agents read your docs and call your API. You ship features for them, like MCP servers, skills and AGENTS.md. Just like human users, agent behavior is complex, situational, and often doesn't align with our intuitions.</p>
+  </div>
+  <div class="stats">
+    <div>
+      <span class="stat">56%</span>
+      <span class="what">of Vercel's eval cases never opened the skill</span>
+      <p class="body">Vercel shipped a skill to teach agents Next.js 16. Agents mostly didn't load it, so they passed 53% of tasks, the same as with no docs at all.</p>
+      <a href="https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals">Vercel blog</a>
     </div>
-    <div class="three">
-      <div class="item">
-        <span class="claim strong">Vercel: the skill went unopened in 56% of eval cases</span>
-        <p>On Next.js 16 tasks the pass rate with the skill stayed at the 53% baseline, and an 8KB docs index placed in AGENTS.md reached 100%.</p>
-        <a class="src" href="https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals">Source: Vercel blog</a>
-      </div>
-      <div class="item">
-        <span class="claim strong">Microsoft: a shipped upgrade script ran 0 times in 10</span>
-        <p>The SharePoint Framework docs came with a ready-to-run upgrade script, and no agent piped it to a shell.</p>
-        <a class="src" href="https://microsoft.github.io/agent-experience/">Source: Microsoft, Agent experience</a>
-      </div>
-      <div class="item">
-        <span class="claim strong">Stripe: a 400 was reported as success</span>
-        <p>Stripe holds that "a mostly correct integration is a failure". In its 11 integration environments, some agents passed data that did not exist and, after a 400 came back, declared the task complete.</p>
-        <a class="src" href="https://stripe.com/blog/can-ai-agents-build-real-stripe-integrations">Source: Stripe blog</a>
-      </div>
+    <div>
+      <span class="stat">0 in 10</span>
+      <span class="what">runs used Microsoft's shipped upgrade script</span>
+      <p class="body">The SharePoint Framework docs came with a ready-to-run script, and no agent piped it to a shell.</p>
+      <a href="https://microsoft.github.io/agent-experience/">Microsoft, Agent experience</a>
     </div>
-    <div class="prose">
-      <h3>Who it is for</h3>
-      <p>Auspex is for people who:</p>
-      <ul>
-        <li>ship an MCP server, a CLI, an API or docs that agents use</li>
-        <li>maintain a skill, a plugin or a CLAUDE.md</li>
-        <li>run an assistant inside a product, or an agent as a headless job</li>
-        <li>decide which agent and model a team works with, and want to know whether a change helped</li>
-      </ul>
-      <p>It's not a great fit for benchmarks. It's designed for tool-using agents in complex environments, so may be overkill for some cases.</p>
+    <div>
+      <span class="stat">93%</span>
+      <span class="what">of prompts failed in a Google test of its own SDKs</span>
+      <p class="body">Without Google's skill, Gemini 3.0 Pro and Flash passed 6.8% of 117 prompts for the Gemini SDKs. A prompt failed when the code used an old SDK.</p>
+      <a href="https://developers.googleblog.com/closing-the-knowledge-gap-with-agent-skills/">Google Developers Blog</a>
     </div>
   </div>
+</div>
 </section>
 
-<section class="sec" id="apart">
-  <div class="sec-head"><h2>What sets it apart</h2></div>
-  <div class="sec-body">
-    <div class="two-up">
-      <div class="item">
-        <span class="claim strong">Agents run in their own harness.</span>
-        <p>Models are tuned to their own harness, so Claude Code, Codex and Qwen Code each run natively through Harbor, an open-source harness runner. Each try gets its own container, with controlled network access.</p>
-      </div>
-      <div class="item">
-        <span class="claim strong">All the grading levers you'd expect.</span>
-        <p>Auspex includes a toolbox of configurable, deterministic checks and metrics calculated over each run. For more complex classification tasks, you can use a decider model like Jev or Clef. Auspex supports llm-as-judge, but with guardrails. Judge models need to quote transcript evidence in support of assertions and we run multiple passes to ensure AI-generated findings are consistent.</p>
-      </div>
-      <div class="item">
-        <span class="claim strong">Simple, flexible experiment management.</span>
-        <p>Use as much rigor as you need for your project. Start with just a bare prompt and review the transcript to see what's actually happening. Layer in checks to watch for bad behavior and report on them. Try making some changes and compare the new result. Use axes to break your changes into controlled chunks, so you can measure the individual effects and matrix coverage. Group changes into named, controlled configurations to track release proposals. Write and track predictions to justify and steer your eval AI spend.</p>
-      </div>
-      <div class="item">
-        <span class="claim strong">Multi-turn is built in.</span>
-        <p>Some assistants should ask before they act:</p>
-        <p class="mono">"I'm looking for some shoes."<br>"What kind?"<br>"Running shoes, for trails."</p>
-        <p>Auspex can run a user-simulator agent that provides sensible answers from a controlled oracle data sheet, allowing your evals to handle complex conversations.</p>
-      </div>
+<section class="sec-home" id="who" style="padding-top:96px;padding-bottom:40px">
+<div class="wrap">
+<div class="pair">
+  <div class="side">
+    <h2 class="h-title">Who it is for</h2>
+    <p class="body" style="color:var(--dim);max-width:340px">Not a great fit for leaderboards or single-turn prompts. It is built for tool-using agents in real environments.</p>
+  </div>
+  <div class="main">
+    <div class="for-row"><span>You ship something agents use</span><span class="chips"><span>MCP server</span><span>CLI</span><span>API</span><span>docs</span></span></div>
+    <div class="for-row"><span>You maintain what steers an agent</span><span class="chips"><span>skill</span><span>plugin</span><span>CLAUDE.md</span></span></div>
+    <div class="for-row"><span>You run an agent of your own</span><span class="chips"><span>in-product assistant</span><span>headless job</span></span></div>
+    <div class="for-row"><span>You pick the agent and model, and want to know a change helped</span><span class="chips"><span>agent</span><span>model</span></span></div>
+  </div>
+</div>
+</div>
+</section>
+
+<section class="sec-home" id="apart">
+<div class="wrap">
+  <h2 class="h-title">Why use Auspex?</h2>
+  <div class="panels">
+    <div class="panel">
+      <span class="eyebrow">01</span>
+      <h3>Agents run in their own harness</h3>
+      <p class="body">Models are tuned to their harness, so Claude Code, Codex and Qwen Code each run natively through Harbor, an open-source harness runner. Each try gets its own container, with the network limited to the model's host.</p>
+    </div>
+    <div class="panel">
+      <span class="eyebrow">02</span>
+      <h3>All the grading levers you'd expect</h3>
+      <p class="body">Auspex includes a toolbox of configurable, deterministic checks and metrics calculated over each run. For more complex classification tasks, you can use a decider model like Jev or Clef. Auspex supports llm-as-judge, but with guardrails. Judge models need to quote transcript evidence in support of assertions and we run multiple passes to ensure AI-generated findings are consistent.</p>
+    </div>
+    <div class="panel">
+      <span class="eyebrow">03</span>
+      <h3>Simple, flexible experiment management</h3>
+      <p class="body">Use as much rigor as you need for your project. Start with just a bare prompt and review the transcript to see what's actually happening. Layer in checks to watch for bad behavior and report on them. Try making some changes and compare the new result. Use axes to break your changes into controlled chunks, so you can measure the individual effects and matrix coverage. Group changes into named, controlled configurations to track release proposals. Write and track predictions to justify and steer your eval AI spend.</p>
+    </div>
+    <div class="panel">
+      <span class="eyebrow">04</span>
+      <h3>Multi-turn is built in</h3>
+      <p class="body">Some assistants should ask before they act:</p>
+      <div class="talk"><span>"I'm looking for some shoes."</span><span>"What kind?"</span><span>"Running shoes, for trails."</span></div>
+      <p class="body">Auspex can run a user-simulator agent that provides sensible answers from a controlled oracle data sheet, allowing your evals to handle complex conversations.</p>
     </div>
   </div>
+</div>
 </section>
 
-<section class="sec" id="how">
-  <div class="sec-head"><h2>How it works</h2></div>
-  <div class="sec-body">
-    <ol class="steps">
-      <li><span><strong>Plan the exam with your coding agent.</strong> Auspex ships a skill for this. Your agent interviews you about what you ship and what a good outcome looks like, then writes a plan and waits for your approval.</span></li>
-      <li><span><strong>Prove the checks for $0.</strong> A scripted stand-in for the model and a set of shakedown scripts show that each check passes a good attempt and fails a bad one.</span></li>
-      <li><span><strong>Try a cheap or local model first.</strong> A vague prompt or a broken fixture shows up here, before the expensive run.</span></li>
-      <li><span><strong>Run the agents.</strong> Each configuration gets several tries, each in its own container.</span></li>
-      <li><span><strong>Read the report, then the transcripts.</strong> Read a few transcripts even when every row is green. Your first checks will be bad, because they're guesses. Once you see what the agents are doing, you can sharpen the checks.</span></li>
-      <li><span><strong>Change one thing and run again.</strong> Edit the docs or move to another model, then compare. The report says whether the two differ or whether there are too few tries to tell.</span></li>
-    </ol>
+<section class="sec-home" id="how">
+<div class="wrap" style="gap:36px">
+  <div class="track-head">
+    <h2 class="h-title">An afternoon with your agent</h2>
+    <span class="mono dim">steps 4 to 6 repeat</span>
   </div>
+  <ol class="track">
+    <li><span class="n">1</span><span class="t">Plan the exam with your agent</span><span class="body">A shipped skill interviews you, writes a plan, and waits for your approval.</span></li>
+    <li><span class="n">2</span><span class="t">Prove the checks for $0</span><span class="body">A scripted model and shakedown scripts show each check passes good work and fails bad.</span></li>
+    <li><span class="n">3</span><span class="t">Try a cheap or local model</span><span class="body">A vague prompt or a broken fixture shows up here, before the expensive run.</span></li>
+    <li class="loop"><span class="n">4</span><span class="t">Run the agents</span><span class="body">Several tries per configuration, each in its own container.</span></li>
+    <li class="loop"><span class="n">5</span><span class="t">Read the report, then the transcripts</span><span class="body">Your first checks are guesses. What the agents actually did sharpens them.</span></li>
+    <li class="loop"><span class="n">6</span><span class="t">Change one thing, run again</span><span class="body">The report says whether the two differ, or that there are too few tries to tell.</span></li>
+  </ol>
+  <div class="ask">
+    <label class="fine" for="ask">Start by telling your coding agent</label>
+    <div class="line">
+      <span aria-hidden="true">&gt;</span>
+      <input id="ask" readonly value="read auspex.bot/agent.md and help me set up Auspex">
+      <button class="copy" type="button" id="copy">Copy</button>
+    </div>
+    <span class="fine">It checks your machine, walks you through keys at your own prompt, and gets you to a first report with no model at all. <a href="/agent.html">Read the guide yourself</a>.</span>
+  </div>
+</div>
 </section>
 
-<section class="sec" id="reports">
-  <div class="sec-head">
+<section class="sec-home" id="reports">
+<div class="wrap">
+<div class="rep">
+  <div class="side">
     <h2>Reports</h2>
-    <span class="note">Finished exams, open to read without signing in.</span>
+    <span class="fine">Finished exams, open to read without signing in.</span>
   </div>
-  <div class="sec-body">
-    <div class="two-up">
-      <div class="card">
-        <span class="kind">tern-docs · 28 Nov 2026</span>
-        <p class="q">Does a restructure of an API's documentation change what a coding agent builds from it?</p>
-        <p class="small dim">3 configurations · 6 stages · 12 tries · Claude Code on Sonnet · every check deterministic</p>
-        <p class="found">With no docs at all, the agent held fewer of the correctness checks, confirmed (p = 0.029). The restructured docs came out the same as the docs as shipped.</p>
-        <wa-button class="plain" appearance="outlined" size="small" href="https://app.auspex.bot/tern-docs">Open the report</wa-button>
-      </div>
-      <div class="card">
-        <span class="kind">agent-onboarding · 28 Nov 2026</span>
-        <p class="q">Given only Auspex's own skill, docs and CLI, can a coding agent write a working exam for a project it has never seen?</p>
-        <p class="small dim">3 projects · 2 agents · 18 tries · Claude Code on Sonnet, Qwen Code on a local model · every check deterministic</p>
-        <p class="found">Claude Code on Sonnet wrote a working exam in 4 of 9 tries: all three for one project, one of three for another, none for the third. Qwen Code on a local model wrote none in 9.</p>
-        <wa-button class="plain" appearance="outlined" size="small" href="https://app.auspex.bot/agent-onboarding">Open the report</wa-button>
-      </div>
-    </div>
-    <p class="note" style="margin-top:18px">These are small exams, and the reports say what they cannot tell.</p>
+  <div class="cards">
+    <a class="rcard" href="https://app.auspex.bot/tern-docs">
+      <span class="id">tern-docs · 28 Nov 2026</span>
+      <span class="q">Does restructuring an API's documentation change what a coding agent builds from it?</span>
+      <dl>
+        <div><dt>configurations</dt><dd>3</dd></div>
+        <div><dt>stages</dt><dd>6</dd></div>
+        <div><dt>tries</dt><dd>12</dd></div>
+        <div><dt>agent</dt><dd>Claude Code on Sonnet</dd></div>
+      </dl>
+      <span class="found">With no docs at all, the agent held fewer of the correctness checks, <b>confirmed (p = 0.029)</b>. The restructured docs came out the same as the docs as shipped.</span>
+      <span class="open">Open the report →</span>
+    </a>
+    <a class="rcard" href="https://app.auspex.bot/agent-onboarding">
+      <span class="id">agent-onboarding · 28 Nov 2026</span>
+      <span class="q">Given only Auspex's own skill, docs and CLI, can a coding agent write a working exam for a project it has never seen?</span>
+      <dl>
+        <div><dt>projects</dt><dd>3</dd></div>
+        <div><dt>tries</dt><dd>18</dd></div>
+        <div><dt>agents</dt><dd>Claude Code on Sonnet, Qwen Code on a local model</dd></div>
+      </dl>
+      <span class="found">Claude Code on Sonnet wrote a working exam in 4 of 9 tries: all three for one project, one of three for another, none for the third. Qwen Code on a local model wrote none in 9.</span>
+      <span class="open">Open the report →</span>
+    </a>
   </div>
+</div>
+</div>
 </section>
 
-<section class="sec" id="need">
-  <div class="sec-head"><h2>What you'll need</h2></div>
-  <div class="sec-body">
-    <div class="row row-head need"><span>What</span><span>What it's for</span><span>Can you do without it?</span></div>
-    <div class="row need"><span class="what">Your coding agent</span><span>Plans and builds exams with you</span><span>Yes, though the docs are written for an agent</span></div>
-    <div class="row need"><span class="what">Linux, rootless podman, uv</span><span>Containers for the agents you measure.</span><span>Required for vendor harness runs, optional for the built-in harness</span></div>
-    <div class="row need"><span class="what">.NET 10 SDK and git</span><span>Building from source</span><span>No, until binaries ship</span></div>
-    <div class="row need"><span class="what">Keys for vendor harnesses</span><span>Anthropic for Claude Code, OpenAI for Codex</span><span>Yes. The built-in harness can run on a local model.</span></div>
-    <div class="row need"><span class="what">Key for a judge model</span><span>Checks where a model reads the transcript</span><span>Yes, if every check is deterministic</span></div>
-    <div class="row need"><span class="what">Key for a decider model</span><span>Classification checks, where a small model returns a label and a probability</span><span>Yes, by leaving those checks out</span></div>
-    <div class="prose" style="margin-top:18px">
-      <p>Pick a judge from a model family you aren't measuring, because a model tends to favor its own family's work. With Claude and GPT under test, that means an open model like GLM or Kimi.</p>
-      <p>If you can't meet a requirement, but still want to use Auspex, check out the next section.</p>
-      <div class="acts">
-        <wa-button class="go" href="agent.html">Get started, with your agent</wa-button>
-        <wa-button class="plain" appearance="outlined" href="#remix">Remix</wa-button>
-      </div>
-    </div>
+<section class="sec-home" id="need">
+<div class="wrap">
+<div class="pair">
+  <div class="side" style="gap:16px">
+    <h2 class="h-title">What you'll need</h2>
+    <p class="lead" style="max-width:360px">Auspex is pretty flexible, and tries to be vendor-agnostic. At minimum, you need some way to run an LLM, either locally or via a model provider.</p>
   </div>
+  <div class="main">
+    <div class="need-row"><span class="must">needed</span><div><b>Linux</b><span class="body">Tested on Arch and Ubuntu. Other operating systems may require remixing.</span></div></div>
+    <div class="need-row"><span class="must">needed</span><div><b>.NET 10 SDK and git</b><span class="body">Auspex is built from source today, which is also the route we recommend for remixing it. Prebuilt binaries are planned.</span></div></div>
+    <div class="need-row"><span>vendor agents</span><div><b>Rootless podman and uv</b><span class="body">Claude Code, Codex and Qwen Code each run in a container of their own. The built-in harness runs without them. The remix guide covers moving to Docker or a sandbox service.</span></div></div>
+    <div class="need-row"><span>vendor agents</span><div><b>Keys for vendor harnesses</b><span class="body">Anthropic for Claude Code, OpenAI for Codex. The built-in harness can run on a local model.</span></div></div>
+    <div class="need-row"><span>helps</span><div><b>Your coding agent</b><span class="body">Plans and builds exams with you. You can work by hand, though the docs are written for an agent.</span></div></div>
+    <div class="need-row"><span>optional</span><div><b>A judge model's key</b><span class="body">Checks where a model reads the transcript. Pick a family you aren't measuring: with Claude and GPT under test, an open model like GLM or Kimi.</span></div></div>
+    <div class="need-row"><span>optional</span><div><b>A decider model's key</b><span class="body">Auspex can use a decider model, like Jev or Clef, to handle cases that are too complex for static checks.</span></div></div>
+  </div>
+</div>
+</div>
 </section>
 
-<section class="sec" id="remix">
-  <div class="sec-head"><h2>Remix manifesto</h2></div>
-  <div class="sec-body">
-    <div class="prose">
-      <p>"This all sounds great, but can't I just vibe-code my own tool?"</p>
-      <p>You can and you should. Auspex is built to be remixed:</p>
-      <ul>
-        <li>Each feature has clear seams and documented, versioned formats. Borrow the parts you need or fold Auspex into a larger solution.</li>
-        <li>Auspex is free under the MIT license. Take what you need, even if you're releasing under a stricter license.</li>
-      </ul>
-      <p>The remix guide is written for your coding agent. In addition to general guidance, it includes recipes for common modifications (like new container engines).</p>
-      <div class="acts">
-        <wa-button class="plain" appearance="outlined" href="remix/">Remix guide</wa-button>
-        <wa-button class="plain" appearance="outlined" href="https://github.com/breitreiter/auspex">Repository</wa-button>
-      </div>
+<section class="band remix" id="remix">
+<div class="wrap">
+  <div>
+    <span class="eyebrow">remix manifesto</span>
+    <p class="h-title q">"Can't I just vibe-code my own tool?"</p>
+    <p class="h-title">You can, and you should.</p>
+  </div>
+  <div>
+    <p class="lead">Auspex is built to be remixed.</p>
+    <p class="lead">Each part has clear seams and documented, versioned formats. Borrow what you need, or fold Auspex into something larger. It is MIT, so it plays well with stricter licenses.</p>
+    <p class="lead">The remix guide is written for your coding agent, with recipes for common changes like a new container engine.</p>
+    <div class="acts" style="margin-top:4px">
+      <a class="btn-plain" href="/remix/">Remix guide</a>
+      <a class="btn-plain" href="https://github.com/breitreiter/auspex">Repository</a>
     </div>
   </div>
+</div>
 </section>
 
-<footer class="note">
-  <span>Auspex is free under the <a href="https://github.com/breitreiter/auspex/blob/master/LICENSE.txt">MIT license</a>. The code is at <a href="https://github.com/breitreiter/auspex">github.com/breitreiter/auspex</a>.</span>
-  <span>Components: Web Awesome, <a href="/assets/webawesome/LICENSE.md">MIT licence</a>. Fonts: Geist, Geist Mono and Space Grotesk, <a href="/assets/fonts/README.md">SIL Open Font Licence</a>.</span>
+<div class="wrap">
+<footer class="foot">
+  <span><img src="/assets/mark.svg" width="18" height="16" alt="" style="filter:grayscale(1) brightness(.75)"><span>Auspex is free under the <a href="https://github.com/breitreiter/auspex/blob/master/LICENSE.txt">MIT license</a>. The code is at <a href="https://github.com/breitreiter/auspex">github.com/breitreiter/auspex</a>.</span></span>
+  <span>Components: Web Awesome, <a href="/assets/webawesome/LICENSE.md">MIT</a>. Fonts: Geist, Geist Mono, Space Grotesk, <a href="/assets/fonts/README.md">OFL</a>.</span>
 </footer>
+</div>
 
 </div>
+<script>
+document.getElementById("copy").addEventListener("click", async e => {
+  const input = document.getElementById("ask");
+  try { await navigator.clipboard.writeText(input.value); } catch { input.select(); document.execCommand("copy"); }
+  e.target.textContent = "Copied";
+  setTimeout(() => e.target.textContent = "Copy", 1600);
+});
+</script>
 </body>
 </html>
