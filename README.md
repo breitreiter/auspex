@@ -78,21 +78,24 @@ Two exams are published, tries and transcripts included, at
 
 ## Install
 
-You need the .NET 10 SDK and git. Running coding agents also needs
-rootless podman (Docker works and is not maintained) and uv. Auspex is built from source for now, together with
-its bundled harness, which lives in a repository of its own:
+On Linux (x64 or arm64), with git and OpenSSL 3, and no .NET:
 
 ```bash
-git clone https://github.com/breitreiter/nb && (cd nb && dotnet build)
-git clone https://github.com/breitreiter/auspex && cd auspex && dotnet build
-export PATH="$PWD/../nb/bin/Debug/net10.0:$PATH"
-alias auspex="dotnet $PWD/bin/Debug/net10.0/auspex.dll"
+curl -fsSL https://raw.githubusercontent.com/breitreiter/auspex/master/install.sh | sh
+git clone https://github.com/breitreiter/auspex && cd auspex
 auspex setup
 ```
 
+The installer puts `auspex`, the viewer `auspex-view` and its bundled
+harness `nb` in `~/.local/bin`; the clone holds the example exams. Running
+coding agents also needs rootless podman (Docker works and is not
+maintained) and uv. macOS and Windows are not supported; to try them, build
+from source with the .NET 10 SDK, as
+[`docs/getting-started.md`](docs/getting-started.md) shows.
+
 `auspex setup` is a short wizard for providers and keys. Run it in a
 terminal yourself, not through a coding agent: keys go to a file in your
-user profile, never to the repository. Windows commands and the full walk
+user profile, never to the repository. The full walk
 through are in [`docs/getting-started.md`](docs/getting-started.md).
 
 ## Get started

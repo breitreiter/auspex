@@ -267,23 +267,6 @@ drafts were read through a fetch tool that summarises, so the quotes may not be 
 Cross-repo checklist for tying up the agent-neutral and oracle arc:
 `../nb/plans/wrap-up-2026-11-01.md`. B3 of that list is this paragraph.
 
-## Build the binaries before the new front door ships
-
-The redesigned home page (the "auspex.bot home" design canvas, 2026-11-29)
-marks the .NET 10 SDK and git as "helps", needed only to build from source
-and to remix, which is the route recommended for customising auspex. That
-holds only once #6 (prebuilt binaries for macOS and Linux, no .NET needed)
-has landed. Ship the binaries before that page replaces `docs/index.html`,
-or put the SDK back as needed.
-
-## Thin the onboarding once binaries ship
-
-When #6 (prebuilt binaries for macOS and Linux, no .NET needed) lands,
-revisit the README's Install, `docs/getting-started.md` and the onboarding
-skill: no .NET SDK, no sibling nb checkout and build, no `alias` to a dll.
-The install step becomes a download, and the guide should get shorter by
-about that much.
-
 ## `auspex init`, so a binary needs no clone (deferred, 2026-11-29)
 
 Auspex works on the `exams/` and `fixtures/` of the current directory, so
