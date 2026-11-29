@@ -1693,3 +1693,30 @@ no teams. Two things to settle then:
   changes go through the CLI, MCP or Claude (`viewer-v1-read-only`). An
   admin page would break that rule, while a CLI verb beside the upload verb
   would not. Decide this with the user. Don't assume a page.
+
+## Replace tern-docs with a showcase that runs on nb and uses the oracle
+
+The user, 2026-11-29. `tern-docs` is one of the two public exams, and what
+it shows (a vendor's agent through Harbor, a comparison confirmed) is now
+shown by `agent-onboarding`, which is Auspex measuring its own skill. Drop
+`tern-docs` as a showcase and put an invented exam in its place that runs
+on nb, the built-in harness, and exercises the oracle: an assistant that
+should ask before it acts, a simulated user answering from a sheet. The
+front door claims "Multi-turn is built in" and no public report shows it.
+
+To settle when it is taken up:
+
+- The subject. The page's own example is a shop assistant asked for
+  shoes; an invented product keeps it free of anyone's name, as Tern did.
+- What is compared, so the report has a finding and not only a transcript:
+  two system prompts, or two models, on whether the assistant asks.
+- The model. nb bare on a local model is free; a hosted one is agreed first.
+- What becomes of `tern-docs`: its paid tries stay in the bank (never
+  deleted), and the exam, `fixtures/tern-shop`, the hero still on
+  `docs/index.html`, its card there, the published root
+  (`View/hosting/make-root.py`'s arguments) and `CLAUDE.md`'s rows all
+  name it. Whether it stays in the repository as an example of a fixture
+  with services (`docs/service-fixtures.md` leans on it) is a separate
+  question from whether it is published.
+- The oracle runs on nb only, and through Harbor only as a try of one
+  stage, so the exam is shaped around that.
