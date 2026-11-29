@@ -1,0 +1,13 @@
+{
+  "configuration": "sonnet-revised.toolshed",
+  "against": "sonnet.toolshed",
+  "note": "The revised skill, on the toolshed project.",
+  "changes": [
+    {
+      "metric": "held",
+      "direction": "more",
+      "because": "two of three tries on the pinned skill failed on bringing the bot's files into the exam or on an empty fixture, and the revised skill says how to do both"
+    }
+  ],
+  "written": "2026-11-29T14:11Z"
+}
