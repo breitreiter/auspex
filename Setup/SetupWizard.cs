@@ -95,8 +95,7 @@ static partial class SetupWizard
 
     static void Banner()
     {
-        var mark = AnsiConsole.Profile.Capabilities.Unicode ? "🧙 " : "";
-        AnsiConsole.MarkupLine($"\n{mark}[bold]Auspex {Esc(Runner.AuspexVersion)}[/]\n");
+        AnsiConsole.MarkupLine($"\n[bold]Auspex {Esc(Runner.AuspexVersion)}[/]\n");
     }
 
     static void Welcome(Session w)
@@ -148,7 +147,7 @@ static partial class SetupWizard
         AnsiConsole.WriteLine();
         var job = w.State.Job("nb");
         var chosen = job?.Providers ?? [];
-        if (chosen.Count == 0 && w.State.Providers.Count == 0) AnsiConsole.WriteLine("No AI providers are set up yet.\n");
+        if (chosen.Count == 0) AnsiConsole.WriteLine("This harness is technically optional, but it's the quickest route to your first working eval. We recommend adding an AI provider for it.\n");
         else if (chosen.Count > 0) AnsiConsole.MarkupLine($"Used now: [bold]{Esc(string.Join(", ", chosen))}[/]\n");
 
         while (true)
@@ -178,25 +177,14 @@ static partial class SetupWizard
 
         var pick = AnsiConsole.Prompt(new SelectionPrompt<string>()
             .Title("How would you prefer to run Harbor?")
-            .AddChoices("local", "hosted", Skip)
+            .AddChoices("local", Skip)
             .UseConverter(c => c switch
             {
                 "local" => $"{"On this machine",-30} [grey]Docker or podman, plus uv[/]",
-                "hosted" => $"{"A hosted sandbox service",-30} [grey]none supported yet; recorded as wanted[/]",
                 _ => $"{"Skip for now",-30} [grey]You won't be able to measure Claude Code, Codex, etc[/]",
             }));
 
         if (pick == Skip) { w.State.Jobs["sandbox"] = new SetupJob(SetupJob.Later); return; }
-        if (pick == "hosted")
-        {
-            var service = AnsiConsole.Prompt(new SelectionPrompt<string>()
-                .Title("Which service?")
-                .AddChoices("Modal", "Daytona", "E2B", "Runloop", "Another / not sure")
-                .UseConverter(c => $"{c,-20} [grey]not supported yet[/]"));
-            w.State.Jobs["sandbox"] = new SetupJob(SetupJob.Set, Where: "hosted", Service: service.StartsWith("Another") ? null : service.ToLowerInvariant());
-            AnsiConsole.WriteLine($"\nRecorded as wanted: hosted sandbox ({service}). Until it is supported, coding agents need podman (or Docker) on this machine; nb run bare needs neither.");
-            return;
-        }
 
         var seen = AnsiConsole.Status().Start("Looking at what is installed ...", _ => SandboxPlan.Observe());
         var engine = SandboxPlan.EngineFrom(seen);
@@ -275,7 +263,7 @@ static partial class SetupWizard
         var name = await ChooseProvider(w, id, exclude: [], current is { State: not SetupJob.Later } ? (Keep, $"Keep {string.Join(", ", current.Providers ?? [])}") : (Skip, $"Skip for now      [grey]You won't be able to create {noun}[/]"));
         if (name is null) { if (current is null) w.State.Jobs[id] = new SetupJob(SetupJob.Later); return; }
         w.State.Jobs[id] = new SetupJob(SetupJob.Set, [name]);
-        AnsiConsole.WriteLine($"\nRecorded: {noun} on {name}. A judge entry names its model, which is the exam's choice, so setup writes none: your coding agent adds it to exams/auspex.json \"judges\" with a model from the list `auspex setup --check` reports.");
+        AnsiConsole.WriteLine($"\nRecorded: {noun} on {name}.");
     }
 
     /// <summary>Runs the key check again, changes a key, or removes a provider no job uses.</summary>
