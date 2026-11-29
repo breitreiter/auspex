@@ -13,12 +13,12 @@ namespace Auspex.View;
 /// </summary>
 static class ExamPage
 {
-    /// <summary>A measure of a try as a column: its name, the try's number, how the number is written, and what a comparison's cell holds for it.</summary>
-    internal sealed record Column(string Name, Func<P.TryRow, double?> Of, Func<double, string> Said, Func<P.CellAnswer, P.Measure?> In);
+    /// <summary>A measure of a try as a column: its name, the try's number, how the number is written, what a comparison's cell holds for it, and what the number is out of, where it is a count of something.</summary>
+    internal sealed record Column(string Name, Func<P.TryRow, double?> Of, Func<double, string> Said, Func<P.CellAnswer, P.Measure?> In, Func<P.TryRow, int>? OutOf = null);
 
     internal static readonly Column[] Columns =
     [
-        new("Checks held", t => t.Held, Count, c => c.Held),
+        new("Checks held", t => t.Held, Count, c => c.Held, t => t.Of),
         new("Friction · flagged steps", t => t.Flagged, Count, c => c.Flagged),
         new("Tool calls", t => t.ToolCalls, Count, c => c.ToolCalls),
         new("Tokens read", t => t.TokensIn, Tokens, c => c.Tokens),
@@ -168,6 +168,8 @@ static class ExamPage
         if (values.Count == 0 || values.Any(v => v is null)) return $"<span class=\"stat\">{head}<span class=\"dim\">–</span></span>";
         var sorted = values.Select(v => v!.Value).Order().ToList();
         var median = sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
+        // Of the correctness checks that apply in the configuration, the same for each of its tries.
+        var outOf = column.OutOf is null ? "" : $"<span class=\"dim regular\">/{counted.Max(column.OutOf)}</span>";
         var range = sorted[0] == sorted[^1] ? $"in all {sorted.Count} {(sorted.Count == 1 ? "try" : "tries")}" : $"{column.Said(sorted[0])} to {column.Said(sorted[^1])}";
 
         var reference = live?.Tries!.Rows.Where(t => t.Invalid is null).Select(column.Of).ToList();
@@ -175,7 +177,7 @@ static class ExamPage
         var centre = liveSorted is null ? (double?)null : liveSorted.Count % 2 == 1 ? liveSorted[liveSorted.Count / 2] : (liveSorted[liveSorted.Count / 2 - 1] + liveSorted[liveSorted.Count / 2]) / 2;
         // No strip without a centre: nothing live, live lacks this number, or live's median is zero and "how far from it" has no scale.
         if (centre is not > 0)
-            return $"<span class=\"stack\">{head}<span class=\"num strong\">{E(column.Said(median))}</span><span class=\"small dim num\">{E(range)}</span></span>";
+            return $"<span class=\"stack\">{head}<span class=\"num strong\">{E(column.Said(median))}{outOf}</span><span class=\"small dim num\">{E(range)}</span></span>";
 
         string At(double x) => (50 + Math.Clamp((x / centre.Value - 1) * 100, -200, 200) / 4).ToString("0.#", CultureInfo.InvariantCulture) + "%";
         var measure = cell is null ? null : column.In(cell);
@@ -193,7 +195,7 @@ static class ExamPage
         var label = $"{column.Name}: median {column.Said(median)}, {range}{(isLive ? "" : $", {delta} against {against}")}";
         var band = $"left:{At(liveSorted![0])};width:calc({At(liveSorted[^1])} - {At(liveSorted[0])})";
         var dots = string.Concat(sorted.Select(x => $"<span class=\"div-dot{(Math.Abs(x / centre.Value - 1) > 2 ? " div-out" : "")}\" style=\"left:{At(x)}\"></span>"));
-        return $"<span class=\"stat\" title=\"{E(how)}\">{head}<span class=\"stat-line\"><span class=\"{deltaClass}\">{E(delta)}</span><span class=\"small dim num\">{E(column.Said(median))}</span></span>"
+        return $"<span class=\"stat\" title=\"{E(how)}\">{head}<span class=\"stat-line\"><span class=\"{deltaClass}\">{E(delta)}</span><span class=\"small dim num\">{E(column.Said(median))}{outOf}</span></span>"
             + $"<span class=\"div\" role=\"img\" aria-label=\"{E(label)}\"><span class=\"div-band\" style=\"{band}\"></span><span class=\"div-zero\"></span>{dots}</span>{(labelled ? $"<span class=\"small dim num\">{E(range)}</span>" : "")}</span>";
     }
 
