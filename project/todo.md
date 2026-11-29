@@ -284,6 +284,33 @@ skill: no .NET SDK, no sibling nb checkout and build, no `alias` to a dll.
 The install step becomes a download, and the guide should get shorter by
 about that much.
 
+## `auspex init`, so a binary needs no clone (deferred, 2026-11-29)
+
+Auspex works on the `exams/` and `fixtures/` of the current directory, so
+the first binaries still ask for `git clone` to reach the playground (git is
+needed anyway, for checkouts, and the clone is the remix route). `auspex
+init` would write a starter root instead: `exams/playground` and
+`fixtures/jotcli`, the `.gitignore`, and nothing machine-specific. Not
+before the binaries have shipped and someone misses it.
+
+## A remix doc: building on other OSes
+
+The binaries are Linux only (x64 and arm64). The site says macOS and Windows
+are unsupported, and that stays. A remix doc for someone who wants Auspex on
+either anyway: build from source with the .NET 10 SDK, what is known to hold
+and what is only believed. Known: the core verbs are plain .NET; the env
+file has a Windows path (`%LOCALAPPDATA%\auspex\env`); a self-contained
+osx publish cross-compiles but an Apple Silicon binary must be signed, ad
+hoc at least, which a build on the Mac does itself; `harbor.nb` must be a
+Linux publish whatever the host, since it runs in the container; nb needs
+`InvariantGlobalization` or ICU. Unknown: hooks and runners are POSIX shell,
+and Harbor on Docker Desktop. There is a Windows box in the house: try a
+clone, `dotnet build`, `list` and the playground there first, and write down
+what happens before writing advice. For macOS there is no Mac in the house:
+MacinCloud rents one by the hour (https://www.macincloud.com/pages/payg.html),
+enough for a clone, a build, the playground and a cross-compiled binary's
+signing, written down the same way.
+
 ## Hosted sandboxes for agent arms
 
 **2026-11-27: Modal was taken out of the core** (`project/plans/remix.md`). Its code is at the tag

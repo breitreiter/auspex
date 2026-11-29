@@ -8,6 +8,13 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **Prebuilt binaries for Linux (x64, arm64), no .NET needed** (#6). A tag
+  `v<Version>` makes a GitHub release (`.github/workflows/release.yml`) with
+  one archive per platform: `auspex`, `auspex-view` and nb at a pinned
+  revision, each self-contained, and `SHA256SUMS`. `install.sh` picks the
+  archive, checks it and links the three into `~/.local/bin`. The machine
+  still needs git and OpenSSL 3; agents through Harbor still need podman
+  and uv. macOS and Windows build from source.
 - **Breaking: proctor is auspex.** The command is `auspex` (`auspex.dll`),
   and its messages, the docs and the skills (`skills/auspex-exam`,
   `skills/auspex-answers`; copy them into your agent again) say so. The

@@ -1,0 +1,115 @@
+# A tag vX.Y.Z (equal to <Version> in Auspex.csproj) builds one archive per Linux platform and publishes them as
+# a GitHub release with SHA256SUMS, which install.sh reads. Each archive holds auspex, auspex-view and nb at the pin
+# below, all self-contained: no .NET on the machine that runs them. macOS and Windows are built from source
+# (project/todo.md, "A remix doc: building on other OSes").
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  # nb at the revision this release was made with. Move it knowingly: auspex refuses a Harbor nb whose
+  # --version is not the host's, and the two drift.
+  NB_REF: 40095b20b06a08dd7a5581886a3ddeffda92171e
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - rid: linux-x64
+            runner: ubuntu-24.04
+          - rid: linux-arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: auspex }
+      - uses: actions/checkout@v4
+        with: { repository: breitreiter/nb, ref: "${{ env.NB_REF }}", path: nb }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "10.0.x" }
+      # the playground's fixture is a TypeScript CLI, built and tested for real by its checks
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+
+      - name: Version
+        id: version
+        working-directory: auspex
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Auspex.csproj)
+          if [ "${GITHUB_REF_TYPE}" = tag ] && [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "tag ${GITHUB_REF_NAME} is not v${version}, the version in Auspex.csproj" >&2; exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish
+        env:
+          RID: ${{ matrix.rid }}
+          OUT: ${{ github.workspace }}/auspex-${{ steps.version.outputs.version }}-${{ matrix.rid }}
+        run: |
+          single="-c Release -r $RID --self-contained -p:PublishSingleFile=true -p:InvariantGlobalization=true -p:DebugType=none"
+          dotnet publish auspex/Auspex.csproj $single -p:EnableCompressionInSingleFile=true -o pub/auspex
+          dotnet publish auspex/View/Auspex.View.csproj $single -p:EnableCompressionInSingleFile=true -o pub/view
+          # nb loads its providers as plugins from providers/ beside it, so it ships as a directory
+          dotnet publish nb/nb.csproj $single -o "$OUT/nb"
+          cp pub/auspex/auspex pub/view/auspex-view "$OUT/"
+          cp auspex/LICENSE.txt "$OUT/"
+          "$OUT/auspex" --version
+          "$OUT/nb/nb" --version
+
+      - name: Playground on the binaries
+        env:
+          OUT: ${{ github.workspace }}/auspex-${{ steps.version.outputs.version }}-${{ matrix.rid }}
+        run: |
+          git -C auspex archive HEAD | (mkdir smoke && tar -x -C smoke)
+          cd smoke
+          echo '{"nb":{"config":"nb.json"}}' > exams/auspex.json
+          echo '{"ActiveProvider":"Mock","Trust":false,"ChatProviders":[{"Name":"Mock","Response":"OK"}]}' > exams/nb.json
+          export PATH="$OUT/nb:$OUT:$PATH"
+          auspex run playground
+          auspex grade playground
+          auspex report playground
+          grep -q '| assistant=mock | 2 of 2 | 2 |' reports/playground/explore/summary.md
+
+      - name: On a machine with no .NET
+        env:
+          OUT: ${{ github.workspace }}/auspex-${{ steps.version.outputs.version }}-${{ matrix.rid }}
+        run: |
+          docker run --rm -v "$OUT:/a:ro" -v "$PWD/smoke:/w" -w /w debian:bookworm-slim sh -ec '
+            apt-get update -qq && apt-get install -y -qq libssl3 git >/dev/null
+            test ! -e /usr/share/dotnet && test ! -e /usr/lib/dotnet
+            export PATH=/a/nb:/a:$PATH
+            auspex --version; nb --version
+            auspex list >/dev/null
+            auspex report playground'
+
+      - name: Archive
+        env:
+          NAME: auspex-${{ steps.version.outputs.version }}-${{ matrix.rid }}
+        run: tar -czf "$NAME.tar.gz" "$NAME" && sha256sum "$NAME.tar.gz" > "$NAME.tar.gz.sha256"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.rid }}
+          path: auspex-*.tar.gz*
+
+  release:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true }
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat *.sha256 > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
+            --notes "See CHANGELOG.md. nb ${NB_REF:0:7} is bundled." *.tar.gz SHA256SUMS
