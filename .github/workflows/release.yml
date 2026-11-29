@@ -85,7 +85,7 @@ jobs:
             test ! -e /usr/share/dotnet && test ! -e /usr/lib/dotnet
             export PATH=/a/nb:/a:$PATH
             auspex --version; nb --version
-            auspex list >/dev/null
+            auspex list playground >/dev/null
             auspex report playground'
 
       - name: Archive
