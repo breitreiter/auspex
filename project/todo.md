@@ -1573,3 +1573,32 @@ auspex, and promises nothing about the viewer's internals. The open points
 from the Vercel note to settle or name: why the tries read as stale when a
 registry builds the image, and how long a cold start takes. A sign-in or
 private exams are not part of this; the hosted viewer stays read-only.
+
+## Adding an axis should not stale the tries already made
+
+Found 2026-11-29, planning a `skill` axis on `agent-onboarding`. The core
+loop is: make tries, read what went wrong, propose a change, test it. The
+natural way to test it is a new axis whose reference value is what was
+already run. Here the skill is baked into the fixtures' image, so putting
+it behind a parameter changes `fixture.json`'s `image.run`, which is in
+the job's hash (`Exam.JobHash`), and all 18 tries go stale: the baseline
+has to be paid for again before the change can be compared with anything.
+
+To investigate:
+
+- Which ways of adding an axis stale the bank today, and which do not. A
+  value's `files` over the checkout should not; a new parameter the image
+  reads does; what of a new axis with one value and nothing set?
+- Whether the job's hash can be computed over what the agent meets as
+  built, not over how the definition spells it, so that a refactor into a
+  parameter whose reference value reproduces the old build hashes the same.
+- Failing that, a declaration by the author (the user's words: "I pinky
+  swear this new axis value is identical to what we've tested in the
+  past"): the reference value of a new axis names the hash it stands in
+  for, the earlier tries are read as that value, and every report and
+  comparison that reads them says so, with who declared it and when. It is
+  a claim Auspex cannot check, so it must be visible wherever a number
+  rests on it, and `auspex build` could at least compare the two starting
+  workspaces where it can build both.
+- What a try's manifest needs for this: it has no value on an axis that
+  did not exist when it was made (`Bank.Stale`, `Axes`).
