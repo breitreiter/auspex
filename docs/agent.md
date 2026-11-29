@@ -7,8 +7,11 @@ checks, and reports how one version of your work compares with another.
 The counting and the report are done by deterministic code, with no model
 involved.
 
-This page takes you from a clone to a first report, then to an exam of your
-own. Each step says who does it. Allow half an hour for steps 1 and 2.
+This page is for you and your coding agent together: hand your agent this
+file and work through it with them. It goes from installing Auspex to a
+first report, then to an exam of your own. Each step says who does it, and
+three things are always yours: running `auspex setup`, agreeing any spend,
+and approving an exam's plan. Allow half an hour for steps 1 and 2.
 
 ## If you are a coding agent
 

@@ -91,16 +91,16 @@ harness `nb` in `~/.local/bin`; the clone holds the example exams. Running
 coding agents also needs rootless podman (Docker works and is not
 maintained) and uv. macOS and Windows are not supported; to try them, build
 from source with the .NET 10 SDK, as
-[`docs/getting-started.md`](docs/getting-started.md) shows.
+[`docs/agent.md`](docs/agent.md) shows.
 
 `auspex setup` is a short wizard for providers and keys. Run it in a
 terminal yourself, not through a coding agent: keys go to a file in your
 user profile, never to the repository. The full walk
-through are in [`docs/getting-started.md`](docs/getting-started.md).
+through are in [`docs/agent.md`](docs/agent.md).
 
 ## Get started
 
-[`docs/getting-started.md`](docs/getting-started.md) goes from a clone to
+[`docs/agent.md`](docs/agent.md) goes from an install to
 a first report in three steps:
 
 1. **The playground** ([`exams/playground`](exams/playground)): a
@@ -121,7 +121,7 @@ auspex report <exam>   # reports/<exam>/explore/summary.md
 
 ## Documentation
 
-- [`docs/getting-started.md`](docs/getting-started.md): clone to first report
+- [`docs/agent.md`](docs/agent.md): install to first report, for you and your agent
 - [`docs/cli.md`](docs/cli.md): every command and flag; tries, what is live, the report
 - [`docs/configuration.md`](docs/configuration.md): exams, stages, axes and values, fixtures, checks, judges, and the machine's config
 - [`docs/network.md`](docs/network.md): what a coding agent's container can reach, and why

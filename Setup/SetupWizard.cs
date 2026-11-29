@@ -568,7 +568,7 @@ static partial class SetupWizard
             Columns(w.Written.Select(kv => new[] { kv.Key, string.Join(", ", kv.Value) }));
         }
         AnsiConsole.MarkupLine("\n[bold]Next[/]");
-        Columns([["auspex run playground", "no model, no key: your first report"], ["then see docs/getting-started.md", ""]]);
+        Columns([["auspex run playground", "no model, no key: your first report"], ["then see docs/agent.md", ""]]);
         AnsiConsole.WriteLine();
         AnsiConsole.WriteLine("Your coding agent can read all of this with `auspex setup --check`.");
         AnsiConsole.WriteLine("Run `auspex setup` again to change anything.");

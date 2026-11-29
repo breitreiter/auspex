@@ -1641,8 +1641,8 @@ viewer worked as written. Nothing in the guide was wrong. What was missing:
 - **`summary.md` says "Flagged steps: not read"** and the guide never
   mentions `auspex friction`.
 
-Steps 2 and 3 were not walked. A fix to `docs/getting-started.md` is copied
-to `docs/agent.md` (`SiteTests`).
+Steps 2 and 3 were not walked. A fix goes in `docs/agent.md`, the one guide
+since 2026-11-29 (`getting-started.md` points at it).
 
 ## User management for the hosted viewer: not until a second user
 
