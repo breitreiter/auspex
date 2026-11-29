@@ -57,7 +57,7 @@ friend's exam are not part of Monday morning.
 | The setup documentation | `docs/getting-started.md`, walked from a clean clone through `playground` and the viewer. Step 2 (Gemini) not walked. Not yet tested by an agent that has seen none of this |
 | The remix documentation | a first pass in `docs/remix/`: seams, promises, four recipes, three of them run. `plans/remix.md`'s own seams table is stale beside it |
 | `tern-docs` | published. The machine's name, paths and gateway are replaced in the published copy; the transcripts were searched for names and keys, not read line by line |
-| `agent-onboarding` | pinned after the rename (layer 10) and published with nine tries of Qwen Code on the local model: **0 of 9 passed**, and seven wrote no exam auspex could find, most inventing a YAML file. Claude Code on Sonnet is named in each project and has no tries: paid, not agreed. The site's card for it still says the tries are being made |
+| `agent-onboarding` | pinned after the rename (layer 10) and published with 18 tries. Claude Code on Sonnet: **4 of 9 passed** (allotment 3 of 3, bikekitchen 1 of 3, toolshed 0 of 3), $2.54 recorded. Qwen Code on the local model: **0 of 9**, seven of them writing no exam auspex could find, most inventing a YAML file. The site's card says so |
 
 ### `tern-docs`, as it reads today
 
@@ -75,9 +75,9 @@ friend's exam are not part of Monday morning.
 
 ### To do before Monday morning
 
-- [ ] **Decide what `agent-onboarding` shows**: Qwen's 0 of 9 as it is, or
-      with Claude Code on Sonnet beside it (paid, spend to agree). Then
-      the card's finding line on the site.
+- [x] `agent-onboarding` shows both agents, and the card has its finding.
+- [ ] **Read why Sonnet failed five tries** before anyone asks: what in the
+      skill or the docs each one tripped on is the point of the exam.
 - [ ] **"Enforce HTTPS"** on GitHub Pages, and check `https://auspex.bot`.
 - [ ] **Art, owed by the user**: a logo, a favicon and a preview image for
       links. There is none; a link's card is text only until then.
