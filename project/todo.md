@@ -1633,3 +1633,28 @@ viewer worked as written. Nothing in the guide was wrong. What was missing:
 
 Steps 2 and 3 were not walked. A fix to `docs/getting-started.md` is copied
 to `docs/agent.md` (`SiteTests`).
+
+## Rudimentary user management for the hosted viewer
+
+Added 2026-11-29. `project/plans/report-hosting.md` starts the invite list
+as a text file baked into the deploy. That means editing a file and shipping
+a new image to add a person, which will not last past a handful of invites
+or a second person doing the inviting (the user, 2026-11-29: "edit this text
+file to modify users" has a limited shelf life). Rudimentary means: add,
+remove and list the people who may sign in, each person's handle (the
+`<handle>` in the plan's addresses) and whether they may publish publicly
+(an open point of that plan), and a change that takes effect with no
+redeploy. Nothing more: no roles beyond that, no self sign-up (the plan
+rules it out), no teams yet.
+
+Two things to settle first:
+
+- **Where the list lives** once it is not in the image. The plan has no
+  database and puts snapshots in Blob Storage, so one file there may be
+  enough. A shared viewer site for a team (the recipe above) would want the
+  same thing on any host, so keep it host-neutral.
+- **Who changes it, and from where.** The viewer is read-only in v1, and
+  changes go through the CLI, MCP or Claude (`viewer-v1-read-only`). An
+  admin page in the viewer would break that rule, while a CLI verb beside
+  the upload verb would not. Decide this with the user. Don't assume a
+  page.
