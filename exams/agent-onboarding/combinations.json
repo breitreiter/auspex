@@ -1,0 +1,85 @@
+{
+  "combinations": [
+    {
+      "configuration": "project=allotment,assistant=sonnet",
+      "hash": "sha256:00fb803af51b76445b8ae3ac1f22734ea168ba8edd9e49c9920485e823935710",
+      "base": "sha256:0d0a668f0c061631bd1ae49ad21b8beb375de8894be253df64840913295d26d4",
+      "differs": [],
+      "checked": "2026-11-28T22:11:28Z",
+      "unclear": [
+        "Dockerfile (project=allotment and assistant=sonnet each change it alone, in the same or neighbouring lines, or it is not small text)"
+      ]
+    },
+    {
+      "configuration": "project=bikekitchen,assistant=sonnet",
+      "hash": "sha256:7e7d1cdb3916c9e0cf3dd9355c623010542946709425ed3fe3d7805071b2d887",
+      "base": "sha256:0d0a668f0c061631bd1ae49ad21b8beb375de8894be253df64840913295d26d4",
+      "differs": [],
+      "checked": "2026-11-28T22:11:28Z",
+      "unclear": [
+        "Dockerfile (project=bikekitchen and assistant=sonnet each change it alone, in the same or neighbouring lines, or it is not small text)"
+      ]
+    },
+    {
+      "configuration": "project=toolshed,assistant=sonnet,skill=revised",
+      "hash": "sha256:42bb1d16ee9454b4085b29116c8c854d2183bba15c039762185d3eca69323e4c",
+      "base": "sha256:9597d27455c25be2b4ed61e8b1d84ffed3497fa02090eb16a2d5562494b80374",
+      "differs": [],
+      "checked": "2026-11-29T19:15:02Z"
+    },
+    {
+      "configuration": "project=allotment,assistant=qwen,skill=revised",
+      "hash": "sha256:77ae7945325a8fee88fc65eaaa9527971ddaa8d3df0d1b8108dfe8ceae1f9c6b",
+      "base": "sha256:9597d27455c25be2b4ed61e8b1d84ffed3497fa02090eb16a2d5562494b80374",
+      "differs": [],
+      "checked": "2026-11-29T19:15:02Z"
+    },
+    {
+      "configuration": "project=allotment,assistant=sonnet,skill=pinned",
+      "hash": "sha256:09243637c05a63793cacdb5cacdbf4fafd064b8a87901a8fddef7e6f15ea6162",
+      "base": "sha256:9597d27455c25be2b4ed61e8b1d84ffed3497fa02090eb16a2d5562494b80374",
+      "differs": [],
+      "checked": "2026-11-29T19:15:02Z",
+      "unclear": [
+        "Dockerfile (project=allotment and assistant=sonnet each change it alone, in the same or neighbouring lines, or it is not small text)"
+      ]
+    },
+    {
+      "configuration": "project=allotment,assistant=sonnet,skill=revised",
+      "hash": "sha256:db9413cfc81f4e4a42d8c5fb8aca02d457881e1e853d41419464b3d87f374984",
+      "base": "sha256:9597d27455c25be2b4ed61e8b1d84ffed3497fa02090eb16a2d5562494b80374",
+      "differs": [],
+      "checked": "2026-11-29T19:15:02Z",
+      "unclear": [
+        "Dockerfile (project=allotment and assistant=sonnet and skill=revised each change it alone, in the same or neighbouring lines, or it is not small text)"
+      ]
+    },
+    {
+      "configuration": "project=bikekitchen,assistant=qwen,skill=revised",
+      "hash": "sha256:e0d12db0aaab73fe553fd5b1301d25dfaade4e12d6444b3a968ef29b0d9be475",
+      "base": "sha256:9597d27455c25be2b4ed61e8b1d84ffed3497fa02090eb16a2d5562494b80374",
+      "differs": [],
+      "checked": "2026-11-29T19:15:02Z"
+    },
+    {
+      "configuration": "project=bikekitchen,assistant=sonnet,skill=pinned",
+      "hash": "sha256:5766fdde9934dae0f7a48dab3e66012cd7399e6db462b9192949945fb7a5c71c",
+      "base": "sha256:9597d27455c25be2b4ed61e8b1d84ffed3497fa02090eb16a2d5562494b80374",
+      "differs": [],
+      "checked": "2026-11-29T19:15:02Z",
+      "unclear": [
+        "Dockerfile (project=bikekitchen and assistant=sonnet each change it alone, in the same or neighbouring lines, or it is not small text)"
+      ]
+    },
+    {
+      "configuration": "project=bikekitchen,assistant=sonnet,skill=revised",
+      "hash": "sha256:6b9d2c029993e5122e5ed0f0755225676398d1883d215f0272c110a77b3e30b8",
+      "base": "sha256:9597d27455c25be2b4ed61e8b1d84ffed3497fa02090eb16a2d5562494b80374",
+      "differs": [],
+      "checked": "2026-11-29T19:15:02Z",
+      "unclear": [
+        "Dockerfile (project=bikekitchen and assistant=sonnet and skill=revised each change it alone, in the same or neighbouring lines, or it is not small text)"
+      ]
+    }
+  ]
+}

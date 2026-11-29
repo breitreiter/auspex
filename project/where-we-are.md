@@ -6,7 +6,11 @@ updated: 2026-11-29
 status: a checklist, not a record. The record is the plans (`plans/axes-build.md`, `rename-to-auspex.md`, `site.md`, `report-hosting.md`, `remix.md`). Tick items off here, and rewrite the page once Monday is past
 ---
 
-# Where auspex stands (2026-11-28, Saturday afternoon)
+# Where auspex stands (2026-11-29, Sunday)
+
+**0.4.0 is released** (2026-11-29): the rename and axes, with prebuilt Linux
+binaries (x64, arm64; `auspex`, `auspex-view` and nb) from a tagged GitHub
+release and `install.sh` (#6, closed). macOS and Windows build from source.
 
 Proctor is auspex. The tool, the binary, the variables, the files, the
 skills, the prose, this directory (`/srv/aiwork/auspex`) and the repository
@@ -20,7 +24,7 @@ slice 7, before the rename.
 Every exam is stages and axes (slice 7, 2026-11-27). The viewer is `View/`,
 its pages built in the designed style on Web Awesome.
 
-## What happened today
+## What happened on Saturday, 2026-11-28
 
 - **The rename, layers 1 to 5, 7 and 9** of `plans/rename-to-auspex.md`, whose
   "Done" section says what each did. No old name is read: no compatibility
@@ -53,7 +57,7 @@ friend's exam are not part of Monday morning.
 |---|---|
 | `app.auspex.bot` | **live**, over HTTPS, with `tern-docs` and `agent-onboarding` public and no sign-in. It is the viewer started `--public` on a root made by `View/hosting/make-root.py`, baked into an image (`View/hosting/Containerfile`) and run as one Container App (`auspex-rg`, East US). `/sign-in` is a page that says closed beta. No `publish` verb, no accounts, no snapshots by date: a new publish is a new image. The image is built with podman here and pushed; built by the registry from an uploaded context, the tries read as stale, not looked into |
 | `auspex.bot` | **live over HTTPS** (2026-11-29); GitHub Pages serves `docs/`, and HTTP redirects |
-| The site | the front door rebuilt on 2026-11-29 from the user's design canvas "auspex.bot home", board A (`docs/index.html`, `docs/assets/home.css`), with the mark, a favicon, a preview image for links (`docs/assets/card.png`) and a still of `tern-docs` in the hero. Three departures from the canvas: the .NET SDK is "needed", since no binaries ship (#6); the Google figure's words say what the source measured (6.8% of 117 prompts passed for Gemini 3.0 without the skill; 93% is the remainder); steps 1 to 3 of the track are grey so the loop alone is lime. Before that: the user's copy, `providers.html` restyled with its anchors kept, the guide raw at `/agent.md` and rendered at `agent.html`, `llms.txt`. Dark only. The other pages (`agent.html`, `read.html`, `remix/`, `providers.html`) keep the report's form and take the mark in their nav from `site.css` |
+| The site | the front door rebuilt on 2026-11-29 from the user's design canvas "auspex.bot home", board A (`docs/index.html`, `docs/assets/home.css`), with the mark, a favicon, a preview image for links (`docs/assets/card.png`) and a still of `tern-docs` in the hero. Three departures from the canvas: what it needs says prebuilt Linux binaries, with the .NET SDK only for building from source (since 0.4.0; it said "needed" before #6); the Google figure's words say what the source measured (6.8% of 117 prompts passed for Gemini 3.0 without the skill; 93% is the remainder); steps 1 to 3 of the track are grey so the loop alone is lime. Before that: the user's copy, `providers.html` restyled with its anchors kept, the guide raw at `/agent.md` and rendered at `agent.html`, `llms.txt`. Dark only. The other pages (`agent.html`, `read.html`, `remix/`, `providers.html`) keep the report's form and take the mark in their nav from `site.css` |
 | The setup documentation | `docs/agent.md` (`getting-started.md` points at it since 2026-11-29), walked from a clean clone through `playground` and the viewer. Step 2 (Gemini) not walked. Not yet tested by an agent that has seen none of this |
 | The remix documentation | a first pass in `docs/remix/`: seams, promises, four recipes, three of them run. `plans/remix.md`'s own seams table is stale beside it |
 | `tern-docs` | published. The machine's name, paths and gateway are replaced in the published copy; the transcripts were searched for names and keys, not read line by line |
@@ -135,8 +139,9 @@ and `docs/providers.html` are rewritten with the site.
 
 - [ ] **Layer 8**: `docs/migrating-from-proctor.md`, for someone coming from
       0.3.
-- [ ] **Layer 10**: `agent-onboarding` and `exam-authoring` pinned again at a
-      revision after the rename. A real try of either waits for it.
+- [ ] **Layer 10**: `exam-authoring` pinned again at a revision after the
+      rename; a real try of it waits for that. `agent-onboarding` was pinned
+      again on 2026-11-28 and its 48 tries were made at that pin.
 - [ ] **Layer 11**: nb's refusal, which still says "a proctor arm".
 - [ ] **The private checkout** (`/srv/aiwork/auspex-private`, the old viewer
       repository): a remote on the user's server, the scrub, whether
@@ -145,8 +150,8 @@ and `docs/providers.html` are rewritten with the site.
 - [ ] **The seven old local branches** (`exam-cleanup`, `exam-live`,
       `exam-pool`, `exam-rename`, `exam-variants`, `script-check-outdated`,
       `workbench-plan`), two of them in worktrees: delete or keep.
-- [ ] **The version.** One revision when the work in flight is done,
-      tentatively 0.9; the rename is under "Unreleased".
+- [x] **The version.** 0.4.0 (2026-11-29) carries the rename, axes and the
+      binaries; the earlier talk of 0.9 was dropped.
 
 ## After the launch, in the order the plans imply
 
@@ -156,7 +161,9 @@ and `docs/providers.html` are rewritten with the site.
 2. [ ] **Evidence**: `tern-docs` with planted failure modes. Paid runs, so
        agree the spend first.
 3. [ ] **The docs self-test**: the guide and the skill measured with
-       `agent-onboarding` at a pinned revision (layer 10 first).
+       `agent-onboarding` at a pinned revision. Begun: the `skill` axis
+       (2026-11-29) measured one revision of the skill; the guide is not
+       measured yet.
 4. [ ] **The remix pages in full** (`remix.md`): seams and promises, the
        bank described for a user, and JSON and exit codes from the verbs.
 5. [ ] **A logo.**
@@ -173,18 +180,29 @@ and `docs/providers.html` are rewritten with the site.
   (`todo.md`, "The viewer's pages are designed"). Both paid.
 - `research_notes/` at the root is untracked: two notes, not written by the
   session that wrote this page.
+- `exams/agent-onboarding/combinations.json` was rebuilt on 2026-11-29 after
+  the `skill` axis (the copy of 2026-11-28 matched no configuration) and is
+  committed, as `build` means it to be. Of the seven several-valued
+  configurations, three are their values put together; the four with
+  `assistant=sonnet` and a project other than toolshed cannot be told,
+  since the project, the assistant and the skill each change the
+  `Dockerfile` in neighbouring lines. Rebuild it whenever an axis changes;
+  its configuration hook swaps imp to `qcoder` when `LLM_MODEL_HOST` is set.
+- `project/view/where-we-are.md` is a snapshot from 2026-11-21 that asks to
+  be deleted once the mocks are reviewed; they were. Archive or delete.
 
 ## Deferred on purpose (the user, 2026-11-27)
 
-The install story: #6 (prebuilt binaries), a dotnet tool, CI, nb's own
-release, and the .NET and sibling-nb build. It hurts, but Monday doesn't need
-it. Rootless podman only; Modal is out of the core, at the tag `modal-in-core`.
+The rest of the install story: a dotnet tool, CI beyond the release
+workflow, nb's own release, and macOS and Windows binaries. #6 (prebuilt
+Linux binaries, with nb bundled at a pinned revision) shipped in 0.4.0 after
+all. Rootless podman only; Modal is out of the core, at the tag `modal-in-core`.
 
 ## What is not in git
 
 | What | Where | Note |
 |---|---|---|
-| The paid tries | `bank/`, `log/`, `exams-seen/` | `tern-docs` (four a side, made 2026-11-28, $3.31). Tries from before the rename are still on disk and are read by nothing. Never delete; archive to the NAS if disk is short |
+| The paid tries | `bank/`, `log/`, `exams-seen/` | `tern-docs` (four a side, made 2026-11-28, $3.31); `agent-onboarding` (48 current, four a configuration, made 2026-11-29, $5.80 recorded, and the 18 of 2026-11-28 staled by the `skill` axis). Tries from before the rename are still on disk and are read by nothing. Never delete; archive to the NAS if disk is short |
 | The machine's config | `exams/auspex.json`, `exams/nb.json` | Each machine has its own |
 | The private checkout | `/srv/aiwork/auspex-private` | `project/trials/`, `datasets/`, `bench/`, the hosting plan. Never to GitHub |
 | Private notes | `/srv/aiwork/proctor-private` | Kept its name |
