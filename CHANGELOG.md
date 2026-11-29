@@ -6,7 +6,7 @@ The project was called proctor until 2026-11-28, and entries from before then sa
 Before 1.0 a minor bump means a breaking change to the layout, the file
 formats or the vocabulary; a patch bump does not.
 
-## Unreleased
+## 0.4.0 — 2026-11-29
 
 - **Prebuilt binaries for Linux (x64, arm64), no .NET needed** (#6). A tag
   `v<Version>` makes a GitHub release (`.github/workflows/release.yml`) with
