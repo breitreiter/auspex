@@ -2,6 +2,7 @@
 # Do the fixture's own tests pass as the run left the repository? Reason: the counts.
 set -uo pipefail
 cd "$AUSPEX_WORK" || exit 1
+command -v npm >/dev/null || { echo "npm not found: this check runs a TypeScript repository's tests and needs Node 22"; exit 3; }
 [ -d node_modules ] || npm ci --no-audit --no-fund --silent >/dev/null 2>&1 || { echo "npm ci failed"; exit 1; }
 out=$(npm test --silent 2>&1)
 pass=$(grep -m1 -E '^# pass ' <<<"$out" | awk '{print $3}')

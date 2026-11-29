@@ -33,10 +33,14 @@ Follow these rules through every step of this page.
 - **Agree the spend before any run that calls a hosted model.** Estimate
   the requests (configurations × `tries` × stages) and get the user's
   yes first. Exams on nb's Mock provider cost nothing, and
-  `readme-answers` fits in Gemini's free tier.
+  `readme-answers` fits in Gemini's free tier, when the key's project has
+  one.
 - **Plan an exam with the shipped skill**, `skills/auspex-exam/`. It
   covers planning with the user, building the files, and proving the checks
   for free before a paid run.
+- **Don't edit the example exams.** If one needs a change this page does
+  not cover, copy it under a new id in `exams/`, so that `git pull` keeps
+  working.
 - **Leave the machine's files out of git.** Setup writes
   `exams/auspex.json`, `exams/nb.json`, `exams/setup.json` and
   `exams/sandbox-plan.md`, and lists them in `exams/.gitignore`. Edit only
@@ -51,9 +55,9 @@ Follow these rules through every step of this page.
 Who: you or your agent.
 
 On Linux (x64 or arm64), install the prebuilt binaries, then clone the
-repository for its example exams. You need git, OpenSSL 3 (every
-distribution has it) and Node 22 (the first fixture is a small TypeScript
-CLI). No .NET.
+repository for its example exams. Auspex needs git and OpenSSL 3 (every
+distribution has it), and no .NET. The playground in step 1 also needs
+Node 22, for the repository it grades; Auspex itself does not.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/breitreiter/auspex/master/install.sh | sh
@@ -78,6 +82,11 @@ alias auspex="dotnet $PWD/bin/Debug/net10.0/auspex.dll"
 ## 1. The playground, with no model and no key
 
 Who: you run `auspex setup`. You or your agent run the rest.
+
+The playground's repository is a small TypeScript CLI, and two of its
+checks build it and run its tests on your machine when you grade, with
+`npm` and `tsc`. That is the only reason for Node 22: install it however
+you usually do (your distribution's `nodejs` if it is 22 or later, or nvm).
 
 ```bash
 auspex setup                   # you, in a terminal: choose "Skip for now" at every job
@@ -131,6 +140,25 @@ shows how `for-scripts` differs from `as-shipped`, try against try.
 The run is 48 requests. On Gemini's free tier that costs nothing, though
 Google may use free-tier requests to improve its models. The free tier
 allows only a few requests a minute, so the run takes a few minutes.
+
+Google does not offer the free tier to every project or country, and
+setup's key check cannot tell: listing models is allowed either way. Then
+every try is lost at its first request with `provider_error`, and the
+stage's `stderr.txt` under `bank/readme-answers/` has Google's
+`PERMISSION_DENIED`, "The Gemini API free tier is not available for this
+project". Nothing was spent. Either make a key in a new project in AI
+Studio, or use OpenAI, which is paid: a few cents for the whole run on
+GPT-5.4 nano. For OpenAI, add the provider in setup as *OpenAI*, keep the
+name `openai`, and run the exam's `openai` value in place of the first
+`run`:
+
+```bash
+auspex run readme-answers --value assistant=openai
+auspex run readme-answers --value assistant=openai --value docs=for-scripts
+```
+
+`grade`, `report` and `compare` are then as above. The report and
+`compare` say that the Gemini configurations were not run.
 `exams/readme-answers/README.md` says what result to expect.
 
 ## 3. Your own exam

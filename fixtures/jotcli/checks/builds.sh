@@ -2,6 +2,7 @@
 # Does the repository compile as the run left it? Reason: the error count.
 set -uo pipefail
 cd "$AUSPEX_WORK" || exit 1
+command -v npm >/dev/null || { echo "npm not found: this check builds a TypeScript repository and needs Node 22"; exit 3; }
 [ -d node_modules ] || npm ci --no-audit --no-fund --silent >/dev/null 2>&1 || { echo "npm ci failed"; exit 1; }
 out=$(npx tsc --pretty false 2>&1)
 errors=$(grep -c 'error TS' <<<"$out" || true)
