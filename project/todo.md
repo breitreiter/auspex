@@ -1602,3 +1602,34 @@ To investigate:
   workspaces where it can build both.
 - What a try's manifest needs for this: it has no value on an axis that
   did not exist when it was made (`Bank.Stale`, `Axes`).
+
+## What a cold agent tripped on in the getting-started guide
+
+Found 2026-11-29: an agent with no knowledge of this repository was told
+"read auspex.bot/agent.md and help me set up Auspex" and followed it from a
+clean clone (nb at `0e11b21`, Auspex at `831d035`). It got through all of
+step 1 in about 90 seconds; clones, builds, `run`, `grade`, `report` and the
+viewer worked as written. Nothing in the guide was wrong. What was missing:
+
+- **Setup stops an agent that has no person.** `auspex setup` exits 2
+  without a terminal and the guide says only to ask the user to run it. The
+  agent got past it by copying `exams/auspex.example.json` and
+  `nb.example.json` unedited, which it learned from `run`'s error message,
+  not the guide, and which worked only because the example's `nb.path`
+  matches clones side by side. With a user at the keyboard the step works.
+  Decide whether the guide names the fallback or setup gets a way to skip
+  every job with no terminal.
+- **`alias auspex=…` does not expand in an agent's shell.** Give the agent
+  the function or the full `dotnet …/auspex.dll` command.
+- **`setup --check` exits 1** ("auspex setup has not been run here") after a
+  working run made from the example files.
+- **"auspex finds nb on PATH"** was not shown: the example config names nb
+  by path.
+- **The viewer's address carries a token.** "It prints the address to open"
+  is true, but `/playground` fetched without the cookie is a 403, and the
+  guide says neither that nor how to choose the port.
+- **`summary.md` says "Flagged steps: not read"** and the guide never
+  mentions `auspex friction`.
+
+Steps 2 and 3 were not walked. A fix to `docs/getting-started.md` is copied
+to `docs/agent.md` (`SiteTests`).
