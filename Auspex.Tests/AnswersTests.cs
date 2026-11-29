@@ -155,7 +155,6 @@ public class AnswersTests
 
         var long_ = coverage.Values.Single(v => v is { Axis: "length", Value: "long" });
         Assert.Equal((0, 0, null), (long_.Configurations, long_.Tries, long_.Last));
-        Assert.True(coverage.Values.Single(v => v is { Axis: "assistant", Value: "mock" }).Reference);
     }
 
     [Fact]

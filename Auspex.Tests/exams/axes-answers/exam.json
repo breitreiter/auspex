@@ -23,7 +23,7 @@
     "length": { "about": "how long the prompt is", "live": "short", "values": {
       "short": { "note": "the short prompt" },
       "long":  { "note": "the prompt's length line says long", "set": { "LENGTH": "long" } } } },
-    "assistant": { "about": "which assistant the customer runs the bot on; not ours to choose", "reference": "mock", "values": {
+    "assistant": { "about": "which assistant the customer runs the bot on; not ours to choose", "values": {
       "mock":   { "note": "nb on the Mock provider", "provider": "Mock", "model": "mock" },
       "mock-b": { "note": "nb on the second Mock provider", "provider": "MockB", "model": "mock" } } }
   },

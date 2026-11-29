@@ -49,7 +49,7 @@ static class AxesPages
             page.Append($"<div class=\"row axis{(i == 0 ? " first" : "")}\"><span class=\"stack\"><span {Mono}>{E(axis)}</span><span class=\"small soft\">{E(def.About ?? "")}</span></span><span>");
             foreach (var v in coverage.Values.Where(v => v.Axis == axis))
             {
-                var mark = v.Live ? " <wa-badge class=\"light light-live\" appearance=\"outlined\">live</wa-badge>" : v.Reference ? " <wa-badge class=\"tag tag-none\" appearance=\"outlined\" title=\"Held here when another axis is looked at\">reference</wa-badge>" : "";
+                var mark = v.Live ? " <wa-badge class=\"light light-live\" appearance=\"outlined\">live</wa-badge>" : "";
                 var compare = def.Live is { } live && !v.Live
                     ? $" · <a href=\"{Q($"/{e.Id}/compare", ("change", $"{axis}={v.Value}"), ("against", $"{axis}={live}"), ("as_of", coverage.AsOf))}\">{E(v.Value)} vs {E(live)}</a>" : "";
                 page.Append($"<div class=\"val\"><span><span {Mono}>{E(v.Value)}</span>{mark}</span><span class=\"stack\"><span class=\"small\">{(v.Tries == 0 ? "<b>no tries</b>" : $"{v.Tries} {(v.Tries == 1 ? "try" : "tries")} in {v.Configurations} configuration{(v.Configurations == 1 ? "" : "s")}")}{compare}</span>")

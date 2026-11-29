@@ -50,11 +50,28 @@ static class ComparePage
             .Append(Fact(query("as_of") is { Length: > 0 } ? "As it stood at" : "As of", E(answer.AsOf))).Append("</dl></header>");
         if (answer.TriesSince > 0)
             page.Append($"<div class=\"said soft\">{answer.TriesSince} {(answer.TriesSince == 1 ? "try has" : "tries have")} been made in these configurations since. <a href=\"{AxesPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", other))}\">As it is now</a></div>");
-        if (others > 0)
-            page.Append($"<div class=\"said soft\">The same change was compared in {others} other {(others == 1 ? "setting" : "settings")} of the other axes. <a href=\"{AxesPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", other), ("as_of", query("as_of")), ("settings", "all"))}\">Every setting</a></div>");
-        if (answer.NotRun.Count > 0)
-            page.Append($"<div class=\"said soft\">Not run, so not compared: {E(string.Join("; ", answer.NotRun))}.</div>");
-        foreach (var caution in answer.Cautions)
+        // Auspex measured the difference between these two wherever the other axes let it: say which other pairs those are, by name.
+        if (others > 0 || answer.NotRun.Count > 0)
+        {
+            var axes = string.Join(" and ", answer.Change.Keys);
+            var pairs = compared.Where(c => c != cell).Select(c => $"<span class=\"mono\">{E(c.Value.Name ?? c.Value.Configuration)}</span> vs <span class=\"mono\">{E(c.Against.Name ?? c.Against.Configuration)}</span>").ToList();
+            var also = others > 0 ? $"The same difference in {E(axes)} was also measured in {others} other {(others == 1 ? "pair" : "pairs")}, with the other axes set differently: {string.Join(", ", pairs)}." : "";
+            var unrun = answer.NotRun.Count > 0 ? $" {answer.NotRun.Count} more {(answer.NotRun.Count == 1 ? "pair has" : "pairs have")} no tries on one side." : "";
+            page.Append($"<div class=\"said soft\">{also}{unrun} <a href=\"{AxesPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", other), ("as_of", query("as_of")), ("settings", "all"))}\">Every pair side by side</a></div>");
+        }
+        // Of the cautions, only those about the two configurations on this page: the answer's are about every pair in it.
+        foreach (var side in new[] { cell.Value, cell.Against })
+        {
+            var said = side.Together switch
+            {
+                P.Combinations.More => "auspex build found a file in its starting workspace that is not just its values' changes laid together, so some script reads more than one axis. Part of what differs here may come from those values meeting.",
+                P.Combinations.Unclear => "two of its values change the same lines of a file, so auspex build cannot show that its starting workspace is just those values' changes laid together. Part of what differs here may come from those values meeting.",
+                P.Combinations.NotChecked => "auspex build has not yet checked that its starting workspace is just its values' changes laid together.",
+                _ => null,
+            };
+            if (said is not null) page.Append($"<div class=\"said soft\"><span class=\"mono\">{E(side.Name ?? side.Configuration)}</span>: {E(said)}</div>");
+        }
+        foreach (var caution in answer.Cautions.Where(c => c.StartsWith("The standard moved", StringComparison.Ordinal)))
             page.Append($"<div class=\"said\"><span class=\"soft\">{E(caution)}</span></div>");
 
         var predictions = (answer.Predictions ?? []).Where(p => p.Configuration == cell.Value.Configuration && p.Against == cell.Against.Configuration).ToList();
@@ -71,7 +88,7 @@ static class ComparePage
 
         Measures(page, cell, mine, other, Predicted);
         Checks(page, cell, mine, other, Predicted);
-        Stages(page, exam, cell, mine, other);
+        Stages(page, e, exam, cell, mine, other);
         Friction(page, cell, mine, other);
 
         page.Append("<section class=\"sec sec-plain\" aria-label=\"How this is counted\"><div class=\"sec-head\"><span class=\"label\">How this is counted</span></div>")
@@ -122,7 +139,7 @@ static class ComparePage
                 + string.Concat(values.Select(v => $"<span class=\"dist-dot\" style=\"left:{At(v)}\"></span>")) + (values.Count > 1 ? $"<span class=\"dist-med\" style=\"left:{At(median)}\"></span>" : "")
                 + $"</span><span class=\"dist-cap\">{E(r.Said(top))}</span></span>";
             var m = r.Measure;
-            var change = m.Direction == "same" ? "" : m.Change is { } c ? (c > 0 ? "+" : "−") + Math.Abs(c).ToString("0%", CultureInfo.InvariantCulture) : "";
+            var change = m.Direction == "same" ? "0%" : m.Change is { } c ? (Math.Abs(c) < 0.005 ? "" : c > 0 ? "+" : "−") + Math.Abs(c).ToString("0%", CultureInfo.InvariantCulture) : "–";
             page.Append($"<div class=\"row meas\"><span class=\"stack\"><span>{E(r.Name)}</span><span>{predicted(r.Metric, null)}</span></span><span class=\"lanes\">{Lane(mine, mineValues, m.Median ?? 0)}{Lane(other, otherValues, m.OtherMedian ?? 0)}</span>")
                 .Append($"<span class=\"stack r\"><span class=\"num strong\">{E(r.Said(m.Median ?? 0))}</span><span class=\"small dim num\">{E(Range(mineValues, r.Said))}</span></span>")
                 .Append($"<span class=\"stack r\"><span class=\"num\">{E(r.Said(m.OtherMedian ?? 0))}</span><span class=\"small dim num\">{E(Range(otherValues, r.Said))}</span></span>")
@@ -161,23 +178,32 @@ static class ComparePage
     }
 
     /// <summary>Each stage as plain statistics, the subject over the other: the share of its correctness checks a try held, and in how many tries it went right.</summary>
-    static void Stages(StringBuilder page, P.Exam exam, P.CellAnswer cell, string mine, string other)
+    static void Stages(StringBuilder page, Exam e, P.Exam exam, P.CellAnswer cell, string mine, string other)
     {
         Section(page, "Stages", "The share of each stage's correctness checks that held in a try: the average across tries, then the lowest and the highest try. A share, so stages with different numbers of checks read alike. Single tries are on each configuration's page.");
         page.Append("<div style=\"min-width:900px\"><div class=\"row row-head cstages\"><span>Stage</span><span></span><span class=\"r\">Average</span><span class=\"r\">Lowest</span><span class=\"r\">Highest</span><span class=\"r\">Right in</span><span>Outcome</span><span>Did not hold</span></div>");
-        foreach (var (s, i) in (cell.ByStage ?? []).Select((s, i) => (s, i)))
+        var stages = cell.ByStage ?? [];
+        foreach (var (s, i) in stages.Select((s, i) => (s, i)))
         {
             var about = exam.Stages.FirstOrDefault(t => t.Id == s.Stage) is { } stage ? P.Exam.Describe(stage) : "";
-            string Two(Func<P.StageTally, string> of, bool strong = false) => $"<span class=\"two r num{(strong ? "" : " soft")}\"><span{(strong ? " class=\"strong\"" : "")}>{of(s.Value)}</span><span class=\"soft\">{of(s.Against)}</span></span>";
-            var notHeld = s.Value.DidNotHold is { Count: > 0 } failed
-                ? string.Concat(failed.Select(f => $"<span class=\"stack\"><span><span class=\"mono\">{E(f.Check)}</span> <span class=\"soft\">in {f.Tries} of {s.Value.Graded} tries of {E(mine)}</span></span><span class=\"small dim\">{E(f.Reason ?? "")}</span></span>"))
+            var tally = (s.Value ?? s.Against)!;
+            string Two(Func<P.StageTally, string> of, bool strong = false) => $"<span class=\"two r num{(strong ? "" : " soft")}\"><span{(strong ? " class=\"strong\"" : "")}>{(s.Value is { } v ? of(v) : "–")}</span><span class=\"soft\">{(s.Against is { } a ? of(a) : "–")}</span></span>";
+            var outcome = s.Value is null || s.Against is null
+                ? $"<span class=\"dim\">only in {E(s.Value is null ? other : mine)}</span>"
+                : Outcome(s.Measure, true, cell.CouldConfirm, cell.SmallestP);
+            var (side, name) = s.Value is { } own ? (own, mine) : (s.Against!, other);
+            var notHeld = side.DidNotHold is { Count: > 0 } failed
+                ? string.Concat(failed.Select(f => $"<span class=\"stack\"><span><span class=\"mono\">{E(f.Check)}</span> <span class=\"soft\">in {f.Tries} of {side.Graded} tries of {E(name)}</span></span>{Reason(e.Id, s.Stage, f.Check, f.Reason, f.Try)}</span>"))
                 : "<span class=\"soft\">all held</span>";
-            page.Append($"<div class=\"row cstages\" style=\"padding:10px 0\"><span class=\"stack\"><span class=\"mono\">{i + 1}. {E(s.Stage)}</span><span class=\"small dim\">{E(about)} · {s.Value.Checks} correctness checks</span></span>")
+            page.Append($"<div class=\"row cstages\" style=\"padding:10px 0\"><span class=\"stack\"><span class=\"mono\">{i + 1}. {E(s.Stage)}</span><span class=\"small dim\">{E(about)} · {tally.Checks} correctness checks</span></span>")
                 .Append($"<span class=\"two small\"><span>{E(mine)}</span><span class=\"dim\">{E(other)}</span></span>")
                 .Append(Two(t => Share(t.Average), strong: true)).Append(Two(t => Share(t.Share?.Min))).Append(Two(t => Share(t.Share?.Max))).Append(Two(t => $"{t.Right} of {t.Of}"))
-                .Append(Outcome(s.Measure, true, cell.CouldConfirm, cell.SmallestP)).Append($"<span class=\"stack\" style=\"gap:6px\">{notHeld}</span></div>");
+                .Append(outcome).Append($"<span class=\"stack\" style=\"gap:6px\">{notHeld}</span></div>");
         }
-        page.Append("</div></div></section>");
+        page.Append("</div>");
+        if (stages.Count > 0 && stages.All(s => s.Value is null || s.Against is null))
+            page.Append($"<div class=\"said soft\">No stage runs in both: each stage here applies in one of the two, so no stage is compared, only listed.</div>");
+        page.Append("</div></section>");
     }
 
     static void Friction(StringBuilder page, P.CellAnswer cell, string mine, string other)
@@ -188,7 +214,7 @@ static class ComparePage
             page.Append("<div class=\"said soft\">Friction has not been read on every stage of these tries.</div></div></section>");
             return;
         }
-        string Change(double a, double b) => a == b ? "" : (a > b ? "+" : "−") + Number(Math.Abs(a - b));
+        string Change(double a, double b) => a == b ? "0" : (a > b ? "+" : "−") + Number(Math.Abs(a - b));
         page.Append($"<div style=\"min-width:760px\"><div class=\"row row-head fric\"><span>Label</span><span class=\"r\">{E(mine)}</span><span class=\"r\">{E(other)}</span><span class=\"r\">Change</span><span></span></div>");
         foreach (var l in cell.Friction)
             page.Append($"<div class=\"row fric\"><span><wa-badge class=\"tag tag-fr\" appearance=\"outlined\">{E(l.Label)}</wa-badge></span><span class=\"r fr\">{Number(l.PerTry)}</span><span class=\"r num soft\">{Number(l.OtherPerTry)}</span><span class=\"r num dim\">{Change(l.PerTry, l.OtherPerTry)}</span><span></span></div>");

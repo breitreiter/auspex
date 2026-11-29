@@ -21,7 +21,6 @@
   "axes": {
     "route": {
       "about": "where nb runs, and so which oracle answers it",
-      "reference": "bare",
       "values": {
         "bare": {
           "note": "nb on Haiku, bare on the host, its oracle in-process",

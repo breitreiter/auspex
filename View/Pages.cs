@@ -107,5 +107,20 @@ public static class Pages
     internal static string E(string text) => WebUtility.HtmlEncode(text);
 
     // A path as an href: each segment escaped, the slashes and a fragment kept.
+    /// <summary>
+    /// A check's reason as a table cell can hold it: its first line, cut at a word near <paramref name="most"/>
+    /// characters, linking to the verdict on its try's stage page, where it is in full. The whole reason is the title.
+    /// </summary>
+    internal static string Reason(string exam, string stage, string check, string? reason, string? tryId, int most = 120)
+    {
+        if (string.IsNullOrEmpty(reason)) return "";
+        var line = reason.Split('\n')[0].TrimEnd();
+        var cut = line.Length > most ? line[..(line.LastIndexOf(' ', most) is > 40 and var at ? at : most)].TrimEnd(' ', ',', ';', ':') + "…" : line;
+        var clipped = cut.Length < reason.TrimEnd().Length;
+        var text = $"<span class=\"small dim\"{(clipped ? $" title=\"{E(reason)}\"" : "")}>{E(cut)}</span>";
+        return tryId is null ? text
+            : $"<span class=\"small\">{text} <a href=\"{U($"/{exam}/try/{tryId}/{stage}")}?check={Uri.EscapeDataString(check)}\">{(clipped ? "full reason" : "see the try")}</a></span>";
+    }
+
     internal static string U(string path) => E(string.Join('/', path.Split('/').Select(Uri.EscapeDataString)));
 }

@@ -16,7 +16,7 @@ auspex list [exam]           # validate; the exam's axes, and per configuration 
 auspex list --label kind=bugfix   # only the exams carrying that label
 auspex run <exam>            # make the tries the exam lacks, of the configurations it names
 auspex run <exam> --configuration <name>   # only that named configuration
-auspex run <exam> --value docs=rewritten   # that value, with every other axis at its live value or reference
+auspex run <exam> --value docs=rewritten   # that value, with every other axis at its live value, or its first
 auspex run <exam> --config exams/auspex.other.json   # another machine file in place of exams/auspex.json; also list, grade
 auspex build <exam>          # nothing run, no model: what each value changes in the starting workspace, and each configuration against its values alone
 auspex build <exam> --value docs=rewritten   # one value's change, with its text
@@ -121,9 +121,11 @@ was kept` is the outdated script check, above.
 
 What is live is declared on an axis in `exam.json`, `"live":
 "<value>"`: the value in use now. There is no command for it; it is
-part of the exam, committed with it. The configuration at the live
-value of every axis that has one is the live configuration, and `list`
-marks it.
+part of the exam, committed with it. A configuration is live when it
+has the live value on every axis that has one, so several may be: the
+axes with no live value are not counted. `list` marks each. To change
+which configurations are live, change the mark on the axis the choice
+is about; a configuration cannot be made live on its own.
 
 Every other value of an axis with a live value is compared with the
 live one, with every other axis held: try against try, on the

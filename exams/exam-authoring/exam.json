@@ -24,15 +24,14 @@
   "axes": {
     "workspace": {
       "about": "the exams repository the agent is handed, and the exam it is asked to write there",
-      "reference": "stock",
       "values": {
-        "ledger": {
-          "note": "a complete fixture with a failing test",
-          "fixture": "authoring-ledger"
-        },
         "stock": {
           "note": "a stock sheet and a question about it, nothing to build",
           "fixture": "authoring-stock"
+        },
+        "ledger": {
+          "note": "a complete fixture with a failing test",
+          "fixture": "authoring-ledger"
         },
         "widgets": {
           "note": "a bare repository, no fixture yet",
@@ -42,7 +41,6 @@
     },
     "docs": {
       "about": "what of proctor's repository, at a pinned revision, the agent can read under .bundle/",
-      "reference": "docs",
       "values": {
         "docs": {
           "note": "the README, the getting-started guide and the configuration and CLI references, no example exams",
@@ -109,7 +107,6 @@
     },
     "assistant": {
       "about": "the agent and the model that write the exam",
-      "reference": "qcoder",
       "values": {
         "qcoder": {
           "note": "nb on the local qwen3-coder model",

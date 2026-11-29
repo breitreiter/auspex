@@ -10,7 +10,7 @@
     { "id": "modern-only", "about": "a stage that only makes sense on the newer toolchain", "when": "toolchain != 1.20", "prompt": "MOCK:tool=bash cat /etc/toolchain" }
   ],
   "axes": {
-    "toolchain": { "about": "the toolchain version the image is built with; the customer's, not ours", "reference": "1.23", "values": {
+    "toolchain": { "about": "the toolchain version the image is built with; the customer's, not ours", "values": {
       "1.23": { "note": "the current toolchain" },
       "1.20": { "note": "an older toolchain some users are still on", "set": { "TOOLCHAIN": "1.20" } } } },
     "docs": { "about": "the auditor's README", "live": "shipped", "values": {

@@ -1755,3 +1755,24 @@ expected, and the three Qwen ones were handed to another session with none.
   `skill` axis, with its predictions first. `agent-onboarding` asks only for
   a first exam, so it would not see this part of the skill; measuring it
   needs a stage that asks for a change to an exam that already has tries.
+
+## Deep clean of the every-pair comparison page (2026-11-29)
+
+`/<exam>/compare?…&settings=all` (`AxesPages.Compare`) was never on a design
+review and reads like it: blended prose, walls of text, a long footer of
+method text. The user, walking app.auspex.bot: it needs the pass the
+one-pair page (`ComparePage.cs`) had. Start from
+`agent-onboarding` `qwen.toolshed` vs `qwen.allotment` with `settings=all`,
+and go through every sentence it can print (the answer's `sentence`,
+cautions, not-run lines, `methods`), saying for each what the reader should
+do with it or dropping it.
+
+## A refused exam.json can say a .NET type name (2026-11-29)
+
+When an exam's JSON does not fit its record, `Exam.Load` passes on the
+`JsonException`'s words: an agent in `agent-onboarding` got
+"`$.configurations: The JSON value could not be converted to
+System.Collections.Generic.Dictionary`2[System.String,…]`". Say what shape was
+expected there (an object of names to objects, say) and nothing of .NET. The
+same tries show a refusal of an unknown check type that lists every built-in
+type in one line; a pointer to `docs/configuration.md` may serve better.

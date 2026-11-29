@@ -34,7 +34,7 @@ public class AxesRunTests
                   "docs": { "about": "the README", "live": "shipped", "values": {
                     "shipped":   { "note": "as it ships", "files": { "path": "values/docs/shipped" } },
                     "rewritten": { "note": "rewritten", "files": { "path": "values/docs/rewritten" } } } },
-                  "tone": { "about": "how the program speaks", "reference": "plain", "values": { "plain": { "note": "plainly" }, "terse": { "note": "tersely", "set": { "TONE": "terse" } } } },
+                  "tone": { "about": "how the program speaks", "values": { "plain": { "note": "plainly" }, "terse": { "note": "tersely", "set": { "TONE": "terse" } } } },
                   "assistant": { "about": "who does the work", "values": { "mock": { "note": "nb on Mock", "provider": "Mock", "model": "mock" } } }
                 }
                 """);
@@ -167,7 +167,7 @@ public class AxesRunTests
         Assert.Contains("1 try made: 1 whole", Run(repo));
         Assert.Equal(["docs=shipped,tone=plain,assistant=mock"], Tries(repo).Keys);
 
-        // --value is that value with every other axis at its reference: the live docs, and the tone the axis names.
+        // --value is that value with every other axis held: the live docs, and tone, which has no live value, at its first.
         Assert.Contains("1 try made: 1 whole", Run(repo, ["tone=terse"]));
         Assert.Contains("1 try made: 1 whole", Run(repo, ["docs=rewritten"]));
         Assert.Equal(["docs=rewritten,tone=plain,assistant=mock", "docs=shipped,tone=plain,assistant=mock", "docs=shipped,tone=terse,assistant=mock"], Tries(repo).Keys.Order());
@@ -188,15 +188,12 @@ public class AxesRunTests
     }
 
     [Fact]
-    public void Run_SaysWhatToName_WhenNothingIs_AndWhatIsMissing_WhenAValueCannotStandAlone()
+    public void Run_SaysWhatToName_WhenNothingIs_AndTakesSeveralValuesTogether()
     {
-        using var repo = Smoke(e => { e.Remove("configurations"); e["axes"]!["tone"]!.AsObject().Remove("reference"); });
+        using var repo = Smoke(e => e.Remove("configurations"));
         var none = Assert.Throws<AuspexException>(() => Run(repo));
         Assert.Contains("names no configuration, and `run` makes only what is named", none.Message);
 
-        var unheld = Assert.Throws<AuspexException>(() => Run(repo, ["docs=rewritten"]));
-        Assert.Contains("axis 'tone' has no live value and names no reference", unheld.Message);
-        // Saying the value for the axis that has no reference is enough.
         Assert.Contains("1 try made: 1 whole", Run(repo, ["docs=rewritten", "tone=terse"]));
 
         Assert.Contains("one or the other", Assert.Throws<AuspexException>(() => Run(repo, ["docs=rewritten"], "shipped")).Message);

@@ -29,8 +29,12 @@ record CellAnswer(Dictionary<string, string> Holding, string State, SideAnswer V
 /// </summary>
 record CheckCompared(string Check, string Role, string? About, int Held, int Asked, int OtherHeld, int OtherAsked, Measure Measure);
 
-/// <summary>One stage in one setting, both sides as the configuration's page has them, compared try against try on the share of its correctness checks a try held.</summary>
-record StageCompared(string Stage, StageTally Value, StageTally Against, Measure? Measure);
+/// <summary>
+/// One stage in one setting, each side as the configuration's page has it, compared try against try on the share of its
+/// correctness checks a try held. A side is null where the stage does not apply in it (a stage belonging to one value
+/// of a fixture axis, say), and then nothing is compared.
+/// </summary>
+record StageCompared(string Stage, StageTally? Value, StageTally? Against, Measure? Measure);
 
 /// <summary>One label of friction in one setting: flagged steps a try on each side.</summary>
 record LabelCompared(string Label, double PerTry, double OtherPerTry);
@@ -60,8 +64,8 @@ record ComparisonAnswer(string Schema, string Exam, string AsOf, string Address,
 record CoverageRow(string Configuration, string? Name, Dictionary<string, string> Values, bool Live, List<string> OffLive, int Tries, int Wanted, int Lost, int Stale,
     string? First, string? Last, double? DaysSinceLast, string? Together, string Address, int NotGraded = 0, RetiredMark? Retired = null);
 
-/// <summary>One value: whether it is live or its axis's reference, and the tries of every configuration holding it.</summary>
-record ValueCoverage(string Axis, string Value, string? Note, bool Live, bool Reference, int Configurations, int Tries, string? Last, string? Why = null);
+/// <summary>One value: whether it is live, and the tries of every configuration holding it.</summary>
+record ValueCoverage(string Axis, string Value, string? Note, bool Live, int Configurations, int Tries, string? Last, string? Why = null);
 
 /// <summary>
 /// What live spans: the live value of each axis that has one, across every value of the axes that have none (the ones
@@ -104,13 +108,13 @@ static class Answers
 
     /// <summary>
     /// One value of an axis against another, every other axis held, as of a time (now when null). Against defaults to
-    /// the axis's live value, then its reference.
+    /// the axis's live value; on an axis with none it must be said, since which of its values to measure from is the asker's choice.
     /// </summary>
     public static ComparisonAnswer Compare(string root, Exam exam, string axis, string value, string? against, IReadOnlyDictionary<string, string>? within, DateTime? asOf)
     {
         var axes = exam.Axes!;
-        against ??= axes.Def[axis].Live ?? axes.ReferenceOf(axis)
-            ?? throw new AuspexException($"axis '{axis}' has no live value and no reference to compare {axis}={value} with: say --against <value> ({string.Join(", ", axes.Def[axis].Values!.Keys.Where(v => v != value))})");
+        against ??= axes.Def[axis].Live
+            ?? throw new AuspexException($"axis '{axis}' has no live value to compare {axis}={value} with: say --against <value> ({string.Join(", ", axes.Def[axis].Values!.Keys.Where(v => v != value))})");
         if (against == value) throw new AuspexException($"{axis}={value} against itself: say --against <value> ({string.Join(", ", axes.Def[axis].Values!.Keys.Where(v => v != value))})");
         return Compare(root, exam, new Dictionary<string, string> { [axis] = value }, new Dictionary<string, string> { [axis] = against }, within, asOf, null);
     }
@@ -198,8 +202,8 @@ static class Answers
             if (c.State != "compared") return null;
             var (mine, theirs) = (byKey[c.Key], byKey[c.LiveKey]);
             List<double> Shares(ConfigurationTries v, string stage) => v.Rows.Where(r => r.Invalid is null).Select(r => r.Stages.FirstOrDefault(s => s.Id == stage)).Where(s => s?.Of is > 0).Select(s => (double)s!.Held!.Value / s.Of!.Value).ToList();
-            return mine.Stages.Select(s => (Mine: s, Theirs: theirs.Stages.FirstOrDefault(o => o.Id == s.Id))).Where(s => s.Theirs is not null).Select(s =>
-                new StageCompared(s.Mine.Id, s.Mine, s.Theirs!, Shares(mine, s.Mine.Id) is { Count: > 0 } a && Shares(theirs, s.Mine.Id) is { Count: > 0 } b ? Tries.Compare(a, b, higherIsBetter: true) : null)).ToList();
+            return mine.Stages.Select(s => s.Id).Union(theirs.Stages.Select(s => s.Id)).Select(id => (Id: id, Mine: mine.Stages.FirstOrDefault(s => s.Id == id), Theirs: theirs.Stages.FirstOrDefault(s => s.Id == id))).Select(s =>
+                new StageCompared(s.Id, s.Mine, s.Theirs, s.Mine is not null && s.Theirs is not null && Shares(mine, s.Id) is { Count: > 0 } a && Shares(theirs, s.Id) is { Count: > 0 } b ? Tries.Compare(a, b, higherIsBetter: true) : null)).ToList();
         }
         List<LabelCompared>? ByLabel(ComparedCell c)
         {
@@ -266,9 +270,9 @@ static class Answers
             + "and the settings compared are read as one when they do not point different ways (van Elteren). confirmed means p < 0.05; at the top it is of the one reading there is, "
             + "and absent when there is none (nothing compared, or better here and worse there: then each cell has its own). "
             + "flagged is a try's steps inside any friction point, when friction was run. checks in a cell counts, per correctness check, the tries of each side that held it; it tests nothing. "
-            + "together on a configuration more than one value off the reference says whether `auspex build` found it to be its values put together (sum), more than that (more), not to be told (unclear), or never checked (not_checked). "
+            + "together on a configuration more than one value off where the axes are held (each at its live value, or its first when none is live) says whether `auspex build` found it to be its values put together (sum), more than that (more), not to be told (unclear), or never checked (not_checked). "
             + "A setting not run is not run, never no difference. tries_since counts tries made after as_of in these configurations: the numbers are as they stood at as_of. "
-            + "by_check and by_stage give each check and each stage on both sides, compared the same way (a check on the stages of a try in which it held, a stage on the share of its correctness checks a try held); friction is flagged steps a try by label. tool_calls, tokens and duration are compared as held and flagged are, try against try, and of each fewer is better; one is null when a try on either side does not carry the number. predictions are those written about a configuration in this comparison: each change one expects, with how it came out against the configuration it named; post hoc means tries of its configuration were made before the prediction was written. "
+            + "by_check and by_stage give each check and each stage on both sides, compared the same way (a check on the stages of a try in which it held, a stage on the share of its correctness checks a try held); a stage that applies on one side only has the other side null and is not compared; friction is flagged steps a try by label. tool_calls, tokens and duration are compared as held and flagged are, try against try, and of each fewer is better; one is null when a try on either side does not carry the number. predictions are those written about a configuration in this comparison: each change one expects, with how it came out against the configuration it named; post hoc means tries of its configuration were made before the prediction was written. "
             + "An address opens the same thing in the viewer; path is its directory under the repository root. Nothing here recommends anything.",
             predicted.Count > 0 ? predicted : null);
     }
@@ -305,7 +309,7 @@ static class Answers
         var values = axes.Def.SelectMany(d => d.Value.Values!.Select(v =>
         {
             var holding = rows.Where(r => r.Values[d.Key] == v.Key && r.Tries > 0).ToList();
-            return new ValueCoverage(d.Key, v.Key, v.Value!.Note, d.Value.Live == v.Key, axes.ReferenceOf(d.Key) == v.Key, holding.Count, holding.Sum(r => r.Tries), holding.Select(r => r.Last).Max(StringComparer.Ordinal), v.Value.Why);
+            return new ValueCoverage(d.Key, v.Key, v.Value!.Note, d.Value.Live == v.Key, holding.Count, holding.Sum(r => r.Tries), holding.Select(r => r.Last).Max(StringComparer.Ordinal), v.Value.Why);
         })).ToList();
 
         // What live spans. With no live value anywhere there is nothing in use to span; with one on every axis it is one configuration.
@@ -326,10 +330,10 @@ static class Answers
             axes.Excludes.Select(e => new Dictionary<string, string>(e)).ToList(), bank.Where(a => Bank.Stale(exam, a) is not null).Select(a => (a.Configuration, a.TryNumber)).Distinct().Count(),
             "Every number here is auspex's. tries counts whole, current tries as of as_of; wanted is how many the exam asks for of each configuration it makes; a stale try was made before a value or a stage changed and counts nowhere. "
             + "configurations are the ones the exam names or has tries of: any other was never asked for, and nobody spans the rest. "
-            + "live on a configuration means it has the live value on every axis that has one; an axis with no live value (one that is not ours to choose) has a reference instead, which is only the value held while others are looked at. "
+            + "live on a configuration means it has the live value on every axis that has one, so several configurations may be live; an axis with no live value (one that is not ours to choose) is held at its first value while another is varied. "
             + "live_span is every configuration with the live value on each axis that has one, across every value of the axes that have none; a row there with no tries is a setting in use that nothing here has tried. "
             + "It is listed in full unless it is over 200 configurations (listed false), and then only those with tries are given. "
-            + "together on a configuration says whether `auspex build` found it to be its values put together (sum), more (more), not to be told (unclear) or never checked (not_checked); absent when it is at most one value off the reference. "
+            + "together on a configuration says whether `auspex build` found it to be its values put together (sum), more (more), not to be told (unclear) or never checked (not_checked); absent when it is at most one value off where the axes are held. "
             + "not_graded counts a configuration's tries with no grade under the checks as they are now: they are made, and in no comparison until `auspex grade` reads them. "
             + "A value's note says what it changes and its why says what it is there for (a customer's report, an idea of the author's), both in the author's words. "
             + "A value nobody declared cannot show here at all. retired on a configuration says it was retired, since when and why: its tries are still counted and it can still be compared, and `run` makes no new tries of it. days_since_last is the age of the newest try at as_of: an old try was made on the agent and model as they were then. Nothing here recommends anything.");

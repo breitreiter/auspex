@@ -12,7 +12,6 @@
   "axes": {
     "route": {
       "about": "where nb runs: on the host, or as a Harbor agent in the fixture's image. The gate is that nothing else changes along it",
-      "reference": "bare",
       "values": {
         "bare": {
           "note": "nb on the Mock provider, run bare on the host",

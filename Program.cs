@@ -10,7 +10,7 @@ static class Program
           run <exam>             make the tries the exam lacks: of the configurations it names, or of the one asked for
                                  with --configuration or --value. A try that was lost or never finished is made again, whole
           build <exam>           nothing run and no model: build the starting workspace of each value alone and say what it
-                                 changes from the reference; check each configuration of several values against its values
+                                 changes, every other axis held; check each configuration of several values against its values
                                  alone; --value for one value with its text
           grade <exam>           run the checks over every stage of every current try; a model check's verdict is kept beside it
           friction <exam>        write friction.json beside each stage's trajectory: where it paid a cost the stage did not ask for; rules only, no model
@@ -38,12 +38,13 @@ static class Program
         --label <k[=glob]>    list: only exams carrying the label, or the label with a matching value (repeatable)
         --nb <path>           the nb binary (default: exams/auspex.json nb.path, else PATH)
         --runner <script>     the script that runs nb (default: the exam's nb.runner); none runs nb bare
-        --value <axis=value>  run: make this value with every other axis at its reference (its live value, or the
-                              one it names). build: this value only. grade, friction, report: only the configurations
+        --value <axis=value>  run: make this value with every other axis held (at its live value, or the
+                              first value when none is live). build: this value only. grade, friction, report: only the configurations
                               holding it (repeatable)
         --configuration <name>  only the configuration the exam gives this name; without either, run makes the
                               configurations the exam names
-        --against <value>     compare: the value to compare with, in place of the axis's live value; with
+        --against <value>     compare: the value to compare with, in place of the axis's live value (required on an
+                              axis with none); with
                               --configuration, the configuration to compare with, by name
         --within <axis=value> compare: only the settings of the other axes that hold this value (repeatable)
         --as-of <time>        compare, coverage: the answer as it stood then (a date, or a UTC time as an answer gives it)

@@ -756,6 +756,15 @@ for the Go version the code declares.
   verb builds without running. The three answers about a record of
   reviews were withdrawn the same day, with the record.
   `axes-build.md`, "Decided".
+- **20. No reference** (the user, 2026-11-29). The reference of open
+  question 5 was mine, built in slice 3a, and never decided; explaining
+  it beside live confused more than it held. An axis with no live value
+  is held at its first listed value while another is varied
+  (`Axes.HeldAt`), `"reference"` is refused with that, and `compare` on
+  such an axis needs `--against`, since which of its values to measure
+  from is the asker's choice. Live, as a mark on a value whose
+  configurations follow from it, is unchanged; the viewer says so where
+  it badges a configuration live.
 
 ## OPEN
 

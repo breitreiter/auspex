@@ -69,7 +69,6 @@
     },
     "route": {
       "about": "where nb runs, and so which oracle answers it",
-      "reference": "bare",
       "values": {
         "bare": {
           "note": "nb on Mock on the host, answered by nb's in-process oracle",

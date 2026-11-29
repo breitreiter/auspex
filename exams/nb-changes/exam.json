@@ -20,7 +20,6 @@
   "axes": {
     "planted": {
       "about": "what is planted in nb at the pinned revision; a stage belongs to the one it reports",
-      "reference": "none",
       "values": {
         "none": {
           "note": "nb as pinned, nothing planted",

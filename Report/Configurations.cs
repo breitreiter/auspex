@@ -10,7 +10,7 @@ namespace Auspex;
 /// <summary>An axis as the report shows it: its values in declared order, the live one named.</summary>
 record AxisInfo(string Name, string? About, string? Live, List<ValueInfo> Values);
 /// <summary>A value: its sentence, its identity, and whether it is the one its axis is held at while another axis's value is looked at alone.</summary>
-record ValueInfo(string Name, string? Note, string Hash, bool Reference = false, string? Why = null);
+record ValueInfo(string Name, string? Note, string Hash, string? Why = null);
 
 /// <summary>
 /// One configuration's standing: one the exam names or has tries of. State is not_run (no counted try), not_graded (it
@@ -94,7 +94,7 @@ static class Configurations
             + "A comparison looks only where the exam names or has tries of the value; in the other settings of the other axes nobody asked for it. "
             + "A try in which a stage did not run is lost and is in no number; a try with a stage that failed a validity check is listed and not counted.";
         return (new ConfigurationsFile(Schema, exam.Id, exam.Chained,
-                axes.Def.Select(a => new AxisInfo(a.Key, a.Value.About, a.Value.Live, a.Value.Values!.Select(v => new ValueInfo(v.Key, v.Value!.Note, axes.ValueHashes[(a.Key, v.Key)], axes.ReferenceOf(a.Key) == v.Key, v.Value.Why)).ToList())).ToList(),
+                axes.Def.Select(a => new AxisInfo(a.Key, a.Value.About, a.Value.Live, a.Value.Values!.Select(v => new ValueInfo(v.Key, v.Value!.Note, axes.ValueHashes[(a.Key, v.Key)], v.Value.Why)).ToList())).ToList(),
                 tries.Stages, configurations, axes.Excludes.Select(e => new Dictionary<string, string>(e)).ToList(), comparisons, tries.Lost, methods, built, moves.Count > 0 ? moves : null,
                 predictions is { Count: > 0 } ? PredictionOutcomes.Compute(exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null), friction);
     }
@@ -161,9 +161,9 @@ static class Configurations
         var inIt = cells.SelectMany(k => new[] { k.Key, k.LiveKey }).Distinct().Select(key => axes.Of(key)!).ToList();
         List<string> In(string state) => inIt.Where(k => standing.GetValueOrDefault(k.Key).State == state).Select(k => k.Name ?? k.Label).ToList();
         var cautions = new List<string>();
-        if (In(Combinations.More) is { Count: > 0 } more) cautions.Add($"More than its values put together, since some script reads more than one axis: {string.Join("; ", more)}.");
-        if (In(Combinations.Unclear) is { Count: > 0 } unclear) cautions.Add($"Cannot be told from its values alone: {string.Join("; ", unclear)}.");
-        if (In(Combinations.NotChecked) is { Count: > 0 } unchecked_) cautions.Add($"Not checked against its values alone: {string.Join("; ", unchecked_)}.");
+        if (In(Combinations.More) is { Count: > 0 } more) cautions.Add($"Not just its values' changes laid together: `auspex build` found a file that differs from what they add up to, so some script reads more than one axis and a difference may come from the values meeting: {string.Join("; ", more)}.");
+        if (In(Combinations.Unclear) is { Count: > 0 } unclear) cautions.Add($"Not shown to be just its values' changes laid together: two of its values change the same lines of a file, so `auspex build` cannot add them up: {string.Join("; ", unclear)}.");
+        if (In(Combinations.NotChecked) is { Count: > 0 } unchecked_) cautions.Add($"Not yet checked to be just its values' changes laid together (run `auspex build`): {string.Join("; ", unchecked_)}.");
         // Where the checks changed after these tries were graded: a number here may have moved with nothing re-run.
         foreach (var move in (moves ?? []).Where(m => m.Configurations.Any(k => inIt.Any(c => c.Key == k))))
             cautions.Add("The standard moved: " + move.Sentence);
@@ -294,7 +294,7 @@ static class Configurations
         md.AppendLine("## Axes").AppendLine();
         foreach (var a in stats.Axes)
             md.AppendLine($"- **{a.Name}**{(a.About is null ? "" : $" ({a.About})")}: {string.Join(", ", a.Values.Select(v =>
-                v.Name + (v.Name == a.Live ? " (live)" : v.Reference ? " (reference)" : "")))}{(a.Values.All(v => !v.Reference) ? "; no live value and no reference, so no value of this exam can be built alone" : "")}");
+                v.Name + (v.Name == a.Live ? " (live)" : "")))}");
         md.AppendLine().AppendLine("## Configurations").AppendLine();
         md.AppendLine("| Configuration | Tries | Passed | Checks held | Flagged steps | |").AppendLine("|---|---|---|---|---|---|");
         foreach (var c in stats.Configurations)

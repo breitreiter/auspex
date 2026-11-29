@@ -6,6 +6,25 @@ The project was called proctor until 2026-11-28, and entries from before then sa
 Before 1.0 a minor bump means a breaking change to the layout, the file
 formats or the vocabulary; a patch bump does not.
 
+## 0.5.0 — 2026-11-29
+
+- **Breaking: no `reference` on an axis.** An axis with no live value is
+  held at its first listed value while another axis is varied (by
+  `run --value`, `build` and the report), so list first the value to
+  measure from. An exam that still says `"reference": "<value>"` is
+  refused, naming the value to move first. `compare` on an axis with no
+  live value needs `--against`: which of its values to measure from is
+  the asker's choice. `reference` is gone from each value in
+  `stats.json` (`configurations/1`) and in `coverage` (`answer/1`).
+- **Live, said plainly.** A configuration is live by its values: the
+  live value on every axis that has one, so several configurations are
+  often live at once. The viewer says why on each live badge, centres
+  each configuration's strip on the live configuration it is compared
+  with (the same values on the axes with no live value) rather than on
+  the first one, and says what to do when nothing is live.
+  `docs/configuration.md` ("Live") and `docs/cli.md` say how to change
+  which are live: by the mark on the axis the choice is about.
+
 ## 0.4.0 — 2026-11-29
 
 - **Prebuilt binaries for Linux (x64, arm64), no .NET needed** (#6). A tag

@@ -328,14 +328,24 @@ exams/tern-docs/exam.json: axes.docs.values.restructure: this is not the docs=re
   A changed value is a new value: give it a new name, and keep the old one as it was.
 ```
 
-**Live and reference.** `"live": "<value>"` on an axis marks the value
-in use now. Every other value of that axis is compared with it, with
-every other axis held, and the configuration at the live value of every
-axis that has one is the live configuration. An axis nobody chooses (the
-repository, a user's own model) has no live value; give it
-`"reference": "<value>"` if another axis's value is ever to be looked at
-alone, which needs something to hold this one at. An axis with one value
-needs neither.
+**Live.** `"live": "<value>"` on an axis marks the value in use now:
+what is shipped. Every other value of that axis is compared with it,
+with every other axis held. An axis nobody chooses (the repository, a
+user's own assistant) has no live value: the exam is run across it.
+When another axis is varied, an axis with no live value is held at its
+first listed value, so list first the one to measure from. An axis with
+one value needs no mark.
+
+A configuration is never marked live: it is live when it has the live
+value on every axis that marks one, and at least one axis does. Axes
+with no live value do not count, so several configurations are usually
+live at once. With `skill` live at `revised`, and `assistant` (`qwen`,
+`sonnet`) and `project` (three repositories) unmarked, all six
+`skill=revised` configurations are live. A request such as "make the
+`sonnet` configuration live but not the `qwen` one" therefore names no
+single thing to mark. Find the axis the statement is about, here
+`assistant`, and mark `sonnet` live on it. Every `qwen` configuration
+then stops being live, on every project, and is compared with `sonnet`.
 
 **Configurations.** Nobody spans the cross product. The exam carries the
 configurations it names under `configurations` (one value on every
@@ -351,7 +361,7 @@ repositories, the repository is an axis whose values each name a
 
 ```json
 "axes": {
-  "repository": { "about": "the repository the change is made in", "reference": "fetchcli",
+  "repository": { "about": "the repository the change is made in",
     "values": { "fetchcli": { "note": "a small fetcher", "fixture": "fetchcli" }, "ledger": { "note": "a statement parser", "fixture": "ledger" } } }
 },
 "stages": [

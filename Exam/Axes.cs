@@ -41,8 +41,8 @@ record ValueDef(string? Note = null, string? Why = null, Dictionary<string, Json
 }
 
 /// <summary>
-/// An axis: its values in declared order, and optionally the live one. Reference is the value the axis is held at
-/// while a value of another axis is looked at alone, for an axis with no live value; the live value is that otherwise.
+/// An axis: its values in declared order, and optionally the live one. While another axis is varied it is held at its
+/// live value, or at its first value when it has none (`HeldAt`). Reference is read only to refuse it: 0.4.0 had it.
 /// </summary>
 record AxisDef(string? About = null, string? Live = null, Dictionary<string, ValueDef?>? Values = null, string? Reference = null);
 
@@ -123,20 +123,14 @@ sealed class Axes
         return c with { Name = Names.GetValueOrDefault(c.Key), Excluded = Excludes.Any(c.Has), Hash = hash };
     }
 
-    /// <summary>The value an axis is held at while another axis's value is looked at alone: its live value, else the reference it names, else its only value.</summary>
-    public string? ReferenceOf(string axis) => Def[axis] is var d && (d.Live ?? d.Reference) is { } named ? named : d.Values!.Count == 1 ? d.Values.Keys.First() : null;
+    /// <summary>The value an axis is held at while another axis is varied: its live value, else its first.</summary>
+    public string HeldAt(string axis) => Def[axis].Live ?? Def[axis].Values!.Keys.First();
 
-    /// <summary>The values given, with every other axis at its reference: a value alone. Null, with why, when an axis not given has no reference.</summary>
-    public Configuration? Alone(IReadOnlyDictionary<string, string> given, out string? problem)
+    /// <summary>The values given, with every other axis held (`HeldAt`): a value alone. Null when the values given are not declared.</summary>
+    public Configuration? Alone(IReadOnlyDictionary<string, string> given)
     {
-        problem = null;
         var values = new Dictionary<string, string>(given);
-        foreach (var axis in Def.Keys.Where(a => !values.ContainsKey(a)))
-        {
-            if (ReferenceOf(axis) is { } reference) { values[axis] = reference; continue; }
-            problem = $"axis '{axis}' has no live value and names no reference, so there is nothing to hold it at: give it \"reference\": \"<value>\" in exam.json, or say --value {axis}=<value> ({string.Join(", ", Def[axis].Values!.Keys)})";
-            return null;
-        }
+        foreach (var axis in Def.Keys.Where(a => !values.ContainsKey(a))) values[axis] = HeldAt(axis);
         return Make(values);
     }
 
@@ -226,8 +220,7 @@ sealed class Axes
             if (string.IsNullOrWhiteSpace(axis.About)) Add($"{at}.about", "required: a sentence saying what the axis is");
             if (axis.Values is null or { Count: 0 }) { Add($"{at}.values", "at least one value is required"); continue; }
             if (axis.Live is not null && !axis.Values.ContainsKey(axis.Live)) Add($"{at}.live", $"'{axis.Live}' is not a value of this axis; declared: {string.Join(", ", axis.Values.Keys)}");
-            if (axis.Reference is not null && !axis.Values.ContainsKey(axis.Reference)) Add($"{at}.reference", $"'{axis.Reference}' is not a value of this axis; declared: {string.Join(", ", axis.Values.Keys)}");
-            if (axis.Reference is not null && axis.Live is not null) Add($"{at}.reference", "this axis has a live value, which is its reference; an axis names a reference only when nothing on it is live");
+            if (axis.Reference is not null) Add($"{at}.reference", $"there is no reference any more: an axis with no live value is held at its first value while another is varied, so list '{axis.Reference}' first and remove this field");
             foreach (var (valueName, value) in axis.Values)
             {
                 var v = $"{at}.values.{valueName}";

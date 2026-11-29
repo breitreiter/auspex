@@ -28,8 +28,8 @@ record Spread(double Min, double Median, double Max);
 /// </summary>
 record Measure(string Direction, int Higher, int Lower, int Tied, int Pairings, double P, bool Confirmed, double? Median = null, double? OtherMedian = null, double? Change = null);
 
-/// <summary>A correctness check that did not hold in a stage: in how many counted tries, and the reason the first of them gave.</summary>
-record NotHeld(string Check, int Tries, string? Reason);
+/// <summary>A correctness check that did not hold in a stage: in how many counted tries, and the reason the first of them gave, with that try's id.</summary>
+record NotHeld(string Check, int Tries, string? Reason, string? Try = null);
 
 /// <summary>
 /// One stage across a configuration's counted tries (the user, 2026-11-27: outcomes and plain statistics, nothing per
@@ -135,7 +135,8 @@ static class Tries
                     var shares = graded.Select(x => (double)x.Held!.Value / x.Of!.Value).ToList();
                     var mine = rows.Where(r => r.Configuration == key && r.Stage == s.Id && r.Checks is not null && counted.Any(t => t.N == r.TryNumber)).ToList();
                     var notHeld = Standard.PassIn(exam, s, key).Select(c => (Check: c, Failed: mine.Where(r => r.Checks!.GetValueOrDefault(c) == Verdict.Fail).OrderBy(r => r.TryNumber).ToList()))
-                        .Where(x => x.Failed.Count > 0).Select(x => new NotHeld(x.Check, x.Failed.Count, x.Failed[0].Reasons?.GetValueOrDefault(x.Check))).ToList();
+                        .Where(x => x.Failed.Count > 0).Select(x => new NotHeld(x.Check, x.Failed.Count, x.Failed[0].Reasons?.GetValueOrDefault(x.Check),
+                            current.FirstOrDefault(a => a.Configuration == key && a.TryNumber == x.Failed[0].TryNumber)?.Try)).ToList();
                     return new StageTally(s.Id!, counted.Count(t => t.Stages.First(x => x.Id == s.Id).Result == "right"), counted.Count, Standard.PassIn(exam, s, key).Count, graded.Count,
                         SpreadOf(shares), shares.Count > 0 ? Math.Round(shares.Average(), 4) : null, notHeld.Count > 0 ? notHeld : null);
                 }).ToList(), tryRows,

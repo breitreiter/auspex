@@ -34,7 +34,7 @@ public class BuildTests
                     "shipped":   { "note": "as it ships", "files": { "path": "values/docs/shipped" } },
                     "rewritten": { "note": "the README rewritten", "files": { "path": "values/docs/rewritten" } } } },
                   "tone": { "about": "how the prompt speaks", "live": "plain", "values": { "plain": { "note": "plainly" }, "terse": { "note": "the prompt's tone line says terse", "set": { "TONE": "terse" } } } },
-                  "examples": { "about": "worked examples in the prompt", "reference": "none", "values": { "none": { "note": "none" }, "two": { "note": "two examples at the end of the prompt", "set": { "EXAMPLES": "two" } } } },
+                  "examples": { "about": "worked examples in the prompt", "values": { "none": { "note": "none" }, "two": { "note": "two examples at the end of the prompt", "set": { "EXAMPLES": "two" } } } },
                   "assistant": { "about": "who does the work", "values": { "mock": { "note": "nb on Mock", "provider": "Mock", "model": "mock" } } }
                 }
                 """);
@@ -163,16 +163,6 @@ public class BuildTests
         WriteHook(repo, "echo more >> prompt.txt");
         exam = repo.LoadExam("smoke");
         Assert.Equal(Combinations.NotChecked, Combinations.Load(exam).Stand(exam)[key].State);
-    }
-
-    [Fact]
-    public void Build_SaysWhy_WhenNothingCanBeHeldStill()
-    {
-        // With no reference on an axis nothing can be held still, so nothing can be built alone.
-        using var repo = Smoke(edit: e => e["axes"]!["examples"]!.AsObject().Remove("reference"));
-        Assert.Contains("axis 'examples' has no live value and names no reference", Assert.Throws<AuspexException>(() => Verbs.Build(repo.Root, "smoke", null, null, null)).Message);
-        var exam = repo.LoadExam("smoke");
-        Assert.All(Combinations.Load(exam).Stand(exam).Values, s => Assert.Equal(Combinations.NotChecked, s.State));
     }
 
     [Fact]

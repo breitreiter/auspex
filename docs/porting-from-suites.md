@@ -81,7 +81,8 @@ and you name the ones you ran.
   hook reads (`AUSPEX_PARAM_<NAME>`), where Auspex can see and hash it.
 
 Mark the value in use as `"live"` on its axis. An axis nobody chooses
-gets a `"reference"` instead, or nothing if it has one value.
+gets no mark: list first the value to hold it at while another axis is
+varied.
 
 ## Tasks become stages
 

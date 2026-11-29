@@ -11,7 +11,6 @@
   "axes": {
     "script": {
       "about": "what the stub model is scripted to do; each script is one stage, and a try is that stage alone, since an outage would lose the stages beside it",
-      "reference": "ok",
       "values": {
         "ok": {
           "note": "the stub asks for one shell command, then lists the tools the agent offered"
@@ -26,7 +25,6 @@
     },
     "assistant": {
       "about": "the vendor's agent at its pin, each on the stub's endpoint in its own wire shape",
-      "reference": "claude-code",
       "values": {
         "claude-code": {
           "note": "Claude Code at code-change's pin, on the stub's Anthropic Messages endpoint",

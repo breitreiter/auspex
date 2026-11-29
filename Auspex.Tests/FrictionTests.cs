@@ -203,7 +203,6 @@ public class FrictionTests
             var mock = values["mock"]!.DeepClone();
             values.Remove("mock");
             values["renamed"] = mock;
-            e["axes"]!["assistant"]!["reference"] = "renamed";
             e["configurations"]!["a"]!["assistant"] = "renamed";
         });
         var selection = Bank.Select(repo.Root, repo.LoadExam("smoke"));

@@ -43,7 +43,7 @@ words in code, files, prose and the report, and no others for these things:
 | **try** | One configuration, run once through every stage that applies in it, with the evidence. Several per configuration, because the agent is stochastic. |
 | **attempt** | One stage of one try (`bank/<exam>/<try id>/stages/<i>-<stage>/`). |
 | **bank** | Every try of an exam, whenever it was made. What one `auspex run` did, when, on what machine and at what versions, is a **log entry** (`log/<id>/`): a record, never a grouping a person reads results by. |
-| **live** | A mark on one value of an axis: the one in use now, and what the other values of that axis are compared with. An axis nobody chooses has a `reference` instead. |
+| **live** | A mark on one value of an axis: the one in use now, and what the other values of that axis are compared with. A configuration is live by its values (the live value on every axis that has one), so several may be; none is marked live itself. An axis with no live value is held at its first value while another is varied (`Axes.HeldAt`); there is no `reference` (the user, 2026-11-29). |
 | **prediction** | One statement written before the tries are made: run this configuration, and this will change. Its lines are **changes**, each a check or a metric and a direction. It replaced "claim" (the user, 2026-11-25); "candidate" and "treatment" are not words here. |
 
 **There is one shape** (slice 7 of `axes-build.md`, 2026-11-27): an exam is

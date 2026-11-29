@@ -59,12 +59,12 @@ sealed class Combinations
     /// </summary>
     public Dictionary<string, (string State, List<string> Paths)> Stand(Exam exam)
     {
-        var reference = Build.ReferenceOrNull(exam);
-        var @base = reference is null ? null : Build.BaseHash(exam, reference);
+        var reference = Build.Reference(exam);
+        var @base = Build.BaseHash(exam, reference);
         var standing = new Dictionary<string, (string, List<string>)>();
         foreach (var c in exam.Axes!.Configurations)
         {
-            if (reference is not null && Build.Off(c, reference).Count < 2) continue;
+            if (Build.Off(c, reference).Count < 2) continue;
             var check = Checks.LastOrDefault(k => k.Configuration == c.Key && k.Hash == c.Hash && k.Base == @base);
             standing[c.Key] = check is null ? (NotChecked, []) : check.Differs.Count > 0 ? (More, check.Differs) : check.Unclear is { Count: > 0 } ? (Unclear, check.Unclear) : (Sum, []);
         }

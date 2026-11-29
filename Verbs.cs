@@ -83,8 +83,8 @@ static class Verbs
         if (ValueFilters?[0] is { } named)
         {
             var given = ValuesGiven(exam, [named]).Single();
-            if (axes.ReferenceOf(given.Key) == given.Value)
-                throw new AuspexException($"{named} is the reference of its axis: the other values are built against it, so there is nothing of its own to look at");
+            if (axes.HeldAt(given.Key) == given.Value)
+                throw new AuspexException($"{named} is where its axis is held ({(axes.Def[given.Key].Live == given.Value ? "its live value" : "its first value, with none live")}): the other values are built against it, so there is nothing of its own to look at");
             only = (given.Key, given.Value);
         }
 
@@ -324,7 +324,7 @@ static class Verbs
 
     /// <summary>
     /// The configurations `run` makes, by key (plans/axes-build.md, 3a): the ones the exam names;
-    /// with --configuration, the one of that name; with --value, those values with every other axis at its reference,
+    /// with --configuration, the one of that name; with --value, those values with every other axis held (`Axes.HeldAt`),
     /// which is a value alone. Never the cross product.
     /// </summary>
     internal static (Exam Exam, List<string> Keys) ForRun(string root, Exam exam, Dictionary<string, JudgeDef>? judges, List<string>? values, string? name)
@@ -358,18 +358,18 @@ static class Verbs
     {
         var axes = exam.Axes!;
         if (values is not null && name is not null)
-            throw new AuspexException("--value and --configuration: one or the other. --configuration is one the exam names; --value is those values with every other axis at its reference");
+            throw new AuspexException("--value and --configuration: one or the other. --configuration is one the exam names; --value is those values with every other axis at its live value, or its first when none is live");
         if (name is not null) return [NamedConfiguration(exam, name).Key];
         if (values is not null)
         {
-            var alone = axes.Alone(ValuesGiven(exam, values), out var problem) ?? throw new AuspexException(problem!);
+            var alone = axes.Alone(ValuesGiven(exam, values))!;
             if (alone.Excluded) throw new AuspexException($"{alone.Label} is excluded by exclude in exam.json: it cannot be made");
             return [alone.Key];
         }
         var named = axes.Named.Select(c => c.Key).ToList();
         if (named.Count == 0)
             throw new AuspexException($"exam '{exam.Id}' names no configuration, and `run` makes only what is named: name one under \"configurations\" in exam.json (one value per axis), "
-                + "or say --value axis=value for that value with every other axis at its reference");
+                + "or say --value axis=value for that value with every other axis at its live value, or its first when none is live");
         return named;
     }
 
@@ -406,8 +406,7 @@ static class Verbs
     }
 
     /// <summary>
-    /// An exam's axes and the configurations it carries: each axis with its values, the live one and the reference
-    /// marked, then a row per configuration the exam names or has tries of. Never the cross product (plans/axes-build.md, 3a).
+    /// An exam's axes and the configurations it carries: each axis with its values, the live one marked, then a row per configuration the exam names or has tries of. Never the cross product (plans/axes-build.md, 3a).
     /// </summary>
     static void ListAxes(string root, Exam exam)
     {
@@ -417,20 +416,19 @@ static class Verbs
         int Made(Configuration c) => bank.Count(a => a.Configuration == c.Key && a.Counts && Bank.Stale(exam, a) is null) / Math.Max(1, exam.StagesOf(c.Key).Count);
         var name = axes.Def.Keys.Max(k => k.Length);
         var values = axes.Def.ToDictionary(a => a.Key, a => string.Join(", ", a.Value.Values!.Keys.Select(v =>
-            v == a.Value.Live ? v + " (live)" : v == a.Value.Reference ? v + " (reference)" : v)));
+            v == a.Value.Live ? v + " (live)" : v)));
         var wide = values.Values.Max(v => v.Length);
         Console.WriteLine("  axes:");
         foreach (var (axis, def) in axes.Def)
             Console.WriteLine($"    {axis.PadRight(name)}  {values[axis].PadRight(wide)}  {def.About}".TrimEnd());
-        var unheld = axes.Def.Keys.Where(a => axes.ReferenceOf(a) is null).ToList();
         var named = axes.Named.Count();
         var others = axes.Configurations.Count - named;
         Console.WriteLine($"  {Count(named, "configuration")} named{(others > 0 ? $", {others} more with tries" : "")}; {TryCount(exam.Tries)} wanted of each"
-            + (unheld.Count > 0 ? $"; no live value or reference on {string.Join(", ", unheld)}" : ""));
+            + (axes.Def.All(a => a.Value.Live is null) ? "; no axis has a live value, so no configuration is live and nothing is compared" : ""));
         bool Live(Configuration c) => axes.IsLive(c);
         var retired = Retired.Load(exam);
         if (axes.Configurations.Count == 0)
-            Console.WriteLine($"  `auspex run {exam.Id}` makes what is named: name one under \"configurations\" in exam.json, or say --value axis=value for that value with the rest at their reference");
+            Console.WriteLine($"  `auspex run {exam.Id}` makes what is named: name one under \"configurations\" in exam.json, or say --value axis=value for that value with the rest at their live or first value");
         else
         {
             var width = Math.Max("configuration".Length, axes.Configurations.Max(c => c.Label.Length));
@@ -454,8 +452,7 @@ static class Verbs
         foreach (var c in axes.Configurations.Where(c => standing.GetValueOrDefault(c.Key).State == Combinations.Unclear))
             Console.WriteLine($"  cannot be told from its values alone: {c.Name ?? c.Label}; several of them change the same lines");
         var unchecked_ = axes.Configurations.Where(c => standing.GetValueOrDefault(c.Key).State == Combinations.NotChecked).Select(c => c.Name ?? c.Label).ToList();
-        // Where an axis has no reference nothing can be built alone, which the line above already says; listing every configuration adds nothing.
-        if (unchecked_.Count > 0 && unheld.Count == 0) Console.WriteLine($"  not checked against its values alone: {string.Join("; ", unchecked_)}  (`auspex build {exam.Id}`)");
+        if (unchecked_.Count > 0) Console.WriteLine($"  not checked against its values alone: {string.Join("; ", unchecked_)}  (`auspex build {exam.Id}`)");
         var stale = bank.Select(a => Bank.Stale(exam, a)).OfType<string>().ToList();
         if (stale.Count > 0) Console.WriteLine($"  {Count(stale.Count, "stale stage")}, not counted: {string.Join("; ", stale.GroupBy(w => w).Select(g => $"{g.Key} ({g.Count()})"))}");
     }

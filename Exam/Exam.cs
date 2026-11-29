@@ -401,9 +401,9 @@ sealed class Exam
         if (problems.Count == before)
         {
             axes = Axes.Load(def, root, dir, tasks, fixtures, (field, message) => problems.Add(new Problem(rel(examFile), field, message)), [.. also ?? [], .. Bank.Keys(root, examId)]);
-            // Each value alone is checked too, where every other axis has a reference to hold it at: one configuration per value, so a
+            // Each value alone is checked too, every other axis held where it is (`Axes.HeldAt`): one configuration per value, so a
             // value nobody has named yet is still read once. Only the carried ones are run.
-            var alone = axes is null ? [] : axes.Def.SelectMany(a => a.Value.Values!.Keys.Select(v => axes.Alone(new Dictionary<string, string> { [a.Key] = v }, out _)))
+            var alone = axes is null ? [] : axes.Def.SelectMany(a => a.Value.Values!.Keys.Select(v => axes.Alone(new Dictionary<string, string> { [a.Key] = v })))
                 .OfType<Configuration>().Where(c => !c.Excluded && axes.Configurations.All(k => k.Key != c.Key)).DistinctBy(c => c.Key).ToList();
             foreach (var c in (axes?.Configurations ?? []).Concat(alone))
             {

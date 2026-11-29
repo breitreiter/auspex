@@ -20,7 +20,6 @@
   "axes": {
     "project": {
       "about": "the chatbot project the agent is handed, and the request that comes with it",
-      "reference": "toolshed",
       "values": {
         "toolshed": {
           "note": "a tool library's help bot, its handbook and the five questions members ask",
@@ -38,7 +37,6 @@
     },
     "assistant": {
       "about": "the coding agent and the model that write the exam",
-      "reference": "qwen",
       "values": {
         "qwen": {
           "note": "Qwen Code on the local model: the free shakedown",
@@ -56,7 +54,7 @@
     },
     "skill": {
       "about": "which revision of the auspex-exam skill the agent is given; auspex's CLI, docs and examples are the same in both",
-      "reference": "pinned",
+      "live": "revised",
       "values": {
         "pinned": {
           "note": "the skill as it was at the pinned revision of auspex",

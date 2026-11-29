@@ -24,7 +24,7 @@ public class AxesTests
                   "docs": { "about": "the README", "live": "as-shipped", "values": {
                     "as-shipped": { "note": "as it ships", "files": { "path": "values/docs/as-shipped" } },
                     "rewritten":  { "note": "rewritten", "files": { "path": "values/docs/rewritten" } } } },
-                  "assistant": { "about": "who does the work", "reference": "a", "values": {
+                  "assistant": { "about": "who does the work", "values": {
                     "a": { "note": "nb on Mock", "provider": "Mock", "model": "mock" },
                     "b": { "note": "nb on the second Mock", "provider": "MockB", "model": "mock" } } }
                 }
@@ -140,8 +140,7 @@ public class AxesTests
         { "axes.docs.live=gone", "axes.docs.live", "not a value of this axis" },
         { "axes.docs.about=", "axes.docs.about", "required: a sentence saying what the axis is" },
         { "axes.docs.values.rewritten.note=", "axes.docs.values.rewritten.note", "required: a sentence saying what this value changes" },
-        { "axes.assistant.reference=gone", "axes.assistant.reference", "not a value of this axis" },
-        { "axes.docs.reference=rewritten", "axes.docs.reference", "which is its reference" },
+        { "axes.assistant.reference=b", "axes.assistant.reference", "list 'b' first and remove this field" },
         { "axes.docs.values.rewritten.files.path=values/docs/missing", "axes.docs.values.rewritten.files.path", "no such directory" },
         { "axes.docs.values.rewritten.files.to=../out", "axes.docs.values.rewritten.files.to", "inside the checkout" },
         { "axes.assistant.values.a.route=sideways", "axes.assistant.values.a.route", "not a route" },
@@ -223,20 +222,21 @@ public class AxesTests
     }
 
     [Fact]
-    public void AValueAlone_IsThatValueWithEveryOtherAxisAtItsReference()
+    public void AValueAlone_IsThatValueWithEveryOtherAxisAtItsLiveValue_OrItsFirst()
     {
         using var repo = Smoke();
         var axes = repo.LoadExam("smoke").Axes!;
-        // The live value is an axis's reference; an axis with none names one; an axis of one value needs neither.
-        Assert.Equal("as-shipped", axes.ReferenceOf("docs"));
-        Assert.Equal("a", axes.ReferenceOf("assistant"));
-        Assert.Equal("docs=rewritten,assistant=a", axes.Alone(new Dictionary<string, string> { ["docs"] = "rewritten" }, out _)!.Key);
-        Assert.Equal("docs=as-shipped,assistant=b", axes.Alone(new Dictionary<string, string> { ["assistant"] = "b" }, out _)!.Key);
+        // An axis is held at its live value; an axis with none, at its first value.
+        Assert.Equal("as-shipped", axes.HeldAt("docs"));
+        Assert.Equal("a", axes.HeldAt("assistant"));
+        Assert.Equal("docs=rewritten,assistant=a", axes.Alone(new Dictionary<string, string> { ["docs"] = "rewritten" })!.Key);
+        Assert.Equal("docs=as-shipped,assistant=b", axes.Alone(new Dictionary<string, string> { ["assistant"] = "b" })!.Key);
 
-        repo.EditJson("smoke/exam.json", e => Axis(e, "assistant").Remove("reference"));
+        // The first value is the first listed, whatever its name.
+        repo.EditJson("smoke/exam.json", e => Axis(e, "assistant")["values"] = JsonNode.Parse("""
+            { "b": { "note": "nb on the second Mock", "provider": "MockB", "model": "mock" }, "a": { "note": "nb on Mock", "provider": "Mock", "model": "mock" } }
+            """));
         axes = repo.LoadExam("smoke").Axes!;
-        Assert.Null(axes.Alone(new Dictionary<string, string> { ["docs"] = "rewritten" }, out var problem));
-        Assert.Contains("axis 'assistant' has no live value and names no reference", problem);
-        Assert.Contains("--value assistant=<value> (a, b)", problem);
+        Assert.Equal("docs=rewritten,assistant=b", axes.Alone(new Dictionary<string, string> { ["docs"] = "rewritten" })!.Key);
     }
 }

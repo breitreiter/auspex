@@ -20,7 +20,6 @@
   "axes": {
     "repository": {
       "about": "the repository the change is made in; each has one change asked of it",
-      "reference": "fetchcli",
       "values": {
         "fetchcli": {
           "note": "a small command-line fetcher, where a flag is added",

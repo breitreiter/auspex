@@ -47,18 +47,8 @@ static class Build
     const string OfCheckout = "the starting workspace, after the setup hooks";
     const string OfContext = "what the image build is handed (Dockerfile, repo/, params/); the image is not built, so what its steps do with an argument is not shown";
 
-    /// <summary>The configuration every value is built against: each axis at its live value, the reference it names, or its only value.</summary>
-    public static Configuration Reference(Exam exam)
-    {
-        var axes = exam.Axes!;
-        if (axes.Def.Keys.FirstOrDefault(a => axes.ReferenceOf(a) is null) is { } unheld)
-            throw new AuspexException($"axis '{unheld}' has no live value and names no reference. A value is looked at with every other axis held at its reference, "
-                + $"so give the axis \"reference\": \"<value>\" in exam.json ({string.Join(", ", axes.Def[unheld].Values!.Keys)})");
-        return axes.Alone(new Dictionary<string, string>(), out _)!;
-    }
-
-    /// <summary>The reference of every axis, or null when some axis has none: then nothing can be built alone.</summary>
-    public static Configuration? ReferenceOrNull(Exam exam) => exam.Axes!.Def.Keys.All(a => exam.Axes.ReferenceOf(a) is not null) ? Reference(exam) : null;
+    /// <summary>The configuration every value is built against: each axis where it is held (`Axes.HeldAt`), its live value or its first.</summary>
+    public static Configuration Reference(Exam exam) => exam.Axes!.Alone(new Dictionary<string, string>())!;
 
     /// <summary>
     /// What a value's change was measured against, as one hash: the reference configuration, its fixture, the declared
@@ -100,14 +90,14 @@ static class Build
         // Built again: a path two builds of the same thing disagree on is the build's own, and would read as every value's change.
         var (again, _) = One(exam, nb, reference, "reference-again", scratch);
         var noise = again is null ? [] : Differing(first.Files, again.Files).Order(StringComparer.Ordinal).ToList();
-        log.WriteLine($"reference: {reference.Label}{(noise.Count > 0 ? $"  ({Count(noise.Count, "path")} not the same in two builds of it, left out of every change: {string.Join(", ", noise.Take(5))}{(noise.Count > 5 ? ", …" : "")})" : "")}");
+        log.WriteLine($"every other axis held at: {reference.Label}{(noise.Count > 0 ? $"  ({Count(noise.Count, "path")} not the same in two builds of it, left out of every change: {string.Join(", ", noise.Take(5))}{(noise.Count > 5 ? ", …" : "")})" : "")}");
 
         var alone = new Dictionary<(string, string), Built>();
         var changes = new List<ValueChange>();
-        var wanted = only is { } one ? [one] : axes.Def.SelectMany(a => a.Value.Values!.Keys.Where(v => v != axes.ReferenceOf(a.Key)).Select(v => (Axis: a.Key, Value: v))).ToList();
+        var wanted = only is { } one ? [one] : axes.Def.SelectMany(a => a.Value.Values!.Keys.Where(v => v != axes.HeldAt(a.Key)).Select(v => (Axis: a.Key, Value: v))).ToList();
         foreach (var (axis, value) in wanted)
         {
-            var c = axes.Alone(new Dictionary<string, string> { [axis] = value }, out _)!;
+            var c = axes.Alone(new Dictionary<string, string> { [axis] = value })!;
             var def = axes.Value(axis, value);
             ValueChange NotBuilt(string why) => new(axis, value, def.Note, axes.ValueHashes[(axis, value)], @base, reference.Key, null, [], [], [], "", 0, why, Why: def.Why);
             if (c.Excluded) { changes.Add(NotBuilt("excluded with the reference values, so it cannot be built alone")); continue; }

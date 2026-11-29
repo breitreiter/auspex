@@ -148,7 +148,7 @@ sealed class TestRepo : IDisposable
             foreach (var stage in stages) stage["when"] = $"ending = {stage["id"]!.GetValue<string>()}";
             stages.Single(s => s["id"]!.GetValue<string>() == "plain")["oracle"] = path;
             e["stages"] = new JsonArray(stages.ToArray<JsonNode?>());
-            var axes = new JsonObject { ["ending"] = JsonNode.Parse("""{ "about": "which stage a try is", "reference": "plain", "values": { "plain": { "note": "the stage with the sheet" }, "writes": { "note": "the stage that writes" } } }""") };
+            var axes = new JsonObject { ["ending"] = JsonNode.Parse("""{ "about": "which stage a try is", "values": { "plain": { "note": "the stage with the sheet" }, "writes": { "note": "the stage that writes" } } }""") };
             foreach (var (name, axis) in e["axes"]!.AsObject().ToList()) { e["axes"]!.AsObject().Remove(name); axes[name] = axis; }
             e["axes"] = axes;
             e["configurations"] = JsonNode.Parse("""

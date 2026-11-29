@@ -15,7 +15,6 @@
   "axes": {
     "assistant": {
       "about": "which of nb's Mock providers answers; both read their script from the prompt, so no model is called",
-      "reference": "mock",
       "values": {
         "mock": {
           "note": "nb on its Mock provider",
@@ -31,7 +30,6 @@
     },
     "extra": {
       "about": "files laid over the checkout before the first stage",
-      "reference": "none",
       "values": {
         "none": {
           "note": "the fixture as it is"

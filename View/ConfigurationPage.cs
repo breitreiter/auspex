@@ -30,7 +30,7 @@ static class ConfigurationPage
         }
         var stats = report.Stats;
         var named = stats.Configurations.Where(k => k.Name is not null).ToList();
-        var live = named.FirstOrDefault(k => k.Live && k.Tries is { Tries: > 0 });
+        var live = ExamPage.LiveOf(stats, row);
         var tries = row.Tries;
         var counted = tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
         var name = c.Name ?? c.Label;
@@ -38,7 +38,7 @@ static class ConfigurationPage
         var cell = ExamPage.Own(answer, c.Key);
         var against = cell?.Against.Name ?? live?.Name ?? "live";
 
-        var mark = row.Live ? "<wa-badge class=\"light light-live\" appearance=\"outlined\">live</wa-badge>"
+        var mark = row.Live ? ExamPage.LiveBadge(stats)
             : refused is not null ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\" title=\"{E(refused)}\">not compared{(row.NotGraded > 0 ? $" · {row.NotGraded} not yet graded" : "")}</wa-badge>"
             : answer is null ? "" : ExamPage.Light(cell, against);
         var made = (tries?.Rows ?? []).Select(t => t.Made).Where(m => m is not null).Select(m => m![..Math.Min(10, m!.Length)]).Distinct().Order().ToList();
@@ -72,7 +72,7 @@ static class ConfigurationPage
             .Append("</div></div></section>");
 
         Predictions(page, e, (stats.Predictions ?? []).Where(p => p.Configuration == c.Key).ToList(), named, "What was predicted for this configuration, and how that turned out.");
-        Stages(page, stats, tries!);
+        Stages(page, e, stats, tries!);
         Checks(page, exam, tries!, row.Live ? null : live, name);
         Friction(page, e, report, c.Key, tries!);
         Tries(page, e, report, c.Key, tries!, stats);
@@ -81,7 +81,7 @@ static class ConfigurationPage
     }
 
     /// <summary>Each stage across the tries: the share of its correctness checks a try held, as average, lowest and highest, in how many tries it went right, and what did not hold.</summary>
-    static void Stages(StringBuilder page, P.ConfigurationsFile stats, P.ConfigurationTries tries)
+    static void Stages(StringBuilder page, Exam e, P.ConfigurationsFile stats, P.ConfigurationTries tries)
     {
         Section(page, "Stages", "Stages are defined by the exam. A try is one attempt at the exam by this configuration. Right means that all the stage's correctness checks passed. Each percentage is the share of the stage's correctness checks that held in a try: the average across tries, then the lowest and the highest try.");
         page.Append("<div style=\"min-width:860px\"><div class=\"row row-head grid\"><span>Stage</span><span class=\"r\">Checks</span><span class=\"r\">Average</span><span class=\"r\">Lowest</span><span class=\"r\">Highest</span><span class=\"r\">Right in</span><span>Did not hold</span></div>");
@@ -89,7 +89,7 @@ static class ConfigurationPage
         {
             var info = stats.Stages.FirstOrDefault(i => i.Id == s.Id);
             var notHeld = s.DidNotHold is { Count: > 0 } failed
-                ? string.Concat(failed.Select(f => $"<span class=\"stack\"><span><span class=\"mono\">{E(f.Check)}</span> <span class=\"soft\">in {f.Tries} of {s.Graded} tries</span></span><span class=\"small dim\">{E(f.Reason ?? "")}</span></span>"))
+                ? string.Concat(failed.Select(f => $"<span class=\"stack\"><span><span class=\"mono\">{E(f.Check)}</span> <span class=\"soft\">in {f.Tries} of {s.Graded} tries</span></span>{Reason(e.Id, s.Id, f.Check, f.Reason, f.Try)}</span>"))
                 : "<span class=\"soft\">all held</span>";
             page.Append($"<div class=\"row grid\" style=\"padding:10px 0\"><span class=\"stack\"><span class=\"mono\">{info?.Place}. {E(s.Id)}</span><span class=\"small dim\">{E(info?.About ?? "")}</span></span>")
                 .Append($"<span class=\"r num soft\">{s.Checks}</span>")
