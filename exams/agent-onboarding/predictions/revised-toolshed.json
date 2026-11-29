@@ -9,5 +9,8 @@
       "because": "two of three tries on the pinned skill failed on bringing the bot's files into the exam or on an empty fixture, and the revised skill says how to do both"
     }
   ],
-  "written": "2026-11-29T14:11Z"
+  "written": "2026-11-29T14:11Z",
+  "standard": {
+    "exact-answers": "sha256:2129a87e4a5bf87a63089b9ec51fb20c0e0941a0389f258b534e5a55c19b47a4"
+  }
 }

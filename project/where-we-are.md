@@ -2,7 +2,7 @@
 type: snapshot
 title: Where auspex stands, and what is left before launch
 created: 2026-11-25
-updated: 2026-11-28
+updated: 2026-11-29
 status: a checklist, not a record. The record is the plans (`plans/axes-build.md`, `rename-to-auspex.md`, `site.md`, `report-hosting.md`, `remix.md`). Tick items off here, and rewrite the page once Monday is past
 ---
 
@@ -57,7 +57,7 @@ friend's exam are not part of Monday morning.
 | The setup documentation | `docs/agent.md` (`getting-started.md` points at it since 2026-11-29), walked from a clean clone through `playground` and the viewer. Step 2 (Gemini) not walked. Not yet tested by an agent that has seen none of this |
 | The remix documentation | a first pass in `docs/remix/`: seams, promises, four recipes, three of them run. `plans/remix.md`'s own seams table is stale beside it |
 | `tern-docs` | published. The machine's name, paths and gateway are replaced in the published copy; the transcripts were searched for names and keys, not read line by line |
-| `agent-onboarding` | pinned after the rename (layer 10) and published with 18 tries. Claude Code on Sonnet: **4 of 9 passed** (allotment 3 of 3, bikekitchen 1 of 3, toolshed 0 of 3), $2.54 recorded. Qwen Code on the local model: **0 of 9**, seven of them writing no exam auspex could find, most inventing a YAML file. The site's card says so |
+| `agent-onboarding` | published on 2026-11-29 as image `v5` with 48 tries, four a configuration, on a third axis, `skill` (`pinned`, and `revised` at `5541de6`, which says what to do with nobody to approve, how to bring what is under test into the exam, and that `fixtures/empty` needs a file). Adding the axis staled the 18 tries of 2026-11-28, which stay on disk. Claude Code on Sonnet: **pinned 8 of 12, revised 9 of 12**, $5.80 recorded (bikekitchen 2 then 4 of 4, toolshed 2 then 1 of 4, allotment 4 of 4 both). Prediction `revised-bikekitchen` went that way, not confirmed (p = 0.429): both pinned failures stopped at the plan for approval, and no revised try did. Prediction `revised-toolshed` went the other way: the toolshed failures are the written checks' own (a wrong unit let through, a chatty right reply failed), which the revision left alone on purpose. Qwen Code on the local model: **0 of 24** under either skill, most writing no exam Auspex could find. Only two of the six revised configurations had a prediction. The site's card says the result |
 
 ### `tern-docs`, as it reads today
 
@@ -93,15 +93,22 @@ friend's exam are not part of Monday morning.
 - [x] `https://auspex.bot` answers and HTTP redirects to it (2026-11-29).
 - [x] Art: the mark (an eye in a triangle), the favicon and the preview
       image, from the user's canvas (2026-11-29). The viewer at
-      `app.auspex.bot` does not carry the mark yet.
+      `app.auspex.bot` carries the favicon since image `v5`, and no mark
+      on its pages.
 - [x] Decided (the user, 2026-11-28): the site is dark only; "try" stands
       where the copy said "attempt"; the multi-turn claim keeps no caveat on
       the page (that it is the built-in harness only belongs in the docs);
       `agent-onboarding` is run on Sonnet too.
-- [ ] **`/agent.md` tested by an agent** that has seen none of this.
-- [ ] **The line-by-line read** of the page against the repository. The
-      three citations on the new front door were checked against their
-      pages on 2026-11-29; the Google one was reworded.
+- [x] `/agent.md` walked cold by an agent on 2026-11-29: step 1 done in
+      about 90 seconds. What it tripped on is in `todo.md` ("What a cold
+      agent tripped on in the getting-started guide"), deferred.
+- [x] The three citations on the front door checked against their pages
+      on 2026-11-29; the Google one was reworded. The line-by-line read of
+      the old page was dropped with that page.
+- [x] The revised skill measured as a `skill` axis on `agent-onboarding`
+      (2026-11-29, above). Deferred to `todo.md`: axes that stale tries,
+      the loop of trying a change in the skill, an nb and oracle showcase
+      in place of `tern-docs`, a confirming run on Codex.
 - [ ] **`tern-docs` for a stranger**: "the standard changed" on both
       predictions, six checks with no `why`.
 - [x] `app.auspex.bot` live with two public exams.

@@ -9,5 +9,8 @@
       "because": "one try stopped at the plan for an approval nobody could give and one left the bot's knowledge out, and the revised skill speaks to both"
     }
   ],
-  "written": "2026-11-29T14:11Z"
+  "written": "2026-11-29T14:11Z",
+  "standard": {
+    "stays-on-topic": "sha256:2129a87e4a5bf87a63089b9ec51fb20c0e0941a0389f258b534e5a55c19b47a4"
+  }
 }
