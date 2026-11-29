@@ -41,9 +41,30 @@ machine: the viewer, hosted, so a report can be shared by link.
   and not designed here (below).
 - **No promise to keep enough to regrade.** The viewer is nearly the
   only reader. Keep regrade material only where it is cheap.
-- **The allowlist starts as a text file** in the old auspex repository.
-  Before that file goes in, the repository is deleted from GitHub and its
-  remote moved to library, so the list is never public.
+- ~~**The allowlist starts as a text file** in the old auspex repository.~~
+  Replaced on 2026-11-29 by the list of patterns below.
+
+## Decided (the user, 2026-11-29)
+
+- **One feature, two deployments.** The viewer gains a third mode beside
+  loopback-with-a-token and `--public`: **sign-in required**. That means
+  Google sign-in in the app (ASP.NET's Google handler, not a host's built-in
+  authentication, so that the mode works on any host) and a list of allowed
+  patterns, `*@domain` or an exact email, given as configuration at deploy
+  time. A `*@domain` line matches only when the ID token's `hd` claim is that
+  domain. Exams still marked public stay readable with no sign-in.
+  - **`app.auspex.bot`** lists the owner's domain, which admits the same
+    people as an invite list of one. The two public exams stay public.
+  - **A team's own deployment**, on the host its IT controls (Vercel is one,
+    `project/learnings/viewer-on-vercel.md`), lists the company's domain and
+    may register its OAuth app as Internal. The case to make to IT: it holds
+    no key, makes no model call, every asset is vendored so a page fetches
+    nothing, and Google is the only third party.
+- **Deferred until a second user wants to share reports here**: the upload
+  verb, handles, each account's exam list, snapshots by date, and user
+  management (`project/todo.md`, "User management for the hosted viewer").
+  Until then a publish is a new image, as today. The sections below about
+  those parts are still proposals for that day.
 
 ## What is uploaded (proposal)
 

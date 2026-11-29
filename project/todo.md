@@ -1634,37 +1634,35 @@ viewer worked as written. Nothing in the guide was wrong. What was missing:
 Steps 2 and 3 were not walked. A fix to `docs/getting-started.md` is copied
 to `docs/agent.md` (`SiteTests`).
 
-## Rudimentary user management for the hosted viewer
+## User management for the hosted viewer: not until a second user
 
-Added 2026-11-29. `project/plans/report-hosting.md` starts the invite list
-as a text file baked into the deploy. That means editing a file and shipping
-a new image to add a person, which will not last past a handful of invites
-or a second person doing the inviting (the user, 2026-11-29: "edit this text
-file to modify users" has a limited shelf life). Rudimentary means: add,
-remove and list the people who may sign in, each person's handle (the
-`<handle>` in the plan's addresses) and whether they may publish publicly
-(an open point of that plan), and a change that takes effect with no
-redeploy. Nothing more: no roles beyond that, no self sign-up (the plan
-rules it out), no teams yet.
+Added 2026-11-29, and deferred the same day (the user): **nothing here is
+built until someone other than the owner wants to share reports on
+`app.auspex.bot`**. Nobody does today. Until then, a deployment admits
+people by a list of patterns set at deploy time (`*@domain` or an exact
+email), as `project/plans/report-hosting.md` now decides. That list is the
+step before this one, so it is the starting point, not something to throw
+away. For `app.auspex.bot` the list is the owner's domain, which admits the
+same people as an invite list holding only the owner. A team's own
+deployment lists its company's domain.
 
-Two things to settle first:
+What the domain list already gives a team: one line covers it, and people
+who join or leave are handled by the company's directory, not by us. The
+match requires the `hd` claim (the Workspace domain) in Google's ID token,
+not just an email ending that way, and a team can also register its OAuth
+app as Internal so that Google itself refuses anyone outside.
 
-- **Where the list lives** once it is not in the image. The plan has no
-  database and puts snapshots in Blob Storage, so one file there may be
-  enough. A shared viewer site for a team (the recipe above) would want the
-  same thing on any host, so keep it host-neutral.
+When a second user does exist, "edit the list and redeploy" has a limited
+shelf life (the user, 2026-11-29). The rudimentary version is then: add,
+remove and list who may sign in, each person's handle (the `<handle>` in
+the plan's addresses) and whether they may publish publicly, with a change
+that takes effect without a redeploy. No roles beyond that, no self sign-up,
+no teams. Two things to settle then:
+
+- **Where the list lives** once it is not configuration: one file beside the
+  snapshots may be enough. Keep it host-neutral, for the shared-viewer
+  recipe above.
 - **Who changes it, and from where.** The viewer is read-only in v1, and
   changes go through the CLI, MCP or Claude (`viewer-v1-read-only`). An
-  admin page in the viewer would break that rule, while a CLI verb beside
-  the upload verb would not. Decide this with the user. Don't assume a
-  page.
-
-An alternative that may make most of this unnecessary: let a line in the list
-be a wildcard (the user, 2026-11-29). `*@example.com` would let in everyone
-with an address on that company's Google Workspace, so a team needs one line,
-and people who join or leave are handled by the company's directory instead
-of by us. Google's ID token carries `hd` (the Workspace domain) beside the
-email, so the match can require that the domain is the account's Workspace,
-not just an email that ends that way. What a wildcard leaves open: a handle
-per person (made from the email, or none until someone publishes), and
-who may publish publicly, which a domain line cannot say person by person.
+  admin page would break that rule, while a CLI verb beside the upload verb
+  would not. Decide this with the user. Don't assume a page.
