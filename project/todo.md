@@ -1658,3 +1658,13 @@ Two things to settle first:
   admin page in the viewer would break that rule, while a CLI verb beside
   the upload verb would not. Decide this with the user. Don't assume a
   page.
+
+An alternative that may make most of this unnecessary: let a line in the list
+be a wildcard (the user, 2026-11-29). `*@example.com` would let in everyone
+with an address on that company's Google Workspace, so a team needs one line,
+and people who join or leave are handled by the company's directory instead
+of by us. Google's ID token carries `hd` (the Workspace domain) beside the
+email, so the match can require that the domain is the account's Workspace,
+not just an email that ends that way. What a wildcard leaves open: a handle
+per person (made from the email, or none until someone publishes), and
+who may publish publicly, which a domain line cannot say person by person.
