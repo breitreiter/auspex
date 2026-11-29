@@ -23,8 +23,9 @@ setup is [`podman.md`](podman.md). In `exams/auspex.json`:
   exam names (`claude-code` an Anthropic route, `codex` and `qwen-code`
   an OpenAI-dialect one). The base URL's host is the only name the
   agent's container may reach, matched exactly as spelled.
-- `harbor.nb`: nb's self-contained linux-x64 publish, for nb through
-  Harbor. It must be the same nb as `nb.path` (`run` refuses another
+- `harbor.nb`: nb's self-contained Linux publish, for nb through
+  Harbor. An installed release has one: the `nb` directory `install.sh`
+  prints. It must be the same nb as `nb.path` (`run` refuses another
   version), since the host compiles the program and the image runs it.
 
 ## 3. The fixture: an image

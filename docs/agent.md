@@ -47,9 +47,23 @@ Follow these rules through every step of this page.
 
 Who: you or your agent.
 
-You need the .NET 10 SDK, git, and Node 22 (the first fixture is a small
-TypeScript CLI). Auspex and its built-in harness, nb, are built from
-source for now.
+On Linux (x64 or arm64), install the prebuilt binaries, then clone the
+repository for its example exams. You need git, OpenSSL 3 (every
+distribution has it) and Node 22 (the first fixture is a small TypeScript
+CLI). No .NET.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/breitreiter/auspex/master/install.sh | sh
+git clone https://github.com/breitreiter/auspex && cd auspex
+```
+
+The installer puts `auspex`, the viewer `auspex-view` and the built-in
+harness `nb` in `~/.local/bin`, checking the download against the
+release's checksums; it prints where `harbor.nb` is for step 4. Each
+release bundles the nb it was made with.
+
+macOS and Windows are not supported. To try Auspex there anyway, build it
+from source with the .NET 10 SDK:
 
 ```bash
 git clone https://github.com/breitreiter/nb && (cd nb && dotnet build)
@@ -57,19 +71,6 @@ git clone https://github.com/breitreiter/auspex && cd auspex && dotnet build
 export PATH="$PWD/../nb/bin/Debug/net10.0:$PATH"            # auspex finds nb on PATH
 alias auspex="dotnet $PWD/bin/Debug/net10.0/auspex.dll"
 ```
-
-On Windows, in PowerShell:
-
-```powershell
-git clone https://github.com/breitreiter/nb; cd nb; dotnet build; cd ..
-git clone https://github.com/breitreiter/auspex; cd auspex; dotnet build
-$env:PATH = "$PWD\..\nb\bin\Debug\net10.0;$env:PATH"
-function auspex { dotnet "$PWD\bin\Debug\net10.0\auspex.dll" @args }
-```
-
-Put the PATH line and the alias (or the function) in your shell profile.
-Windows runs the built-in harness, which covers steps 1 to 3; the sandbox
-in step 4 needs Linux.
 
 ## 1. The playground, with no model and no key
 
@@ -93,7 +94,7 @@ down to each transcript, start the viewer from the repository's root. It
 prints the address to open, reads the files Auspex wrote and changes none:
 
 ```bash
-dotnet View/bin/Debug/net10.0/auspex-view.dll .
+auspex-view .
 ```
 
 ## 2. A hosted model on Gemini's free tier

@@ -854,7 +854,10 @@ What an agent's container may reach on the network, and how to see it,
 is [`network.md`](network.md).
 
 The same file says where each vendor agent's model calls go and where nb's
-self-contained linux-x64 publish is, for nb through Harbor:
+self-contained Linux publish is, for nb through Harbor. An installed
+release has one, the `nb` directory `install.sh` prints; from source it is
+`dotnet publish nb.csproj -c Release -r linux-x64 --self-contained` in
+nb's repository:
 
 ```json
 {
