@@ -267,6 +267,15 @@ drafts were read through a fetch tool that summarises, so the quotes may not be 
 Cross-repo checklist for tying up the agent-neutral and oracle arc:
 `../nb/plans/wrap-up-2026-11-01.md`. B3 of that list is this paragraph.
 
+## Build the binaries before the new front door ships
+
+The redesigned home page (the "auspex.bot home" design canvas, 2026-11-29)
+marks the .NET 10 SDK and git as "helps", needed only to build from source
+and to remix, which is the route recommended for customising auspex. That
+holds only once #6 (prebuilt binaries for macOS and Linux, no .NET needed)
+has landed. Ship the binaries before that page replaces `docs/index.html`,
+or put the SDK back as needed.
+
 ## Thin the onboarding once binaries ship
 
 When #6 (prebuilt binaries for macOS and Linux, no .NET needed) lands,
@@ -1544,3 +1553,23 @@ compares every file of the exam's compiled copy but the definition files, and
 a README is one of them: the tries would have to be made again, on a paid
 model, for a change no script reads. Either a README (or `*.md`) joins the
 files that comparison leaves out, or the wording waits for the next tries.
+
+## A remix recipe: a shared viewer site for your team
+
+Added 2026-11-29. Review the viewer's code (`View/`, above all `Server.cs`,
+`Program.cs`, `Measured.cs` and `View/hosting/`) with the aim of writing a
+general recipe for `docs/remix/recipes/`: how a team sets up its own shared
+viewer site, on whatever host it has standardized on. The review should
+find out what the viewer assumes about where it runs: the root baked into the
+image, `--public` with no token, the port, a filesystem it only reads, the
+report computed on the first request, and the routes that are query strings.
+It should also say which of those a host can trip on, so the recipe covers
+those and is not just a description of how we did it. Start from
+`project/learnings/viewer-on-vercel.md`, which reads one host (Vercel)
+against the code, and from `app.auspex.bot`'s setup (`project/where-we-are.md`,
+`project/plans/report-hosting.md`). Keep to the remix rules
+(`project/plans/remix.md`): the recipe describes what a team builds beside
+auspex, and promises nothing about the viewer's internals. The open points
+from the Vercel note to settle or name: why the tries read as stale when a
+registry builds the image, and how long a cold start takes. A sign-in or
+private exams are not part of this; the hosted viewer stays read-only.
