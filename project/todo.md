@@ -1724,3 +1724,34 @@ Before it runs:
 - Whether the skill is installed where Codex looks for skills: the image
   copies it to `~/.claude/skills` and `~/.qwen/skills` only, and
   `surface-present` checks those two.
+
+## The skill does not teach the loop of trying a change
+
+Seen 2026-11-29, while running the `skill` axis on `agent-onboarding`. The
+loop that is the point of Auspex is: see a problem in the tries, propose a
+change, add it as a value and a named configuration, write a prediction for
+every configuration that will be run, commit it, make the tries, read how the
+prediction came out. `skills/auspex-exam` describes none of that as a
+procedure. It names predictions twice, as a file in the layout and in one
+line near its end, and its planning steps stop at the first run.
+`skills/auspex-answers` does say "write the prediction before the run", but
+it is the skill for answering from `compare` and `coverage`, not the one an
+agent has loaded while changing an exam.
+
+That run showed the cost. Predictions were written for two of the six
+revised configurations: Sonnet on allotment had none because no movement was
+expected, and the three Qwen ones were handed to another session with none.
+
+- Put the loop in `auspex-exam` as steps, short: a new value, a named
+  configuration, a prediction for each configuration to be run (one expected
+  not to move says so), committed before the first try, then
+  `auspex predict`.
+- Say what a prediction written after the tries is: post hoc, and reported
+  so.
+- Neither skill is installed for the sessions that work on Auspex itself
+  (`~/.claude/skills` has neither), so its own maintainers work from memory.
+  Decide whether they should be.
+- A change to the skill is itself a change to try: a new value on the
+  `skill` axis, with its predictions first. `agent-onboarding` asks only for
+  a first exam, so it would not see this part of the skill; measuring it
+  needs a stage that asks for a change to an exam that already has tries.
