@@ -1776,3 +1776,24 @@ System.Collections.Generic.Dictionary`2[System.String,…]`". Say what shape was
 expected there (an object of names to objects, say) and nothing of .NET. The
 same tries show a refusal of an unknown check type that lists every built-in
 type in one line; a pointer to `docs/configuration.md` may serve better.
+
+## A Playwright walk of the public site before each publish (2026-11-29)
+
+Every image so far (`v5`, `v6` of `app.auspex.bot`) was checked by curling
+a handful of routes for 200 and grepping a few strings, and then by the
+user clicking through. That stops scaling as the viewer changes under
+launch pressure, and the user should not have to walk the site to trust
+a publish. Wanted: a Playwright script run against the image on
+localhost before it is pushed, which opens every page reachable from the
+index for the published exams (exam, configuration, try, stage, compare,
+coverage, earlier), fails on any non-200, console error or server
+exception in the container log, and keeps a screenshot per page to
+compare with the previous image's (a diff a person looks at, not a
+pixel-exact gate). Assertions for the claims a page makes are a second
+step: the live badges and what each configuration is compared with
+(each row against its own live counterpart), the predictions' outcomes
+matching `stats.json`. Python Playwright with `-I`, outside the test
+suites, since it needs podman and a built image; `View/hosting/` beside
+`make-root.py` is the place, with the v5 and v6 recipe (publish, make-root
+with its `--replace` scrubs, leak grep, build, local run) folded into one
+`deploy.sh`, which the Containerfile already names and nothing provides.
