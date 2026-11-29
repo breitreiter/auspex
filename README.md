@@ -1,4 +1,4 @@
-# auspex
+# Auspex
 
 **See how AI agents behave with what you built.**
 
@@ -35,10 +35,10 @@ one good attempt doesn't mean the problem is gone.
   value on each, so two configurations that differ only in the docs
   measure the docs.
 - **Assistants and conversations.** For an in-product assistant, a
-  chatbot or a headless job, auspex bundles a lightweight harness: you
+  chatbot or a headless job, Auspex bundles a lightweight harness: you
   supply the system prompt, the tools and the model, from any local or
   hosted provider. A stage can carry an *oracle*, what the user knows but
-  did not say, and auspex plays the user when the model stops to ask.
+  did not say, and Auspex plays the user when the model stops to ask.
 
 ## How it grades
 

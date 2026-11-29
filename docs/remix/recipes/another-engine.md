@@ -6,9 +6,9 @@ promised, and the files named below move.
 ## What you want
 
 "I need the coding agents under test to run on Docker, on macOS, or on a
-sandbox service, and auspex supports rootless podman on Linux."
+sandbox service, and Auspex supports rootless podman on Linux."
 
-## What auspex already does
+## What Auspex already does
 
 Coding agents under test run in containers through Harbor. Auspex
 compiles each try into a Harbor task, starts Harbor, and reads back what
@@ -31,7 +31,7 @@ config, `harbor.engine`: `docker` or `podman`.
 ## What you build
 
 A fork. There is no extension point for an engine yet, so a new one
-means changing auspex's source. What depends on the engine is kept to
+means changing Auspex's source. What depends on the engine is kept to
 three files, and a change that needs a fourth is a sign you are off the
 path:
 
@@ -63,7 +63,7 @@ hosted model. Both are in `CLAUDE.md`, with their environment variables:
 - **Conformance** runs each vendor's agent at its pinned version against
   a scripted stand-in for the model.
 
-If both pass on your engine, auspex drives Harbor there and reads back
+If both pass on your engine, Auspex drives Harbor there and reads back
 what it wrote. That is the bar podman is held to.
 
 ## What is not there

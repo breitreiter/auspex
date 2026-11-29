@@ -7,12 +7,12 @@ with names, commands that answer in JSON, and scripts it runs under a
 short contract.
 
 These pages are written for a coding agent, and for the person reading
-over its shoulder. If you want auspex to do something it does not do,
+over its shoulder. If you want Auspex to do something it does not do,
 start here.
 
 ## Two ways
 
-**Beside.** Your code reads auspex's files and calls its commands.
+**Beside.** Your code reads Auspex's files and calls its commands.
 Auspex itself is unchanged, so taking a new version of it is a version
 bump and a read of the changelog. Everything [promised](promises.md) is
 about this way.
@@ -26,7 +26,7 @@ and the tests cost nothing to run.
 Try beside first. A recipe that can only be done inside is a sign that a
 seam is missing, and worth an issue.
 
-## What auspex will not do for you
+## What Auspex will not do for you
 
 These are the tool's character, and a remix should not work around them
 quietly:
@@ -47,7 +47,7 @@ every day, and a break there is a bug.
 - **Docker on Linux** is not maintained. It last worked on the date its
   guide gives ([docker.md](../docker.md)).
 - **macOS** is not run.
-- An engine off the machine is not in auspex. One was built and taken
+- An engine off the machine is not in Auspex. One was built and taken
   out again; the code is kept at the git tag `modal-in-core`.
 
 Exams on the built-in harness with no container run wherever .NET does.
@@ -56,7 +56,7 @@ If you need another engine, see
 
 ## The pages
 
-- [Seams](seams.md): every place other code can stand beside auspex, and
+- [Seams](seams.md): every place other code can stand beside Auspex, and
   how firm each is.
 - [Promises](promises.md): what you can rely on today, and what you
   cannot.

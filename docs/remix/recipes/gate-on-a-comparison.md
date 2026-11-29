@@ -8,7 +8,7 @@ it cost nothing, because it reads tries that were already made.
 "Fail the pipeline if the new docs (or prompt, or tool version) do worse
 than what is live."
 
-## What auspex already does
+## What Auspex already does
 
 `auspex compare <exam> <axis=value>` compares that value with its axis's
 live value, every other axis held, and answers in JSON (`answer/1`).
@@ -49,7 +49,7 @@ exit 0
 
 - `compare`'s answer: named, `answer/1`.
 - `compare`'s exit code: 0 whenever it could answer, whatever it found.
-  The script, not auspex, decides what fails the build.
+  The script, not Auspex, decides what fails the build.
 
 ## What is not there
 
@@ -63,7 +63,7 @@ exit 0
   that costs money each time.
 - **The bank is not in git.** `bank/`, `log/` and `exams-seen/` live on
   the machine that made the tries. A pipeline on another machine needs
-  them from somewhere, and auspex does not move them.
+  them from somewhere, and Auspex does not move them.
 - **An unchanged exam makes no new tries.** A try made last month counts
   as one made today, by design. A new value on an axis (a new docs tree,
   a new agent version) is what gets new tries.

@@ -7,7 +7,7 @@ it cost nothing.
 
 "I want these results in my own dashboard, page or spreadsheet."
 
-## What auspex already does
+## What Auspex already does
 
 `auspex report <exam>` writes `reports/<exam>/explore/`: `stats.json`
 with every number, `results.jsonl` with a row per stage of every current
@@ -16,7 +16,7 @@ try, and `summary.md` for a person. The viewer renders the same numbers.
 ## What you build
 
 A script in your own repository that reads two files. This one prints a
-line per configuration, auspex's own sentence for each comparison, and a
+line per configuration, Auspex's own sentence for each comparison, and a
 tally of every check's verdicts:
 
 ```python
@@ -76,7 +76,7 @@ tern-docs, built 2026-11-28T21:28:20Z from 1 run(s)
 - Take a number from `stats.json` when it is there. The script counts
   verdicts from `results.jsonl` only because that tally is not a number
   the report states. Do not recompute a rate or a comparison yourself:
-  auspex does that once, and your page would drift from the report.
+  Auspex does that once, and your page would drift from the report.
 - `stats.json` is "as of when it was built". `built_from` says when, and
   from which runs. Run `auspex report` again after new tries or a new
   grade.

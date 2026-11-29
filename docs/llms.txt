@@ -1,8 +1,8 @@
-# auspex
+# Auspex
 
 > Auspex is an experiment manager and runner for AI. It runs real coding agents (Claude Code, Codex, Qwen Code, or its built-in harness) against an MCP server, CLI, API or docs, grades every stage of every try with checks, and reports how one version of your work compares with another. It is free under the MIT license and runs locally.
 
-To set auspex up with a person, read the first document and follow it. Never handle an API key: keys go in at the person's own prompt in `auspex setup`.
+To set Auspex up with a person, read the first document and follow it. Never handle an API key: keys go in at the person's own prompt in `auspex setup`.
 
 ## Start here
 
@@ -17,7 +17,7 @@ To set auspex up with a person, read the first document and follow it. Never han
 - [Fixtures with services](https://auspex.bot/service-fixtures.md)
 - [Porting to coding agents](https://auspex.bot/porting-to-agent-neutral.md): what an exam needs for a try through Harbor
 - [Porting from suites](https://auspex.bot/porting-from-suites.md): for someone coming from proctor 0.3
-- [Remix](https://auspex.bot/remix/README.md): building on auspex, the seams and what is promised
+- [Remix](https://auspex.bot/remix/README.md): building on Auspex, the seams and what is promised
 
 ## Source
 

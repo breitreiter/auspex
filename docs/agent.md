@@ -2,7 +2,7 @@
 
 Auspex measures how well coding agents and models work with something you
 built, such as a CLI, an SDK, documentation or a prompt. You write an exam,
-auspex runs agents or models through its stages, grades each stage with
+Auspex runs agents or models through its stages, grades each stage with
 checks, and reports how one version of your work compares with another.
 The counting and the report are done by deterministic code, with no model
 involved.
@@ -40,7 +40,7 @@ Follow these rules through every step of this page.
   the entries an exam needs.
 - **Never open the host's loopback interface to containers**, and never
   suggest it. A model or dev server on the user's machine is named as
-  `localhost`, and auspex relays that one port. The rules are in
+  `localhost`, and Auspex relays that one port. The rules are in
   `docs/network.md`.
 
 ## 0. Install
@@ -90,7 +90,7 @@ grade, report), with a report to read before you measure anything.
 
 `summary.md` is the report as text. To read the same tries in a browser,
 down to each transcript, start the viewer from the repository's root. It
-prints the address to open, reads the files auspex wrote and changes none:
+prints the address to open, reads the files Auspex wrote and changes none:
 
 ```bash
 dotnet View/bin/Debug/net10.0/auspex-view.dll .
@@ -135,7 +135,7 @@ Who: you and your agent together. You approve the plan and any spend.
 
 Copy `skills/auspex-exam/` into your agent's skills directory
 (`~/.claude/skills/` for Claude Code, `~/.codex/skills/` for Codex). Then,
-in your own repository, ask the agent to help you plan an auspex exam. It
+in your own repository, ask the agent to help you plan an Auspex exam. It
 goes through your project with you, proposes the stages and the check for
 each one, writes the plan as `exams/<id>/PLAN.md`, and builds the exam
 after you approve it. Without the skill, ask the agent to read this
@@ -171,7 +171,7 @@ installed. Docker is not maintained and macOS is not run. Start with
 
 In `auspex setup`, choose **Sandbox**, then *On this machine*. Setup looks
 at what is installed and writes `exams/sandbox-plan.md`, a brief for your
-agent that says what auspex needs. Ask the agent to read the plan and
+agent that says what Auspex needs. Ask the agent to read the plan and
 `docs/podman.md`, then work through it with you. You run the steps that
 need root yourself. `docs/network.md` describes what an agent's
 container can reach once the sandbox works.

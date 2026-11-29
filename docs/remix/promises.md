@@ -1,7 +1,7 @@
 # Promises
 
-What you can rely on when you build beside auspex. This page is short
-because auspex is before 1.0, and it says so wherever that matters.
+What you can rely on when you build beside Auspex. This page is short
+because Auspex is before 1.0, and it says so wherever that matters.
 
 ## Before 1.0
 
@@ -48,7 +48,7 @@ and the machine's config.
 
 ## What has held longest
 
-The contract for a script that auspex runs has been the steadiest thing
+The contract for a script that Auspex runs has been the steadiest thing
 in the tool. A script check exits 0 for pass, 1 for fail and 2 for
 needs-judge, any other exit is an error, and its first line of output is
 the reason. That has not changed since it was written. The names of the
@@ -79,4 +79,4 @@ Said plainly, so you do not build on it:
 A requested feature is built when it is cheap or when daily work wants
 it too. Otherwise the answer is a recipe on these pages, and the request
 stays open as an issue. A recipe that several people ask about is the
-evidence that something belongs in auspex itself.
+evidence that something belongs in Auspex itself.

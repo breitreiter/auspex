@@ -78,7 +78,7 @@ and you name the ones you ran.
   axes, and the four configurations named.
 - **They differed by a hook** (a setup script branching on the variant's
   id): move the difference into a value, as files or as a parameter the
-  hook reads (`AUSPEX_PARAM_<NAME>`), where auspex can see and hash it.
+  hook reads (`AUSPEX_PARAM_<NAME>`), where Auspex can see and hash it.
 
 Mark the value in use as `"live"` on its axis. An axis nobody chooses
 gets a `"reference"` instead, or nothing if it has one value.

@@ -8,7 +8,7 @@ cost nothing and made no new try.
 "Auspex's built-in checks don't cover what I care about. I want to grade
 on my own rule."
 
-## What auspex already does
+## What Auspex already does
 
 A check can be a script. Auspex runs it for each stage and reads its
 exit code: 0 pass, 1 fail, 2 needs-judge, anything else an error. The
@@ -69,7 +69,7 @@ Each stage's `checks.json` now holds the verdict:
   `grading.correctness` and it helps decide whether a stage is right; to
   `grading.integrity` and a failure excludes the try; to
   `grading.quality` and it is reported as preferred.
-- **"The standard moved" is auspex telling the truth.** A number can
+- **"The standard moved" is Auspex telling the truth.** A number can
   change with nothing run again, so `grade` and the report say when a
   check was added, narrowed or removed after tries were first graded.
 - **Through Harbor it is different.** Where a try is made by a coding

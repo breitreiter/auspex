@@ -1,12 +1,12 @@
-# Configuring auspex
+# Configuring Auspex
 
 The reference for what goes in an exam, a fixture and the machine's
-config. To install auspex and run a first exam, start from the
+config. To install Auspex and run a first exam, start from the
 [README](../README.md).
 
 ## Layout and vocabulary
 
-A repository that uses auspex has `exams/` and `fixtures/` (yours, in
+A repository that uses Auspex has `exams/` and `fixtures/` (yours, in
 git), `bank/` (every try made, gitignored), `log/` and `exams-seen/`
 (what each `auspex run` did and the exam as it stood, gitignored) and
 `reports/` (derived, written by `auspex report`).
@@ -32,7 +32,7 @@ An exam is one question. Every stage in it is graded by the same lists
 of checks. If you find yourself wanting a different correctness list for
 one stage, you have two exams. If you want to ask a second question of
 the same transcripts, you have a new check, not a new exam. The prompt
-is what the user wants, in the user's words; the checks are how auspex
+is what the user wants, in the user's words; the checks are how Auspex
 measures whether they got it.
 
 ### When an exam gets a copy
@@ -132,7 +132,7 @@ if that is set; `%LOCALAPPDATA%\auspex\env` on Windows; `AUSPEX_ENV_FILE` names
 another), one `NAME=value` per line, `#` comments allowed. Every verb loads it at
 startup, so a `${VAR}` in `auspex.json` or nb's config resolves without an
 export, in nb, the judges, Harbor and your hooks alike; a variable already in the
-environment wins. Keep it readable only by you (`chmod 600`; auspex warns
+environment wins. Keep it readable only by you (`chmod 600`; Auspex warns
 otherwise). It lives outside every repository on purpose: a key in it can be
 neither committed nor copied into a work directory.
 
@@ -260,9 +260,9 @@ holds any of:
 | key | what it is | who acts on it |
 |---|---|---|
 | `set` | parameters the base declares, by name | the base's own scripts: the fixture's image and services, the program template, the hooks |
-| `files` | a tree laid over the checkout before the first stage: `{"path": "values/docs/x"}` in the exam, or `{"git": url, "rev": sha, "paths": [...]}`; `to` puts it in a subdirectory | auspex |
-| `agent`, `agent_version`, `route`, `model`, `provider`, `harness` | who does the work | auspex |
-| `fixture` | a whole fixture, for an axis of worlds (below) | auspex |
+| `files` | a tree laid over the checkout before the first stage: `{"path": "values/docs/x"}` in the exam, or `{"git": url, "rev": sha, "paths": [...]}`; `to` puts it in a subdirectory | Auspex |
+| `agent`, `agent_version`, `route`, `model`, `provider`, `harness` | who does the work | Auspex |
+| `fixture` | a whole fixture, for an axis of worlds (below) | Auspex |
 
 A value with only a note sets nothing: the base as it is.
 
@@ -422,7 +422,7 @@ value runs through Harbor: there the agent is in a container the host
 cannot prepare, so that setup belongs in the fixture's image.
 
 A hook that branches on an axis to change what the agent sees is hiding
-part of a value from auspex, which cannot hash it; put that difference
+part of a value from Auspex, which cannot hash it; put that difference
 in the value.
 
 ### The program template
@@ -504,7 +504,7 @@ Two more fields of `image` are about ports at the agent's `localhost`:
   as with `fixtures/stub`: a base URL at `localhost` on a served port is
   the fixture's service, and on any other port it is the machine's own
   (below).
-- `host_ports` lists ports of the machine that runs auspex which the
+- `host_ports` lists ports of the machine that runs Auspex which the
   agent is to reach at its own `localhost` (`"host_ports": [5173]`): a
   dev server you started by hand beside the run, say. Each is relayed
   like a model on the machine's loopback, and only those ports. A try
@@ -589,7 +589,7 @@ protecting, not only what tripped:
 ```
 
 `auspex list` names the checks that have none. Four common checks get
-auspex's own reason when they have none: an exit reason of `ok`, no
+Auspex's own reason when they have none: an exit reason of `ok`, no
 denied calls, no loop nudge, and a budget of calls, tokens or time.
 `grade` writes each check's description, why and (for a script) its path
 into every verdict in `checks.json`, as they were when it graded. A
@@ -743,7 +743,7 @@ leaves a bridged vendor agent no trajectory to grade.
 ## Labels
 
 Labels are yours: a key with a string or a list of strings, on the exam
-or a fixture, and auspex never interprets a key. An exam carries its
+or a fixture, and Auspex never interprets a key. An exam carries its
 fixtures' labels with its own laid over them, key by key. They print
 with `list`, filter it (`--label kind`, `--label area=coding/*`,
 repeatable; `*` matches within a slash segment and `**` across), and sit
@@ -836,7 +836,7 @@ Harbor, and a container engine, set by `harbor.engine` in
   building its egress sidecar with `unknown flag: --file`, the bare
   attempts untouched. Rootless Docker works (the gates and conformance
   pass on it): set
-  `DOCKER_HOST=unix:///run/user/<uid>/docker.sock` in auspex's env file,
+  `DOCKER_HOST=unix:///run/user/<uid>/docker.sock` in Auspex's env file,
   since Harbor runs under uv and a client there may not read CLI contexts.
   The rest is [`docker.md`](docker.md).
 - **Podman**, rootless, with its API socket running, docker-compose v2
@@ -845,8 +845,8 @@ Harbor, and a container engine, set by `harbor.engine` in
   `run` checks what it can before it starts.
 
 Rootless podman on Linux (Arch and Ubuntu) is the engine that is
-supported: it is where auspex's own gates are run. Docker is not
-maintained. An engine off the machine (Modal) was in auspex until
+supported: it is where Auspex's own gates are run. Docker is not
+maintained. An engine off the machine (Modal) was in Auspex until
 2026-11-27 and is not now: `harbor.engine: modal` is refused, and its
 code is at the git tag `modal-in-core`.
 
@@ -874,7 +874,7 @@ trial starts.
 A try through Harbor is one Harbor task whose steps are the stages:
 the environment is built once, the agent starts a fresh conversation
 per stage, and `limits.wall_ms` is each stage's, not the try's. On a
-chained exam Harbor still runs the stages after a stopped one; auspex
+chained exam Harbor still runs the stages after a stopped one; Auspex
 does not read them.
 
 Through Harbor a script check runs in Harbor's verifier, a separate
@@ -899,7 +899,7 @@ What a fixture's image needs is
 [`porting-to-agent-neutral.md`](porting-to-agent-neutral.md);
 `exams/code-change/` runs the same three changes on four agents.
 
-Harbor pins its own version but not its dependencies' versions, so auspex
+Harbor pins its own version but not its dependencies' versions, so Auspex
 resolves them with uv's `--exclude-newer` seven days back. A poisoned
 release that is pulled within a week never reaches you. If the account
 that runs agents holds credentials worth stealing, `harbor.uv` can
@@ -929,7 +929,7 @@ its `exam.json`, beside the hooks that make the container;
 one `auspex run` and `--runner none` runs bare. The contract is the
 whole interface:
 
-| auspex gives the runner | the runner must |
+| Auspex gives the runner | the runner must |
 |---|---|
 | stdin: the resolved program, compiled on the host by `nb --compile` so every `@file` include is inlined | pass it to nb's stdin unchanged |
 | cwd: the work directory on the host | start nb with the checkout as its working directory, wherever that is inside |
@@ -939,7 +939,7 @@ whole interface:
 | | exit with nb's exit code |
 
 `AUSPEX_CONTAINER` is a name for the try, `auspex-<exam>-<try id>`,
-that auspex never uses, so hooks and the runner can agree on one
+that Auspex never uses, so hooks and the runner can agree on one
 container: the try's setup hook creates it, the runner execs into it for
 each stage, the try's teardown hook removes it. Hooks see which is in
 effect in `AUSPEX_RUNNER`, empty on a bare run, and skip the container.
@@ -989,7 +989,7 @@ Mock provider, no model and no key. `exams/smoke/` with `fixtures/note/`
 uses most of what is described here, also on Mock. `exams/readme-answers/`
 and `exams/tern-docs/` are the two real ones to read: a tree parameter
 the program reads, and one a service serves. `exams/code-change/` has an
-axis of worlds. `exams/gate/` and `exams/conformance/` are auspex's own
+axis of worlds. `exams/gate/` and `exams/conformance/` are Auspex's own
 checks of its Harbor path: nb on Mock, bare and through Harbor, must
 agree, and each vendor agent on the stub must come back as scripted. The
 check vocabulary and the shape of every file are in

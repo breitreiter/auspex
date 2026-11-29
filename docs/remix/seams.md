@@ -1,11 +1,11 @@
 # Seams
 
-The places other code can stand beside auspex. Each has a level, which
+The places other code can stand beside Auspex. Each has a level, which
 the [promises page](promises.md) defines: **named** (the file says its
 schema and number), **described** (documented, no number), or
 **internal**.
 
-Everything below is under an auspex root: the directory that holds
+Everything below is under an Auspex root: the directory that holds
 `exams/`. Every verb takes `--root <dir>` and otherwise uses the current
 directory.
 
@@ -21,9 +21,9 @@ every stage that applies in it. Each stage of the try is an attempt, at
 |---|---|---|
 | `manifest.json` | what this attempt is: `exam`, `configuration` (its key and hash), `stage`, `try` (the try's id), `try_number`, `place`, `values`, `model`, `fixture`, `log` (the run that made it), `started`, `ended`, `duration_ms`, `versions`, `status` | described |
 | `status` | one word: `completed`, `failed` or `skipped`; `pending` or `running` while its run is under way | described |
-| `trajectory.json` | what the agent did, in ATIF (`schema_version` says which; `ATIF-v1.7` today). This is Harbor's format, not auspex's | the format is Harbor's |
+| `trajectory.json` | what the agent did, in ATIF (`schema_version` says which; `ATIF-v1.7` today). This is Harbor's format, not Auspex's | the format is Harbor's |
 | `transcript.jsonl` | nb's own event stream, on an attempt made by the built-in harness with no container | described |
-| `core.json` | auspex's own count from the trajectory, on an attempt made through Harbor: `exit_reason`, `turns`, `tool_calls`, `denied`, `kinds`, `input_tokens`, `cached_tokens`, `output_tokens`, `cost_usd`, `duration_ms` | described |
+| `core.json` | Auspex's own count from the trajectory, on an attempt made through Harbor: `exit_reason`, `turns`, `tool_calls`, `denied`, `kinds`, `input_tokens`, `cached_tokens`, `output_tokens`, `cost_usd`, `duration_ms` | described |
 | `diff.patch` | what this stage changed in the repository | described |
 | `checks.json` | the verdicts as they are now, by check name: `result` (`pass`, `fail`, `error`, `needs-judge`, `outdated`, `not-applicable`), `reason`, `describes`, `why`, `script`, `role` | described |
 | `grades/<standard>.json` | the same verdicts kept under the standard they were graded with: `standard`, `exam_hash`, `graded`, `checks` | described |
@@ -104,12 +104,12 @@ tries even if one was lost, and `compare` exits 0 whatever it found. To
 learn what happened, read the answer or the files.
 
 `skills/auspex-answers/` in the repository is written for an agent
-answering a person from `compare` and `coverage`: quote auspex's
+answering a person from `compare` and `coverage`: quote Auspex's
 numbers, keep each inside its scope, link the evidence.
 
-## Scripts auspex runs for you
+## Scripts Auspex runs for you
 
-This is how auspex is extended without changing it: it runs your script
+This is how Auspex is extended without changing it: it runs your script
 with an environment and reads an exit code.
 
 ### A script check

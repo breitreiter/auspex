@@ -228,7 +228,7 @@ never overwritten.
 - `summary.md`: the same as plain markdown, for a person or an agent.
 
 When one configuration's tries came from runs made under different
-conditions (auspex's, nb's or Harbor's version, the runner, the
+conditions (Auspex's, nb's or Harbor's version, the runner, the
 engine), `report` says so.
 
 Each try gives two numbers: the correctness checks it held, of all that
