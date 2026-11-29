@@ -118,6 +118,21 @@
       "project": "bikekitchen",
       "assistant": "sonnet",
       "skill": "revised"
+    },
+    "qwen-revised.toolshed": {
+      "project": "toolshed",
+      "assistant": "qwen",
+      "skill": "revised"
+    },
+    "qwen-revised.allotment": {
+      "project": "allotment",
+      "assistant": "qwen",
+      "skill": "revised"
+    },
+    "qwen-revised.bikekitchen": {
+      "project": "bikekitchen",
+      "assistant": "qwen",
+      "skill": "revised"
     }
   },
   "stages": [
