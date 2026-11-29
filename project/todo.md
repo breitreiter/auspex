@@ -1720,3 +1720,24 @@ To settle when it is taken up:
   question from whether it is published.
 - The oracle runs on nb only, and through Harbor only as a try of one
   stage, so the exam is shaped around that.
+
+## A confirming run of agent-onboarding on Codex, once the skill is settled
+
+The user, 2026-11-29. There is $10 of OpenAI credit. When the skill and
+the exam are where we think they should be (not while the skill is still
+being revised try by try), make one confirming run of `agent-onboarding`
+on Codex: a new value on the `assistant` axis, which stales nothing, with
+the skill value that was settled on.
+
+Before it runs:
+
+- The price. Sonnet cost about $0.28 a try on this exam (2026-11-28). At
+  that rate $10 is about 35 tries; 4 tries on each of three projects is
+  12, and both skill values is 24. Estimate from Codex's own prices and
+  agree the number first.
+- Codex's pin in the fixtures' image and `agents.codex` in the machine's
+  config; conformance covers Codex on the stub, and a try of this exam on
+  it has not been made.
+- Whether the skill is installed where Codex looks for skills: the image
+  copies it to `~/.claude/skills` and `~/.qwen/skills` only, and
+  `surface-present` checks those two.
