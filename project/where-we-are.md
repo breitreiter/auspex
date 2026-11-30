@@ -88,7 +88,7 @@ friend's exam are not part of Monday morning.
 
 - [x] **Sign-in on `app.auspex.bot`**: live 2026-11-30, image `v8`,
       revision `auspex-app--0000008`, `--sign-in` with the owner's domain;
-      the user signed in through Google locally first. Both exams public,
+      the user signed in through Google locally first, then on the live site. Both exams public,
       none private yet (the user: probably later this week). The Share
       button and `?format=json` went with it (`share-link.md`, steps 1-2).
 
