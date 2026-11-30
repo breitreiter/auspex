@@ -39,7 +39,9 @@ a{color:var(--link)}a:hover{color:var(--link-hover)}
 
 /* the page and its sections: a 200px heading column, a lime rule above each section, no boxes */
 .page{max-width:1360px;margin:0 auto;padding:24px 40px 56px;box-sizing:border-box;display:flex;flex-direction:column;gap:36px}
-.crumbs{font:var(--t-code);color:var(--dim);display:flex;gap:8px;flex-wrap:wrap}
+.crumbs{font:var(--t-code);color:var(--dim);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.crumbs .share{margin-left:auto}
+.crumbs wa-toast{font:var(--t-body);color:var(--text)}
 .crumbs a{color:var(--soft);text-decoration:none}.crumbs a:hover{color:var(--text);text-decoration:underline}
 .title{margin:0;font:var(--t-title);letter-spacing:-0.02em;max-width:940px}
 .facts{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:12px 36px}

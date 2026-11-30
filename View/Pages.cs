@@ -17,7 +17,7 @@ public static class Pages
     public static string Held(Exam e, bool earlier)
     {
         var held = earlier ? e.Earlier : e.Attempts;
-        var page = Open(e.Id, earlier ? [("exams", "/"), (e.Id, $"/{e.Id}"), ("earlier attempts", null)] : [("exams", "/"), (e.Id, null)], style: "one");
+        var page = Open(e.Id, earlier ? [("exams", "/"), (e.Id, $"/{e.Id}"), ("earlier attempts", null)] : [("exams", "/"), (e.Id, null)], style: "one", share: earlier && e.Axes ? ExamJson(e.Id) : null);
         var tries = held.Select(a => (a.Configuration, a.Staged ? "" : a.Stage, a.N)).Distinct().Count();
         page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">{(earlier ? "earlier attempts" : "bank")}</span>")
             .Append($"<h1 class=\"title\">{E(e.Id)}</h1>").Append(e.Description is { } d ? $"<p class=\"desc\">{E(d)}</p>" : "")
@@ -83,13 +83,35 @@ public static class Pages
     internal static string Usd(double? value) => value is { } v ? "$" + v.ToString(v < 0.1 ? "0.000" : "0.00", CultureInfo.InvariantCulture) : "";
 
     /// <summary>A page's head and crumbs, in the one style designed on the canvas (assets/one.css), over Web Awesome's theme and components. The page stays readable with no script; components add the interactions.</summary>
-    internal static StringBuilder Open(string title, (string Text, string? Href)[] crumbs, string? style = "one") =>
+    /// <param name="share">A page of an exam: what its Share button copies a link to (project/plans/share-link.md). The
+    /// exam's JSON (<see cref="ExamJson"/>), or <see cref="ThisPage"/> for a page whose own address has a JSON form.</param>
+    internal static StringBuilder Open(string title, (string Text, string? Href)[] crumbs, string? style = "one", (string Url, string What)? share = null) =>
         new StringBuilder("<!doctype html><html lang=\"en\" class=\"wa-dark\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
             // Web Awesome's base and theme first, then ours, unlayered, which sets the theme's tokens and wins wherever both speak.
             .Append($"<title>{E(title)}</title><link rel=\"stylesheet\" href=\"/assets/webawesome/styles/webawesome.css\"><link rel=\"stylesheet\" href=\"/assets/one.css\"><link rel=\"icon\" type=\"image/svg+xml\" href=\"/assets/favicon.svg\">")
             .Append("<script type=\"module\" src=\"/assets/components.js\"></script><script type=\"module\" src=\"/assets/page.js\"></script></head><body data-style=\"one\"><div class=\"page\"><nav class=\"crumbs\" aria-label=\"Where this is\">")
             .Append(string.Join("<span>/</span>", crumbs.Select(c => c.Href is null ? $"<span>{E(c.Text)}</span>" : $"<a href=\"{U(c.Href)}\">{E(c.Text)}</a>")))
+            .Append(share is var (url, what)
+                ? $"{ShareStart}<wa-button {ShareButton} size=\"small\" appearance=\"outlined\" data-url=\"{E(url)}\" data-what=\"{E(what)}\">Share</wa-button><wa-toast id=\"toast\" placement=\"bottom-end\"></wa-toast>{ShareEnd}"
+                : "")
             .Append("</nav>");
+
+    /// <summary>What an exam's pages share: the exam's report as JSON.</summary>
+    internal static (string Url, string What) ExamJson(string exam) => ($"/{exam}", "this exam's results");
+
+    /// <summary>A page whose own address answers JSON (a comparison, coverage): the button copies this page's address.</summary>
+    internal static (string Url, string What) ThisPage(string what) => ("", what);
+
+    const string ShareStart = "<span class=\"share\">", ShareEnd = "</span>", ShareButton = "id=\"share\"";
+
+    /// <summary>The page with no Share button, for an exam whose link would need a key.</summary>
+    internal static string Unshared(string html) =>
+        html.IndexOf(ShareStart, StringComparison.Ordinal) is var at and >= 0 && html.IndexOf(ShareEnd + "</nav>", at, StringComparison.Ordinal) is var end and >= 0
+            ? html.Remove(at, end + ShareEnd.Length - at) : html;
+
+    /// <summary>The page whose Share link carries the start's token, run locally: the agent that reads it holds no cookie.</summary>
+    internal static string SharedWith(string html, string token) =>
+        html.Replace($"<wa-button {ShareButton}", $"<wa-button {ShareButton} data-t=\"{E(token)}\"");
 
     internal static string Close(StringBuilder page) =>
         page.Append("<footer class=\"note\">Components: Web Awesome, <a href=\"/assets/webawesome/LICENSE.md\">MIT licence</a>. Fonts: Geist, Geist Mono and Space Grotesk, <a href=\"/assets/fonts/README.md\">SIL Open Font Licence</a>.</footer></div></body></html>").ToString();

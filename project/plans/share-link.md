@@ -2,7 +2,7 @@
 type: plan
 title: Share by link — a page's JSON, with a key when the exam is private
 created: 2026-11-30
-status: proposed (the user, 2026-11-30); open questions at the end; not built
+status: decided (the user, 2026-11-30); steps 1 and 2 built on the branch viewer-sign-in (2026-11-30); 3 to 5 after launch
 ---
 
 # Share by link
@@ -93,7 +93,29 @@ feature after this one.
 5. The `auspex-answers` skill reads a shared link as it reads the CLI's
    answers.
 
-## Open
+## Decided (the user, 2026-11-30)
+
+The three questions below, as proposed: the exam's JSON from a page below
+it; a key opens the pages and the JSON; steps 1 and 2 before Tuesday, the
+key after. A comparison and coverage have JSON of their own (`answer/1`),
+so their Share copies their own address, not the exam's.
+
+## Built (2026-11-30, steps 1 and 2)
+
+- `?format=json` on `/{exam}`, `/{exam}/compare` and `/{exam}/coverage`,
+  serialized as the CLI serializes its answers (`Verbs.AnswerJson`); a
+  refusal is Auspex's words as text, 422; any other page of an exam says
+  where the exam's JSON is, 404. Kept by the page cache like a page.
+- The Share button in the crumbs row of every page of an exam with axes,
+  and Web Awesome's `wa-toast` (3.14, vendored for it). Under `--sign-in` a
+  private exam's pages carry no button until the key exists. Run locally,
+  the link carries the start's token, and a request with the token and
+  `?format=json` is answered with no cookie.
+- `deploy.sh` reads each public exam's JSON before it pushes.
+- Tests: `View/Auspex.View.Tests/ShareTests.cs`, the JSON held to the CLI's
+  answer. Screenshots: outside the repository.
+
+## Open (decided above, kept for the record)
 
 1. **On a page below the exam, what does Share copy?** The exam's JSON from
    every page (the simplest, and what the button promises), or that page's

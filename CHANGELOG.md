@@ -19,6 +19,12 @@ formats or the vocabulary; a patch bump does not.
 - The hosted image takes its mode as its arguments (`--public` unless told
   otherwise), and `View/hosting/deploy.sh` builds it, checks it on this
   machine and puts it live.
+- **A viewer page's JSON, and Share.** `?format=json` on an exam's page
+  answers its `configurations/1`, and on a comparison or coverage the
+  `answer/1` the CLI gives, through the same sign-in as the page. Every
+  page of an exam has a Share button that copies that link, for an agent
+  to read. Under `--sign-in` a private exam's pages have none yet: its link
+  will carry a key for a few days (`project/plans/share-link.md`).
 
 ## 0.5.0 — 2026-11-29
 

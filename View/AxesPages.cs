@@ -25,7 +25,7 @@ static class AxesPages
     /// <summary>Coverage: the exam's axes, the configurations it names or has tries of, and what is live across the axes that are not ours to choose.</summary>
     public static string Exam(string root, Exam e, string? asOf)
     {
-        var page = Open($"coverage · {e.Id}", [("exams", "/"), (e.Id, e.Path), ("coverage", null)]);
+        var page = Open($"coverage · {e.Id}", [("exams", "/"), (e.Id, e.Path), ("coverage", null)], share: ThisPage("where this exam has tries"));
         var (exam, problem) = Measured.Load(root, e.Id);
         var (coverage, coverageProblem) = exam is null ? (null, problem) : Measured.Coverage(root, exam, asOf);
         page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">coverage</span><h1 class=\"title\">{E(e.Id)}</h1>");
@@ -127,7 +127,7 @@ static class AxesPages
         if (query("settings") != "all" && ComparePage.Render(root, e, exam!, answer, query) is { } designed) return designed;
 
         var (change, against) = (Label(answer.Change), Label(answer.Against));
-        var page = Open($"{change} vs {against} · {e.Id}", [("exams", "/"), (e.Id, e.Path), ($"{change} vs {against}", null)]);
+        var page = Open($"{change} vs {against} · {e.Id}", [("exams", "/"), (e.Id, e.Path), ($"{change} vs {against}", null)], share: ThisPage("this comparison"));
         page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">comparison · every setting</span><h1 class=\"title\">{E(change)} vs {E(against)}</h1>");
         if (answer.Configuration is { } asked)
             page.Append($"<p class=\"desc\">Asked of the configuration <a href=\"{U($"/{e.Id}/configuration/{exam!.Axes!.Named.FirstOrDefault(c => c.Name == asked)?.Key ?? asked}")}\">{E(asked)}</a>: everything it changes, together, in every setting of the other axes that has tries of it. A setting on another value of an axis is another configuration.</p>");

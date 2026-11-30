@@ -51,6 +51,8 @@ public static class Server
         {
             if (context.Request.Query["t"] == token)
             {
+                // A shared link to JSON is read by an agent on this machine, which keeps no cookie: answered in place.
+                if (AsJson(context.Request)) { await next(); return; }
                 context.Response.Cookies.Append(cookie, token, new CookieOptions { HttpOnly = true, SameSite = SameSiteMode.Strict, Path = "/" });
                 // On to the same address without the token: the rest of the query is the page's own (a comparison's sides, a time).
                 var rest = QueryString.Create(context.Request.Query.Where(q => q.Key != "t"));
@@ -87,7 +89,7 @@ public static class Server
         // pages are the same for everyone; the index and the sign-in page differ by who is looking.
         if (listening)
         {
-            var kept = new System.Collections.Concurrent.ConcurrentDictionary<string, byte[]>();
+            var kept = new System.Collections.Concurrent.ConcurrentDictionary<string, (string Type, byte[] Bytes)>();
             app.Use(async (context, next) =>
             {
                 var key = context.Request.Path + context.Request.QueryString;
@@ -95,8 +97,8 @@ public static class Server
                 if (signIn is not null && !opened.Contains(FirstSegment(context.Request.Path))) { await next(); return; }
                 if (kept.TryGetValue(key, out var page))
                 {
-                    context.Response.ContentType = "text/html; charset=utf-8";
-                    await context.Response.Body.WriteAsync(page);
+                    context.Response.ContentType = page.Type;
+                    await context.Response.Body.WriteAsync(page.Bytes);
                     return;
                 }
                 var body = context.Response.Body;
@@ -105,7 +107,8 @@ public static class Server
                 try { await next(); }
                 finally { context.Response.Body = body; }
                 var bytes = buffer.ToArray();
-                if (context.Response.StatusCode == 200 && context.Response.ContentType?.StartsWith("text/html", StringComparison.Ordinal) == true && kept.Count < 2000) kept[key] = bytes;
+                if (context.Response.StatusCode == 200 && context.Response.ContentType is { } type && (type.StartsWith("text/html", StringComparison.Ordinal) || type.StartsWith(JsonType, StringComparison.Ordinal)) && kept.Count < 2000)
+                    kept[key] = (type, bytes);
                 await body.WriteAsync(bytes);
             });
             app.MapGet("/healthz", () => Results.Text("ok"));
@@ -128,30 +131,47 @@ public static class Server
             : IndexPage.Render(root, exam => May(exam, context.User), Email(context.User))));
         app.MapGet("/assets/{**name}", (string name) =>
             typeof(Server).Assembly.GetManifestResourceStream(AssetPrefix + name) is { } stream ? Results.Stream(stream, ContentType(name)) : Results.NotFound());
+        // An exam's page, and what it shares (project/plans/share-link.md). A private exam's link would need a key, which
+        // is not built yet (step 3), so under sign-in its pages carry no Share button. Run locally, the link carries the
+        // start's token, since the agent that reads it holds no cookie.
+        IResult Page(string exam, string html) => Html(
+            signIn is not null && !opened.Contains(exam) ? Pages.Unshared(html)
+            : !listening ? Pages.SharedWith(html, token)
+            : html);
+
         // An exam, then a configuration or a try of it. One auspex cannot read is listed by what its bank holds.
-        app.MapGet("/{exam}", (string exam) =>
-            Bank.FindExam(root, exam) is { } e ? Html(e.Axes ? ExamPage.Render(root, e) : Pages.Held(e, earlier: false)) : Results.NotFound());
+        // With ?format=json, the exam's report as `auspex report` writes stats.json (configurations/1).
+        app.MapGet("/{exam}", (string exam, HttpRequest request) =>
+            Bank.FindExam(root, exam) is not { } e ? Results.NotFound()
+            : AsJson(request) ? (e.Axes ? Json(Asked(root, e.Id, x => Measured.Stats(root, x)))
+                : Unanswerable(StatusCodes.Status404NotFound, "This exam has no JSON form: Auspex cannot read it as stages and axes."))
+            : Page(exam, e.Axes ? ExamPage.Render(root, e) : Pages.Held(e, earlier: false)));
         // What was made before the exam was stages and axes: still in the bank, read by nothing but this page and the stage page.
-        app.MapGet("/{exam}/earlier", (string exam) =>
-            Bank.FindExam(root, exam) is { Earlier.Count: > 0 } e ? Html(Pages.Held(e, earlier: true)) : Results.NotFound());
+        app.MapGet("/{exam}/earlier", (string exam, HttpRequest request) =>
+            Bank.FindExam(root, exam) is { Earlier.Count: > 0 } e ? AsJson(request) ? NoJson(exam) : Page(exam, Pages.Held(e, earlier: true)) : Results.NotFound());
         // The addresses `auspex compare` and `auspex coverage` give in their answers (auspex's plans/axes-build.md, 3d).
         // A try sits under its own id; a comparison and coverage carry the time they were answered (as_of).
+        // With ?format=json, each is the answer the CLI gives (answer/1).
         app.MapGet("/{exam}/coverage", (string exam, HttpRequest request) =>
-            Bank.FindExam(root, exam) is { Axes: true } e ? Html(AxesPages.Exam(root, e, request.Query["as_of"])) : Results.NotFound());
+            Bank.FindExam(root, exam) is not { Axes: true } e ? Results.NotFound()
+            : AsJson(request) ? Json(Asked(root, e.Id, x => Measured.Coverage(root, x, request.Query["as_of"])))
+            : Page(exam, AxesPages.Exam(root, e, request.Query["as_of"])));
         app.MapGet("/{exam}/compare", (string exam, HttpRequest request) =>
-            Bank.FindExam(root, exam) is { Axes: true } e ? Html(AxesPages.Compare(root, e, key => request.Query[key])) : Results.NotFound());
-        app.MapGet("/{exam}/configuration/{key}", (string exam, string key) =>
-            Bank.FindExam(root, exam) is { Axes: true } e ? Html(ConfigurationPage.Render(root, e, key)) : Results.NotFound());
-        app.MapGet("/{exam}/try/{id}", (string exam, string id) =>
-            Bank.FindTryById(root, exam, id) is { Count: > 0 } stages ? Results.Redirect(Pages.U(stages[0].Path)) : Results.NotFound());
+            Bank.FindExam(root, exam) is not { Axes: true } e ? Results.NotFound()
+            : AsJson(request) ? Json(Asked(root, e.Id, x => Measured.Compare(root, x, key => request.Query[key])))
+            : Page(exam, AxesPages.Compare(root, e, key => request.Query[key])));
+        app.MapGet("/{exam}/configuration/{key}", (string exam, string key, HttpRequest request) =>
+            Bank.FindExam(root, exam) is { Axes: true } e ? AsJson(request) ? NoJson(exam) : Page(exam, ConfigurationPage.Render(root, e, key)) : Results.NotFound());
+        app.MapGet("/{exam}/try/{id}", (string exam, string id, HttpRequest request) =>
+            Bank.FindTryById(root, exam, id) is { Count: > 0 } stages ? AsJson(request) ? NoJson(exam) : Results.Redirect(Pages.U(stages[0].Path)) : Results.NotFound());
         app.MapGet("/{exam}/try/{id}/{stage}", (string exam, string id, string stage, HttpRequest request) =>
             Bank.FindTryById(root, exam, id) is { Count: > 0 } stages && stages.FirstOrDefault(s => s.Stage == stage) is { } a
-                ? Html(TryStagePage.Render(root, a, stages, request.Query["show"])) : Results.NotFound());
+                ? AsJson(request) ? NoJson(exam) : Page(exam, TryStagePage.Render(root, a, stages, request.Query["show"])) : Results.NotFound());
         // An attempt of the earlier shape, by the path the bank keeps it at.
         app.MapGet("/{exam}/{filed}/{n}", (string exam, string filed, string n) =>
             Bank.FindTry(root, exam, filed, n) is { Count: > 0 } stages ? Results.Redirect(Pages.U(stages[0].Path)) : Results.NotFound());
         app.MapGet("/{exam}/{filed}/{first}/{second}", (string exam, string filed, string first, string second, HttpRequest request) =>
-            Bank.FindAttempt(root, exam, filed, first, second) is { } a ? Html(TryStagePage.Render(root, a, Bank.FindTry(root, exam, filed, a.N), request.Query["show"])) : Results.NotFound());
+            Bank.FindAttempt(root, exam, filed, first, second) is { } a ? Page(exam, TryStagePage.Render(root, a, Bank.FindTry(root, exam, filed, a.N), request.Query["show"])) : Results.NotFound());
 
         await app.StartAsync();
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
@@ -232,6 +252,27 @@ public static class Server
         path.Value is { Length: > 1 } v ? v[1..].Split('/')[0] : "";
 
     static IResult Html(string page) => Results.Content(page, "text/html; charset=utf-8");
+
+    const string JsonType = "application/json";
+
+    internal static bool AsJson(HttpRequest request) => request.Query["format"] == "json";
+
+    /// <summary>Auspex's answer as the CLI prints it, or, when Auspex could not answer, its words as plain text.</summary>
+    static IResult Json<T>((T? Answer, string? Problem) asked) where T : class => asked.Answer is { } answer
+        ? Results.Content(System.Text.Json.JsonSerializer.Serialize(answer, Verbs.AnswerJson), JsonType + "; charset=utf-8")
+        : Unanswerable(StatusCodes.Status422UnprocessableEntity, asked.Problem ?? "Auspex did not answer this.");
+
+    /// <summary>The exam as Auspex loads it, then the question; or why it could not be loaded.</summary>
+    static (T? Answer, string? Problem) Asked<T>(string root, string id, Func<global::Auspex.Exam, (T? Answer, string? Problem)> ask) where T : class
+    {
+        var (exam, problem) = Measured.Load(root, id);
+        return exam is null ? (null, problem) : ask(exam);
+    }
+
+    static IResult Unanswerable(int status, string said) => Results.Content(said, "text/plain; charset=utf-8", statusCode: status);
+
+    // A configuration, a try and a stage have no schema yet; the exam's JSON says what their pages show (share-link.md, open 1).
+    static IResult NoJson(string exam) => Unanswerable(StatusCodes.Status404NotFound, $"This page has no JSON form yet. The exam's is /{exam}?format=json, and its comparisons' and coverage's are their own addresses with ?format=json.");
 
     static string ContentType(string name) => Path.GetExtension(name) switch
     {

@@ -153,6 +153,15 @@ which is open.
 A new report is a new image: make the root again, build, push, and point
 the app at the new tag (`az containerapp update --image …`).
 
+## Reading it with an agent
+
+Every page of an exam has a **Share** button, which copies a link to the
+exam's results as JSON (`?format=json`): the same answer `auspex compare`
+and `auspex coverage` give, or the exam's `configurations/1`. Paste it to
+your agent. An agent cannot sign in with Google, so for now only a
+public exam's link works for it; a private exam's pages have no Share
+button until its link can carry a key that expires after a few days.
+
 ## 5. As a remix
 
 The viewer is one container with its root baked in, so a remix that keeps

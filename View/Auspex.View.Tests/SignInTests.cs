@@ -276,7 +276,7 @@ public class SignInTests
     }
 
     /// <summary>The cookie the server's own cookie handler writes for a signed-in account.</summary>
-    static string Cookie(WebApplication app, string email)
+    internal static string Cookie(WebApplication app, string email)
     {
         var options = app.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme);
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Email, email)], "google")),
@@ -285,9 +285,9 @@ public class SignInTests
     }
 
     /// <summary>The server listens on every address and says so; a client connects to this machine's.</summary>
-    static string Here(string address) => address.Replace("0.0.0.0", "127.0.0.1").Replace("[::]", "127.0.0.1");
+    internal static string Here(string address) => address.Replace("0.0.0.0", "127.0.0.1").Replace("[::]", "127.0.0.1");
 
-    static HttpClient Client(string? cookie = null)
+    internal static HttpClient Client(string? cookie = null)
     {
         var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
         if (cookie is not null) client.DefaultRequestHeaders.Add("Cookie", cookie);

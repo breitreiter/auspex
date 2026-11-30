@@ -37,7 +37,7 @@ static class ExamPage
 
     public static string Render(string root, Exam e)
     {
-        var page = Open(e.Id, [("exams", "/"), (e.Id, null)], style: "one");
+        var page = Open(e.Id, [("exams", "/"), (e.Id, null)], style: "one", share: ExamJson(e.Id));
         var (exam, problem) = Measured.Load(root, e.Id);
         var (stats, statsProblem) = exam is null ? (null, problem) : Measured.Stats(root, exam);
         if (exam is null || stats is null)

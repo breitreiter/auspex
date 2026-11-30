@@ -60,3 +60,21 @@ if (flagged) {
     flagged.textContent = open ? "Fold flagged steps" : "Open flagged steps";
   });
 }
+
+// Share: a link to this exam's results as JSON (or this page's own, for a comparison or coverage) on the clipboard, for an
+// agent to read (project/plans/share-link.md). Run locally, the link carries the start's token and works on this machine only.
+const share = document.getElementById("share");
+if (share) {
+  share.addEventListener("click", async () => {
+    const url = new URL(share.dataset.url || location.pathname + location.search, location.origin);
+    url.searchParams.set("format", "json");
+    if (share.dataset.t) url.searchParams.set("t", share.dataset.t);
+    const toast = document.getElementById("toast");
+    try {
+      await navigator.clipboard.writeText(url.href);
+      toast.create(`Copied a link to ${share.dataset.what} as JSON, for your agent to read.${share.dataset.t ? " It works on this machine only." : ""}`, { variant: "success", duration: 6000 });
+    } catch {
+      toast.create(`The browser did not allow the clipboard. The link is ${url.href}`, { variant: "warning", duration: 0 });
+    }
+  });
+}

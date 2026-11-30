@@ -28,7 +28,7 @@ static class ComparePage
         if (cell?.Held is not { } held) return null;
         var others = compared.Count - 1;
         var (mine, other) = (cell.Value.Name ?? cell.Value.Configuration, cell.Against.Name ?? cell.Against.Configuration);
-        var page = Open($"{mine} vs {other} · {e.Id}", [("exams", "/"), (e.Id, e.Path), ($"{mine} vs {other}", null)], style: "one");
+        var page = Open($"{mine} vs {other} · {e.Id}", [("exams", "/"), (e.Id, e.Path), ($"{mine} vs {other}", null)], style: "one", share: ThisPage("this comparison"));
 
         // The reading is this setting's own, on checks held: with other settings in the answer, auspex's pooled verdict is about more than X and Y.
         var light = held.Direction switch

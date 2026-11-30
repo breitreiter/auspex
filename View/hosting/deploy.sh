@@ -90,6 +90,11 @@ for exam in $(ls "$ctx/root/bank"); do
   got="$(code "/$exam")"
   echo "  /$exam $got"
   [[ "$got" == "$want" ]] || { echo "  /$exam answered $got, wanted $want" >&2; failed=1; }
+  # What its Share button copies: the exam's results as JSON, for an agent (project/plans/share-link.md).
+  if [[ "$want" == 200 ]]; then
+    json="$(code "/$exam?format=json")"
+    [[ "$json" == 200 ]] || { echo "  /$exam?format=json answered $json, wanted 200" >&2; failed=1; }
+  fi
 done
 if podman logs "$name" 2>&1 | grep -q -i -E 'unhandled|exception'; then echo "deploy.sh: the container logged an exception" >&2; podman logs "$name" 2>&1 | tail -20 >&2; failed=1; fi
 [[ $failed == 0 ]] || exit 1

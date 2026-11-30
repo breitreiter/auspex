@@ -9,4 +9,6 @@ import "./webawesome/components/input/input.js";
 import "./webawesome/components/tab/tab.js";
 import "./webawesome/components/tab-group/tab-group.js";
 import "./webawesome/components/tab-panel/tab-panel.js";
+import "./webawesome/components/toast/toast.js";
+import "./webawesome/components/toast-item/toast-item.js";
 import "./webawesome/components/tooltip/tooltip.js";

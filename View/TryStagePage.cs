@@ -41,7 +41,7 @@ static class TryStagePage
         (string, string?)[] crumbs = a.ById ? [("exams", "/"), (a.Exam, $"/{a.Exam}"), (name, $"/{a.Exam}/configuration/{a.Configuration}"), (a.N, $"/{a.Exam}/try/{a.N}"), (a.Stage, null)]
             : a.Staged ? [("exams", "/"), (a.Exam, $"/{a.Exam}"), ($"{a.Configuration} · try {a.N}", $"/{a.Exam}/{a.Configuration}/{a.N}"), (a.Stage, null)]
             : [("exams", "/"), (a.Exam, $"/{a.Exam}"), ($"{a.Configuration} · {a.Stage} · try {a.N}", null)];
-        var page = Open($"{a.Stage} · {a.N}", crumbs, style: "one");
+        var page = Open($"{a.Stage} · {a.N}", crumbs, style: "one", share: exam?.Axes is null ? null : ExamJson(a.Exam));
         var core = a.Core;
         var exit = ExitOf(a);
         var answers = steps.Count(s => Bank.Str(s["extra"]?["source"]) == "oracle");

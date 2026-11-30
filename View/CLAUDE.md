@@ -56,6 +56,16 @@ holding `bank/` and `exams/`.
   forwarded headers trusted from any proxy; only a public exam's pages are
   kept. Every asset is embedded in the assembly and served by one
   handler. No development mode (`project/workbench.md`, "Packaging").
+  `?format=json` (`project/plans/share-link.md`) answers Auspex's own JSON
+  through the same gate: an exam's `configurations/1` (`Measured.Stats`),
+  a comparison's and coverage's `answer/1`, serialized with the CLI's
+  `Verbs.AnswerJson`; a refusal is Auspex's words as text (422); a page with
+  no schema yet (a configuration, a try, a stage) says where the exam's is
+  (404). Run locally, a request carrying the start's token and
+  `?format=json` is answered in place, with no cookie, for an agent on the
+  machine. `Page` puts each exam page's Share button right: removed under
+  `--sign-in` for a private exam, whose link needs a key not built yet
+  (step 3), and given the token when run locally.
 - `SignIn.cs`: the sign-in mode's settings from the environment
   (`AUSPEX_VIEW_GOOGLE_CLIENT_ID`, `AUSPEX_VIEW_GOOGLE_CLIENT_SECRET`,
   `AUSPEX_VIEW_DOMAIN`, one bare domain) and the one rule that admits an
@@ -182,7 +192,8 @@ holding `bank/` and `exams/`.
   six roles, weights, surfaces, text), so `size="small"` is Small,
   medium Body, large Lead. In use: `wa-details` for a transcript step
   and the fold-outs (`.quiet`), `wa-button` for step pills, `wa-tooltip`
-  for what a tag means (`Pages.Tagged`). `assets/page.js` opens the
+  for what a tag means (`Pages.Tagged`), `wa-toast` for what Share put on
+  the clipboard (`Pages.Open`'s `share`, `page.js`). `assets/page.js` opens the
   step a link points at. Stage tabs are links to other pages, so they
   are not a tab group. Tags and marks are `wa-badge` with our own
   kinds (`.tag-*` outlined, `.light-*` filled): each kind sets the four
