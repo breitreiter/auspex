@@ -91,8 +91,10 @@ So the upload, when it is built, must:
   tries: two people running the exam under different `exam.json`s, values or
   fixtures. Which definition the report is read against, and so which tries
   are current and which stale, is decided by the server from what was
-  uploaded, and the page says whose tries are stale and why. Open: whose
-  definition wins (the latest uploaded, or one the exam's owner marks);
+  uploaded, and the page says whose tries are stale and why. **The latest
+  upload's definition wins** (the user, 2026-11-30): an exam has no owner,
+  and anyone who can upload to it can move its definition. Who may upload to
+  which exam waits until someone asks for it;
 - **record who added what**, so a try in the report can be traced to the
   person and machine whose bank it came from.
 
