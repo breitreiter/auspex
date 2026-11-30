@@ -1823,3 +1823,25 @@ Share button that copies a page's JSON URL, with a five-day key for one exam
 when the exam is private, and a toast; the warning dialog and a chosen expiry
 wait for "share with a person". It is also the groundwork for sharing a
 report outside the domain. Three questions are open in the plan.
+
+## A better way to show an exam's configurations (the user, 2026-11-30)
+
+The Configurations section of an exam's page is cluttered and hard to read
+(the user, 2026-11-30, after v9). Each named configuration is one row of
+five measures, each a delta, a median and a strip, so `agent-onboarding`
+(12 configurations, 3 axes) is a wall of sixty strips with names that break
+after the dot. Trimming has gone as far as it goes: the verdict badges went
+(f8efd1d, c25c9cc) and the columns were narrowed to stop the sideways
+scroll. What is owed is a rethink, not another trim, worked out on a canvas
+first (`project/view/`). Directions to weigh, none chosen:
+
+- group the rows by an axis (project, then assistant × skill within it), so
+  the names shorten and the live row of each group sits at its top;
+- one measure at a time (checks held by default, the others a choice),
+  with the full row on the configuration's page;
+- a matrix for two axes (rows one axis, columns the other) where an exam's
+  configurations are their cross;
+- fewer strips: the number and its change, the strip only on hover or on
+  the configuration's page.
+
+Every number stays Auspex's (`Report/Configurations.cs`): this is layout.
