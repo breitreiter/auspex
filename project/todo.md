@@ -1847,20 +1847,19 @@ first (`project/view/`). Directions to weigh, none chosen:
 
 Every number stays Auspex's (`Report/Configurations.cs`): this is layout.
 
-## A prediction's change reads in two type faces (the user, 2026-11-30)
+## A prediction's change reads in two type faces (the user, 2026-11-30; after launch)
 
 In a prediction's table on the exam's and a configuration's pages, each
 change is the check's or the metric's name in fixed pitch and its direction
 in proportional type (`View/ExamPage.cs`, `Predictions`: `<span class="mono">`
 then "higher" or "lower"), which reads oddly. Proposed (the user):
 
-- a check: `check: **<check name>** pass rate increase`
-- a metric: `metric: **<metric name>** <measure> decrease`
+- a check: `check: **<check name>** pass rate higher`
+- a metric: `metric: **<metric name>** <measure> lower`
 
-One face, the name in bold, its kind said in words before it, and the
-direction as a change ("increase", "decrease") rather than "higher" or
-"lower". Still to settle when it is built: what `<measure>` is for each
-metric (`Predictions.Metrics` holds their labels), and whether a check's
-"pass rate" is the right words, since what is measured is the stages it
-held in a try. The same words would suit `compare`'s sentences and
-`PredictionOutcomes`, which are Auspex's, so change them there first.
+One face, the name in bold, its kind said in words before it. Keep "higher"
+and "lower" (the user: as good as "increase" and "decrease", and easier to
+scan). Still to settle when it is built: what `<measure>` is for each metric
+(`Predictions.Metrics` holds their labels), and whether "pass rate" is the
+right words for a check, since what is measured is the stages it held in a
+try.
