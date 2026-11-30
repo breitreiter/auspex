@@ -20,8 +20,20 @@ record FixtureSource(string? Path, string? Git, string? Rev, List<string>? Exclu
 /// agent is to reach at its own localhost (a dev server started by hand beside the run): each is relayed, and the try
 /// then depends on something the exam does not hold. AllowedHosts is hosts the agent may reach beside its model's, for a
 /// service that cannot sensibly be simulated: by name, as Harbor's allowlist matches them, never a port or a path.
+/// Collect is what the services hand the checks, one entry a service (<see cref="FixtureCollect"/>).
 /// </summary>
-record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>? Env, string? Services = null, List<string>? Params = null, List<int>? Serves = null, List<int>? HostPorts = null, List<string>? AllowedHosts = null);
+record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>? Env, string? Services = null, List<string>? Params = null, List<int>? Serves = null, List<int>? HostPorts = null, List<string>? AllowedHosts = null, List<FixtureCollect>? Collect = null);
+
+/// <summary>
+/// Evidence a service hands the checks (issue 17): as each stage ends, Harbor runs the command in the service's own
+/// container and carries the path, a file or a directory, into that stage's verifier at the same path, where a check
+/// finds it as AUSPEX_EVIDENCE_&lt;SERVICE&gt;. It travels from the service's filesystem, which the agent cannot write.
+/// </summary>
+record FixtureCollect(string? Service, string? Command, string? Path)
+{
+    /// <summary>The variable a check reads the path from: the service's name in capitals, anything else an underscore.</summary>
+    public string Variable => "AUSPEX_EVIDENCE_" + Regex.Replace(Service!.ToUpperInvariant(), "[^A-Z0-9]", "_");
+}
 
 record FixtureDef(string? Id, FixtureSource? Source, string? Stack, JsonObject? Expect, Dictionary<string, JsonObject>? Checks, Dictionary<string, JsonNode?>? Labels = null, string? Description = null, FixtureImage? Image = null, Dictionary<string, ParamDef>? Params = null);
 
@@ -97,6 +109,23 @@ sealed record Fixture
                 else if (File.Exists(System.IO.Path.Combine(servicesDir, "Dockerfile")) || new[] { "repo", HarborCompile.ServiceParamsDir }.Any(d => System.IO.Path.Exists(System.IO.Path.Combine(servicesDir, d))))
                     Add("image.services", $"Dockerfile, repo and {HarborCompile.ServiceParamsDir} are the task's own names in environment/");
             }
+        }
+        foreach (var (collect, i) in (def.Image?.Collect ?? []).Select((c, i) => (c, i)))
+        {
+            var f = $"image.collect[{i}]";
+            if (def.Image!.Services is null) { Add("image.collect", "evidence from image.services' services, and there is no image.services"); break; }
+            if (collect is null) { Add(f, "an object: {service, command, path}"); continue; }
+            if (string.IsNullOrWhiteSpace(collect.Command)) Add($"{f}.command", "required: the command that writes the evidence, run in the service's container as each stage ends");
+            if (collect.Service is null || !Regex.IsMatch(collect.Service, "^[A-Za-z0-9][A-Za-z0-9_.-]*$")) Add($"{f}.service", "required: a service of image.services' docker-compose.yaml, by name");
+            else if (collect.Service is "main" or HarborCompile.RelayService) Add($"{f}.service", collect.Service == "main"
+                ? "main is the agent's container, and what it holds the agent wrote: evidence comes from a service"
+                : $"{HarborCompile.RelayService} is auspex's own service");
+            else if (def.Image.Collect!.Take(i).FirstOrDefault(c => c?.Service is { } s && Regex.IsMatch(s, "^[A-Za-z0-9][A-Za-z0-9_.-]*$") && c.Variable == collect.Variable) is { } earlier)
+                Add($"{f}.service", $"'{earlier.Service}' is collected from already, and a check reads one path a service ({collect.Variable}): make the path a directory for more");
+            if (collect.Path is null || !collect.Path.StartsWith('/') || collect.Path.Split('/').Contains("..") || collect.Path.Trim('/').Length == 0)
+                Add($"{f}.path", "required: an absolute path in the service's container, a file or a directory (/evidence/record.json)");
+            else if (new[] { HarborCompile.Workdir, "/tests", "/logs" }.FirstOrDefault(taken => (collect.Path.TrimEnd('/') + "/").StartsWith(taken + "/", StringComparison.Ordinal)) is { } taken)
+                Add($"{f}.path", $"the checks find the evidence at this same path, and {taken} is taken there (the checkout, the checks and Harbor's logs are /app, /tests and /logs)");
         }
         // The parameters a value may set (plans/axes-ports.md): the only names an exam's axes can reach in this base.
         foreach (var (name, param) in def.Params ?? [])

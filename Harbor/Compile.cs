@@ -423,7 +423,25 @@ static class HarborCompile
         [[verifier.collect]]
         command = {Toml($"cd {Workdir} && git add -A{(bridged ? " -- . ':(exclude).acpxrc.json'" : "")} && git diff --cached --binary HEAD > {DiffInContainer}")}
 
-        """;
+        """ + Evidence(exam.FixtureOf(c)!);
+
+    /// <summary>
+    /// What a fixture's services hand the checks (image.collect, issue 17), at the task's level so that every stage's
+    /// verifier gets it: a collect hook that runs the command in the service, and an artifact from the service at the
+    /// path, which Harbor downloads and uploads into the separate verifier at that same path. Harbor runs a service's
+    /// hooks after the agent's phase and after the diff is taken, and on the last stage with the agent's container stopped.
+    /// </summary>
+    static string Evidence(Fixture fixture) => string.Concat((fixture.Def.Image?.Collect ?? []).Select(c => $"""
+
+        [[verifier.collect]]
+        service = {Toml(c.Service!)}
+        command = {Toml(c.Command!)}
+
+        [[artifacts]]
+        service = {Toml(c.Service!)}
+        source = {Toml(c.Path!)}
+
+        """));
 
     /// <summary>
     /// The fixture as a commit in the work directory, so the diff after the agent is the change; the fixture's own
@@ -510,6 +528,8 @@ static class HarborCompile
             ["AUSPEX_NB_CONFIG"] = "",
             ["AUSPEX_CONTAINER"] = "",
         };
+        // What the fixture's services handed over, where Harbor put it in this container: the path it had in the service.
+        foreach (var collect in exam.FixtureOf(task)?.Def.Image?.Collect ?? []) values[collect.Variable] = collect.Path!;
         // Declared axes and text parameters, as a hook or a check has them on the bare path. A tree is files and a secret is kept out of files.
         if (exam.Axes.Of(key) is { } configuration)
         {

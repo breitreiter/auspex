@@ -1,0 +1,121 @@
+using System.Text.Json.Nodes;
+using Auspex;
+
+namespace Auspex.Tests;
+
+/// <summary>
+/// Evidence a fixture's services hand the checks (image.collect, issue 17), as it is compiled: a collect hook and an
+/// artifact per service at the task's level, and the path in every stage's verifier. Nothing here starts a container;
+/// the scripted control (Auspex.Tests/exams/evidence-harbor on fixtures/tally) was run on rootless podman by hand on
+/// 2026-11-30, under no network and under an allowlist.
+/// </summary>
+public class EvidenceHarborTests
+{
+    const string Key = "assistant=nb-mock";
+
+    static (TestRepo Repo, string Task) Compiled()
+    {
+        var repo = new TestRepo();
+        repo.CopyExam("evidence-harbor");
+        var exam = repo.LoadExam("evidence-harbor");
+        var dir = Path.Combine(repo.Root, "compiled");
+        HarborCompile.Job(dir, exam, exam.Assistants.Single(v => v.Id == Key), new AgentRoute(null, null), nbImage: "auspex-nb:test");
+        return (repo, dir);
+    }
+
+    [Fact]
+    public void AServicesEvidence_IsAHookAndAnArtifactOfTheTask_AfterTheDiff_AndBeforeTheSteps()
+    {
+        var (repo, task) = Compiled();
+        using var _ = repo;
+        var toml = File.ReadAllText(Path.Combine(task, "task.toml"));
+
+        var expected = """
+
+            [[verifier.collect]]
+            service = "tally"
+            command = "mkdir -p /evidence && wget -qO /evidence/requests.txt http://127.0.0.1:8090/requests"
+
+            [[artifacts]]
+            service = "tally"
+            source = "/evidence/requests.txt"
+
+            [[steps]]
+            name = "alpha"
+
+            """.ReplaceLineEndings("\n");
+        Assert.Contains(expected, toml);
+        Assert.True(toml.IndexOf("git diff --cached", StringComparison.Ordinal) < toml.IndexOf("service = \"tally\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void EveryStagesVerifier_IsToldWhereTheEvidenceIs()
+    {
+        var (repo, task) = Compiled();
+        using var _ = repo;
+        foreach (var stage in new[] { "alpha", "beta", "missed" })
+            Assert.Contains("export AUSPEX_EVIDENCE_TALLY='/evidence/requests.txt'\n", File.ReadAllText(Path.Combine(task, "steps", stage, "tests", "env.sh")));
+    }
+
+    [Fact]
+    public void AFixtureThatCollectsNothing_CompilesAsBefore()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("evidence-harbor");
+        repo.EditJson("../fixtures/tally/fixture.json", f => f["image"]!.AsObject().Remove("collect"));
+        var exam = repo.LoadExam("evidence-harbor");
+        var dir = Path.Combine(repo.Root, "compiled");
+        HarborCompile.Job(dir, exam, exam.Assistants.Single(v => v.Id == Key), new AgentRoute(null, null), nbImage: "auspex-nb:test");
+
+        Assert.DoesNotContain("[[artifacts]]", File.ReadAllText(Path.Combine(dir, "task.toml")));
+        Assert.DoesNotContain("AUSPEX_EVIDENCE", File.ReadAllText(Path.Combine(dir, "steps", "alpha", "tests", "env.sh")));
+    }
+
+    /// <summary>What a check can see is part of what a try was made under: the image block is in the job's hash.</summary>
+    [Fact]
+    public void ChangingWhatIsCollected_IsAnotherJob()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("evidence-harbor");
+        var before = repo.LoadExam("evidence-harbor").StageHashes["alpha"];
+        repo.EditJson("../fixtures/tally/fixture.json", f => f["image"]!["collect"]![0]!["path"] = "/evidence/other.txt");
+        Assert.NotEqual(before, repo.LoadExam("evidence-harbor").StageHashes["alpha"]);
+    }
+
+    [Theory]
+    [InlineData("""{ "service": "main", "command": "true", "path": "/evidence" }""", "image.collect[0].service", "main is the agent's container")]
+    [InlineData("""{ "service": "auspex-relay", "command": "true", "path": "/evidence" }""", "image.collect[0].service", "auspex's own service")]
+    [InlineData("""{ "command": "true", "path": "/evidence" }""", "image.collect[0].service", "required")]
+    [InlineData("""{ "service": "tally", "path": "/evidence" }""", "image.collect[0].command", "required")]
+    [InlineData("""{ "service": "tally", "command": "true", "path": "evidence/record.json" }""", "image.collect[0].path", "an absolute path")]
+    [InlineData("""{ "service": "tally", "command": "true", "path": "/evidence/../app" }""", "image.collect[0].path", "an absolute path")]
+    [InlineData("""{ "service": "tally", "command": "true", "path": "/app/evidence" }""", "image.collect[0].path", "/app is taken there")]
+    [InlineData("""{ "service": "tally", "command": "true", "path": "/logs" }""", "image.collect[0].path", "/logs is taken there")]
+    public void AnEntry_IsValidated(string entry, string field, string message)
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("evidence-harbor");
+        repo.EditJson("../fixtures/tally/fixture.json", f => f["image"]!["collect"] = new JsonArray(JsonNode.Parse(entry)));
+        Assert.Contains(repo.Problems("evidence-harbor"), p => p.Field == field && p.Message.Contains(message));
+    }
+
+    [Fact]
+    public void AServiceIsCollectedFromOnce_SinceACheckReadsOnePathAService()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("evidence-harbor");
+        repo.EditJson("../fixtures/tally/fixture.json", f => f["image"]!["collect"] = JsonNode.Parse("""
+            [ { "service": "the-api", "command": "true", "path": "/evidence/a" }, { "service": "the_api", "command": "true", "path": "/evidence/b" } ]
+            """));
+        Assert.Contains(repo.Problems("evidence-harbor"), p => p.Field == "image.collect[1].service" && p.Message.Contains("AUSPEX_EVIDENCE_THE_API"));
+    }
+
+    [Fact]
+    public void Evidence_NeedsServices()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("evidence-harbor");
+        repo.EditJson("../fixtures/tally/fixture.json", f => f["image"]!.AsObject().Remove("services"));
+        Assert.Contains(repo.Problems("evidence-harbor"), p => p.Field == "image.collect" && p.Message.Contains("there is no image.services"));
+    }
+}

@@ -8,6 +8,16 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A fixture's services can hand evidence to the checks.**
+  `image.collect` in `fixture.json` names, per service, a command and a
+  path: as each stage ends Harbor runs the command in the service's
+  container and carries the path into that stage's checks, where a
+  script reads it from `AUSPEX_EVIDENCE_<SERVICE>`. For a check that
+  grades what the agent did to a service (`docs/service-fixtures.md`,
+  "Evidence from a service"). Through Harbor only; a fixture without the
+  field compiles as before, and adding it makes that fixture's tries
+  stale.
+
 - **A report as a folder of files.** `auspex-view <root> --export <dir>
   <exam>` writes one exam's pages, its JSON and the assets as plain files
   with relative links, for any server of static files under any path

@@ -499,6 +499,16 @@ and `exams/tern-docs` compares two versions of those docs with none. How
 to write one, and what the agent can and cannot see of it, is
 [`service-fixtures.md`](service-fixtures.md).
 
+`image.collect` is what the services hand the checks, one entry a
+service: `{ "service": "api", "command": "…", "path":
+"/evidence/requests.txt" }`. As each stage ends the command runs in that
+service's container and the path, a file or a directory, is carried into
+the stage's checks at the same path, named by
+`AUSPEX_EVIDENCE_<SERVICE>`. It is how a check grades what the agent did
+to a service, and it is through Harbor only
+([`service-fixtures.md`](service-fixtures.md), "Evidence from a
+service").
+
 `image.allowed_hosts` names hosts the agent may reach beside its model's
 (`"allowed_hosts": ["api.example.com"]`), for a service that cannot
 sensibly be simulated. Each is a name or an address as the agent will
@@ -623,6 +633,8 @@ stage's id), `AUSPEX_TRY_NUMBER` (the try's number), `AUSPEX_ATTEMPT_DIR`,
 `AUSPEX_WORK`, `AUSPEX_STAGE_JSON`, `AUSPEX_EXPECT`,
 `AUSPEX_TRANSCRIPT`, `AUSPEX_DIFF`, `AUSPEX_RUNNER`, `AUSPEX_NB`,
 `AUSPEX_NB_CONFIG`, `AUSPEX_CONTAINER` and `AUSPEX_WORK_MOUNT`. A
+script check through Harbor also gets `AUSPEX_EVIDENCE_<SERVICE>` for
+each service the fixture collects from (`image.collect`). A
 configuration hook, which runs once and not per try, gets `AUSPEX_EXAM`,
 `AUSPEX_CONFIGURATION`, `AUSPEX_AXIS_<NAME>`, `AUSPEX_EXAM_DIR` and
 `AUSPEX_RUNNER`. A script exits 0, 1 or 2 for pass, fail or

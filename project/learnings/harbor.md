@@ -965,3 +965,29 @@ So proctor goes on refusing a fixture with services on Modal, now for
 that reason and saying so. What would lift it: Harbor building the
 image before the environment's policy applies, a policy of its own for
 the build, or the user accepting the leak for an exam that wants Modal.
+
+## Evidence from a service (issue 17, 2026-11-30)
+
+Harbor 0.26.0 on rootless podman 5.7.0, the scripted control
+(`Auspex.Tests/exams/evidence-harbor` on `fixtures/tally`: nb on Mock,
+three stages, $0), once with the agent's network closed and once under
+an allowlist (`image.allowed_hosts` naming a host that does not exist).
+
+- **`[[verifier.collect]]` with a `service` runs in that service's
+  container, and `[[artifacts]]` with a `service` reaches the step's
+  separate verifier at its source path**, on every step. Both at the
+  task's level reach every step. Under both network modes.
+- **Harbor stops `main` before the service's hooks on the last step
+  only** (`trial/multi_step.py`: `index == total`), not on every step as
+  issue 17 first said. The service went on answering its own loopback
+  with `main` stopped, though it shares `main`'s network namespace.
+- **A hook that fails is a warning in `trial.log`** and the artifact's
+  entry in `steps/<step>/artifacts/manifest.json` reads `failed`; the
+  trial goes on and the verifier has no file.
+- **`localhost` in an Alpine service is IPv6 first.** busybox `wget
+  http://localhost:8090` was refused by a server on `0.0.0.0`;
+  `127.0.0.1` answered.
+- **Each step's copy is kept** at
+  `steps/<step>/artifacts/<path less its leading slash>`. The service is
+  not restarted between steps, so its state accumulates.
+- Not run on Docker.

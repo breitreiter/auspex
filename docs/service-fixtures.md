@@ -120,6 +120,78 @@ python -u "$AUSPEX_FIXTURE/services/tern_api.py" &
 the usual one is taken. It is also the better test: the service the
 checks ask is one the agent never touched.
 
+What the agent did to the service it did talk to is another question,
+and the next section is how a check sees that.
+
+## Evidence from a service
+
+Some checks grade what the agent did to a service: which records it
+created, which endpoints it called and in what order. Only the service
+the agent talked to knows that, and the checks cannot reach it. So the
+fixture says what each service hands over:
+
+```json
+"image": {
+  "from": "python:3.13", "services": "services",
+  "collect": [
+    { "service": "api",
+      "command": "mkdir -p /evidence && wget -qO /evidence/requests.txt http://127.0.0.1:8090/requests",
+      "path": "/evidence/requests.txt" }
+  ]
+}
+```
+
+As each stage ends, after the agent's turn and after the diff is taken,
+Harbor runs `command` in that service's own container, copies `path` (a
+file or a directory) out of it, and puts it at the same path in the
+container that stage's checks run in. A check reads where from
+`AUSPEX_EVIDENCE_<SERVICE>`, the service's name in capitals with
+anything else as an underscore (`AUSPEX_EVIDENCE_API`):
+
+```bash
+[ -f "$AUSPEX_EVIDENCE_API" ] || { echo "no evidence from the api"; exit 3; }
+grep -qxF "POST /records/alpha" "$AUSPEX_EVIDENCE_API"
+```
+
+- **It comes from the service's filesystem, which the agent cannot
+  write.** It is still a record of what the service was sent, and the
+  agent can send it anything. Grade what the record says happened; do
+  not treat it as a secret the agent could not have shaped.
+- **One entry a service.** For more than one file, make `path` a
+  directory.
+- **`path` is absolute and is the same in both containers**, so it may
+  not be under `/app`, `/tests` or `/logs`, which the checks' container
+  uses.
+- **A command that fails stops nothing.** Harbor notes it in the trial's
+  log and goes on, and the check then finds no file. Exit with something
+  other than 0, 1 or 2 there, so the stage reads `error` (the evidence
+  did not arrive) and never as the agent's failure.
+- **The command runs in the service's container, with its tools.** In an
+  Alpine image `localhost` resolves to IPv6 first: ask `127.0.0.1` when
+  the service listens on IPv4 only. A service that writes its record to
+  a file as it goes needs only `"command": "true"`.
+- **A service is not restored between stages.** The workspace is; the
+  service keeps what earlier stages of the try did to it, and each
+  stage's evidence is the record up to then. Have the check look for
+  what its stage was to do, or have the command hand over only what is
+  new.
+- **On the last stage of a try the agent's container is stopped before
+  the service is asked**; on the earlier ones it is not, so a process
+  the agent left running can still call the service while the command
+  runs.
+- **Through Harbor only.** A bare run starts no services, so there is no
+  evidence and the variable is not set.
+
+`collect` is part of the `image` block, so changing it makes the tries
+already made stale: what a check can see is part of what a try was made
+under.
+
+Checked on 2026-11-30 with Harbor 0.26.0 on rootless podman 5.7.0, on a
+try of three stages, with the agent's network closed and under an
+allowlist. Not run on Docker. `fixtures/tally` with
+`Auspex.Tests/exams/evidence-harbor` is the scripted example, with no
+model.
+
 ## A model that is a service
 
 `fixtures/stub` runs a scripted model as a service, and the agents' base

@@ -1,0 +1,7 @@
+# The tally beside the agent. No networks and no ports: the agent reaches it at http://localhost:8090.
+services:
+  tally:
+    image: python:3.13-alpine
+    command: ["python", "-u", "/srv/tally.py"]
+    volumes:
+      - ./tally.py:/srv/tally.py:ro

@@ -194,7 +194,9 @@ once; an attempt is one stage of it), bank, live, prediction.
   `description`. They read `AUSPEX_WORK`, `AUSPEX_DIFF`,
   `AUSPEX_TRANSCRIPT` and `AUSPEX_EXPECT`, and each axis's value as
   `AUSPEX_AXIS_<NAME>`. Through Harbor they run in an offline verifier,
-  never on the host, and see no transcript.
+  never on the host, and see no transcript. What the agent did to a
+  fixture's service reaches them only as the fixture's `image.collect`
+  hands it over (`AUSPEX_EVIDENCE_<SERVICE>`).
 - **A coding agent reaches its model and what its fixture provides,
   nothing else.** Code that calls an API needs that API as a service of
   the fixture (`image.services`), reached at `localhost`, which the
