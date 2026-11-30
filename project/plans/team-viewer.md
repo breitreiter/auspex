@@ -30,22 +30,26 @@ stage it belongs to.
 
 | stage | the person says | what they use | what it asks of them |
 |---|---|---|---|
-| 1 | I'm getting started and learning Auspex | the export: a folder, opened from disk or sent to someone | nothing: no site, no sign-in, no host |
+| 1 | I'm getting started and learning Auspex | the export: a folder, put on a server of static files or sent to someone | nothing: no site, no sign-in, no host |
 | 2 | I use this a lot and sending exams around is getting annoying | a team viewer of their own, or `app.auspex.bot` once it takes sign-ups | a Workspace domain, a host with a disk, a key from setup |
 | 3 | My company's sign-in or stack is unusual | their own viewer, built from the remix documentation | their own code |
 
 What follows from it:
 
-- **The export must open from a folder on disk**, since at stage 1 there
-  is no host at all and what is sent is opened where it lands. That is
-  more than `static-export.md` planned, in two ways. Links must be
-  relative (it left them rooted at `/` until a host needed otherwise). And
-  the pages load their scripts as modules (`Pages.cs`,
-  `<script type="module" src="/assets/…">`), which a browser refuses to
-  load from `file://`, so the components would not run: the export needs
-  them as plain scripts, or the pages must read correctly without them.
-  Which, and what it costs, is the first thing to find out in step 3; "about
-  a day" no longer stands until it is.
+- **Three ways a report is viewed, in this order** (the user, 2026-11-30).
+  In the team viewer, which is the best of them. From a web server that
+  serves only static files, which the export must do: it is what the
+  first company to adopt this has. From a folder on disk, which is
+  optional: do it if it is cheap and skip it if it is hard, since anyone
+  can start a static server from npm or Python.
+- **What that asks of the export.** Relative links, which
+  `static-export.md` left rooted at `/`: they make the folder work under
+  any path on a static server, and they are also all that opening from
+  disk needs of the links. The pages' scripts stay modules
+  (`<script type="module">`), which every static server serves. From
+  disk a browser refuses them, so the page shows its text with the
+  components inert; one classic bundle fixes that (tried, see part 6) and
+  is the optional piece, built last in step 3 or not at all.
 - **The team viewer stays opinionated.** Google, one domain, a disk. A
   second sign-in provider, a rule finer than a domain or a host without a
   disk is stage 3, and the answer is the remix documentation, not an
@@ -356,6 +360,20 @@ is lost for `app.auspex.bot` by it: the merge is still written, for the
 viewer (part 5), as a function over two directories, and a hosted service
 of a root a domain calls the same one.
 
+**The scripts from a folder on disk** (tried 2026-11-30, Chrome headless,
+Web Awesome 3.14.0). As the pages are written, nothing registers: Chrome
+refuses both module scripts from `file://` ("origin 'null' has been
+blocked by CORS policy"), so the page shows its text with every component
+inert. The stylesheets and fonts load. Bundled into one classic script
+(`esbuild --bundle --format=iife`, 268 KB minified, `components.js` and
+`page.js` together) and loaded with `<script defer>` by a relative path,
+the components register and draw, their icons included, with nothing in
+the console. So opening from disk, which is optional, costs a bundle
+among the assets, written by `tools/vendor_webawesome.py` with a pinned
+esbuild when the components are vendored, and a script tag only the
+exporter writes; the served viewer keeps its modules. Not tried: Firefox and Safari; `page.js`'s Share
+button, which has no meaning in an export and is left out of it.
+
 ## Not in this plan
 
 - User management finer than a domain, roles, who may upload to which
@@ -376,7 +394,7 @@ first, since it is what gets adopted; the uploads follow.
 |---|---|---|---|
 | 1 | The report reads the grade under the current standard | half a day | |
 | 2 | `auspex publish --dir`, scrubs and refusals; `deploy.sh` on it; `make-root.py` gone | 1 day | 1 |
-| 3 | Static export that opens from a folder on disk: first whether the pages' scripts can run from `file://`; then the export, and its section in `docs/team-viewer.md` | 1 day if they can, unknown until tried | 2 |
+| 3 | Static export for a server of static files, links relative; its section in `docs/team-viewer.md`. Optional and last: one classic bundle so it also opens from disk (below) | 1 day | 2 |
 | 4 | A try is its id, shown by its tail; the merged-bank test | 1 to 2 days, the riskiest: it touches `Bank`, `Tries`, `Configurations`, `Answers`, `Grade` | |
 | 6 | Find out why tries read as stale when a registry builds the image (`where-we-are.md`): if hashes differ off this machine, uploads fail the same way | hours | |
 | 7 | The person's key: the secret, `/key`, the gate taking it in a header, the 401's words; setup's team viewer job with `--check`; `auspex read` | 1 and a half days | |
