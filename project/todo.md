@@ -236,6 +236,10 @@ of its own, for the site (`plans/site.md`), the viewer and the console.
 The augur who watched birds is the obvious starting point. When it is
 made, `assets/` and its credit line in `CLAUDE.md` go too.
 
+**Done** (the user, 2026-11-30): the mark is a minimalist eye of providence,
+finished and in use. What is left is the hat's removal ("Take the hat out of
+the repository", below).
+
 ## Try more open models as the judge (not this weekend)
 
 The judge sits off-distribution from the agents under test (`plans/site-ia.md`,
@@ -1878,3 +1882,14 @@ as files with their links rewritten, for a host that serves an uploaded
 folder. One renderer, no second view. The plan is
 `project/plans/static-export.md`; a shared bank for several people is a
 separate question it names and leaves out.
+
+## Take the hat out of the repository
+
+The user, 2026-11-30. Nothing uses the wizard hat any more, and the new
+mark is made and in use ("A new logo", above).
+Remove `assets/pointy-hat.svg` (the only file in `assets/`), its credit to
+Lorc and game-icons.net (CC BY 3.0) in `README.md` and `LICENSE.txt`, and the
+`assets/` row in `CLAUDE.md`. Past `CHANGELOG.md` entries stay as written.
+Check first that nothing still ships it: the site (`docs/`), the viewer's
+vendored assets, and the published reports, where the credit must stay for as
+long as the image does.
