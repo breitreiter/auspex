@@ -2,7 +2,7 @@
 type: plan
 title: Viewer sign-in — the "sign-in required" mode
 created: 2026-11-29
-status: decided (the user, 2026-11-29); steps 1 to 5 and 8 built on the branch viewer-sign-in (2026-11-29, overnight); 6 and 7 wait on the user's Google client
+status: built and live on app.auspex.bot (image v8, 2026-11-30); merged to master
 ---
 
 # Viewer sign-in
@@ -13,9 +13,10 @@ one Google Workspace domain it admits given at deploy time. Exams marked public 
 readable with no sign-in. That plan says what and why. This one says how,
 in an order that can be built and checked a step at a time.
 
-Until it is built, `app.auspex.bot` runs `--public` with only public exams in
-its root, the site's nav has no "Sign in", and `/sign-in` redirects to `/`
-(image `v7`, 2026-11-29).
+Live on `app.auspex.bot` since 2026-11-30 (image `v8`, revision
+`auspex-app--0000008`): the user's client is Internal under the owner's
+domain, a local sign-in through Google worked first, and both exams are
+public. The site's nav says "Exams", with no "Sign in" (decided).
 
 **Why now** (the user, 2026-11-29): the launch post moved to Tuesday
 2026-12-01 and reads better with a sign-in that works on `app.auspex.bot`,

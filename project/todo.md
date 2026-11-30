@@ -1799,7 +1799,7 @@ its `--replace` scrubs, leak grep, build, local run) is `deploy.sh` since
 2026-11-29, whose local check reads only each exam's index page: the walk
 goes there.
 
-## Sign-in for the viewer: built on the branch viewer-sign-in, not deployed (2026-11-29)
+## Sign-in for the viewer: live on app.auspex.bot, image v8 (2026-11-30)
 
 The "sign-in required" mode decided in `project/plans/report-hosting.md`
 was never built, and `app.auspex.bot/sign-in` was a page titled "Sign in"
