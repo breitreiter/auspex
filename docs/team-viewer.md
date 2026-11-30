@@ -40,7 +40,8 @@ signed in as someone in your domain:
 
 1. Create a project **inside your organisation**: the project picker at
    the top of the page, then **New project**, with your domain as its
-   "Location", not "No organisation". If your domain is not offered,
+   **Organisation** and as its **Parent resource** (older forms call it
+   "Location"), not "No organisation". If your domain is not offered,
    Internal (step 2) will not be either; choose External there instead,
    since the viewer checks the domain itself.
 2. **Google Auth Platform → Branding** (or "OAuth consent screen"): give the
