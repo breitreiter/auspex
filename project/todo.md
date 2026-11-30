@@ -1797,3 +1797,18 @@ suites, since it needs podman and a built image; `View/hosting/` beside
 `make-root.py` is the place, with the v5 and v6 recipe (publish, make-root
 with its `--replace` scrubs, leak grep, build, local run) folded into one
 `deploy.sh`, which the Containerfile already names and nothing provides.
+
+## Sign-in for the viewer: owed, planned, not built (2026-11-29)
+
+The "sign-in required" mode decided in `project/plans/report-hosting.md`
+was never built, and `app.auspex.bot/sign-in` was a page titled "Sign in"
+that said nothing needs an account, linked from the site's nav. That is
+taken down (image `v7`: `/sign-in` redirects to `/`, the nav says
+"Exams"). What is owed is `project/plans/viewer-sign-in.md`: Google sign-in
+in the app, everyone in a listed Workspace domain admitted by the `hd`
+claim (the user, 2026-11-29: domains only, to last a few months), the
+public exams named in the root's `public.json` and open to anyone. Needed
+before a team's deployment or anything private on `app.auspex.bot`; the
+user makes the Google OAuth client. Open there: the cookie keys across
+replicas and restarts, whether the owner's own domain is a Workspace one,
+and a privacy page for Google's consent screen.

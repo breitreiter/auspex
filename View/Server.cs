@@ -76,7 +76,8 @@ public static class Server
                 await body.WriteAsync(bytes);
             });
             app.MapGet("/healthz", () => Results.Text("ok"));
-            app.MapGet("/sign-in", () => Html(SignIn()));
+            // The site linked here before there was anything to sign in to; the exams are the page it should land on.
+            app.MapGet("/sign-in", () => Results.Redirect("/"));
         }
         app.MapGet("/", () => Html(IndexPage.Render(root)));
         app.MapGet("/assets/{**name}", (string name) =>
@@ -110,13 +111,6 @@ public static class Server
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         return (app, open ? address : $"{address}/?t={token}");
     }
-
-    /// <summary>Where the site's "Sign in" lands while there is nothing to sign in to: the exams here are public, and sharing one's own is by invitation, not yet open.</summary>
-    static string SignIn() =>
-        Pages.Close(Pages.Open("Sign in", [("exams", "/"), ("sign in", null)])
-            .Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">closed beta</span><h1 class=\"title\">Sign in</h1>")
-            .Append("<p class=\"desc\">Sharing your own reports here is a closed beta, by invitation, and invitations are not open yet. Nothing here needs an account: the <a href=\"/\">exams on this site</a> are public.</p>")
-            .Append("<p class=\"desc\">Auspex itself is free and runs on your own machine. It is in <a href=\"https://github.com/breitreiter/auspex\">the repository</a>, and <a href=\"https://auspex.bot\">auspex.bot</a> says what you need to start.</p></header>"));
 
     static IResult Html(string page) => Results.Content(page, "text/html; charset=utf-8");
 

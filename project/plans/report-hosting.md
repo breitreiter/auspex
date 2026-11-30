@@ -2,7 +2,7 @@
 type: plan
 title: Report hosting — app.auspex.bot
 created: 2026-11-27
-status: decisions (the user, 2026-11-27) and a proposal for the rest. Nothing built
+status: decisions (the user, 2026-11-27 to 29) and a proposal for the rest. Nothing built; the sign-in mode's build plan is viewer-sign-in.md
 ---
 
 # Report hosting
@@ -53,6 +53,10 @@ machine: the viewer, hosted, so a report can be shared by link.
   patterns, `*@domain` or an exact email, given as configuration at deploy
   time. A `*@domain` line matches only when the ID token's `hd` claim is that
   domain. Exams still marked public stay readable with no sign-in.
+  - **Everyone in a domain, and nothing finer** (the user, 2026-11-29,
+    later the same day): the list is Workspace domains only, matched on
+    `hd`, with no exact-email lines, and it is meant to last a few months.
+    The build plan is `viewer-sign-in.md`.
   - **`app.auspex.bot`** lists the owner's domain, which admits the same
     people as an invite list of one. The two public exams stay public.
   - **A team's own deployment**, on the host its IT controls (Vercel is one,
