@@ -565,7 +565,9 @@ public class JudgeTests
         var k2File = Directory.GetFiles(Path.Combine(repo.StageDir("smoke", TestRepo.A, "uses-bash"), Layout.VerdictsDir), "sensible.k2.*").Single();
         Assert.False(JsonSerializer.Deserialize<VerdictFile>(File.ReadAllText(k2File), Auspex.Exam.JsonOptions)!.Applied);
 
-        var uses = Judge.Uses(repo.Root, Bank.Select(repo.Root, exam).Current);
+        // Counted from the grades, so with the verdict files gone, as in a published root, the report names the same judges.
+        foreach (var a in Bank.Select(repo.Root, exam).Current) Directory.Delete(Path.Combine(a.Dir(repo.Root), Layout.VerdictsDir), true);
+        var uses = Judge.Uses(repo.Root, exam, Bank.Select(repo.Root, exam).Current);
         Assert.Equal(["glm", "jev"], uses.Select(u => u.Judge));
         Assert.Equal(["sensible"], uses[0].Checks);
         Assert.Equal(("systemone", "jev-1.13.0"), (uses[1].Kind, uses[1].Model));

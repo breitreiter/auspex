@@ -21,6 +21,8 @@ record Verdict(string Result, string Reason)
     public string? Role { get; init; }
     /// <summary>Where in the attempt the check found what it looks for (check-evidence.md, C3): steps of the trajectory, or files of the diff. Absent when it found nothing to point at.</summary>
     public List<Evidence>? Evidence { get; init; }
+    /// <summary>The judge that decided a model check, as it was on the machine that graded: what the report's judges are counted from, since the verdict files stay on that machine. Absent on any other check, and on one refused before a judge was asked.</summary>
+    public JudgedBy? By { get; init; }
 
     // A verdict is its result and reason; what it carries to explain the check doesn't make it another verdict.
     public virtual bool Equals(Verdict? other) => other is not null && Result == other.Result && Reason == other.Reason;
@@ -32,6 +34,9 @@ record Verdict(string Result, string Reason)
     public static Verdict Of(bool ok, string reason) => new(ok ? Pass : Fail, reason);
     public static Verdict Err(string reason) => new(Error, reason);
 }
+
+/// <summary>Who decided a model check: the judge's name in auspex.json, its wire shape, the model that answered, and the endpoint as written (a ${VAR} unresolved, so it names no machine).</summary>
+record JudgedBy(string Judge, string Kind, string? Model, string Endpoint);
 
 /// <summary>One thing a verdict points at: an ATIF step by its id, or a path in the attempt's diff.</summary>
 record Evidence(string? Step = null, string? File = null);

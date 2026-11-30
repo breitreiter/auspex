@@ -25,7 +25,7 @@ every stage that applies in it. Each stage of the try is an attempt, at
 | `transcript.jsonl` | nb's own event stream, on an attempt made by the built-in harness with no container | described |
 | `core.json` | Auspex's own count from the trajectory, on an attempt made through Harbor: `exit_reason`, `turns`, `tool_calls`, `denied`, `kinds`, `input_tokens`, `cached_tokens`, `output_tokens`, `cost_usd`, `duration_ms` | described |
 | `diff.patch` | what this stage changed in the repository | described |
-| `checks.json` | the verdicts of the last grade on this machine, which no report reads, by check name: `result` (`pass`, `fail`, `error`, `needs-judge`, `outdated`, `not-applicable`), `reason`, `describes`, `why`, `script`, `role` | described |
+| `checks.json` | the verdicts of the last grade on this machine, which no report reads, by check name: `result` (`pass`, `fail`, `error`, `needs-judge`, `outdated`, `not-applicable`), `reason`, `describes`, `why`, `script`, `role`, and on a model check `by` (the judge that decided: `judge`, `kind`, `model`, `endpoint` as written) | described |
 | `grades/<standard>.json` | the same verdicts kept under the standard they were graded with, and what the report and the viewer read (the one under the standard as it is now; the file is named by the first 16 hex digits of its hash): `standard`, `exam_hash`, `graded`, `checks` | described |
 | `verdicts/` | a model check's request, responses and votes | the contents are described; the file names are internal |
 | `friction.json` | where the attempt paid a cost the stage did not ask for: `schema`, `attempt`, `points` (each with a checked quote), `summary` | **named**, `friction/3` |

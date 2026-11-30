@@ -498,9 +498,12 @@ The directories are for reading, not for namespaces: everything is
   Deterministic checks are always recomputed. `--judge a=b` is a
   comparison pass: only the checks whose declared judge is `a` are
   evaluated, by `b`, into `b`'s files marked `applied: false`, and the log
-  prints both verdicts per attempt; `checks.json` is never written. The
-  report's judge rows count applied files only, so it names the judge
-  whose verdicts the attempts hold. Changing `with` in the exam and grading
+  prints both verdicts per attempt; `checks.json` is never written. A model check's verdict names its judge (`Verdict.By`: name, kind,
+  model, endpoint as written), so the grade carries it, and the report's
+  judge rows are counted from the grades under the current standard
+  (`Judge.Uses`), never from `verdicts/`: a published root, which has no
+  verdict files, names the same judges. A comparison pass writes no grade,
+  so its judge is not counted. Changing `with` in the exam and grading
   plain is how `b` becomes the applied judge, and a plain grade that reuses
   `b`'s file marks it applied.
 - **A throttled judge is stopped for the pass, not retried per vote.**

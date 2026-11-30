@@ -465,14 +465,17 @@ static class Judge
         if (call.Client.Rejudge || !File.Exists(file)) return null;
         var on = JsonSerializer.Deserialize<VerdictFile>(File.ReadAllText(file), Exam.JsonOptions);
         if (on is null || on.Verdict.Result == Verdict.Error) return null;
-        if (call.Client.Counting) { call.Client.Count(call.Judge, 0, 0, 1); return on.Verdict; }
+        // A file written before a verdict named its judge says who in its own fields.
+        var verdict = on.Verdict with { By = new(on.Judge, on.Kind, on.Model, on.Endpoint) };
+        if (call.Client.Counting) { call.Client.Count(call.Judge, 0, 0, 1); return verdict; }
         if (!on.Applied && !call.Client.Comparing) Runner.WriteJson(file, on with { Applied = true });
-        return on.Verdict;
+        return verdict;
     }
 
     static Verdict Save(Call call, string hash, JsonNode request, List<JsonNode> responses, List<JudgeVote> votes, JudgeUsage? usage, string? model, DateTime started, Verdict verdict)
     {
         Directory.CreateDirectory(call.VerdictsDir);
+        verdict = verdict with { By = new(call.Judge, call.Def.Kind!, model, call.Def.Endpoint!) };
         var file = new VerdictFile(call.Check, call.Judge, call.Def.Kind!, model, call.Def.Endpoint!, hash, call.Window,
             started.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"), (long)(DateTime.UtcNow - started).TotalMilliseconds,
             request, responses, votes, usage, verdict, Applied: !call.Client.Comparing);
@@ -480,25 +483,23 @@ static class Judge
         return verdict;
     }
 
-    /// <summary>The judges whose verdicts the given attempts' checks.json files hold, for the report's reproducibility section. A comparison pass's files are not counted.</summary>
-    public static List<JudgeUse> Uses(string root, IEnumerable<BankAttempt> attempts)
+    /// <summary>
+    /// The judges whose verdicts the given attempts' grades hold, under the standard as it is now, for the report's
+    /// reproducibility section. Read from the grades and never from verdicts/, which stay on the machine that graded, so a
+    /// published root says the same. A comparison pass writes no grade, so its judge is not counted.
+    /// </summary>
+    public static List<JudgeUse> Uses(string root, Exam exam, IEnumerable<BankAttempt> attempts)
     {
-        var uses = new Dictionary<(string, string, string?, string), List<string>>();
+        var uses = new Dictionary<JudgedBy, List<string>>();
         foreach (var a in attempts)
-        {
-            var dir = Path.Combine(a.Dir(root), Layout.VerdictsDir);
-            if (!Directory.Exists(dir)) continue;
-            foreach (var file in Directory.GetFiles(dir, "*.json").Order(StringComparer.Ordinal))
+            foreach (var (check, verdict) in Standard.Read(exam, exam.StageOf(a.Stage), a.Dir(root)) ?? [])
             {
-                VerdictFile? v;
-                try { v = JsonSerializer.Deserialize<VerdictFile>(File.ReadAllText(file), Exam.JsonOptions); }
-                catch (JsonException) { continue; }
-                if (v is null || !v.Applied) continue;
-                var checks = uses.GetValueOrDefault((v.Judge, v.Kind, v.Model, v.Endpoint)) ?? (uses[(v.Judge, v.Kind, v.Model, v.Endpoint)] = []);
-                if (!checks.Contains(v.Check)) checks.Add(v.Check);
+                if (verdict.By is not { } by) continue;
+                var checks = uses.GetValueOrDefault(by) ?? (uses[by] = []);
+                if (!checks.Contains(check)) checks.Add(check);
             }
-        }
-        return uses.OrderBy(u => u.Key.Item1, StringComparer.Ordinal).Select(u => new JudgeUse(u.Key.Item1, u.Key.Item2, u.Key.Item3, u.Key.Item4, u.Value)).ToList();
+        return uses.OrderBy(u => u.Key.Judge, StringComparer.Ordinal).ThenBy(u => u.Key.Model, StringComparer.Ordinal)
+            .Select(u => new JudgeUse(u.Key.Judge, u.Key.Kind, u.Key.Model, u.Key.Endpoint, [.. u.Value.Order(StringComparer.Ordinal)])).ToList();
     }
 
     /// <summary>An assistant whose model or provider carries a judge's family name, so the grader can say so once; the off-family rule is the brief's to keep.</summary>

@@ -53,7 +53,7 @@ static class Configurations
     public static (ConfigurationsFile Stats, FrictionRollup Friction) Compute(string root, Exam exam, List<BankAttempt> current, List<BankAttempt> bank, List<ResultRow> rows, BuiltFrom? built, List<Prediction>? predictions = null)
     {
         var axes = exam.Axes;
-        var judges = Judge.Uses(root, current);
+        var judges = Judge.Uses(root, exam, current);
         // Comparisons use the standard as it is now, both sides alike: a try graded only under earlier checks is not yet graded, and in no number.
         var ungraded = NotGraded(root, exam, current);
         current = current.Where(a => !ungraded.Contains((a.Configuration, a.TryNumber))).ToList();
