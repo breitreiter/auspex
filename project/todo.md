@@ -1822,7 +1822,8 @@ these results?" gets nothing. The answer is `project/plans/share-link.md`: a
 Share button that copies a page's JSON URL, with a five-day key for one exam
 when the exam is private, and a toast; the warning dialog and a chosen expiry
 wait for "share with a person". It is also the groundwork for sharing a
-report outside the domain. Three questions are open in the plan.
+report outside the domain. Steps 1 and 2 are live (v8, 2026-11-30); the key,
+the docs for it and the `auspex-answers` skill come after launch.
 
 ## A better way to show an exam's configurations (the user, 2026-11-30)
 
