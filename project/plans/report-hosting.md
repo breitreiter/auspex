@@ -104,9 +104,11 @@ So the upload, when it is built, must:
   `retired.json` marks a configuration), and **deleting** it (it holds
   something sensitive), recorded as deleted, by whom and when. Neither edits
   the try in place, and a corrected try is a new try. This already matches
-  the bank (a try is never continued, only made again whole) and grading (a
-  new grade is added beside the old, `grades/`): what would change a try's
-  verdicts is a regrade, which adds and never overwrites.
+  the bank, where a try is never continued, only made again whole. Grading
+  is the part to settle: a grade under changed checks is added beside the
+  old (`grades/`), but one under the same checks replaces its file, and
+  `checks.json` is rewritten each time. On the server a regrade would have
+  to be an added grade, never a changed one.
 
 This replaces "a publish is a new image" for anyone but a single owner, and
 is why the upload verb cannot wait for long once a second person runs an
