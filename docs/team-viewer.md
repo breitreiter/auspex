@@ -34,10 +34,15 @@ the image.
 
 ## 1. The Google client
 
-In the Google Cloud console, signed in as someone in your domain:
+In the **Google Cloud console** (`console.cloud.google.com`, not the
+Workspace Admin console at `admin.google.com`, which has no projects),
+signed in as someone in your domain:
 
-1. Create a project **inside your organisation** (the "Location" when
-   creating it is your domain, not "No organisation").
+1. Create a project **inside your organisation**: the project picker at
+   the top of the page, then **New project**, with your domain as its
+   "Location", not "No organisation". If your domain is not offered,
+   Internal (step 2) will not be either; choose External there instead,
+   since the viewer checks the domain itself.
 2. **Google Auth Platform → Branding** (or "OAuth consent screen"): give the
    app a name. For **Audience**, choose **Internal**. Internal is Google's
    own form of "this domain only": only your organisation's accounts can
