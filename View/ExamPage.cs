@@ -80,8 +80,10 @@ static class ExamPage
 
     static void Configurations(StringBuilder page, string root, Exam e, P.Exam exam, P.ConfigurationsFile stats, List<P.ConfigurationRow> named)
     {
-        Section(page, "Configurations", "A configuration is one value on each axis, under a name. Live is marked on a value of an axis, never on a configuration: "
-            + "a configuration is live when it has the live value on every axis that marks one, so several often are. To change which are live, change the mark on the axis the choice is about.");
+        Section(page, "Configurations", "An exam can be run under different conditions, and each thing that can vary (like prompt or harness) is called an axis. "
+            + "A configuration is a named setup that picks one value from each axis. A configuration is marked live when it matches what you ship. "
+            + "Live is set on axis values, but some axes (like harness) are things you don't control. "
+            + "If your exam has axes like this, it may show several live configurations; these are what you ship under different conditions.");
         page.Append("<div style=\"min-width:1040px\">");
         if (NothingLive(stats) is { } nothing && named.Any(c => c.Tries is { Tries: > 0 }))
             page.Append($"<div class=\"said soft\" style=\"padding-bottom:12px\">{E(nothing)}</div>");
@@ -95,8 +97,9 @@ static class ExamPage
             var made = $"{c.Made} of {c.Wanted} {(c.Wanted == 1 ? "try" : "tries")}{(c.Lost > 0 ? $" · {c.Lost} lost" : "")}{(c.NotGraded > 0 && counted.Count > 0 ? $" · {c.NotGraded} not yet graded" : "")}";
             page.Append($"<div class=\"row ra{(i == 0 ? " first" : "")}\" style=\"padding:14px 0\"><span class=\"who\">")
                 // Ticked, a configuration is one side of a comparison of the reader's choosing (page.js); one with no counted try has nothing to compare.
-                .Append($"<span class=\"pick\">{(counted.Count > 0 ? $"<wa-checkbox size=\"small\" data-pick=\"{E(c.Name!)}\"{(c.Live ? " data-live" : "")} aria-label=\"Compare {E(c.Name!)}\"></wa-checkbox>" : "")}<a class=\"name\" href=\"{U($"/{e.Id}/configuration/{c.Key}")}\">{E(c.Name!)}</a></span>{mark}<span class=\"small dim\">{E(made)}</span>")
-                .Append(answer is null ? "" : $"<a class=\"small\" href=\"{AxesPages.Q($"/{e.Id}/compare", ("configuration", c.Name))}\">{E(c.Name!)} vs {E(against)}</a>")
+                // Live leads the line of tries, so a long name keeps the column to itself. Auspex's verdict against live is not marked here: the cells colour a confirmed change and the ticks
+                // open any comparison; a mark saying why there is nothing to compare stays.
+                .Append($"<span class=\"pick\">{(counted.Count > 0 ? $"<wa-checkbox size=\"small\" data-pick=\"{E(c.Name!)}\"{(c.Live ? " data-live" : "")} aria-label=\"Compare {E(c.Name!)}\"></wa-checkbox>" : "")}<a class=\"name\" href=\"{U($"/{e.Id}/configuration/{c.Key}")}\">{Breakable(c.Name!)}</a></span>{(c.Live || answer is not null ? "" : mark)}<span class=\"made\">{(c.Live ? mark : "")}<span class=\"small dim\">{E(made)}</span></span>")
                 .Append("</span>");
             foreach (var column in Columns)
                 page.Append(Cell(column, counted, live, c.Live, cell, against));
@@ -140,6 +143,10 @@ static class ExamPage
         "better" or "worse" => $"<wa-badge class=\"light {(held.Confirmed ? $"light-{held.Direction}" : "light-same")}\" appearance=\"accent\">{held.Direction} vs {E(against)} · {(held.Confirmed ? "confirmed" : cell.CouldConfirm ? "not confirmed" : "cannot confirm")}</wa-badge>",
         _ => $"<wa-badge class=\"light light-same\" appearance=\"accent\">no difference vs {E(against)}</wa-badge>",
     };
+
+    /// <summary>A configuration's name that wraps after a dot and never at a hyphen: <c>sonnet-revised.</c> over <c>bikekitchen</c>.</summary>
+    internal static string Breakable(string name) =>
+        name.Contains('.') ? string.Join(".<wbr>", name.Split('.').Select(part => $"<span class=\"nowrap\">{E(part)}</span>")) : E(name);
 
     /// <summary>
     /// A named configuration's standing against what is live, as auspex compares them: the mark (live, better or worse

@@ -46,8 +46,11 @@ public class AxesPagesTests(AxesBank bank) : IClassFixture<AxesBank>
         var mark = (string)held["direction"]! is "better" or "worse"
             ? $"{held["direction"]} vs shipped · {((bool)held["confirmed"]! ? "confirmed" : (bool)own["could_confirm"]! ? "not confirmed" : "cannot confirm")}"
             : "no difference vs shipped";
-        Assert.Contains($">rewritten</a></span><wa-badge class=\"light {((bool)held["confirmed"]! ? $"light-{held["direction"]}" : "light-same")}\" appearance=\"accent\">{mark}</wa-badge>", html);
-        Assert.Contains($"/{AxesBank.Exam}/compare?configuration=rewritten", html);
+        // The index carries the mark; the exam page has the cells and the ticks to compare instead, and live beside the name.
+        Assert.Contains($">rewritten</a><wa-badge class=\"light {((bool)held["confirmed"]! ? $"light-{held["direction"]}" : "light-same")}\" appearance=\"accent\">{mark}</wa-badge>", await Get("/"));
+        Assert.DoesNotContain("appearance=\"accent\"", html);
+        Assert.Matches(">shipped</a></span><span class=\"made\"><wa-badge class=\"light light-live\"", html);
+        Assert.DoesNotContain(">rewritten vs shipped</a>", html);
         // What the exam is: each check with its role, and how its stages run.
         Assert.Contains("correctness", page);
         Assert.Contains("The agent starts every stage with a fresh context.", page);
@@ -140,12 +143,9 @@ public class AxesPagesTests(AxesBank bank) : IClassFixture<AxesBank>
         var html = await Get("/");
         var page = Text(html);
         Assert.Contains($"href=\"/{AxesBank.Exam}\"", html);
-        // The same mark a configuration carries on its exam's page, which is auspex's verdict on it against what is live.
+        // Each named configuration with auspex's verdict on it against what is live.
         foreach (var name in new[] { "shipped", "rewritten", "rewritten-b" }) Assert.Contains($">{name}</a>", html);
-        var exam = await Get($"/{AxesBank.Exam}");
-        var mark = Regex.Match(exam, "<wa-badge class=\"light [^\"]*\" appearance=\"accent\">[^<]*vs shipped[^<]*</wa-badge>");
-        Assert.True(mark.Success, "the exam page marks a configuration against shipped");
-        Assert.Contains(mark.Value, html);
+        Assert.Matches("<wa-badge class=\"light [^\"]*\" appearance=\"accent\">[^<]*vs shipped[^<]*</wa-badge>", html);
         Assert.Contains("The one tried most recently is first.", page);
         Assert.DoesNotContain("<form", html);
     }
