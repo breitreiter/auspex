@@ -40,7 +40,7 @@ static class ConfigurationPage
 
         var mark = row.Live ? ExamPage.LiveBadge(stats)
             : refused is not null ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\" title=\"{E(refused)}\">not compared{(row.NotGraded > 0 ? $" · {row.NotGraded} not yet graded" : "")}</wa-badge>"
-            : answer is null ? "" : ExamPage.Light(cell, against);
+            : "";
         var made = (tries?.Rows ?? []).Select(t => t.Made).Where(m => m is not null).Select(m => m![..Math.Min(10, m!.Length)]).Distinct().Order().ToList();
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">configuration</span>")
             .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(name)}</h1>{mark}{(row.Retired is null ? "" : "<wa-badge class=\"tag tag-none\" appearance=\"outlined\">retired</wa-badge>")}</div>")
@@ -71,7 +71,7 @@ static class ConfigurationPage
             .Append(string.Concat(Columns.Select(column => Cell(column, counted, live, row.Live, cell, against, labelled: true))))
             .Append("</div></div></section>");
 
-        Predictions(page, e, (stats.Predictions ?? []).Where(p => p.Configuration == c.Key).ToList(), named, "What was predicted for this configuration, and how that turned out.");
+        Predictions(page, e, (stats.Predictions ?? []).Where(p => p.Configuration == c.Key).ToList(), named, "What was predicted for this configuration, and how that turned out.", "No predictions for this configuration.");
         Stages(page, e, stats, tries!);
         Checks(page, exam, tries!, row.Live ? null : live, name);
         Friction(page, e, report, c.Key, tries!);
@@ -154,7 +154,7 @@ static class ConfigurationPage
     static void Tries(StringBuilder page, Exam e, Measured.Reported report, string key, P.ConfigurationTries tries, P.ConfigurationsFile stats)
     {
         Section(page, "Tries", "Each recorded attempt at this exam, for this configuration. A filled square is a stage that went right, a hollow one went wrong. Each opens that stage.");
-        page.Append("<div style=\"min-width:900px\"><div class=\"row row-head everytry\"><span>Try</span><span>Made</span><span>Stages, in order</span><span class=\"r\">Checks held</span><span class=\"r\">Friction</span><span class=\"r\">Tool calls</span><span class=\"r\">Tokens read</span><span class=\"r\">Time</span></div>");
+        page.Append("<div style=\"min-width:880px\"><div class=\"row row-head everytry\"><span>Try</span><span>Made</span><span>Stages, in order</span><span class=\"r\">Checks held</span><span class=\"r\">Friction</span><span class=\"r\">Tool calls</span><span class=\"r\">Tokens read</span><span class=\"r\">Time</span></div>");
         foreach (var t in tries.Rows)
         {
             var id = report.TryIds.GetValueOrDefault((key, t.N));

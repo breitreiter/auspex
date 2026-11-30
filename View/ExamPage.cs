@@ -65,7 +65,7 @@ static class ExamPage
             page.Append($"<div class=\"said\"><b>The standard moved.</b> <span class=\"soft\">{E(move.Sentence)}</span></div>");
 
         Configurations(page, root, e, exam, stats!, named);
-        Predictions(page, e, stats.Predictions ?? [], named, "A prediction captures how you expect a new configuration to behave. Using them helps keep your experimentation focused and honest.");
+        Predictions(page, e, stats.Predictions ?? [], named, "A prediction captures how you expect a new configuration to behave. Using them helps keep your experimentation focused and honest.", "No predictions for this exam.");
         Axes(page, exam);
         Stages(page, stats);
         Checks(page, exam, stats);
@@ -84,7 +84,7 @@ static class ExamPage
             + "A configuration is a named setup that picks one value from each axis. A configuration is marked live when it matches what you ship. "
             + "Live is set on axis values, but some axes (like harness) are things you don't control. "
             + "If your exam has axes like this, it may show several live configurations; these are what you ship under different conditions.");
-        page.Append("<div style=\"min-width:1040px\">");
+        page.Append("<div style=\"min-width:880px\">");
         if (NothingLive(stats) is { } nothing && named.Any(c => c.Tries is { Tries: > 0 }))
             page.Append($"<div class=\"said soft\" style=\"padding-bottom:12px\">{E(nothing)}</div>");
         page.Append("<div class=\"row row-head ra\"><span>Configuration</span>").Append(string.Concat(Columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
@@ -137,20 +137,13 @@ static class ExamPage
     /// </summary>
     internal static P.CellAnswer? Own(P.ComparisonAnswer? answer, string key) => answer?.Cells.FirstOrDefault(k => k.State == "compared" && k.Value.Configuration == key);
 
-    /// <summary>The mark of a configuration against another, from its own setting on correctness checks held, as the comparison page words it.</summary>
-    internal static string Light(P.CellAnswer? cell, string against) => cell?.Held is not { } held ? "<wa-badge class=\"tag tag-none\" appearance=\"outlined\">nothing to compare</wa-badge>" : held.Direction switch
-    {
-        "better" or "worse" => $"<wa-badge class=\"light {(held.Confirmed ? $"light-{held.Direction}" : "light-same")}\" appearance=\"accent\">{held.Direction} vs {E(against)} · {(held.Confirmed ? "confirmed" : cell.CouldConfirm ? "not confirmed" : "cannot confirm")}</wa-badge>",
-        _ => $"<wa-badge class=\"light light-same\" appearance=\"accent\">no difference vs {E(against)}</wa-badge>",
-    };
-
     /// <summary>A configuration's name that wraps after a dot and never at a hyphen: <c>sonnet-revised.</c> over <c>bikekitchen</c>.</summary>
     internal static string Breakable(string name) =>
         name.Contains('.') ? string.Join(".<wbr>", name.Split('.').Select(part => $"<span class=\"nowrap\">{E(part)}</span>")) : E(name);
 
     /// <summary>
-    /// A named configuration's standing against what is live, as auspex compares them: the mark (live, better or worse
-    /// and whether confirmed, no difference, or why it is not compared), auspex's answer, the one setting compared, and live's name.
+    /// A named configuration's standing against what is live, as auspex compares them: the mark (live, no tries yet, or
+    /// why it is not compared; never the verdict), auspex's answer, the one setting compared, and live's name.
     /// </summary>
     internal static (string Mark, P.ComparisonAnswer? Answer, P.CellAnswer? Cell, string Against) Standing(string root, P.Exam exam, P.ConfigurationsFile stats, P.ConfigurationRow c)
     {
@@ -164,8 +157,8 @@ static class ExamPage
         var mark = c.Live ? LiveBadge(stats)
         : counted.Count == 0 ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\">{(c.NotGraded > 0 ? "not yet graded" : "no tries yet")}</wa-badge>"
         : refused is not null ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\" title=\"{E(refused)}\">not compared{(c.NotGraded > 0 ? $" · {c.NotGraded} not yet graded" : "")}</wa-badge>"
-        : answer is null ? ""
-        : Light(cell, against);
+        // Auspex's verdict against live is no badge beside a name (the user, 2026-11-30): the comparison page says it.
+        : "";
         return (mark, answer, cell, against);
     }
 
@@ -228,11 +221,11 @@ static class ExamPage
     static string How(P.Measure m, string against) =>
         $"Against {against}: Mann–Whitney, try against try, exact two-sided p = {Measured.PValue(m.P)}, {(m.Confirmed ? "confirmed" : "not confirmed")}; higher in {m.Higher}, lower in {m.Lower}, tied in {m.Tied} of {m.Pairings} pairings";
 
-    internal static void Predictions(StringBuilder page, Exam e, List<P.PredictionReport> predictions, List<P.ConfigurationRow> named, string note)
+    internal static void Predictions(StringBuilder page, Exam e, List<P.PredictionReport> predictions, List<P.ConfigurationRow> named, string note, string none)
     {
         Section(page, "Predictions", note, "display:flex;flex-direction:column;gap:22px");
         if (predictions.Count == 0)
-            page.Append($"<div class=\"said soft\">None. A prediction is a file, <span class=\"mono\">exams/{E(e.Id)}/predictions/&lt;name&gt;.json</span>.</div>");
+            page.Append($"<div class=\"said soft\">{E(none)}</div>");
         string Name(string key) => named.FirstOrDefault(c => c.Key == key)?.Name ?? key;
         foreach (var p in predictions)
         {

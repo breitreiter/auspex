@@ -109,7 +109,7 @@ static class ComparePage
         }
         // The same block the exam's page draws, for the predictions about this pair.
         var named = exam.Axes!.Named.Select(c => new P.ConfigurationRow(c.Key, c.Label, [], c.Name, false, "", 0, 0, 0, 0, [], 0, null)).ToList();
-        Predictions(page, e, predictions, named, "What we predicted for this match-up and how that turned out.");
+        Predictions(page, e, predictions, named, "What we predicted for this match-up and how that turned out.", "No predictions for this comparison.");
     }
 
     /// <summary>The five measures of a try, each side a lane on one scale: a dot a try, the tall mark the median, the subject first.</summary>

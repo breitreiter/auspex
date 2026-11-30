@@ -36,7 +36,7 @@ static class IndexPage
             return Close(page.Append($"<div class=\"said soft\">No exam has a bank under <span class=\"mono\">{E(root)}</span>. The viewer reads auspex's root: the directory holding <span class=\"mono\">bank/</span> and <span class=\"mono\">exams/</span>.</div>"));
 
         Section(page, "Exams", "An exam is a question, the stages that ask it and the checks that grade them. The one tried most recently is first.");
-        page.Append("<div style=\"min-width:1040px\"><div class=\"row row-head ex\"><span>Exam</span><span>Configurations</span><span>Predictions</span><span class=\"r\">Tries</span><span class=\"r\">Last try</span></div>")
+        page.Append("<div style=\"min-width:860px\"><div class=\"row row-head ex\"><span>Exam</span><span>Configurations</span><span>Predictions</span><span class=\"r\">Tries</span><span class=\"r\">Last try</span></div>")
             .Append(string.Concat(rows.Select((r, i) => i == 0 ? r.Html.Replace("class=\"row ex\"", "class=\"row ex first\"") : r.Html)))
             .Append("</div></div></section>");
         return Close(page);

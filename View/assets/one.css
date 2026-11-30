@@ -125,7 +125,7 @@ wa-badge.light-live{--wa-color-on-quiet:var(--accent);--wa-color-border-loud:var
 .d-better{color:var(--right);font-weight:600}
 .d-none{color:var(--dim)}
 /* the strip centred on live's median: live's own spread as a band, one dot per try, hollow when off the scale */
-.div{position:relative;height:14px}
+.div{position:relative;height:14px;margin:0 3px}
 .div::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:var(--hair)}
 .div-band{position:absolute;top:2px;height:10px;background:var(--rule);opacity:.6}
 .div-zero{position:absolute;left:50%;top:0;width:2px;height:14px;margin-left:-1px;background:var(--dim)}
@@ -150,7 +150,7 @@ wa-button.pill::part(base){height:24px;min-height:24px;padding:0 10px;color:var(
 /* the exam page */
 .kind{font:var(--t-code);color:var(--accent);letter-spacing:.02em}
 .desc{margin:0;font:var(--t-lead);color:var(--soft);max-width:820px}
-.ra{grid-template-columns:minmax(240px,1.3fr) repeat(5,minmax(132px,1fr));gap:8px 24px;align-items:center}
+.ra{grid-template-columns:minmax(220px,1.6fr) repeat(5,minmax(112px,1fr));gap:8px 20px;align-items:center}
 .who{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
 .nowrap{white-space:nowrap}
 .made{display:flex;gap:8px;align-items:center}
@@ -168,11 +168,13 @@ wa-button.pill::part(base){height:24px;min-height:24px;padding:0 10px;color:var(
 /* the configuration page */
 .five{display:grid;grid-template-columns:repeat(5,minmax(140px,1fr));gap:8px 28px}
 .five .label{margin-bottom:4px;display:block}
-.grid{grid-template-columns:minmax(230px,1.3fr) 72px 72px 72px 72px 110px minmax(230px,1.3fr);align-items:baseline;gap:8px 24px}
+.grid{grid-template-columns:minmax(200px,1.3fr) 64px 64px 64px 64px 100px minmax(180px,1.3fr);align-items:baseline;gap:8px 20px}
 .rates{grid-template-columns:200px 110px 130px 130px minmax(0,1fr);align-items:baseline;padding:8px 0;gap:8px 24px}
 .kinds{grid-template-columns:minmax(300px,2.2fr) 80px 52px 60px 52px minmax(96px,.8fr);align-items:center}
-.everytry{grid-template-columns:160px 140px minmax(210px,1fr) 80px 64px 70px 80px 70px;align-items:center;padding-right:8px}
+.everytry{grid-template-columns:150px 125px minmax(140px,1fr) 70px 56px 60px 70px 60px;align-items:center;padding-right:8px}
+.everytry>a.mono{white-space:nowrap}
 .values{grid-template-columns:150px 150px minmax(0,1.2fr) minmax(0,1fr);align-items:baseline}
+.values>span{overflow-wrap:anywhere}
 
 /* the comparison page */
 .meas{grid-template-columns:minmax(150px,.9fr) minmax(240px,2fr) 124px 124px 64px minmax(170px,1fr);align-items:center;gap:8px 20px}
@@ -215,7 +217,7 @@ wa-details.quiet::part(content){padding:0 0 8px}
 mark{background:#4a3f1a;color:var(--text);border-radius:2px}
 
 /* the index of exams */
-.ex{grid-template-columns:minmax(230px,1.5fr) minmax(270px,1.5fr) minmax(200px,1.1fr) 80px 120px;gap:8px 24px;align-items:start}
+.ex{grid-template-columns:minmax(210px,1.5fr) minmax(220px,1.5fr) minmax(170px,1.1fr) 60px 110px;gap:8px 20px;align-items:start}
 .cfg{display:flex;gap:10px;align-items:center;min-height:24px;flex-wrap:wrap}
 .cfg a{color:var(--text)}
 .list{display:flex;flex-direction:column;gap:6px}

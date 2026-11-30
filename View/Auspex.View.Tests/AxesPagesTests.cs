@@ -37,17 +37,10 @@ public class AxesPagesTests(AxesBank bank) : IClassFixture<AxesBank>
         foreach (var heading in new[] { "Configurations", "Predictions", "Axes", "Stages", "Checks", "How this is counted" }) Assert.Contains(heading, page);
         foreach (var name in new[] { "shipped", "rewritten", "rewritten-b", "long-b" }) Assert.Contains($">{name}</a>", html);
         Assert.Contains("no tries yet", page);
-        // The mark on a configuration is about its own tries against what is live: of auspex's answer, the one setting
-        // that is this configuration, never the verdict pooled with other settings (another assistant's tries, here).
-        var answer = JsonNode.Parse(bank.Cli("compare", AxesBank.Exam, "--configuration", "rewritten"))!;
-        Assert.True(answer["cells"]!.AsArray().Count(c => (string)c!["state"]! == "compared") > 1, "the bank compares this change in several settings");
-        var own = answer["cells"]!.AsArray().Single(c => (string?)c!["value"]!["name"] == "rewritten")!;
-        var held = own["held"]!;
-        var mark = (string)held["direction"]! is "better" or "worse"
-            ? $"{held["direction"]} vs shipped · {((bool)held["confirmed"]! ? "confirmed" : (bool)own["could_confirm"]! ? "not confirmed" : "cannot confirm")}"
-            : "no difference vs shipped";
-        // The index carries the mark; the exam page has the cells and the ticks to compare instead, and live beside the name.
-        Assert.Contains($">rewritten</a><wa-badge class=\"light {((bool)held["confirmed"]! ? $"light-{held["direction"]}" : "light-same")}\" appearance=\"accent\">{mark}</wa-badge>", await Get("/"));
+        // No verdict badge beside a name (the user, 2026-11-30): not on the index, not on the exam page, not on a
+        // configuration's page. The comparison page says it; the exam page's cells colour a confirmed change.
+        Assert.DoesNotContain("appearance=\"accent\"", await Get("/"));
+        Assert.DoesNotContain("appearance=\"accent\"", await Get($"/{AxesBank.Exam}/configuration/rewritten"));
         Assert.DoesNotContain("appearance=\"accent\"", html);
         Assert.Matches(">shipped</a></span><span class=\"made\"><wa-badge class=\"light light-live\"", html);
         Assert.DoesNotContain(">rewritten vs shipped</a>", html);
@@ -138,14 +131,15 @@ public class AxesPagesTests(AxesBank bank) : IClassFixture<AxesBank>
     }
 
     [Fact]
-    public async Task TheIndex_IsEachExam_WithItsNamedConfigurationsAndTheirMarks()
+    public async Task TheIndex_IsEachExam_WithItsNamedConfigurations_AndOnlyLiveMarked()
     {
         var html = await Get("/");
         var page = Text(html);
         Assert.Contains($"href=\"/{AxesBank.Exam}\"", html);
-        // Each named configuration with auspex's verdict on it against what is live.
+        // Each named configuration, live marked, and no verdict against live beside a name (the user, 2026-11-30).
         foreach (var name in new[] { "shipped", "rewritten", "rewritten-b" }) Assert.Contains($">{name}</a>", html);
-        Assert.Matches("<wa-badge class=\"light [^\"]*\" appearance=\"accent\">[^<]*vs shipped[^<]*</wa-badge>", html);
+        Assert.Contains("class=\"light light-live\"", html);
+        Assert.DoesNotContain(" vs shipped", page);
         Assert.Contains("The one tried most recently is first.", page);
         Assert.DoesNotContain("<form", html);
     }
