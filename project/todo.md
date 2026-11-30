@@ -1863,3 +1863,10 @@ scan). Still to settle when it is built: what `<measure>` is for each metric
 (`Predictions.Metrics` holds their labels), and whether "pass rate" is the
 right words for a check, since what is measured is the stages it held in a
 try.
+
+No icon for a check or a metric (the user, 2026-11-30): the word says it,
+and an icon alone is opaque to someone new. Icons come back only as a full
+lexicon, one per kind of thing the viewer shows (exam, configuration, try,
+stage, check, metric, prediction, …), used everywhere that thing appears, so
+that anything on a page reads as "one of those, and clicking it goes there".
+Not one table at a time.
