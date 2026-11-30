@@ -2,31 +2,37 @@
 type: plan
 title: Viewer sign-in — the "sign-in required" mode
 created: 2026-11-29
-status: plan, nothing built. Decisions are the user's in report-hosting.md (2026-11-28 and 2026-11-29); the rest is proposed here
+status: decided (the user, 2026-11-29); being built on the branch viewer-sign-in, for app.auspex.bot by Tuesday 2026-12-01
 ---
 
 # Viewer sign-in
 
 The build plan for the third viewer mode that `report-hosting.md` decided on
 2026-11-29: **sign-in required**, with Google sign-in inside the app and the
-Google Workspace domains it admits given at deploy time. Exams marked public stay
+one Google Workspace domain it admits given at deploy time. Exams marked public stay
 readable with no sign-in. That plan says what and why. This one says how,
 in an order that can be built and checked a step at a time.
 
 Until it is built, `app.auspex.bot` runs `--public` with only public exams in
 its root, the site's nav has no "Sign in", and `/sign-in` redirects to `/`
-(image `v7`, 2026-11-29). Nothing public needs this mode: it is owed before
-a team's own deployment, or before anything that is not public goes on
-`app.auspex.bot`.
+(image `v7`, 2026-11-29).
+
+**Why now** (the user, 2026-11-29): the launch post moved to Tuesday
+2026-12-01 and reads better with a sign-in that works on `app.auspex.bot`,
+and the viewer cannot be used at work without one. It is built on a branch,
+overnight, as far as it gets. `app.auspex.bot` is the first deployment; the
+user builds the team viewer on Vercel separately, on a work machine, and
+brings back what it teaches.
 
 ## Decided already (report-hosting.md)
 
 - Google is the only sign-in. ASP.NET's Google handler runs in the app, not
   a host's built-in authentication, so the mode works the same on Azure,
   Vercel or anywhere else.
-- **Who may sign in is everyone in a domain** (the user, 2026-11-29, in
-  place of the earlier "`*@domain` or an exact email"): a list of Google
-  Workspace domains given at deploy time, and nothing finer. A domain
+- **Who may sign in is everyone in one domain** (the user, 2026-11-29, in
+  place of the earlier "`*@domain` or an exact email"): each deployment has
+  a single Google Workspace domain, given at deploy time, and only that
+  domain's accounts may sign in. Nothing finer. A domain
   matches only when the ID token's `hd` claim is that domain, never by the
   email's spelling, so a consumer Google account cannot get in by its
   address. A person who joins or leaves is the domain's directory's
@@ -50,7 +56,16 @@ a team's own deployment, or before anything that is not public goes on
 - The viewer stays read-only (`viewer-v1-read-only`). Signing in is not a
   write.
 
-## Proposed
+- **Decided on 2026-11-29 from the open list** (the user): sign-ins need not
+  survive a deploy (one copy of the app, re-authenticate after a new image);
+  no "Sign in" in the site's nav while only one domain can sign in; the
+  public exams are named in the root's `public.json`, made now, before more
+  people make roots; and the defaults below (a 14-day sliding sign-in, sign
+  out by a link, a misspelled exam sent to sign-in like a private one).
+- **Docs owed with it**: how to set up a private viewer for a team, plain or
+  as a remix (below).
+
+## The build
 
 ### The three modes, on the command line
 
@@ -68,12 +83,11 @@ variables and keep secrets in them:
 |---|---|
 | `AUSPEX_VIEW_GOOGLE_CLIENT_ID` | the OAuth client's id |
 | `AUSPEX_VIEW_GOOGLE_CLIENT_SECRET` | its secret (a host secret, never in the image) |
-| `AUSPEX_VIEW_DOMAINS` | the Google Workspace domains admitted, separated by commas |
+| `AUSPEX_VIEW_DOMAIN` | the one Google Workspace domain admitted |
 
 The viewer refuses to start in `--sign-in` mode when any of them is missing,
-or when an entry is not a bare domain (an `@`, a `*` or a scheme in it),
-and says which. An empty list is refused too: a deployment nobody can sign in to is
-a mistake.
+or when the domain is not a bare domain (an `@`, a `*`, a comma, a slash or
+a scheme in it), and says which.
 
 ### Which exams are public
 
@@ -112,14 +126,14 @@ One middleware, after the asset and health routes:
 - `GET /sign-in/google?returnUrl=…` starts the challenge. The return URL is
   kept only when it is a local path (`Url.IsLocalUrl` or its equivalent), so
   the interstitial cannot be used as an open redirect.
-- On the ticket: refuse unless `email_verified` is true and `hd` is one of
-  the domains (compared case-insensitively). An account outside them is
+- On the ticket: refuse unless `email_verified` is true and `hd` is the
+  domain (compared case-insensitively). An account outside them is
   signed out at once and sent to `/sign-in?error=not-listed&email=<email>`;
   the page says that this site admits accounts in its organisation's
   domain, and names the email so someone in the wrong Google account can
   tell. A consumer account has no `hd` and lands there too.
-- The challenge sends Google's `hd` parameter when there is one domain, so
-  the account chooser offers only that domain's accounts. It is a hint, not
+- The challenge sends Google's `hd` parameter with the domain, so the
+  account chooser offers only that domain's accounts. It is a hint, not
   the check: the check is the claim. A remote failure (the person
   cancelled, or Google returned an error) goes to `/sign-in?error=google`
   through `OnRemoteFailure`, never to ASP.NET's error page.
@@ -128,9 +142,9 @@ One middleware, after the asset and health routes:
   harm worth a CSRF defence.
 - The cookie holds the email and nothing else. Nothing is logged about who
   signed in, which matches the viewer having no logging today.
-- The domain check is a pure function (`Domains.Admit(hd, verified,
-  domains)`) with the parsing of the variable beside it, in its own file,
-  `View/Domains.cs`, so it can be tested without a server.
+- The settings and the domain check are one record, `SignIn` in
+  `View/SignIn.cs` (`SignIn.FromEnvironment`, `SignIn.Admits(hd,
+  verified)`), so the check can be tested without a server.
 
 ### Behind a proxy
 
@@ -148,12 +162,11 @@ made at start and kept in memory. Two things break that on
 made by one replica is unreadable by the other; and every restart or new
 image signs everyone out.
 
-Proposal for the alpha: set `maxReplicas: 1` on a `--sign-in` deployment,
-and accept that a new image signs people out (signing in again is one click
-on Google). Writing that down beats adding a storage dependency for one
-user. When a second user arrives, persist the key ring (Blob Storage through
-`Azure.Extensions.AspNetCore.DataProtection.Blobs` on Azure; Vercel would
-need its own answer). **The user to confirm.**
+Decided (the user, 2026-11-29): `maxReplicas: 1` on a `--sign-in`
+deployment, and a new image signs people out; re-authenticating is
+painless. If that ever stops being true, persist the key ring (Blob Storage
+through `Azure.Extensions.AspNetCore.DataProtection.Blobs` on Azure; Vercel
+would need its own answer).
 
 ### The interstitial
 
@@ -164,14 +177,16 @@ pressed), and the error above it when there is one. Under `--public` it
 stays the redirect to `/` it is now, since there is nothing to sign in to
 there.
 
-The site's nav gets "Sign in" back (to `app.auspex.bot/sign-in`) only when
-`app.auspex.bot` runs this mode. Until then it says "Exams".
+The site's nav stays "Exams" (the user, 2026-11-29): while one domain can
+sign in, a public "Sign in" is a door only its owner can use. The owner goes
+to `app.auspex.bot/sign-in`, and a private page sends them there by itself.
 
 ## Order of work
 
-1. `Domains.cs` and its tests: parsing (blank entries, an `@` or `*` refused),
-   `hd` matched case-insensitively, no `hd` refused, unverified refused, an
-   email whose spelling is in the domain but whose `hd` is not refused.
+1. `SignIn.cs` and its tests: the settings refused when missing or not a
+   bare domain, `hd` matched case-insensitively, no `hd` refused, unverified
+   refused, an email whose spelling is in the domain but whose `hd` is not
+   refused.
 2. `public.json`: read in `Bank` or `Server`, written by `make-root.py
    --public`. Tests: no file, a listed exam, an unlisted one.
 3. The mode: `--sign-in` in `Program.cs`, configuration from the environment
@@ -189,22 +204,32 @@ The site's nav gets "Sign in" back (to `app.auspex.bot/sign-in`) only when
 6. Run it on this machine against a real Google client, with
    `http://localhost` as a redirect URI on that client, before anything is
    deployed.
-7. Deploy (below), then put "Sign in" back in the site's nav.
+7. Deploy (below).
+8. The guide: `docs/team-viewer.md`, how to set up a private viewer for a
+   team: the Google client, the root, the image, the variables, on any host
+   that runs a container, with Azure Container Apps as the worked example
+   and Vercel pointed at once the user's learnings come back. It says what
+   a remix would change (its own image, its own root-making) and nothing
+   more until someone remixes it.
 
 Steps 1 to 5 are about the day `report-hosting.md` estimated. Step 6 needs
 the user, for the Google client.
 
 ## Deploying it on app.auspex.bot
 
-The user's part, in the Google Cloud console: an OAuth client of type "Web
-application", the consent screen External with the app's name and the
-site's privacy line, and the authorised redirect URI
-`https://app.auspex.bot/signin-google`. A team's deployment can make its
-consent screen Internal instead, which is the case for IT in
-report-hosting.md.
+The user's part, in the Google Cloud console: a project made under the
+domain's organisation (not a personal project), its OAuth consent screen
+with the user type **Internal**, and an OAuth client of type "Web
+application" with the authorised redirect URI
+`https://app.auspex.bot/signin-google`. Internal is Google's own form of
+"one domain only": only accounts of the organisation that owns the project
+can sign in, Google does not review the app, and no privacy policy page is
+asked for. The viewer still checks `hd` itself, so a project made External
+by mistake admits no one else. A team's deployment does the same in its
+company's organisation.
 
 Then, on the Container App: the id and secret as Container App secrets
-mapped to the two variables, `AUSPEX_VIEW_DOMAINS` set to the owner's
+mapped to the two variables, `AUSPEX_VIEW_DOMAIN` set to the owner's
 domain, the entry point changed from `--public` to `--sign-in`
 (`View/hosting/Containerfile`), `maxReplicas: 1`, and the root made with
 `make-root.py … --public tern-docs --public agent-onboarding <any private
@@ -229,6 +254,7 @@ now:
 
 ## Settled since
 
+- **The consent screen is Internal**, one domain per deployment (above).
 - **The owner's domain is a Workspace domain** (the user, 2026-11-29): a
   legacy free G Suite domain, whose accounts carry the `hd` claim, so
   `app.auspex.bot` can admit the owner by domain. Which domain is deploy
@@ -236,12 +262,6 @@ now:
 
 ## Open
 
-- **Data Protection keys**: confirm `maxReplicas: 1` and sign-out on deploy
-  (above). If this mode is to serve for months, persisting the key ring may
-  be worth doing in the first build rather than later.
-- **What a private exam is on `app.auspex.bot`**: none exist yet. Until one
-  does, this mode can be built and run locally without changing what the
-  public site serves.
-- **The site's privacy line**: Google's consent screen for an External app
-  asks for a privacy policy URL. `auspex.bot` has none; a short page saying
-  the viewer keeps an email in a cookie and nothing else would do.
+- **What a private exam is on `app.auspex.bot`**: none exist yet, so signed
+  in and anonymous see the same two exams there. One private exam (a
+  scripted one such as `playground` would do) makes the sign-in visible.
