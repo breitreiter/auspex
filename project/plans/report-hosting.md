@@ -97,6 +97,16 @@ So the upload, when it is built, must:
   which exam waits until someone asks for it;
 - **record who added what**, so a try in the report can be traced to the
   person and machine whose bank it came from.
+- **consider making an uploaded try immutable** (the user, 2026-11-30; to
+  weigh when the upload is designed). A definition has many good reasons to
+  change; the record of a try that was submitted has almost none. The two
+  that do: **excluding** it (a disqualification, kept and marked, as
+  `retired.json` marks a configuration), and **deleting** it (it holds
+  something sensitive), recorded as deleted, by whom and when. Neither edits
+  the try in place, and a corrected try is a new try. This already matches
+  the bank (a try is never continued, only made again whole) and grading (a
+  new grade is added beside the old, `grades/`): what would change a try's
+  verdicts is a regrade, which adds and never overwrites.
 
 This replaces "a publish is a new image" for anyone but a single owner, and
 is why the upload verb cannot wait for long once a second person runs an
