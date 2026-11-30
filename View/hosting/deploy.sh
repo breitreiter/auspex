@@ -83,6 +83,7 @@ code() { curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port$1"; }
 public="$(python3 -I -c 'import json,sys; print(" ".join(json.load(open(sys.argv[1]))["exams"]))' "$ctx/root/public.json")"
 failed=0
 [[ "$(code /)" == 200 ]] || { echo "  / answered $(code /)" >&2; failed=1; }
+[[ "$mode" != --sign-in || "$(code /sign-in)" == 200 ]] || { echo "  /sign-in answered $(code /sign-in)" >&2; failed=1; }
 for exam in $(ls "$ctx/root/bank"); do
   want=200
   [[ "$mode" == --sign-in && " $public " != *" $exam "* ]] && want=302
