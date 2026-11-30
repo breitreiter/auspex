@@ -55,7 +55,13 @@ signed in as someone in your domain:
 4. **Clients → Create client**, type **Web application**. Under
    **Authorised redirect URIs** add `https://<your host>/signin-google`,
    and `http://localhost:5300/signin-google` to try it on your own machine
-   first.
+   first. Leave "Use this client for an AI-powered agent" unticked.
+5. **Click Save**, at the very bottom of the client's page: a small
+   button, easy to miss. Until you do, nothing you entered is kept, and
+   signing in fails with `Error 400: redirect_uri_mismatch`, which names
+   the address the viewer sent. The same holds whenever you add a redirect
+   URI later. A saved change can take a few minutes to reach Google's
+   sign-in.
 
 Keep the client ID and the client secret. The secret goes into your host's
 secret store and nowhere else: never into the image or a committed file.
