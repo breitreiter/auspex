@@ -1922,3 +1922,41 @@ From Web Awesome's components and theme tokens, as the rest of the viewer
 is, with no type size of their own. They are the first pages a newcomer to
 a team's viewer sees, and `/key` shows a secret once, so what to do with it
 (run `auspex setup`, paste it there) has to be plain on the page.
+
+## Setup has no place for a gateway (first use on a second machine, 2026-11-30)
+
+From the user, setting Auspex up for real work on a machine whose models all
+come through a gateway (minrouter: one address, one key already in the
+environment, several vendors' dialects behind it). Three things went wrong,
+in order. None reproduced here yet; the causes below are from reading
+`Setup/providers.json` and `SetupWizard.cs`.
+
+1. **A key that is already in the environment cannot be named.** The user
+   picked "OpenAI-compatible endpoint" as the nearest kind and was asked to
+   type a key. Setup offers "it is already set in your environment" only
+   for a kind with a fixed variable (`ANTHROPIC_API_KEY`); this kind has no
+   `env`, so there is no way to say "the key is `$MINROUTER_KEY`". Wanted:
+   the form takes a variable's name in place of a key, and writes
+   `${NAME}` as it does for its own.
+2. **Claude Code cannot be put on it.** The kind serves `nb`, `judge` and
+   `qwen-code`, and `codex` by hand; `claude-code` is offered only on
+   Anthropic. Auspex itself has no such limit: `agents.claude-code.base_url`
+   is any host that speaks Anthropic Messages, the key reaching Harbor as
+   `ANTHROPIC_API_KEY`. A gateway that speaks that dialect should be
+   offerable for the job, at least by hand.
+3. **The agent finishing the setup said a run in a container needs a
+   vendor's own key.** It wrote nb's provider and the judge correctly, then
+   told the user minrouter could not serve tries through Harbor. That is
+   what setup's catalogue implies, and not what the code does: a vendor
+   agent reaches whatever `base_url` names, and a gateway on this machine's
+   loopback reaches the container through the relay. Find what the agent
+   read that said so (`setup --check`'s lines for a `by hand` or unserved
+   job, `docs/agent.md`, `docs/porting-to-agent-neutral.md`) and make it say
+   what is true. To confirm first: that minrouter answers Claude Code and
+   Codex in their own dialects, with one try of each on a free route.
+
+Underneath all three: setup's unit is a vendor, and a gateway is one
+provider that serves several jobs in several dialects. Whether that is a
+kind of its own ("a gateway": an address, a variable, the dialects it
+speaks) or the OpenAI-compatible kind grown is to settle when it is taken
+up.
