@@ -45,5 +45,9 @@
       "api_key": "${LLM_GATEWAY_KEY}",
       "family": "kimi"
     }
+  },
+  "publish": {
+    "scrub": { "gateway.internal:8080": "gateway" },
+    "refuse": []
   }
 }

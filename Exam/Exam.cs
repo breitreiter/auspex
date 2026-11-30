@@ -28,7 +28,7 @@ record NbMounts(string? Work = null, string? Bundle = null);
 /// grade-time checks call; agents are where each vendor agent's model calls go (the machine's, like nb.path); harbor is
 /// how Harbor is started on this machine.
 /// </summary>
-record AuspexConfig(NbConfig? Nb, Dictionary<string, JudgeDef>? Judges = null, Dictionary<string, AgentEndpoint>? Agents = null, HarborConfig? Harbor = null)
+record AuspexConfig(NbConfig? Nb, Dictionary<string, JudgeDef>? Judges = null, Dictionary<string, AgentEndpoint>? Agents = null, HarborConfig? Harbor = null, PublishConfig? Publish = null)
 {
     public NbConfig NbOrDefault => Nb ?? new NbConfig();
     public HarborConfig HarborOrDefault => Harbor ?? new HarborConfig();

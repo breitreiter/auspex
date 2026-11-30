@@ -31,6 +31,7 @@ auspex compare <exam> docs=rewritten   # JSON: that value against its axis's liv
 auspex compare <exam> --configuration <name>   # JSON: everything that configuration changes, together, against what is live (--against <name>)
 auspex coverage <exam>       # JSON: the tries of each value and configuration, and where there are none
 auspex predict <exam> [name] # pin a prediction: record the checks it was made under
+auspex publish <exam> --dir <directory>   # the exam as a viewer reads it, as a root of its own with this machine taken out of the records; --json answers as publish/1
 auspex retire <exam> <configuration> --reason "..."   # retire a named configuration (exams/<exam>/retired.json; commit it). Nothing is deleted; run makes no new tries of it
 auspex retire <exam> <configuration> --bring-back     # undo that
 auspex retire <exam>         # which configurations are retired, since when and why; --json on any form answers as JSON (retire/1)
@@ -156,6 +157,53 @@ recommends anything. The skill for an agent that uses them is
 
 A comparison that would read a try not yet graded under the checks as
 they are now is refused, so both sides are always under one standard.
+
+## Publishing
+
+`auspex publish <exam> --dir <directory>` writes the exam as a viewer reads
+it: a directory in Auspex's own layout (`exams/`, `fixtures/`, `bank/`,
+`log/`) holding the exam's definition and fixtures, the log entries of its
+current tries, and of each stage the evidence (`manifest.json`, `status`,
+`core.json`, the trajectory or transcript, `diff.patch`) and what is
+derived from it (`grades/`, `friction.json`). It is what a team viewer
+serves ([team-viewer.md](team-viewer.md)). The directory may already hold
+other published exams; one that already holds this exam is refused.
+
+- **Which tries.** Every current, whole try, graded or not: one not yet
+  graded under the checks as they are now reads so there, and the output
+  counts them. Stale and lost tries stay home.
+- **This machine in the records.** In every `manifest.json` and
+  `entry.json` the machine's name becomes `machine`, the home directory
+  `~` and the root's path `<root>`. `exams/auspex.json` may declare more:
+
+  ```json
+  "publish": {
+    "scrub": { "gateway.internal:8080": "gateway" },
+    "refuse": ["gateway.internal", "a-customer-name"]
+  }
+  ```
+
+  `scrub` is replaced in those two files; `refuse` is text that must be in
+  nothing published.
+- **What refuses.** Anything shaped like an API key, in any file, or a
+  `refuse` text. The files are named and nothing is written. A key-shaped
+  string in a file of the exam or a fixture that git holds unchanged is
+  let through, since it is as public as the repository already (a planted
+  fake).
+- **What is only said.** Evidence is never edited, so a trajectory may
+  still hold the machine's name or a path under home. Those files are
+  listed first in the output, for you to read before the directory goes
+  anywhere.
+- **Read back.** Before anything lands, the copy is loaded as a bank; if
+  any try would not read as current from it, nothing is written and the
+  reason is given.
+
+Exit 0 when published; 1 when refused, when there is nothing to publish,
+or when the directory already holds the exam. `--json` answers as
+`publish/1`: `did` (`published` or `refused`), `dir`, `tries`,
+`not_graded`, `log_entries`, `fixtures`, `files`, `names` (the files that
+still name this machine) and `refused` (each `file` and `why`). `--to
+<viewer>`, which sends the same thing to a running viewer, is not built.
 
 ## Retiring a configuration
 

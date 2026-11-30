@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Auspex.View;
 
 /// <summary>A published root's <c>public.json</c> (<c>public/1</c>): the exams anyone may read with no sign-in. It is the
-/// deployment's choice, not the exam's, so make-root.py writes it from <c>--public</c>. Read only in the sign-in mode:
+/// deployment's choice, not the exam's, so whoever deploys writes it (hosting/deploy.sh, from <c>--public</c>), never <c>auspex publish</c>. Read only in the sign-in mode:
 /// under <c>--public</c> every exam in the root is public. No file means none is.</summary>
 public static class PublicExams
 {

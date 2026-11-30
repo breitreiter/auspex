@@ -89,6 +89,7 @@ All in [cli.md](../cli.md). Which of them a program can read:
 | `compare <exam> <axis=value>` | JSON on standard output: one value against its axis's live value (or `--against`), every other axis held. `verdict`, `confirmed`, `sentence`, the tries on each side with their paths, `not_run`, `power`, `cautions` | **named**, `answer/1` |
 | `coverage <exam>` | JSON on standard output: where the exam has tries and where it has none | **named**, `answer/1` |
 | `retire <exam> … --json` | JSON on standard output: what it did and what is retired now | **named**, `retire/1` |
+| `publish <exam> --dir <dir> --json` | a published root in `<dir>`, and JSON on standard output: what was published, which files still name this machine, or which refused it | **named**, `publish/1` |
 | `report <exam>` | the files above | as above |
 | `grade <exam>` | `checks.json` and `grades/` in each attempt | described |
 | `friction <exam>` | `friction.json` in each attempt | named |

@@ -8,6 +8,16 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **`auspex publish <exam> --dir <directory>`** writes the exam as a viewer
+  reads it, in place of `View/hosting/make-root.py`, which is gone. The
+  machine's name, the home directory and the root's path are replaced in
+  every `manifest.json` and `entry.json` with no configuration;
+  `exams/auspex.json`'s new `publish` block declares more to replace
+  (`scrub`) and text that refuses (`refuse`). A key's shape refuses.
+  `checks.json` is no longer published. `--json` answers as `publish/1`.
+  `View/hosting/deploy.sh` calls it, and no longer reads `SCRUB` and
+  `LEAK` lines from `deploy.env`: move them to the `publish` block.
+
 - **The report reads the grade under the checks as they are now**
   (`grades/<standard>.json`), and so does the viewer's page of a stage.
   `checks.json` is still written by `grade`, as the last grade's output

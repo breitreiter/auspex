@@ -27,6 +27,9 @@ static class Program
           retire <exam> [configuration]  retire a named configuration with --reason "..." (kept in
                                  exams/<exam>/retired.json; commit it), or bring one back with --bring-back; with no
                                  configuration, list the retired. Nothing is deleted: `run` makes no new tries of it
+          publish <exam> --dir <directory>  the exam as a viewer reads it, as a root of its own: its definition, fixtures,
+                                 current tries' evidence and grades, this machine taken out of the records. A key's
+                                 shape, or text auspex.json's publish.refuse names, refuses it (exit 1)
           setup                  set up providers and keys for this machine, job by job (needs a terminal)
 
         A try is current while its configuration's values and the exam's stages are as they were when it was made; one
@@ -53,7 +56,8 @@ static class Program
         --reader <judge>      friction: a chat judge reads each stage too and adds what rules cannot see (repair, lost, reread, dead-end, workaround), each with a checked quote; a model call per stage, kept beside it and reused
         --reason <text>       retire: why, kept with the mark
         --bring-back          retire: undo it
-        --json                retire: answer as JSON (retire/1): what was done and what is retired now
+        --json                retire: answer as JSON (retire/1): what was done and what is retired now; publish: as publish/1
+        --dir <directory>     publish: where the published root is written; it may hold other published exams
         --version             print auspex's version (see CHANGELOG.md for what changed between versions)
         --check               setup: print what is set up and what is missing, plain lines for an agent; exit 1 on a problem
         --probe               setup --check: repeat each provider's key check (lists models; no tokens)
@@ -65,10 +69,12 @@ static class Program
         NoTasks = "--tasks went with tasks: an exam is one job of stages, and a stage is never run alone",
         NoLive = "`baseline` and --live went with arms: what is live is declared on an axis in exam.json (\"live\": \"<value>\"), and `auspex list <exam>` says which configuration that makes live";
 
+    const string NoTo = "publish --to <viewer> is not built yet: `auspex publish <exam> --dir <directory>` writes the published root as files";
+
     static int Main(string[] args)
     {
         var root = Directory.GetCurrentDirectory();
-        string? nbPath = null, runner = null, configFile = null, reader = null, against = null, asOf = null, reason = null;
+        string? nbPath = null, runner = null, configFile = null, reader = null, against = null, asOf = null, reason = null, dir = null;
         var bringBack = false;
         var json = false;
         List<string>? within = null;
@@ -95,6 +101,8 @@ static class Program
                 case "--as-of" when i + 1 < args.Length: asOf = args[++i]; break;
                 case "--label" when i + 1 < args.Length: (labels ??= []).Add(args[++i]); break;
                 case "--judge" when i + 1 < args.Length: (judges ??= []).Add(args[++i]); break;
+                case "--dir" when i + 1 < args.Length: dir = args[++i]; break;
+                case "--to": return Fail(NoTo);
                 case "--reason" when i + 1 < args.Length: reason = args[++i]; break;
                 case "--bring-back": bringBack = true; break;
                 case "--json": json = true; break;
@@ -134,6 +142,7 @@ static class Program
                 ("resume", _) => Fail(NoResume),
                 ("retire", [var exam]) => Verbs.Retire(root, exam, null, reason, bringBack, json),
                 ("retire", [var exam, var configuration]) => Verbs.Retire(root, exam, configuration, reason, bringBack, json),
+                ("publish", [var exam]) => Verbs.Publish(root, exam, dir, json, configFile),
                 ("setup", []) => Verbs.Setup(root, check, probe),
                 _ => Fail(Usage),
             };

@@ -78,10 +78,11 @@ holding `bank/` and `exams/`.
 - `PublicExams.cs`: the root's `public.json` (`public/1`), read only under
   `--sign-in`; no file means no exam is public, and one naming an exam the
   root lacks stops the start.
-- `hosting/`: `make-root.py` (a root to publish; `--public <exam>` writes
-  `public.json`), `Containerfile` (the mode is the container's arguments,
-  `--public` by default), `deploy.sh` (publish, make the root with this
-  machine's scrubs from `~/.config/auspex/deploy.env`, refuse a leak, build,
+- `hosting/`: `Containerfile` (the mode is the container's arguments,
+  `--public` by default), `deploy.sh` (publish the viewer, make the root with
+  `auspex publish <exam> --dir` for each exam, which scrubs and refuses by
+  `exams/auspex.json`'s `publish` block, write `public.json` from
+  `--public <exam>`, build,
   run it here and read every exam's page, and with `--push` put it live).
   The user's guide is `docs/team-viewer.md`.
 - `Bank.cs`: reads what auspex wrote, and nothing more: the exams in

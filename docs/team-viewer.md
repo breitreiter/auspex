@@ -69,23 +69,30 @@ secret store and nowhere else: never into the image or a committed file.
 ## 2. The root and the image
 
 The viewer serves a **root**: a directory shaped like Auspex's own, holding
-only what the pages read. `View/hosting/make-root.py` makes one from yours:
+only what the pages read. `auspex publish` makes one from yours, an exam at
+a time into the same directory:
 
 ```bash
-python3 -I View/hosting/make-root.py . /tmp/team-root \
-  --replace "$HOSTNAME=the-machine" --replace "$PWD=/work" \
-  --public readme-answers our-exam another-exam
+auspex publish readme-answers --dir /tmp/team-root
+auspex publish our-exam --dir /tmp/team-root
+echo '{ "schema": "public/1", "exams": ["readme-answers"] }' > /tmp/team-root/public.json
 ```
 
-- Each exam named after `--public` is also listed in the root's
-  `public.json` (`public/1`), and is open to anyone. The others need a
-  sign-in. Leave `--public` out and every exam needs one.
-- Only current tries go in, and of each stage only the files the viewer
-  reads.
-- It scrubs only what each `--replace` says, in the manifests and log
-  entries, where a machine's name, its paths and its gateway are recorded.
-  **Search what it wrote** for your machine's name, your paths, your
-  gateway and anything shaped like a key before it goes anywhere.
+- Each exam listed in the root's `public.json` (`public/1`) is open to
+  anyone. The others need a sign-in. With no file, every exam needs one.
+  The file is the deployment's, so you write it; `publish` does not.
+- Every current, whole try goes in, and of each stage only the evidence
+  and its grades. `checks.json`, a judge's verdict files and the work
+  directory stay on your machine.
+- In the manifests and log entries, where a machine's name, its paths and
+  its gateway are recorded, your machine's name, your home directory and
+  the path of Auspex's root are replaced. Anything else to replace there,
+  and any text that must never go out, is declared in `exams/auspex.json`
+  (`publish.scrub`, `publish.refuse`; [cli.md](cli.md#publishing)).
+- Anything shaped like an API key refuses the publish and nothing is
+  written. The evidence itself is never edited, so what a trajectory still
+  says of your machine is listed as the first lines of the output:
+  **read those files** before the root goes anywhere.
 
 Then the image, from a directory holding the viewer's publish as `app/`
 and the root as `root/`:

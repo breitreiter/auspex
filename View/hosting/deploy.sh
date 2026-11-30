@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
 # Build the hosted viewer's image, check it on this machine, and with --push put it live.
 #
-#   View/hosting/deploy.sh <tag> [--sign-in] [--push] -- <make-root.py exams: [--public <exam>]... <exam>...>
+#   View/hosting/deploy.sh <tag> [--sign-in] [--push] -- [--public <exam>]... <exam>...
 #
-# From the repository's root. It publishes the viewer, makes the root (make-root.py, with this machine's scrubs),
-# refuses when the root still names this machine or holds anything shaped like a key, builds the image, runs it on a
-# free port and checks every exam's page and the gate, and only then, with --push, pushes it as <tag> and points the
-# Container App at it. --sign-in runs the image as `auspex-view --sign-in` (project/plans/viewer-sign-in.md); without
-# it, `--public`, and every exam in the root is public.
+# From the repository's root. It publishes the viewer, makes the root with `auspex publish <exam> --dir` for each exam
+# (which takes this machine out of the records and refuses a root that holds a key's shape or text the machine's file
+# says to refuse), builds the image, runs it on a free port and checks every exam's page and the gate, and only then,
+# with --push, pushes it as <tag> and points the Container App at it. --sign-in runs the image as `auspex-view --sign-in`
+# (project/plans/viewer-sign-in.md), where each exam after --public is open to anyone and the rest need a sign-in;
+# without it, `--public`, and every exam in the root is public.
 #
-# What is this machine's lives outside the repository, in ~/.config/auspex/deploy.env:
-#   REGISTRY=<registry host>          RESOURCE_GROUP=<group>          APP=<container app>
-#   SCRUB=<old>=<new>                 one line each: replaced in every manifest.json and entry.json, and then
-#                                     searched for, so a root that still holds <old> is refused
-#   LEAK=<text>                       one line each: more of this machine (a home directory, a name) to refuse
+# What is this machine's lives outside the repository:
+#   ~/.config/auspex/deploy.env       REGISTRY=<registry host>   RESOURCE_GROUP=<group>   APP=<container app>
+#   exams/auspex.json, "publish"      "scrub": { "<old>": "<new>" } replaced in every manifest.json and entry.json,
+#                                     "refuse": [ "<text>" ] more of this machine (a gateway, a name) to refuse
 set -euo pipefail
 
 tag="${1:?usage: deploy.sh <tag> [--sign-in] [--push] -- <exams>}"; shift
@@ -30,41 +30,31 @@ done
 [[ $# -gt 0 ]] || { echo "deploy.sh: name the exams after --" >&2; exit 2; }
 
 config="${AUSPEX_DEPLOY_ENV:-$HOME/.config/auspex/deploy.env}"
-[[ -f "$config" ]] || { echo "deploy.sh: $config is missing (REGISTRY, RESOURCE_GROUP, APP, SCRUB lines)" >&2; exit 2; }
-REGISTRY=; RESOURCE_GROUP=; APP=; scrubs=(); leaks=()
+[[ -f "$config" ]] || { echo "deploy.sh: $config is missing (REGISTRY, RESOURCE_GROUP, APP)" >&2; exit 2; }
+REGISTRY=; RESOURCE_GROUP=; APP=
 while IFS= read -r line; do
   case "$line" in
     REGISTRY=*) REGISTRY="${line#REGISTRY=}" ;;
     RESOURCE_GROUP=*) RESOURCE_GROUP="${line#RESOURCE_GROUP=}" ;;
     APP=*) APP="${line#APP=}" ;;
-    SCRUB=*) v="${line#SCRUB=}"; scrubs+=("$v"); leaks+=("${v%%=*}") ;;
-    LEAK=*) leaks+=("${line#LEAK=}") ;;
   esac
 done < "$config"
 
 ctx="$(mktemp -d "${TMPDIR:-/tmp}/auspex-deploy-XXXXXX")"
 echo "context: $ctx"
 
-# make-root.py asks the Debug build's auspex for the current tries, so it must be today's.
+# The root is `auspex publish`'s: each exam as a viewer reads it, this machine taken out of the records, and refused when
+# it holds a key's shape or anything exams/auspex.json's publish.refuse names (project/plans/team-viewer.md, part 3).
 dotnet build -v q -nologo >/dev/null
 dotnet publish View/Auspex.View.csproj -c Release -o "$ctx/app" -v q -nologo >/dev/null
-replace=(); for s in "${scrubs[@]}"; do replace+=(--replace "$s"); done
-python3 -I View/hosting/make-root.py . "$ctx/root" "${replace[@]}" "$@"
-
-# Nothing of this machine and nothing shaped like a key goes out. A key-shaped string in a file the repository already
-# publishes unchanged (a shakedown's planted fake) is let through; this machine's names never are.
-fixed=(); for l in "${leaks[@]}"; do fixed+=(-e "$l"); done
-machine="$( [[ ${#fixed[@]} -gt 0 ]] && grep -rIlF "${fixed[@]}" "$ctx/root" || true)"
-keys="$(grep -rIlE -e 'sk-ant-[A-Za-z0-9_-]{8,}' -e 'sk-[A-Za-z0-9_-]{32,}' -e 'AIza[0-9A-Za-z_-]{30,}' "$ctx/root" || true)"
-unpublished=""
-for f in $keys; do
-  rel="${f#"$ctx/root/"}"
-  git show "HEAD:$rel" 2>/dev/null | cmp -s - "$f" || unpublished+="$f"$'\n'
+public=()
+while [[ $# -gt 0 ]]; do
+  if [[ "$1" == --public ]]; then shift; public+=("${1:?deploy.sh: --public needs an exam}"); fi
+  dotnet bin/Debug/net10.0/auspex.dll publish "$1" --dir "$ctx/root"
+  shift
 done
-hits="$(printf '%s\n%s' "$machine" "$unpublished" | sed '/^$/d' | sort -u)"
-if [[ -n "$hits" ]]; then
-  echo "deploy.sh: the root still holds this machine's names or a key, in:" >&2; echo "$hits" | head -20 >&2; exit 1
-fi
+# Which exams are open to anyone is the deployment's, not the published root's.
+python3 -I -c 'import json,sys; json.dump({"schema": "public/1", "exams": sys.argv[2:]}, open(sys.argv[1], "w"), indent=2)' "$ctx/root/public.json" "${public[@]}"
 
 cp View/hosting/Containerfile "$ctx/Dockerfile"
 podman build -q -t "localhost/auspex-view:$tag" "$ctx" >/dev/null

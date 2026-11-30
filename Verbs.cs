@@ -198,6 +198,22 @@ static class Verbs
         return 0;
     }
 
+    /// <summary>
+    /// `auspex publish <exam> --dir <dest>`: the exam as a viewer reads it, written as a root of its own with this machine
+    /// taken out of the records (Publish.Make). Exit 0 when published, 1 when refused or when there is nothing to publish.
+    /// With `--json` the answer is `publish/1` in place of the lines.
+    /// </summary>
+    public static int Publish(string root, string examId, string? dir, bool json, string? configFile)
+    {
+        if (dir is null) throw new AuspexException($"say where: auspex publish {examId} --dir <directory>");
+        var problems = new List<Problem>();
+        var config = Exam.LoadConfig(root, problems, configFile);
+        var (answer, said) = Auspex.Publish.Make(root, LoadExam(root, examId), dir, config.Publish, PublishMachine.This(root));
+        if (json) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(answer, AnswerJson));
+        else foreach (var line in said) Console.WriteLine(line);
+        return answer.Did == "published" ? 0 : 1;
+    }
+
     /// <summary>What `retire` did, and what it says of it to a person.</summary>
     internal static (RetireAnswer Answer, List<string> Said) Retiring(string root, string examId, string? name, string? reason, bool bringBack)
     {
