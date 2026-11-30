@@ -8,6 +8,13 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **The report reads the grade under the checks as they are now**
+  (`grades/<standard>.json`), and so does the viewer's page of a stage.
+  `checks.json` is still written by `grade`, as the last grade's output
+  on the machine that graded, and nothing that reports reads it: a root
+  without one reports the same. A stage graded only under earlier checks
+  shows no verdicts on its page, where it showed the earlier ones.
+
 - **The viewer's sign-in mode.** `auspex-view <root> --sign-in` admits the
   Google accounts of one Workspace domain (`AUSPEX_VIEW_GOOGLE_CLIENT_ID`,
   `AUSPEX_VIEW_GOOGLE_CLIENT_SECRET`, `AUSPEX_VIEW_DOMAIN`), by the domain

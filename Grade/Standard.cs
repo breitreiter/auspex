@@ -69,8 +69,18 @@ static class Standard
         Runner.WriteJson(File_(attemptDir, standard), new GradeRecord(standard, exam.Hash, DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'"), verdicts));
     }
 
+    /// <summary>Where the stage's grade under the standard as it is now is kept, whether or not it has one.</summary>
+    public static string FileOf(Exam exam, StageDef stage, string attemptDir) => File_(attemptDir, Hash(exam, stage));
+
     /// <summary>Whether the stage holds a grade under the standard as it is now. Without one it is not yet graded, whatever an earlier grade said.</summary>
-    public static bool Current(Exam exam, StageDef stage, string attemptDir) => File.Exists(File_(attemptDir, Hash(exam, stage)));
+    public static bool Current(Exam exam, StageDef stage, string attemptDir) => File.Exists(FileOf(exam, stage, attemptDir));
+
+    /// <summary>
+    /// The stage's verdicts under the standard as it is now, or null when it is not yet graded. What every report reads
+    /// (plans/team-viewer.md, part 2): checks.json is the last grade's output on the machine that graded, whatever its standard.
+    /// </summary>
+    public static Dictionary<string, Verdict>? Read(Exam exam, StageDef stage, string attemptDir) =>
+        FileOf(exam, stage, attemptDir) is var file && File.Exists(file) ? JsonSerializer.Deserialize<GradeRecord>(File.ReadAllText(file), Exam.JsonOptions)?.Checks : null;
 
     /// <summary>Every grade the stage holds, oldest first.</summary>
     public static List<GradeRecord> History(string attemptDir)

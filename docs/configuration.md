@@ -566,8 +566,9 @@ it does not hold the check does not apply, no script runs, no judge is
 asked, and it counts toward nothing.
 
 **A grade names its standard.** `grade` writes `checks.json` (the
-verdicts as they are now) and keeps each grade under the checks it was
-made with (`grades/`). A try with no grade under the checks as they are
+verdicts of the last grade) and keeps each grade under the checks it was
+made with (`grades/`); the report and the viewer read the one kept under
+the checks as they are now. A try with no grade under the checks as they are
 now is not yet graded: it is in no number until `grade` reads it, and a
 comparison that would read it is refused, so both sides are always under
 one standard. When a check is narrowed, added or removed after tries

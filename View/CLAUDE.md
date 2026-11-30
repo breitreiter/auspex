@@ -87,7 +87,9 @@ holding `bank/` and `exams/`.
 - `Bank.cs`: reads what auspex wrote, and nothing more: the exams in
   `bank/`, the files of each stage of a try
   (`bank/<exam>/<try id>/stages/<i>-<id>/`: `manifest.json`, `status`,
-  `trajectory.json`, `checks.json`, `friction.json`, `core.json`), and
+  `trajectory.json`, `friction.json`, `core.json`, and the grade under
+  the checks as they are now, `grades/<standard>.json`, whose path is
+  `Standard.FileOf`; `checks.json` only for an attempt of the earlier shape), and
   from `exams/<exam>/` the description. It also reads what was made
   before stages and axes, by the earlier layout
   (`bank/<exam>/<filed>/<task>/<n>/` and `bank/<exam>/<filed>/<n>/stages/…`),
@@ -133,7 +135,7 @@ holding `bank/` and `exams/`.
   tabs). Stage tabs with auspex's right or wrong (from
   `Measured.Report`; an earlier attempt has none, and a stage that did
   not complete says its status), verdicts grouped
-  by the role `checks.json` records ("role not recorded" for a grade
+  by the role the grade records ("role not recorded" for a grade
   from before roles), each with why it is checked and its script when
   the file has them, evidence and friction spans as pills that open the
   step (`:target` marks it, no script), each step a native `details`,

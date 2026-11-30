@@ -153,4 +153,25 @@ public class StandardTests
         When("assistant = mock");
         Assert.Empty(repo.Problems("axes-answers"));
     }
+
+    /// <summary>The report reads the grade under the standard as it is now, never checks.json (plans/team-viewer.md, part 2): a root may hold no checks.json at all, and one left by a grade under other checks says nothing.</summary>
+    [Fact]
+    public void TheReport_ReadsTheGradeUnderTheCurrentStandard_NotChecksJson()
+    {
+        using var repo = Made();
+        var exam = repo.LoadExam("axes-answers");
+        var before = Results.Collect(repo.Root, exam, Bank.Select(repo.Root, exam).Current);
+        Assert.All(before, r => Assert.NotNull(r.Checks));
+
+        foreach (var a in Bank.Select(repo.Root, exam).Current) File.Delete(Path.Combine(a.Dir(repo.Root), Layout.ChecksFile));
+        var after = Results.Collect(repo.Root, exam, Bank.Select(repo.Root, exam).Current);
+        Assert.Equal(before.Select(r => (r.Id, r.Pass, string.Join(",", r.Checks!.OrderBy(k => k.Key).Select(k => $"{k.Key}={k.Value}")))),
+            after.Select(r => (r.Id, r.Pass, string.Join(",", r.Checks!.OrderBy(k => k.Key).Select(k => $"{k.Key}={k.Value}")))));
+
+        // Under changed checks checks.json still holds the earlier verdicts; the rows read none of them.
+        Grade_(repo);
+        repo.EditJson("axes-answers/exam.json", e => e["grading"]!["checks"]!["tidy"] = JsonNode.Parse("""{ "max_tool_calls": 3 }"""));
+        exam = repo.LoadExam("axes-answers");
+        Assert.All(Results.Collect(repo.Root, exam, Bank.Select(repo.Root, exam).Current), r => Assert.Null(r.Checks));
+    }
 }

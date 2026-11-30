@@ -205,7 +205,9 @@ The directories are for reading, not for namespaces: everything is
   the stages after it are `skipped`; the try still counts.
 - **Grading writes beside the evidence.** `checks.json`, a model check's
   `verdicts/`, and `grades/` are the only files the grader adds to a stage's
-  attempt. `report` reads `checks.json`.
+  attempt. `report` and the viewer read the grade under the standard as
+  it is now (`Standard.Read`, `grades/<standard>.json`), never `checks.json`,
+  which is the last grade's output on the machine that graded.
 - **A grade names its standard, and an earlier grade is kept.** Every `grade` writes `checks.json` (the verdicts as they
   are now) and `grades/<standard>.json` in the attempt: the same verdicts with the standard's hash (`Standard.Hash`),
   the exam's hash and the time. Graded again under the same checks, that file is replaced; under changed checks,

@@ -25,7 +25,7 @@ record UsageRow(long? Input, long? Output, long? Total, bool Estimated, double? 
 
 static class Results
 {
-    /// <summary>Read the given attempts into rows, in the exam's order of configurations and stages, then by try. Grades come from checks.json; attempts without one are not analysed.</summary>
+    /// <summary>Read the given attempts into rows, in the exam's order of configurations and stages, then by try. Grades are the ones under the standard as it is now (Standard.Read); an attempt without one is not analysed.</summary>
     public static List<ResultRow> Collect(string root, Exam exam, IEnumerable<BankAttempt> attempts)
     {
         var rows = new List<ResultRow>();
@@ -38,7 +38,7 @@ static class Results
             var manifest = File.Exists(manifestFile) ? Runner.ReadManifest(manifestFile) : null;
             var status = Runner.ReadStatus(attemptDir);
             var trailer = status == AttemptStatus.Completed && Transcript.Exists(attemptDir) ? Transcript.Read(attemptDir).Trailer : null;
-            var checks = status == AttemptStatus.Completed ? Grade.ReadChecks(attemptDir) : null;
+            var checks = status == AttemptStatus.Completed ? Standard.Read(exam, c, attemptDir) : null;
             rows.Add(new ResultRow(
                 Id: manifest?.Id ?? "",
                 Configuration: a.Configuration, Stage: c.Id!, TryNumber: n,

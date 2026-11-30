@@ -30,7 +30,9 @@ static class TryStagePage
         var row = report?.Stats.Configurations.FirstOrDefault(c => c.Key == a.Configuration)?.Tries?.Rows.FirstOrDefault(r => r.N == number);
         string? Result(string stage) => row?.Stages.FirstOrDefault(s => s.Id == stage)?.Result;
 
-        var checks = (a.Checks ?? []).Select(c => new Check(c.Key, c.Value as JsonObject ?? [])).ToList();
+        // The grade under the checks as they are now, as every number on the other pages reads it; an attempt auspex no longer reads has only what it was graded with.
+        var graded = exam?.Stages.FirstOrDefault(s => s.Id == a.Stage) is { } current ? Bank.Json(P.Standard.FileOf(exam!, current, a.Dir))?["checks"] as JsonObject : a.Checks;
+        var checks = (graded ?? []).Select(c => new Check(c.Key, c.Value as JsonObject ?? [])).ToList();
         var friction = a.Friction;
         var points = (friction?["points"] as JsonArray ?? []).OfType<JsonObject>().ToList();
         var steps = (a.Trajectory?["steps"] as JsonArray ?? []).OfType<JsonObject>().ToList();
@@ -114,7 +116,7 @@ static class TryStagePage
     {
         page.Append("<div class=\"blk blk-top\" aria-label=\"Checks\"><h2>Checks</h2>");
         // A stage that did not complete has nothing to grade, so nothing is asked for.
-        if (checks.Count == 0) page.Append(!completed ? "<div class=\"said soft\">None: this stage did not complete.</div>" : "<div class=\"said soft\">This stage has no grade yet. Grading the exam writes it.</div>");
+        if (checks.Count == 0) page.Append(!completed ? "<div class=\"said soft\">None: this stage did not complete.</div>" : "<div class=\"said soft\">This stage has no grade under the checks as they are now. Grading the exam writes it.</div>");
         foreach (var role in RoleOrder.Append(""))
         {
             var mine = checks.Where(c => (c.Role ?? "") == role || (role == "" && !RoleOrder.Contains(c.Role ?? ""))).ToList();

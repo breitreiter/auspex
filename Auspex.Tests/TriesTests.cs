@@ -64,13 +64,13 @@ public class TriesTests
     static List<string> TriesOf(TestRepo repo, Exam exam, string key) =>
         Bank.Of(repo.Root, exam).Where(a => a.Configuration == key).OrderBy(a => a.TryNumber).Select(a => Path.GetDirectoryName(Path.GetDirectoryName(a.Dir(repo.Root)))!).Distinct().ToList();
 
+    /// <summary>A verdict planted in the stage's one grade, which is what the report reads.</summary>
     static void EditChecks(string tryDir, string stage, Action<JsonObject> edit)
     {
-        var file = Path.Combine(tryDir, "stages", stage, "checks.json");
-        var checks = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
-        edit(checks);
-        File.WriteAllText(file, checks.ToJsonString());
-        // The grade kept under the standard carries the same verdicts; the report reads checks.json.
+        var file = Directory.GetFiles(Path.Combine(tryDir, "stages", stage, Layout.GradesDir)).Single();
+        var grade = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+        edit(grade["checks"]!.AsObject());
+        File.WriteAllText(file, grade.ToJsonString());
     }
 
     [Fact]
