@@ -1893,3 +1893,32 @@ Lorc and game-icons.net (CC BY 3.0) in `README.md` and `LICENSE.txt`, and the
 Check first that nothing still ships it: the site (`docs/`), the viewer's
 vendored assets, and the published reports, where the credit must stay for as
 long as the image does.
+
+## More than one viewer on a machine
+
+The user, 2026-11-30, for later; no use for it is known yet. A machine holds
+one viewer and one key (`auspex.json` `viewer.url`, `AUSPEX_VIEWER_KEY`;
+`project/plans/team-viewer.md`, part 4). Someone who publishes to two
+viewers, or reads from two (their team's and `app.auspex.bot`, say), would
+have to run setup's team viewer job again each time they changed over.
+
+When someone does: several viewers by name in `auspex.json`, a key each in
+the env file, one marked as where `publish` goes when not told, and `read`
+picking the key by the address it is given, so reading needs no choice at
+all. `publish --to` then takes a name. Until then, keep what is built from
+closing it off: the key is looked up by the viewer's address, never assumed
+to be the only one.
+
+## The sign-in and key pages want a design pass
+
+The user, 2026-11-30. Two pages stand outside the report pages and were
+built to work, not to look right: `/sign-in` (`View/SignInPage.cs`, the
+interstitial with Google's button and its two errors) and `/key`, the page
+that hands a person their key (`project/plans/team-viewer.md`, part 4; not
+built yet). Clean up their visual style and layout together, as one small
+family, when `/key` exists.
+
+From Web Awesome's components and theme tokens, as the rest of the viewer
+is, with no type size of their own. They are the first pages a newcomer to
+a team's viewer sees, and `/key` shows a secret once, so what to do with it
+(run `auspex setup`, paste it there) has to be plain on the page.
