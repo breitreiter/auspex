@@ -217,11 +217,11 @@ Written down so the first build does not close these off, not to be built
 now:
 
 - **A report shared with someone outside the domain, not publicly.** The
-  likeliest first request. Either an exact address admitted to one exam
-  (the exam's own list beside `public.json`), or a link carrying a token
-  that opens one exam with no sign-in. The gate should therefore decide per
-  exam, from a function that is handed the exam and the person, so that a
-  third answer ("this person, this exam") is one more case and not a
+  likeliest first request, and the answer when it comes (the user,
+  2026-11-29): a shared key that opens one exam's report and nothing else,
+  and expires after about five days. No account, no address list. So the
+  gate should decide per exam, from a function handed the exam and who is
+  asking, so that "holds a key for this exam" is one more case and not a
   rewrite.
 - **Something a domain cannot express**: one person in a domain but not the
   rest, a second domain for a contractor, roles. That is user management,
