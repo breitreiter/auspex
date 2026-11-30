@@ -840,19 +840,14 @@ The machine needs [uv](https://docs.astral.sh/uv/), which runs the pinned
 Harbor, and a container engine, set by `harbor.engine` in
 `exams/auspex.json`:
 
-- **Docker** (the default), with the Compose and buildx CLI plugins.
-  Ubuntu's `docker.io` package brings neither: install `docker-compose-v2`
-  and `docker-buildx` beside it. Without buildx every Harbor attempt fails
-  building its egress sidecar with `unknown flag: --file`, the bare
-  attempts untouched. Rootless Docker works (the gates and conformance
-  pass on it): set
-  `DOCKER_HOST=unix:///run/user/<uid>/docker.sock` in Auspex's env file,
-  since Harbor runs under uv and a client there may not read CLI contexts.
-  The rest is [`docker.md`](docker.md).
 - **Podman**, rootless, with its API socket running, docker-compose v2
   behind `podman compose`, and three lines of user config. The setup,
   and why each step is there, is [`podman.md`](podman.md);
   `run` checks what it can before it starts.
+- **Docker** is what the field defaults to, but it is not maintained.
+  Running on it is a remix:
+  [Run on another engine](remix/recipes/another-engine.md), and
+  [`docker.md`](docker.md) for what last worked.
 
 Rootless podman on Linux (Arch and Ubuntu) is the engine that is
 supported: it is where Auspex's own gates are run. Docker is not
