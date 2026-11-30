@@ -1814,3 +1814,12 @@ before a team's deployment or anything private on `app.auspex.bot`; the
 user makes the Google OAuth client. The owner's domain is a legacy free G
 Suite one, so it carries `hd`. Open there: the cookie keys across replicas
 and restarts, and a privacy page for Google's consent screen.
+
+## Share by link, and agents reading a hosted report (2026-11-30)
+
+No agent can sign in with Google, so behind the sign-in "what do you make of
+these results?" gets nothing. The answer is `project/plans/share-link.md`: a
+Share button that copies a page's JSON URL, with a five-day key for one exam
+when the exam is private, and a toast; the warning dialog and a chosen expiry
+wait for "share with a person". It is also the groundwork for sharing a
+report outside the domain. Three questions are open in the plan.

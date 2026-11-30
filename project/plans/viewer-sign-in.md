@@ -271,7 +271,8 @@ now:
   and expires after about five days. No account, no address list. So the
   gate should decide per exam, from a function handed the exam and who is
   asking, so that "holds a key for this exam" is one more case and not a
-  rewrite.
+  rewrite. The plan that builds it, as a Share button whose link an agent
+  can read too, is `share-link.md` (2026-11-30).
 - **Something a domain cannot express**: one person in a domain but not the
   rest, a second domain for a contractor, roles. That is user management,
   and `todo.md` already says where its list would live.
