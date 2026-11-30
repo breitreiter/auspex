@@ -1806,9 +1806,10 @@ that said nothing needs an account, linked from the site's nav. That is
 taken down (image `v7`: `/sign-in` redirects to `/`, the nav says
 "Exams"). What is owed is `project/plans/viewer-sign-in.md`: Google sign-in
 in the app, everyone in a listed Workspace domain admitted by the `hd`
-claim (the user, 2026-11-29: domains only, to last a few months), the
+claim (the user, 2026-11-29: domains only, enough for a few months by
+their estimate), the
 public exams named in the root's `public.json` and open to anyone. Needed
 before a team's deployment or anything private on `app.auspex.bot`; the
-user makes the Google OAuth client. Open there: the cookie keys across
-replicas and restarts, whether the owner's own domain is a Workspace one,
-and a privacy page for Google's consent screen.
+user makes the Google OAuth client. The owner's domain is a legacy free G
+Suite one, so it carries `hd`. Open there: the cookie keys across replicas
+and restarts, and a privacy page for Google's consent screen.

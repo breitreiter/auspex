@@ -55,7 +55,9 @@ machine: the viewer, hosted, so a report can be shared by link.
   domain. Exams still marked public stay readable with no sign-in.
   - **Everyone in a domain, and nothing finer** (the user, 2026-11-29,
     later the same day): the list is Workspace domains only, matched on
-    `hd`, with no exact-email lines, and it is meant to last a few months.
+    `hd`, with no exact-email lines. The user's estimate is that this is
+    enough for a few months, until someone wants something odd or to share
+    a report outside their organisation but not publicly.
     The build plan is `viewer-sign-in.md`.
   - **`app.auspex.bot`** lists the owner's domain, which admits the same
     people as an invite list of one. The two public exams stay public.

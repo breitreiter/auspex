@@ -30,9 +30,13 @@ a team's own deployment, or before anything that is not public goes on
   matches only when the ID token's `hd` claim is that domain, never by the
   email's spelling, so a consumer Google account cannot get in by its
   address. A person who joins or leaves is the domain's directory's
-  business, not the viewer's. This is meant to hold for a few months:
-  user management (`todo.md`, "User management for the hosted viewer")
-  waits until a domain list stops being enough.
+  business, not the viewer's. The user's estimate is that this is enough
+  for a few months; it is not built to last longer than it is enough. What
+  should end it, when someone asks: something a domain cannot express, or
+  sharing one report with someone outside the organisation but not with
+  everyone (see "What comes after the domain list" below). User management
+  (`todo.md`, "User management for the hosted viewer") is part of that day,
+  not this plan.
 - `/sign-in` is the interstitial: closed beta, the tool is free in the
   repository, and a standard "Sign in with Google" button. A failed sign-in
   comes back to it with the reason above the button: Google sign-in did not
@@ -207,15 +211,34 @@ domain, the entry point changed from `--public` to `--sign-in`
 exams>`. The `deploy.sh` owed in `todo.md` should take the mode as an
 argument rather than this being a second recipe.
 
+## What comes after the domain list (not this plan)
+
+Written down so the first build does not close these off, not to be built
+now:
+
+- **A report shared with someone outside the domain, not publicly.** The
+  likeliest first request. Either an exact address admitted to one exam
+  (the exam's own list beside `public.json`), or a link carrying a token
+  that opens one exam with no sign-in. The gate should therefore decide per
+  exam, from a function that is handed the exam and the person, so that a
+  third answer ("this person, this exam") is one more case and not a
+  rewrite.
+- **Something a domain cannot express**: one person in a domain but not the
+  rest, a second domain for a contractor, roles. That is user management,
+  and `todo.md` already says where its list would live.
+
+## Settled since
+
+- **The owner's domain is a Workspace domain** (the user, 2026-11-29): a
+  legacy free G Suite domain, whose accounts carry the `hd` claim, so
+  `app.auspex.bot` can admit the owner by domain. Which domain is deploy
+  configuration and is not written in the repository.
+
 ## Open
 
 - **Data Protection keys**: confirm `maxReplicas: 1` and sign-out on deploy
-  (above). Since the domain list is meant to last months, persisting the
-  key ring may be worth doing in the first build rather than later.
-- **The owner's domain is a Workspace domain**: the `hd` claim exists only
-  for Google Workspace (and Cloud Identity) accounts. If the owner signs in
-  with a consumer Gmail account, `app.auspex.bot` cannot use this mode for
-  them as it stands.
+  (above). If this mode is to serve for months, persisting the key ring may
+  be worth doing in the first build rather than later.
 - **What a private exam is on `app.auspex.bot`**: none exist yet. Until one
   does, this mode can be built and run locally without changing what the
   public site serves.
