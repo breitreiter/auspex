@@ -1873,7 +1873,7 @@ Not one table at a time.
 
 ## Static export: the viewer's pages as a folder (the user, 2026-11-30; after launch)
 
-`auspex-view --export <dir>`: the same pages, crawled from `/` and written
+`auspex-view --export <dir> <exam>`: one exam's pages, crawled from its page and written
 as files with their links rewritten, for a host that serves an uploaded
 folder. One renderer, no second view. The plan is
 `project/plans/static-export.md`; a shared bank for several people is a

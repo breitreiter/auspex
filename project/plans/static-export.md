@@ -32,19 +32,26 @@ viewer rendering the same pages, written to files** instead of served. So:
 
 The one rule it adds is one already held (`viewer-v1-read-only`): **every
 read-only page is drawn from the root alone and reachable by a link from
-`/`.** A page that breaks that breaks the read-only rule first.
+its exam's page.** A page that breaks that breaks the read-only rule first.
 
 ## What it is
 
-`auspex-view <root> --export <dir>`, from the same root `make-root.py` makes
+**One exam per export** (the user, 2026-11-30): `auspex-view <root> --export
+<dir> <exam>`. An export is one exam's report at one moment, uploaded as one
+folder: no index of other exams, no link out to them, nothing to keep in
+step between uploads. A new report is a new upload that replaces the old.
+Several people adding results to one report as they go is what the team
+viewer is for (`report-hosting.md`, "Several people, one report"), not this.
+
+It is made from the same root `make-root.py` makes
 (with the same scrubs and the same leak search as `deploy.sh`; that search
 moves into a place both call). It:
 
-1. starts from `/` and renders every page it can reach by a link, in
-   process, through the same handlers the server uses;
+1. starts from the exam's page and renders every page under it it can
+   reach by a link, in process, through the same handlers the server uses;
 2. gives each address a file:
-   - `/{exam}` → `{exam}/index.html`, and its `?format=json` →
-     `{exam}/index.json`;
+   - `/{exam}` → `index.html` at the folder's top, and its
+     `?format=json` → `index.json`; the pages under it below that;
    - a page with a query string (`compare?…`, `coverage?as_of=…`, a stage's
      `?show=…`) → a directory named from its parameters, in a fixed order;
    - `/{exam}/try/{id}`, a redirect today → the first stage's file, linked
@@ -69,7 +76,7 @@ Export a scripted root (`axes-answers`, made by `make.sh`), then:
 - every `href` and `src` in every file resolves to a file in `<dir>`, or is
   an outside URL from an allowed list;
 - no link carries a query string;
-- every exam's page and JSON are there, and each JSON equals the hosted
+- the exam's page and JSON are there, no other exam's page is, and each JSON equals the hosted
   viewer's answer (as `ShareTests` holds it to the CLI's);
 - one Playwright walk of the folder, served by a plain static server, shows
   no console error.

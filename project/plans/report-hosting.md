@@ -72,6 +72,34 @@ machine: the viewer, hosted, so a report can be shared by link.
   Until then a publish is a new image, as today. The sections below about
   those parts are still proposals for that day.
 
+## Several people, one report (requirement; the user, 2026-11-30)
+
+What the team viewer is for, beside sign-in: **coworkers on one project add
+results to one exam's report as they make them**, each from their own
+machine, without rebuilding the site and without stepping on each other.
+The static export (`static-export.md`) is one exam from one bank at one
+moment, and cannot do this.
+
+So the upload, when it is built, must:
+
+- **add, not replace**: a person's new tries join the exam's report and
+  everyone else's stay;
+- **merge without conflict** where nothing conflicts: tries and log entries
+  are append-only directories with unique ids, so two people's tries of the
+  same exam never collide by name;
+- **say plainly where they do conflict**, which is the definition, not the
+  tries: two people running the exam under different `exam.json`s, values or
+  fixtures. Which definition the report is read against, and so which tries
+  are current and which stale, is decided by the server from what was
+  uploaded, and the page says whose tries are stale and why. Open: whose
+  definition wins (the latest uploaded, or one the exam's owner marks);
+- **record who added what**, so a try in the report can be traced to the
+  person and machine whose bank it came from.
+
+This replaces "a publish is a new image" for anyone but a single owner, and
+is why the upload verb cannot wait for long once a second person runs an
+exam that is hosted.
+
 ## What is uploaded (proposal)
 
 The viewer reads, per attempt, `manifest.json`, `checks.json`,
