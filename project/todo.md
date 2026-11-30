@@ -1960,3 +1960,21 @@ provider that serves several jobs in several dialects. Whether that is a
 kind of its own ("a gateway": an address, a variable, the dialects it
 speaks) or the OpenAI-compatible kind grown is to settle when it is taken
 up.
+
+## A grade says which judge made it (before step 3 of the team viewer plan)
+
+The report's judges (`stats.json` `judges`, the "Judges" section of
+`summary.md`) are counted from each attempt's `verdicts/` files
+(`Judge.Uses`), and `auspex publish` never sends those. So a published
+root names no judge: what is left is the judge's name in the check
+(`"with": "glm"`), which does not say what model and endpoint that name
+meant on the machine that graded, or whether the check named another
+judge when the tries were graded. It was so under `make-root.py` too.
+
+Wanted: `grade` writes the judge's name, kind, model and endpoint as
+written into each model check's verdict, so the grade file carries it;
+the report counts judges from the grades under the current standard, not
+from `verdicts/`. A grade already kept gains the fields when graded
+again, which reuses the verdict files and asks no model. To do before
+the static export (`project/plans/team-viewer.md`, step 3), so the
+export's report is whole.

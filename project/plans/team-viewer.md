@@ -216,6 +216,26 @@ auspex publish <exam> --to <url>       the same, sent to a viewer
   exit codes written down (`remix.md`'s rules).
 - `deploy.sh` calls `publish --dir`; `make-root.py` is deleted.
 
+**Built 2026-11-30** (`Publish/Publish.cs`, `--dir` only), with three
+departures from the above, each found in the building:
+
+- **A try not yet graded is published**, and counted in the output. The
+  bank is read from the log entries' lists (`Bank.Of`), so a try an entry
+  lists and the root lacks reads there as lost, which would be false. For
+  the same reason lost and stale tries need nothing sent: their entries
+  say what they are.
+- **The root's path is replaced too** (`<root>`), beside the machine's
+  name (`machine`, matched as a word) and the home directory (`~`).
+- **The copy is read back before it lands**: loaded as a bank from a
+  staging directory, and refused if any try would not read as current.
+  This is the check step 6 wants, on the sending side.
+
+Owed: the report's judges are counted from `verdicts/` (`Judge.Uses`),
+which is never published, so a published root names no judge. It was so
+under `make-root.py` as well. The answer is a summary carried in the
+grade, not the verdict files: `project/todo.md`, "A grade says which
+judge made it", to do before step 3 (the user, 2026-11-30).
+
 ### 4. One key a person, from setup, that reads and publishes
 
 **The key in a URL is dropped** (the user, 2026-11-30). `share-link.md`
@@ -394,6 +414,7 @@ first, since it is what gets adopted; the uploads follow.
 |---|---|---|---|
 | 1 | The report reads the grade under the current standard | half a day | |
 | 2 | `auspex publish --dir`, scrubs and refusals; `deploy.sh` on it; `make-root.py` gone | 1 day | 1 |
+| 2a | A grade says which judge made it, and the report counts judges from grades (`todo.md`) | an hour | 1 |
 | 3 | Static export for a server of static files, links relative; its section in `docs/team-viewer.md`. Optional and last: one classic bundle so it also opens from disk (below) | 1 day | 2 |
 | 4 | A try is its id, shown by its tail; the merged-bank test | 1 to 2 days, the riskiest: it touches `Bank`, `Tries`, `Configurations`, `Answers`, `Grade` | |
 | 6 | Find out why tries read as stale when a registry builds the image (`where-we-are.md`): if hashes differ off this machine, uploads fail the same way | hours | |
