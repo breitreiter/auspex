@@ -2,7 +2,7 @@
 type: plan
 title: The team viewer — one plan for what is hosted
 created: 2026-11-30
-status: the shape and five decisions agreed (the user, 2026-11-30); one question open (the shared folder). Nothing here is built beyond what "What exists" lists. It replaces the unbuilt parts of report-hosting.md, share-link.md and static-export.md, which go to the archive when step 9 is done
+status: the shape, the progression and the decisions agreed (the user, 2026-11-30); nothing open. Nothing here is built beyond what "What exists" lists. It replaces the unbuilt parts of report-hosting.md, share-link.md and static-export.md, which go to the archive when step 9 is done
 ---
 
 # The team viewer
@@ -22,6 +22,52 @@ one report per exam at one address, which grows as tries are made, with
 nobody rebuilding a site. Some reports are public, some are sent to one
 outsider for a few days, the rest are the organisation's.
 
+## The progression (the user, 2026-11-30)
+
+Three stages, each a gate a person passes only when the one before has
+started to cost them. Every "should the viewer also…" is answered by which
+stage it belongs to.
+
+| stage | the person says | what they use | what it asks of them |
+|---|---|---|---|
+| 1 | I'm getting started and learning Auspex | the export: a folder, opened from disk or sent to someone | nothing: no site, no sign-in, no host |
+| 2 | I use this a lot and sending exams around is getting annoying | a team viewer of their own, or `app.auspex.bot` once it takes sign-ups | a Workspace domain, a host with a disk, a key from setup |
+| 3 | My company's sign-in or stack is unusual | their own viewer, built from the remix documentation | their own code |
+
+What follows from it:
+
+- **The export must open from a folder on disk**, since at stage 1 there
+  is no host at all and what is sent is opened where it lands. That is
+  more than `static-export.md` planned, in two ways. Links must be
+  relative (it left them rooted at `/` until a host needed otherwise). And
+  the pages load their scripts as modules (`Pages.cs`,
+  `<script type="module" src="/assets/…">`), which a browser refuses to
+  load from `file://`, so the components would not run: the export needs
+  them as plain scripts, or the pages must read correctly without them.
+  Which, and what it costs, is the first thing to find out in step 3; "about
+  a day" no longer stands until it is.
+- **The team viewer stays opinionated.** Google, one domain, a disk. A
+  second sign-in provider, a rule finer than a domain or a host without a
+  disk is stage 3, and the answer is the remix documentation, not an
+  option. So the remix recipe (step 11) is part of the product, not a
+  note owed.
+- **`app.auspex.bot` taking sign-ups is not in this plan.** When it comes,
+  a Workspace domain is the natural tenant (a root a domain, the `hd` claim
+  already says which), which needs no handles.
+- **One owner per exported exam is right at stage 1**, where there is one
+  person. Sharing one report among several is what stage 2 is for.
+- **At stage 1 the export is how a person reads their own exams too** (the
+  user, 2026-11-30), in place of starting the local viewer: no port bound,
+  nothing left running, and sharing is the obvious thing, a zip of the
+  folder, with no chance of sending someone a `127.0.0.1` link.
+  `docs/agent.md`'s first report becomes an export, opened. So the export
+  is one command a beginner's agent runs after `report`, and takes several
+  exams' folders side by side if asked, each still one exam. The local
+  viewer stays in the tool, since it is what renders the pages and what a
+  comparison of any two configurations or an `as_of` needs; it leaves the
+  guide's first path. What an export cannot answer, it says where the page
+  would have linked: a pair nobody linked to, a time.
+
 ## What exists (2026-11-30)
 
 | part | state |
@@ -30,7 +76,7 @@ outsider for a few days, the rest are the organisation's.
 | `public.json` (`public/1`): the exams open to anyone | built |
 | `?format=json` on the exam, compare and coverage pages; Share button on public exams | built |
 | `make-root.py` and `deploy.sh`: a root of what the viewer reads, scrubbed, leak-searched, baked into an image | built; Python and bash, this machine's |
-| The share key (one exam, five days) | decided, not built |
+| The share key (one exam, five days, in the link) | decided on the 30th, dropped the same day (part 4) |
 | Upload, several people's tries in one report | required, not designed |
 | Static export | proposed, not built |
 | Handles, per-account lists, dated snapshots, blob store, user management | proposed, not built |
@@ -166,66 +212,90 @@ auspex publish <exam> --to <url>       the same, sent to a viewer
   exit codes written down (`remix.md`'s rules).
 - `deploy.sh` calls `publish --dir`; `make-root.py` is deleted.
 
-### 4. Keys: one signed, stateless kind, two uses
+### 4. One key a person, from setup, that reads and publishes
 
-`share-link.md`'s key, generalised by one field. A key is its use, its
-subject, its expiry and an HMAC over them from `AUSPEX_VIEW_SHARE_SECRET`.
+**The key in a URL is dropped** (the user, 2026-11-30). `share-link.md`
+decided a five-day key that opens one exam, carried in the link the Share
+button copies. In its place: the CLI holds the person's key, and a request
+without one is refused in words that say what to do. One key, one flow, and
+no key ever in an address, an access log or a chat history.
+
+A key is the person's email, its expiry and an HMAC over them from
+`AUSPEX_VIEW_KEY_SECRET` (a host secret, required under `--sign-in`).
 Nothing is stored, a single key cannot be revoked, changing the secret
-revokes all.
+revokes all. It lasts 30 days and acts as that person: it reads every exam
+they could read signed in, and it publishes. It is how a CLI acts as a
+person without Google's device flow or a second OAuth client, and what
+makes "who added what" true, since the email is signed by the server.
+Anyone in the domain may read and publish to any exam; narrower waits
+until someone asks.
 
-| use | subject | lasts | minted by | opens |
-|---|---|---|---|---|
-| read | one exam | 5 days | Share, on a private exam's page | that exam's pages and JSON, nothing else (`share-link.md`, steps 3 to 5, unchanged) |
-| upload | the person's email | 30 days | a signed-in person, at `/upload-key` | `publish --to`, as that person |
+**How a person gets and sets it**: in `auspex setup`, with the viewer's
+address.
 
-The upload key is how a CLI acts as a person without Google's device flow
-or a second OAuth client, and it is what makes "who added what" true: the
-email is in the key, signed by the server. Anyone in the domain may upload
-to any exam; narrower waits until someone asks (the user, 2026-11-30).
-
-**How a person gets and sets it** (the user, 2026-11-30): in `auspex
-setup`, with the viewer's address.
-
-1. `<viewer>/upload-key`, signed in with Google as for any private page,
-   has one button. Pressing it shows the key once, with a copy button and
-   the date it stops working. It is a POST refused from any other origin,
-   like the Share key's, and stores nothing: the viewer's pages still
-   change no state.
+1. `<viewer>/key`, signed in with Google as for any private page, has one
+   button. Pressing it shows the key once, with a copy button and the date
+   it stops working. It is a POST refused from any other origin and stores
+   nothing: the viewer's pages still change no state.
 2. `auspex setup` gains one job, **the team viewer**, skippable like the
    rest. It asks for the viewer's address, prints the address of the page
-   in step 1 on a line of its own, and takes the key at a secret prompt. The address goes
-   to `auspex.json` as `publish.viewer` (the machine's file, beside
-   `publish.scrub`), the key to the env file as `AUSPEX_PUBLISH_KEY`,
-   typed by the person and never passed through an agent or a command
-   line, as a model's key is. Setup then asks the viewer whether it takes
-   the key, and says the email and the date it answered with. The rerun
-   menu offers the job again, which is how a key is renewed.
-3. `auspex publish <exam>` with neither `--dir` nor `--to` sends to
-   `publish.viewer`; `--to <url>` is for another viewer, with the same key
-   refused there unless that viewer shares the secret. One key and one
-   address a machine, until someone publishes to two.
-4. `setup --check` says, in plain lines for an agent: whether a viewer is
+   in step 1 on a line of its own, and takes the key at a secret prompt.
+   The address goes to `auspex.json` as `viewer.url` (the machine's file),
+   the key to the env file as `AUSPEX_VIEWER_KEY`, typed by the person and
+   never passed through an agent or a command line, as a model's key is.
+   Setup then asks the viewer whether it takes the key, and says the email
+   and the date it answered with. The rerun menu offers the job again,
+   which is how a key is renewed.
+3. `setup --check` says, in plain lines for an agent: whether a viewer is
    set, whether a key is, and when it expires, which is readable in the
    key itself; never the key. `--probe` asks the viewer. A key that expires
    within five days is a line there, not a `problem:`.
 
-**The agent is told, since it is the agent that runs `publish`.** Setup
-needs a terminal and a person, so every way `publish` can lack what it
+**Reading: `auspex read <url>`.** A person pastes a page's address from
+the viewer to their agent, and the agent runs this. It fetches that page's
+JSON (`?format=json`) with the key in a header and prints it:
+`configurations/1` for an exam, `answer/1` for a comparison or coverage,
+exactly what the page's own JSON is. It works out nothing. The address
+must be under `viewer.url`: the key is sent nowhere else. A public exam
+needs no key, by `read` or by a plain fetch. The Share button on a private
+exam copies the page's address, which a signed-in person opens and an
+agent hands to `read`.
+
+**Publishing**: `auspex publish <exam>` with neither `--dir` nor `--to`
+sends to `viewer.url`; `--to <url>` names another viewer for one run, and
+its key is then that viewer's to refuse. One viewer and one key a machine
+(`todo.md`, "More than one viewer on a machine").
+
+**The agent is told, since it is the agent that runs these.** Setup needs
+a terminal and a person, so every way `read` or `publish` can lack what it
 needs ends in the same sentence, addressed to whoever reads the output:
 ask the user to run `auspex setup` and give the team viewer its address and
-an upload key, which they get at `<viewer>/upload-key`.
+a key, which they get at `<viewer>/key`.
 
 | what is wrong | found | exit |
 |---|---|---|
-| no `publish.viewer` and no `--to` | before anything is read | 2 |
-| no `AUSPEX_PUBLISH_KEY` | before anything is read | 2 |
+| no `viewer.url` (and for `publish`, no `--to`) | before anything is read | 2 |
+| no `AUSPEX_VIEWER_KEY`, and the exam is not public | before anything is sent | 2 |
 | the key has expired | on this machine, from the key | 2 |
 | the viewer refuses the key (a changed secret, another viewer's key) | on the first request, before any file is sent | 2 |
 
-The viewer's own refusal is the same words as text, with a 401, so a
-script that calls it without the CLI is told too. Nothing is sent in any
-of the four. `docs/cli.md`, `docs/agent.md` and the `auspex-exam` skill say
-that publishing needs this one job of setup done by the person.
+The viewer's own refusal is the same words as text, with a 401: to a
+publish, and to any request for a private exam's JSON that carries no key
+or cookie, so an agent that fetched the link itself, with no CLI, is told
+to use `auspex read` and what the person must do first. (A page asked for
+without `format=json` still goes to the sign-in, for a person.)
+`docs/cli.md`, `docs/agent.md`, `docs/team-viewer.md` and the
+`auspex-answers` and `auspex-exam` skills say that reading a private
+report and publishing need this one job of setup done by the person.
+
+**What dropping the URL key costs**, accepted:
+
+- Someone who reads reports and has not installed Auspex cannot hand a
+  private report to their agent. Public exams still work by a plain link.
+  If such a reader turns up, the key in a link can be added without undoing
+  anything here.
+- One report sent to someone outside the domain is an export, sent as a
+  folder (stage 1's answer): a copy, which does not expire.
 
 Later, if renewing every 30 days annoys people: the loopback hand-back
 `gh` and `gcloud` use, where setup listens on a local port and the browser
@@ -279,21 +349,19 @@ this with no container and no Google client, so it is built before the
 uploads. Its cost, as it stands, is that each exam has one owner: the
 person whose bank the export is made from.
 
-**Open: a shared folder would take that cost away.** The merge of part 5
-is a function over two directories, and the server is only one caller of
-it. `publish --to <directory>` could merge into a published root on a
-folder the team already shares (a synced drive, a network share), and
-anyone could export from that merged root. Tries and log entries are
-directories with unique ids, so a syncing drive has nothing to conflict on
-but the definition, where the last writer wins as on the server. It needs
-part 1 (a try is its id) and no server, no key and no sign-in. Not tried;
-what a syncing drive does to a half-written try is the thing to find out.
+**No shared folder** (the user, 2026-11-30). Merging into a published
+root on a drive the team shares was weighed as a way round the one owner,
+and dropped: under the progression one owner is right at stage 1. Nothing
+is lost for `app.auspex.bot` by it: the merge is still written, for the
+viewer (part 5), as a function over two directories, and a hosted service
+of a root a domain calls the same one.
 
 ## Not in this plan
 
 - User management finer than a domain, roles, who may upload to which
   exam, per-exam visibility inside a domain.
-- "Share with a person": the dialog and a chosen expiry.
+- A key in a link, and "share with a person" with its dialog and chosen
+  expiry (part 4 says what is done instead).
 - A second sign-in provider.
 - Pulling other people's tries down to a laptop. The server is where the
   merged bank is read. (Part 1 makes it possible later.)
@@ -308,12 +376,11 @@ first, since it is what gets adopted; the uploads follow.
 |---|---|---|---|
 | 1 | The report reads the grade under the current standard | half a day | |
 | 2 | `auspex publish --dir`, scrubs and refusals; `deploy.sh` on it; `make-root.py` gone | 1 day | 1 |
-| 3 | Static export, and its section in `docs/team-viewer.md` | 1 day | 2 |
+| 3 | Static export that opens from a folder on disk: first whether the pages' scripts can run from `file://`; then the export, and its section in `docs/team-viewer.md` | 1 day if they can, unknown until tried | 2 |
 | 4 | A try is its id, shown by its tail; the merged-bank test | 1 to 2 days, the riskiest: it touches `Bank`, `Tries`, `Configurations`, `Answers`, `Grade` | |
-| 5 | If agreed: `publish --to <directory>`, the merge into a shared folder | 1 day | 2, 4 |
 | 6 | Find out why tries read as stale when a registry builds the image (`where-we-are.md`): if hashes differ off this machine, uploads fail the same way | hours | |
-| 7 | Keys: the read key (share-link steps 3 to 5), then the upload key, its page, and setup's team viewer job with `--check` | 1 and a half days | |
-| 8 | `--uploads`, the record, `publish` to a viewer with its four refusals, the pages' "who" | 2 days, less if 5 built the merge | 4, 6, 7 |
+| 7 | The person's key: the secret, `/key`, the gate taking it in a header, the 401's words; setup's team viewer job with `--check`; `auspex read` | 1 and a half days | |
+| 8 | `--uploads`, the merge, the record, `publish` to a viewer with its four refusals, the pages' "who" | 2 days | 4, 6, 7 |
 | 9 | `app.auspex.bot` onto a volume, with one private exam, published to by the verb | half a day | 8 |
 | 10 | `--exclude`, `--delete` | half a day | 8 |
 | 11 | `docs/team-viewer.md` rewritten around the three ways; `cli.md`; the remix recipe owed in `todo.md`; the earlier plans archived | 1 day | |
@@ -329,7 +396,8 @@ first report, about two and a half days.
 2. **A try is shown by its id**, not a number (part 1).
 3. **A grade under the same standard replaces the earlier**, and the
    upload's record says which and by whom (part 2).
-4. **A CLI acts as a person by a per-person upload key** (part 4).
+4. **A CLI acts as a person by that person's key**, which reads and
+   publishes; no key in a URL (part 4).
    Google's "Use this client for an AI-powered agent" checkbox on an OAuth
    client (read 2026-11-30, support.google.com/cloud/answer/15549257) is
    not a replacement: it is a self-declared label on a client that acts on
@@ -338,8 +406,12 @@ first report, about two and a half days.
    no flow a CLI could use without a person. It matters only if the viewer
    ever calls Google's own MCP endpoints, which it does not.
 5. **The verb is `auspex publish`**, with `--dir` and `--to`.
-
-## Open
-
-- **The shared folder** (part 6): whether `publish --to <directory>` is
-  built, so that an exported report need not have one owner.
+- **What the export does about this machine's names** (the user, 2026-11-30). A
+  beginner's first export must not be refused: the machine's name is in
+  every log entry, and a bare run's trajectory holds paths under the home
+  directory. So the machine's name and the home directory are
+  replaced in `manifest.json` and `entry.json` with no configuration; a
+  key shape anywhere still refuses; and what is left of the machine in a
+  trajectory is said, not refused, as the export's first line ("this
+  folder names this machine in N files", with the files), since the person
+  may be about to send it. `publish` to a viewer does the same.
