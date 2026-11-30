@@ -20,6 +20,11 @@ that shares one report with someone outside the domain, or uploading a
 report without building an image. Everyone who signs in sees every exam in
 the image.
 
+**If all you have is a site that serves files**, or you only want to
+send one report to someone, skip all of this: [a report as a folder of
+files](#a-report-as-a-folder-of-files), at the end, needs no container,
+no Google client and no host of your own.
+
 ## What you need
 
 - Your organisation on **Google Workspace** (a legacy free G Suite domain
@@ -186,3 +191,41 @@ only), the rule that admits a person (one domain), and the pages.
 What is planned next, and not built: a link that opens one report for a
 few days for someone outside the domain, and a list of people finer than a
 domain. Both wait until someone needs them.
+
+## A report as a folder of files
+
+One exam's report can be written out as plain files: the same pages the
+viewer serves, with nothing running behind them. Any server of static
+files will do, under any path, behind whatever login your site already
+has. Two commands, from your Auspex root:
+
+```bash
+auspex publish our-exam --dir /tmp/our-exam-root
+auspex-view /tmp/our-exam-root --export /tmp/our-exam-report our-exam
+```
+
+The first makes the published root (above: your machine taken out of the
+records, and refused if anything shaped like a key is in it; read the
+files it lists before going on). The second writes the folder: the exam's
+page as `index.html`, every page under it in a directory of its own, and
+`assets/`. Upload the folder, or zip it and send it.
+
+- **It is one exam at one moment.** A new report is a new export that
+  replaces the old folder. Whoever exports is the one whose tries are in
+  it: several people adding tries to one report is what the viewer on a
+  host is for.
+- **Every link is relative**, so the folder works at
+  `https://reports.example.org/anything/our-exam/` as well as at a
+  site's top. No address in it carries a query string.
+- **Auspex's own JSON is in it**: `index.json` beside the exam's page
+  (`configurations/1`), and beside each comparison and coverage page
+  (`answer/1`). The Share button copies that file's address, for an agent
+  to read where the host lets it.
+- **To look at it on your own machine**, serve it:
+  `python3 -m http.server -d /tmp/our-exam-report`, or
+  `npx serve /tmp/our-exam-report`. Opened straight from disk the pages
+  read correctly and their links work, but a browser will not run their
+  scripts from a file, so nothing folds, filters or compares.
+- What is left out is what needs a server: the list of exams, sign-in,
+  and comparing as of an arbitrary time.
+

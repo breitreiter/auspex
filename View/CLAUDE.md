@@ -43,7 +43,8 @@ JavaScript build. **It reads auspex's bank** (since 2026-11-23, build
 step 1 of `project/build-plan.md`): give it auspex's root, the directory
 holding `bank/` and `exams/`.
 
-- `Program.cs`: `auspex-view <root> [--port N] [--public | --sign-in]`.
+- `Program.cs`: `auspex-view <root> [--port N] [--public | --sign-in]`, or
+  `auspex-view <root> --export <dir> <exam>`, which serves nothing.
   Prints the URL to open, which carries that start's token.
 - `Server.cs`: three modes. By default loopback only, a token cookie on
   every route. `--public` listens on every address with no token, every
@@ -66,6 +67,20 @@ holding `bank/` and `exams/`.
   machine. `Page` puts each exam page's Share button right: removed under
   `--sign-in` for a private exam, whose link needs a key not built yet
   (step 3), and given the token when run locally.
+- `Export.cs`: `auspex-view <root> --export <dir> <exam>`
+  (`project/plans/static-export.md`): one exam's pages as a folder of
+  files, for a server of static files. It starts the server open on
+  loopback (`Server.Start`'s `local`), fetches every page reachable from
+  the exam's page plus a comparison of every ordered pair of
+  configurations the exam page lets a person tick, and writes what came
+  back: an address is a directory with `index.html` (`FileOf`), a query
+  string one more directory named from its parameters, a redirect is
+  followed, and every link is rewritten relative. Only this file knows
+  about files, with two hooks in `page.js`: the Share button's
+  `data-file` (its `data-url` is then a file's address) and the Compare
+  button's `data-pairs` (pair to file). A link out of the exam other than
+  to `/` stops the export. `one.css` names its fonts relatively for the
+  same reason.
 - `SignIn.cs`: the sign-in mode's settings from the environment
   (`AUSPEX_VIEW_GOOGLE_CLIENT_ID`, `AUSPEX_VIEW_GOOGLE_CLIENT_SECRET`,
   `AUSPEX_VIEW_DOMAIN`, one bare domain) and the one rule that admits an

@@ -32,13 +32,14 @@ public static class Server
         [.. typeof(Server).Assembly.GetManifestResourceNames().Where(n => n.StartsWith(AssetPrefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal)];
 
     /// <summary>Starts on the port (0 picks a free one) and returns the app with the URL to open, token included.
-    /// With <paramref name="signIn"/> it is the sign-in mode, and <paramref name="publicExams"/> are open to anyone.</summary>
-    public static async Task<(WebApplication App, string Url)> Start(string root, int port, bool open = false, SignIn? signIn = null, IReadOnlySet<string>? publicExams = null)
+    /// With <paramref name="signIn"/> it is the sign-in mode, and <paramref name="publicExams"/> are open to anyone.
+    /// <paramref name="local"/> keeps an open start on loopback: the export reads its pages from it, and nobody else.</summary>
+    public static async Task<(WebApplication App, string Url)> Start(string root, int port, bool open = false, SignIn? signIn = null, IReadOnlySet<string>? publicExams = null, bool local = false)
     {
         var listening = open || signIn is not null;
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
-        builder.WebHost.ConfigureKestrel(k => k.Listen(listening ? IPAddress.Any : IPAddress.Loopback, port));
+        builder.WebHost.ConfigureKestrel(k => k.Listen(listening && !local ? IPAddress.Any : IPAddress.Loopback, port));
         if (signIn is not null) AddSignIn(builder.Services, signIn);
         var app = builder.Build();
         var opened = publicExams ?? new HashSet<string>();

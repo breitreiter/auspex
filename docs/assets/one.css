@@ -1,7 +1,7 @@
 /* The fonts are in the assembly (assets/fonts/README.md): a page asks nothing of the network. */
-@font-face{font-family:Geist;src:url(/assets/fonts/geist-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
-@font-face{font-family:'Geist Mono';src:url(/assets/fonts/geist-mono-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
-@font-face{font-family:'Space Grotesk';src:url(/assets/fonts/space-grotesk-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Geist;src:url(fonts/geist-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:'Geist Mono';src:url(fonts/geist-mono-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:'Space Grotesk';src:url(fonts/space-grotesk-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
 /* auspex, one style: dark ground, Geist text, Space Grotesk heads, Geist Mono for ids and commands.
    Every artboard on the "One style" page links this file and adds no colours of its own. */
 :root{

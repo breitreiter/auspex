@@ -38,7 +38,10 @@ if (compare) {
     if (picked.length === 2) {
       const [x, y] = picked[0].hasAttribute("data-live") ? [picked[1], picked[0]] : picked;
       compare.textContent = `Compare ${x.dataset.pick} vs ${y.dataset.pick}`;
-      compare.href = `${compare.dataset.to}?configuration=${encodeURIComponent(x.dataset.pick)}&against=${encodeURIComponent(y.dataset.pick)}`;
+      // Served, the pair is an address the server answers; in an exported folder every pair is a file, listed on the button.
+      compare.href = compare.dataset.pairs
+        ? JSON.parse(compare.dataset.pairs)[`${x.dataset.pick}\n${y.dataset.pick}`]
+        : `${compare.dataset.to}?configuration=${encodeURIComponent(x.dataset.pick)}&against=${encodeURIComponent(y.dataset.pick)}`;
       compare.disabled = false;
       hint.textContent = "";
     } else {
@@ -66,8 +69,10 @@ if (flagged) {
 const share = document.getElementById("share");
 if (share) {
   share.addEventListener("click", async () => {
-    const url = new URL(share.dataset.url || location.pathname + location.search, location.origin);
-    url.searchParams.set("format", "json");
+    // In an exported folder the JSON is a file beside the page (data-file); served, it is the page's address with format=json.
+    const filed = share.dataset.file !== undefined;
+    const url = filed ? new URL(share.dataset.url, location.href) : new URL(share.dataset.url || location.pathname + location.search, location.origin);
+    if (!filed) url.searchParams.set("format", "json");
     if (share.dataset.t) url.searchParams.set("t", share.dataset.t);
     const toast = document.getElementById("toast");
     try {

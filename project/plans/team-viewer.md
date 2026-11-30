@@ -380,6 +380,18 @@ is lost for `app.auspex.bot` by it: the merge is still written, for the
 viewer (part 5), as a function over two directories, and a hosted service
 of a root a domain calls the same one.
 
+**Built 2026-11-30** (`View/Export.cs`, `auspex-view <root> --export <dir>
+<exam>`), as `static-export.md` has it, with relative links. Tried on
+`tern-docs` from a published root: 234 pages in under a minute, read in
+Chrome from a plain static server under a subpath with a clean console.
+Beyond that plan: the exam page's Compare button takes any two
+configurations, so the export holds a comparison of every ordered pair
+and the button carries the map. Opened from disk the pages read and
+their links work, and the components are inert, as below; the bundle
+that would fix that is not built. Not done of that plan's test: the
+Playwright walk (the check in Chrome was by hand), and the leak search
+is `publish`'s, since the export is made from a published root.
+
 **The scripts from a folder on disk** (tried 2026-11-30, Chrome headless,
 Web Awesome 3.14.0). As the pages are written, nothing registers: Chrome
 refuses both module scripts from `file://` ("origin 'null' has been
@@ -414,7 +426,7 @@ first, since it is what gets adopted; the uploads follow.
 |---|---|---|---|
 | 1 | The report reads the grade under the current standard | half a day | |
 | 2 | `auspex publish --dir`, scrubs and refusals; `deploy.sh` on it; `make-root.py` gone | 1 day | 1 |
-| 2a | A grade says which judge made it, and the report counts judges from grades (`todo.md`) | an hour | 1 |
+| 2a | A grade says which judge made it, and the report counts judges from grades (built 2026-11-30) | an hour | 1 |
 | 3 | Static export for a server of static files, links relative; its section in `docs/team-viewer.md`. Optional and last: one classic bundle so it also opens from disk (below) | 1 day | 2 |
 | 4 | A try is its id, shown by its tail; the merged-bank test | 1 to 2 days, the riskiest: it touches `Bank`, `Tries`, `Configurations`, `Answers`, `Grade` | |
 | 6 | Find out why tries read as stale when a registry builds the image (`where-we-are.md`): if hashes differ off this machine, uploads fail the same way | hours | |

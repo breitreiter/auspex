@@ -8,6 +8,19 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A report as a folder of files.** `auspex-view <root> --export <dir>
+  <exam>` writes one exam's pages, its JSON and the assets as plain files
+  with relative links, for any server of static files under any path
+  (`docs/team-viewer.md`, "A report as a folder of files"). Give it a
+  root made by `auspex publish`.
+
+- **A model check's verdict names its judge** (`by`: `judge`, `kind`,
+  `model`, `endpoint` as written), in `checks.json` and the grade. The
+  report's judges are counted from the grades under the checks as they
+  are now, and no longer from `verdicts/`, so a published root names
+  them too. A grade made before this names none until the exam is graded
+  again, which reuses the verdict files and asks no model.
+
 - **`auspex publish <exam> --dir <directory>`** writes the exam as a viewer
   reads it, in place of `View/hosting/make-root.py`, which is gone. The
   machine's name, the home directory and the root's path are replaced in
