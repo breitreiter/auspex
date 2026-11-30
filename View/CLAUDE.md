@@ -43,11 +43,37 @@ JavaScript build. **It reads auspex's bank** (since 2026-11-23, build
 step 1 of `project/build-plan.md`): give it auspex's root, the directory
 holding `bank/` and `exams/`.
 
-- `Program.cs`: `auspex-view <root> [--port N]`. Prints the URL to
-  open, which carries that start's token.
-- `Server.cs`: loopback only, token cookie on every route, every asset
-  embedded in the assembly and served by one handler. No development
-  mode (`project/workbench.md`, "Packaging").
+- `Program.cs`: `auspex-view <root> [--port N] [--public | --sign-in]`.
+  Prints the URL to open, which carries that start's token.
+- `Server.cs`: three modes. By default loopback only, a token cookie on
+  every route. `--public` listens on every address with no token, every
+  exam in the root public, rendered pages kept. `--sign-in`
+  (`project/plans/viewer-sign-in.md`) listens on every address: the exams
+  in the root's `public.json` are open, and every other first segment of
+  an address, a real exam or not, sends an anonymous visitor to
+  `/sign-in?returnUrl=…` (`May` in `Server.Start` is the one decision, per exam);
+  Google through ASP.NET's handler, the cookie keeping the email alone,
+  forwarded headers trusted from any proxy; only a public exam's pages are
+  kept. Every asset is embedded in the assembly and served by one
+  handler. No development mode (`project/workbench.md`, "Packaging").
+- `SignIn.cs`: the sign-in mode's settings from the environment
+  (`AUSPEX_VIEW_GOOGLE_CLIENT_ID`, `AUSPEX_VIEW_GOOGLE_CLIENT_SECRET`,
+  `AUSPEX_VIEW_DOMAIN`, one bare domain) and the one rule that admits an
+  account: its email verified and its `hd` claim the domain (`Admits`,
+  `Keep`). Never the email's spelling.
+- `SignInPage.cs`: `/sign-in` under `--sign-in`: closed beta, the Google
+  button (its G inline, so the page fetches nothing), the reason a sign-in
+  failed (`error=google`, `error=not-listed` with the email), or who is
+  signed in. Under `--public` `/sign-in` redirects to `/`.
+- `PublicExams.cs`: the root's `public.json` (`public/1`), read only under
+  `--sign-in`; no file means no exam is public, and one naming an exam the
+  root lacks stops the start.
+- `hosting/`: `make-root.py` (a root to publish; `--public <exam>` writes
+  `public.json`), `Containerfile` (the mode is the container's arguments,
+  `--public` by default), `deploy.sh` (publish, make the root with this
+  machine's scrubs from `~/.config/auspex/deploy.env`, refuse a leak, build,
+  run it here and read every exam's page, and with `--push` put it live).
+  The user's guide is `docs/team-viewer.md`.
 - `Bank.cs`: reads what auspex wrote, and nothing more: the exams in
   `bank/`, the files of each stage of a try
   (`bank/<exam>/<try id>/stages/<i>-<id>/`: `manifest.json`, `status`,

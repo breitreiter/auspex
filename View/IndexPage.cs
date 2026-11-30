@@ -17,15 +17,21 @@ static class IndexPage
 {
     sealed record Row(Exam Exam, string Html, string? Last, int Tries);
 
-    public static string Render(string root)
+    /// <summary>The index. Under sign-in, <paramref name="shown"/> says which exams the visitor may read, and
+    /// <paramref name="signedIn"/> is who they are, if anyone.</summary>
+    public static string Render(string root, Func<string, bool>? shown = null, string? signedIn = null)
     {
         var page = Open("auspex", [("exams", null)], style: "one");
-        var exams = Bank.Exams(root).Select(id => Bank.FindExam(root, id)!).ToList();
+        var exams = Bank.Exams(root).Where(id => shown?.Invoke(id) ?? true).Select(id => Bank.FindExam(root, id)!).ToList();
         var rows = exams.Select(e => e.Axes ? WithAxes(root, e) : Plain(e, "exams/" + e.Id + "/exam.json declares no axes")).OrderByDescending(r => r.Last ?? "", StringComparer.Ordinal).ThenBy(r => r.Exam.Id, StringComparer.Ordinal).ToList();
 
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">bank</span><h1 class=\"title\">Exams</h1><dl class=\"facts\">")
             .Append(Fact("Exams", exams.Count.ToString())).Append(Fact("Tries", rows.Sum(r => r.Tries).ToString()))
-            .Append(Fact("As of", DateTime.UtcNow.ToString("d MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture))).Append("</dl></header>");
+            .Append(Fact("As of", DateTime.UtcNow.ToString("d MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture))).Append("</dl>");
+        if (!string.IsNullOrEmpty(signedIn)) page.Append($"<p class=\"small soft\">Signed in as <span class=\"mono\">{E(signedIn)}</span> · <a href=\"/sign-out\">Sign out</a></p>");
+        page.Append("</header>");
+        if (exams.Count == 0 && shown is not null && string.IsNullOrEmpty(signedIn))
+            return Close(page.Append("<div class=\"said soft\">No exam here is open without signing in. <a href=\"/sign-in\">Sign in</a> to see the rest.</div>"));
         if (exams.Count == 0)
             return Close(page.Append($"<div class=\"said soft\">No exam has a bank under <span class=\"mono\">{E(root)}</span>. The viewer reads auspex's root: the directory holding <span class=\"mono\">bank/</span> and <span class=\"mono\">exams/</span>.</div>"));
 

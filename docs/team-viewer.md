@@ -1,0 +1,160 @@
+# A private viewer for your team
+
+How to put the viewer (`auspex-view`) on a host your team can reach, so the
+people in your organisation can read your exams' reports by link, and nobody
+else can. It is how `app.auspex.bot` runs.
+
+What it gives:
+
+- Sign-in with Google, for the accounts of **one Google Workspace domain**,
+  and nobody else. A person who joins or leaves your organisation is
+  handled by your directory, not by the viewer.
+- Exams you choose can be public: readable by anyone, with no sign-in.
+  The rest need the sign-in.
+- Read-only. The viewer holds no model key, makes no model call and writes
+  nothing. What it serves is baked into its image when the image is built:
+  a new report is a new image.
+
+What it does not give, yet: a list of people finer than a domain, a link
+that shares one report with someone outside the domain, or uploading a
+report without building an image. Everyone who signs in sees every exam in
+the image.
+
+## What you need
+
+- Your organisation on **Google Workspace** (a legacy free G Suite domain
+  works). A consumer Gmail account cannot sign in: the viewer admits an
+  account by the domain Google says it belongs to, not by its address.
+- Someone who can create a project in your organisation's Google Cloud
+  console (no billing is needed for sign-in).
+- A host that runs a container and ends TLS in front of it: Azure Container
+  Apps is the worked example below; any host that does both will serve.
+- On the machine that builds the image: this repository with `dotnet build`
+  done, the .NET 10 SDK, Python 3, and podman (or Docker).
+
+## 1. The Google client
+
+In the Google Cloud console, signed in as someone in your domain:
+
+1. Create a project **inside your organisation** (the "Location" when
+   creating it is your domain, not "No organisation").
+2. **Google Auth Platform → Branding** (or "OAuth consent screen"): give the
+   app a name. For **Audience**, choose **Internal**. Internal is Google's
+   own form of "this domain only": only your organisation's accounts can
+   sign in at all, Google does not review the app, and no privacy policy
+   page is asked for. The viewer checks the domain itself too, so a client
+   made External by mistake still admits no one else.
+3. **Data access**: the scopes `openid` and `.../auth/userinfo.email`. The
+   viewer asks for nothing more, so Google sends no name or picture.
+4. **Clients → Create client**, type **Web application**. Under
+   **Authorised redirect URIs** add `https://<your host>/signin-google`,
+   and `http://localhost:5300/signin-google` to try it on your own machine
+   first.
+
+Keep the client ID and the client secret. The secret goes into your host's
+secret store and nowhere else: never into the image or a committed file.
+
+## 2. The root and the image
+
+The viewer serves a **root**: a directory shaped like Auspex's own, holding
+only what the pages read. `View/hosting/make-root.py` makes one from yours:
+
+```bash
+python3 -I View/hosting/make-root.py . /tmp/team-root \
+  --replace "$HOSTNAME=the-machine" --replace "$PWD=/work" \
+  --public readme-answers our-exam another-exam
+```
+
+- Each exam named after `--public` is also listed in the root's
+  `public.json` (`public/1`), and is open to anyone. The others need a
+  sign-in. Leave `--public` out and every exam needs one.
+- Only current tries go in, and of each stage only the files the viewer
+  reads.
+- It scrubs only what each `--replace` says, in the manifests and log
+  entries, where a machine's name, its paths and its gateway are recorded.
+  **Search what it wrote** for your machine's name, your paths, your
+  gateway and anything shaped like a key before it goes anywhere.
+
+Then the image, from a directory holding the viewer's publish as `app/`
+and the root as `root/`:
+
+```bash
+dotnet publish View/Auspex.View.csproj -c Release -o /tmp/ctx/app
+cp -r /tmp/team-root /tmp/ctx/root
+cp View/hosting/Containerfile /tmp/ctx/Dockerfile
+podman build -t team-viewer:1 /tmp/ctx
+```
+
+`View/hosting/deploy.sh` does all of this in one step, searches the root
+for leaks, runs the image on this machine and reads every exam's page
+before it pushes anything. It reads its registry, app and scrubs from
+`~/.config/auspex/deploy.env`; the script's head says what goes there.
+
+## 3. Try it on your own machine
+
+```bash
+export AUSPEX_VIEW_GOOGLE_CLIENT_ID=<client id>
+export AUSPEX_VIEW_GOOGLE_CLIENT_SECRET=<client secret>
+export AUSPEX_VIEW_DOMAIN=example.org
+dotnet View/bin/Debug/net10.0/auspex-view.dll /tmp/team-root --sign-in --port 5300
+```
+
+Open `http://localhost:5300`. The public exams are listed; any other exam's
+address sends you to `/sign-in`. Sign in with an account of the domain and
+every exam is listed, with "Signed in as …" at the top of the index. An
+account outside the domain comes back to `/sign-in`, which names it and
+says why.
+
+The viewer refuses to start when a variable is missing, when the domain is
+not one bare domain (`example.org`: no `@`, `*`, comma or scheme), or when
+`public.json` names an exam the root does not hold, and says which.
+
+## 4. Run it on your host
+
+The image runs `auspex-view /root-published --port 8080 --public` unless it
+is given other arguments. For a team, give it **`--sign-in`**, and:
+
+- the three variables, the secret from the host's secret store;
+- **one copy** of the container. The sign-in cookie is protected by keys
+  each copy makes when it starts, so a second copy cannot read the first
+  one's cookies, and a new image signs everyone out (signing in again is
+  one click);
+- TLS in front, forwarding `X-Forwarded-Proto` and `X-Forwarded-Host`, so
+  that the address Google sends people back to is `https://<your host>/…`.
+  Every proxy in front is trusted, so the container must be reachable only
+  through the host's ingress.
+
+On **Azure Container Apps**, with the image pushed to a registry the app
+can pull from:
+
+```bash
+az containerapp create -g <group> -n team-viewer --environment <environment> \
+  --image <registry>/team-viewer:1 --ingress external --target-port 8080 \
+  --min-replicas 1 --max-replicas 1 \
+  --secrets google-secret=<client secret> \
+  --env-vars AUSPEX_VIEW_GOOGLE_CLIENT_ID=<client id> \
+             AUSPEX_VIEW_GOOGLE_CLIENT_SECRET=secretref:google-secret \
+             AUSPEX_VIEW_DOMAIN=example.org \
+  --args=--sign-in
+```
+
+`--args=--sign-in` is written with `=` so that `az` does not read
+`--sign-in` as one of its own flags. Bind your own host name to the app
+(`az containerapp hostname add` and `bind`), and make sure it is the one
+in the client's redirect URI. Ingress health checks can use `/healthz`,
+which is open.
+
+A new report is a new image: make the root again, build, push, and point
+the app at the new tag (`az containerapp update --image …`).
+
+## 5. As a remix
+
+The viewer is one container with its root baked in, so a remix that keeps
+the image as it is and changes what surrounds it needs nothing from us:
+your own build of the root, your own registry, your own host. What lives in
+the image's code, and would be a fork today: the sign-in provider (Google
+only), the rule that admits a person (one domain), and the pages.
+
+What is planned next, and not built: a link that opens one report for a
+few days for someone outside the domain, and a list of people finer than a
+domain. Both wait until someone needs them.

@@ -38,7 +38,14 @@ its pages built in the designed style on Web Awesome.
 - **`bench/systemone` left the repository** for the private checkout. Nothing
   read it.
 
-## Monday morning, 2026-11-30: the launch (the user, 2026-11-28)
+## Tuesday 2026-12-01: the launch (the user, 2026-11-28; moved from Monday on 2026-11-29)
+
+Moved a day (the user, 2026-11-29): the Monday after the holiday weekend
+will be a mess, and the post reads better with a sign-in that works on
+`app.auspex.bot`, which the viewer also needs before it can be used at
+work. The sign-in is built on the branch `viewer-sign-in`
+(`project/plans/viewer-sign-in.md`).
+
 
 A post on LinkedIn announces auspex and links to https://auspex.bot, so both
 of these are live and working by then:
@@ -55,7 +62,7 @@ friend's exam are not part of Monday morning.
 
 | | stands |
 |---|---|
-| `app.auspex.bot` | **live**, over HTTPS, with `tern-docs` and `agent-onboarding` public and no sign-in. It is the viewer started `--public` on a root made by `View/hosting/make-root.py`, baked into an image (`View/hosting/Containerfile`) and run as one Container App (`auspex-rg`, East US). There is no sign-in yet: since image `v7` (2026-11-29) `/sign-in` redirects to `/` and the site's nav says "Exams" in place of "Sign in"; the sign-in mode is planned in `project/plans/viewer-sign-in.md`. No `publish` verb, no accounts, no snapshots by date: a new publish is a new image. The image is built with podman here and pushed; built by the registry from an uploaded context, the tries read as stale, not looked into |
+| `app.auspex.bot` | **live**, over HTTPS, with `tern-docs` and `agent-onboarding` public and no sign-in. It is the viewer started `--public` on a root made by `View/hosting/make-root.py`, baked into an image (`View/hosting/Containerfile`) and run as one Container App (`auspex-rg`, East US). There is no sign-in on it yet: since image `v7` (2026-11-29) `/sign-in` redirects to `/` and the site's nav says "Exams" in place of "Sign in". The sign-in mode is built on the branch `viewer-sign-in` (`project/plans/viewer-sign-in.md`), not deployed. No `publish` verb, no accounts, no snapshots by date: a new publish is a new image. The image is built with podman here and pushed; built by the registry from an uploaded context, the tries read as stale, not looked into |
 | `auspex.bot` | **live over HTTPS** (2026-11-29); GitHub Pages serves `docs/`, and HTTP redirects |
 | The site | the front door rebuilt on 2026-11-29 from the user's design canvas "auspex.bot home", board A (`docs/index.html`, `docs/assets/home.css`), with the mark, a favicon, a preview image for links (`docs/assets/card.png`) and a still of `tern-docs` in the hero. Three departures from the canvas: what it needs says prebuilt Linux binaries, with the .NET SDK only for building from source (since 0.4.0; it said "needed" before #6); the Google figure's words say what the source measured (6.8% of 117 prompts passed for Gemini 3.0 without the skill; 93% is the remainder); steps 1 to 3 of the track are grey so the loop alone is lime. Before that: the user's copy, `providers.html` restyled with its anchors kept, the guide raw at `/agent.md` and rendered at `agent.html`, `llms.txt`. Dark only. The other pages (`agent.html`, `read.html`, `remix/`, `providers.html`) keep the report's form and take the mark in their nav from `site.css` |
 | The setup documentation | `docs/agent.md` (`getting-started.md` points at it since 2026-11-29), walked from a clean clone through `playground` and the viewer. Step 2 (Gemini) not walked. Not yet tested by an agent that has seen none of this |
@@ -77,7 +84,14 @@ friend's exam are not part of Monday morning.
 - Both predictions carry "the standard changed after this prediction was
   pinned". Not looked into. Six checks have no `why`.
 
-### To do before Monday morning
+### To do before Tuesday morning
+
+- [ ] **Sign-in on `app.auspex.bot`**: built and tested on the branch
+      `viewer-sign-in` (2026-11-29, overnight); waits on the user's Google
+      OAuth client (Internal, redirect `https://app.auspex.bot/signin-google`),
+      its id and secret set on the Container App, a merge, and
+      `View/hosting/deploy.sh <tag> --sign-in --push`. Which exams stay
+      public, and whether any private one goes up, is the user's call.
 
 - [x] `agent-onboarding` shows both agents, and the card has its finding.
 - [x] Why Sonnet failed five tries (skimmed 2026-11-29). toolshed 1: its

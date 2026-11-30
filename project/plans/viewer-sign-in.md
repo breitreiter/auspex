@@ -2,7 +2,7 @@
 type: plan
 title: Viewer sign-in — the "sign-in required" mode
 created: 2026-11-29
-status: decided (the user, 2026-11-29); being built on the branch viewer-sign-in, for app.auspex.bot by Tuesday 2026-12-01
+status: decided (the user, 2026-11-29); steps 1 to 5 and 8 built on the branch viewer-sign-in (2026-11-29, overnight); 6 and 7 wait on the user's Google client
 ---
 
 # Viewer sign-in
@@ -64,6 +64,30 @@ brings back what it teaches.
   out by a link, a misspelled exam sent to sign-in like a private one).
 - **Docs owed with it**: how to set up a private viewer for a team, plain or
   as a remix (below).
+
+## Built (2026-11-29, overnight, branch `viewer-sign-in`)
+
+Steps 1 to 5 and 8 below, and the deploy script of step 7, as planned,
+with these departures:
+
+- The challenge also sends `prompt=select_account`, so someone refused for
+  the wrong account can pick another, and asks only for `openid email`: no
+  profile, so Google sends no name or picture.
+- `Server.Local` keeps a return address only when it is a path on the
+  site (`/x`, never `//x` or `/\x`).
+- The image's mode is its arguments: `ENTRYPOINT` ends at `--port 8080`
+  and `CMD ["--public"]`, so the live app is unchanged until a deploy
+  passes `--args=--sign-in` (az reads a bare `--sign-in` as its own flag).
+- `View/hosting/deploy.sh` is the v5 and v6 recipe as one script, the mode
+  an argument; this machine's registry, app and scrubs are in
+  `~/.config/auspex/deploy.env`. Its leak check lets a key-shaped string
+  through only in a file identical to the committed one (the shakedown's
+  planted fake key in `agent-onboarding`). `make-root.py` copies an exam's
+  directory over one an earlier exam's borrowed file had made.
+- Not tested against Google itself: the tests forge the server's own
+  cookie, and the decision made on Google's answer (`SignIn.Keep`) is
+  tested on claims as the handler maps them from v3 userinfo, which is the
+  endpoint the 10.0.15 handler calls (`email_verified`, `hd`).
 
 ## The build
 

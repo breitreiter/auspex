@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Make a root the viewer can serve publicly: make-root.py <auspex root> <dest> [--replace old=new]... <exam>...
+"""Make a root the viewer can serve: make-root.py <auspex root> <dest> [--replace old=new]... [--public <exam>]... <exam>...
+
+Each exam named after --public is copied like the rest and listed in the root's public.json (public/1): under
+`auspex-view --sign-in` those are open to anyone and the rest need a sign-in. Under `--public` every exam in the root
+is public whatever the file says, so a root for --public should hold public exams only.
 
 Copies, for each exam, its definition, the fixtures it names, the log entries of its current tries and, per stage of
 each try, only the files the viewer reads. It stands in for `auspex publish` (project/plans/report-hosting.md) until
@@ -27,15 +31,17 @@ def current(root, exam):
 
 def main():
     root, dest, rest = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.argv[3:]
-    replace, exams = [], []
+    replace, exams, public = [], [], []
     while rest:
         arg = rest.pop(0)
         if arg == "--replace": replace.append(rest.pop(0).split("=", 1))
+        elif arg == "--public": public.append(rest.pop(0)); exams.append(public[-1])
         else: exams.append(arg)
     if os.path.exists(dest): sys.exit(f"{dest} exists; remove it first")
     for exam in exams:
         definition = json.load(open(os.path.join(root, "exams", exam, "exam.json")))
-        shutil.copytree(os.path.join(root, "exams", exam), os.path.join(dest, "exams", exam), ignore=LITTER)
+        # dirs_exist_ok: an earlier exam may have borrowed a file of this one, which made its directory.
+        shutil.copytree(os.path.join(root, "exams", exam), os.path.join(dest, "exams", exam), ignore=LITTER, dirs_exist_ok=True)
         fixtures = set(re.findall(r'"fixture":\s*"([^"]+)"', json.dumps(definition)))
         # A hook or a script the exam borrows from another exam (../<exam>/hooks/x.sh) is part of what it is.
         for borrowed in sorted(set(re.findall(r'"(\.\./[^"]+)"', json.dumps(definition)))):
@@ -68,6 +74,8 @@ def main():
                     text = was = open(path, encoding="utf-8").read()
                     for old, new in replace: text = text.replace(old, new)
                     if text != was: open(path, "w", encoding="utf-8").write(text)
-        print(f"{exam}: {len(tries)} tries, {len(logs)} log entries, fixtures {', '.join(sorted(fixtures))}")
+        print(f"{exam}{' (public)' if exam in public else ''}: {len(tries)} tries, {len(logs)} log entries, fixtures {', '.join(sorted(fixtures))}")
+    with open(os.path.join(dest, "public.json"), "w", encoding="utf-8") as f:
+        json.dump({"schema": "public/1", "exams": public}, f, indent=2); f.write("\n")
 
 if __name__ == "__main__": main()

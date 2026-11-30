@@ -6,6 +6,20 @@ The project was called proctor until 2026-11-28, and entries from before then sa
 Before 1.0 a minor bump means a breaking change to the layout, the file
 formats or the vocabulary; a patch bump does not.
 
+## Unreleased
+
+- **The viewer's sign-in mode.** `auspex-view <root> --sign-in` admits the
+  Google accounts of one Workspace domain (`AUSPEX_VIEW_GOOGLE_CLIENT_ID`,
+  `AUSPEX_VIEW_GOOGLE_CLIENT_SECRET`, `AUSPEX_VIEW_DOMAIN`), by the domain
+  Google says the account is in, and keeps every other exam behind it.
+  The exams the root's new `public.json` (`public/1`) names are open to
+  anyone; `View/hosting/make-root.py --public <exam>` writes it. `--public`
+  is unchanged and ignores the file. `docs/team-viewer.md` says how to put
+  a private viewer up for a team.
+- The hosted image takes its mode as its arguments (`--public` unless told
+  otherwise), and `View/hosting/deploy.sh` builds it, checks it on this
+  machine and puts it live.
+
 ## 0.5.0 — 2026-11-29
 
 - **Breaking: no `reference` on an axis.** An axis with no live value is

@@ -1,8 +1,13 @@
 using System.Net;
 using System.Reflection;
+using System.Security.Claims;
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.AspNetCore.HttpOverrides;
 
 namespace Auspex.View;
 
@@ -12,27 +17,37 @@ using Results = Microsoft.AspNetCore.Http.Results;
 /// <summary>The one server: loopback only, every page behind a per-start token, every asset out of the assembly
 /// through one handler. There is no development mode and nothing is read relative to the working directory.
 /// Started open (<c>--public</c>), it listens on every address and asks for no token: that is for a root made to be
-/// published, holding only exams anyone may read, and it is how app.auspex.bot serves its public exams.</summary>
+/// published, holding only exams anyone may read. Started with sign-in (<c>--sign-in</c>), it listens on every address
+/// too: the exams public.json names are open to anyone, and the rest need a Google account of the one domain the
+/// deployment admits (project/plans/viewer-sign-in.md).</summary>
 public static class Server
 {
     public const string AssetPrefix = "assets/";
+    public const string SignInCookie = "auspex-signin";
+
+    /// <summary>The first segments of an address that are never an exam's and are open in the sign-in mode.</summary>
+    static readonly HashSet<string> Unguarded = ["", "assets", "healthz", "sign-in", "sign-out", "signin-google"];
 
     public static IReadOnlyList<string> Assets { get; } =
         [.. typeof(Server).Assembly.GetManifestResourceNames().Where(n => n.StartsWith(AssetPrefix, StringComparison.Ordinal)).Order(StringComparer.Ordinal)];
 
-    /// <summary>Starts on the port (0 picks a free one) and returns the app with the URL to open, token included.</summary>
-    public static async Task<(WebApplication App, string Url)> Start(string root, int port, bool open = false)
+    /// <summary>Starts on the port (0 picks a free one) and returns the app with the URL to open, token included.
+    /// With <paramref name="signIn"/> it is the sign-in mode, and <paramref name="publicExams"/> are open to anyone.</summary>
+    public static async Task<(WebApplication App, string Url)> Start(string root, int port, bool open = false, SignIn? signIn = null, IReadOnlySet<string>? publicExams = null)
     {
+        var listening = open || signIn is not null;
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
-        builder.WebHost.ConfigureKestrel(k => k.Listen(open ? IPAddress.Any : IPAddress.Loopback, port));
+        builder.WebHost.ConfigureKestrel(k => k.Listen(listening ? IPAddress.Any : IPAddress.Loopback, port));
+        if (signIn is not null) AddSignIn(builder.Services, signIn);
         var app = builder.Build();
+        var opened = publicExams ?? new HashSet<string>();
 
         var token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
         const string cookie = "auspex";
 
         // An attempt can hold keys in its config snapshots, so nothing is served without the token the start printed.
-        if (!open) app.Use(async (context, next) =>
+        if (!listening) app.Use(async (context, next) =>
         {
             if (context.Request.Query["t"] == token)
             {
@@ -51,15 +66,33 @@ public static class Server
             await next();
         });
 
+        // Behind the host's ingress, which ends TLS: the redirect Google is sent back to must say https and the public host.
+        // Every proxy is trusted, since the container is reachable only through that ingress.
+        if (signIn is not null)
+        {
+            app.UseForwardedHeaders();
+            app.UseAuthentication();
+            // One decision per exam, handed the exam and who is asking, so a later key to one report is one more case.
+            app.Use(async (context, next) =>
+            {
+                var first = FirstSegment(context.Request.Path);
+                if (Unguarded.Contains(first) || May(first, context.User)) { await next(); return; }
+                context.Response.Redirect("/sign-in" + QueryString.Create("returnUrl", context.Request.Path + context.Request.QueryString));
+            });
+        }
+        bool May(string exam, ClaimsPrincipal who) => opened.Contains(exam) || who.Identity?.IsAuthenticated == true;
+
         // A published root does not change under the server, so a page rendered once is kept: every page recomputes
-        // its exam's report, which is more than a small host should do per visitor.
-        if (open)
+        // its exam's report, which is more than a small host should do per visitor. Under sign-in only a public exam's
+        // pages are the same for everyone; the index and the sign-in page differ by who is looking.
+        if (listening)
         {
             var kept = new System.Collections.Concurrent.ConcurrentDictionary<string, byte[]>();
             app.Use(async (context, next) =>
             {
                 var key = context.Request.Path + context.Request.QueryString;
                 if (context.Request.Method != "GET" || context.Request.Path.StartsWithSegments("/assets")) { await next(); return; }
+                if (signIn is not null && !opened.Contains(FirstSegment(context.Request.Path))) { await next(); return; }
                 if (kept.TryGetValue(key, out var page))
                 {
                     context.Response.ContentType = "text/html; charset=utf-8";
@@ -76,10 +109,23 @@ public static class Server
                 await body.WriteAsync(bytes);
             });
             app.MapGet("/healthz", () => Results.Text("ok"));
-            // The site linked here before there was anything to sign in to; the exams are the page it should land on.
-            app.MapGet("/sign-in", () => Results.Redirect("/"));
         }
-        app.MapGet("/", () => Html(IndexPage.Render(root)));
+        if (signIn is not null)
+        {
+            app.MapGet("/sign-in", (HttpContext context) => Html(SignInPage.Render(Email(context.User), context.Request.Query["error"], context.Request.Query["email"], Local(context.Request.Query["returnUrl"]))));
+            app.MapGet("/sign-in/google", (HttpContext context) =>
+                Results.Challenge(new AuthenticationProperties { RedirectUri = Local(context.Request.Query["returnUrl"]) ?? "/" }, [GoogleDefaults.AuthenticationScheme]));
+            app.MapGet("/sign-out", async (HttpContext context) =>
+            {
+                await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                return Results.Redirect("/");
+            });
+        }
+        // Under --public there is nothing to sign in to; the site once linked here, and the exams are where it should land.
+        else if (open) app.MapGet("/sign-in", () => Results.Redirect("/"));
+        app.MapGet("/", (HttpContext context) => Html(signIn is null
+            ? IndexPage.Render(root)
+            : IndexPage.Render(root, exam => May(exam, context.User), Email(context.User))));
         app.MapGet("/assets/{**name}", (string name) =>
             typeof(Server).Assembly.GetManifestResourceStream(AssetPrefix + name) is { } stream ? Results.Stream(stream, ContentType(name)) : Results.NotFound());
         // An exam, then a configuration or a try of it. One auspex cannot read is listed by what its bank holds.
@@ -109,8 +155,81 @@ public static class Server
 
         await app.StartAsync();
         var address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
-        return (app, open ? address : $"{address}/?t={token}");
+        return (app, listening ? address : $"{address}/?t={token}");
     }
+
+    /// <summary>The cookie that holds who signed in, and Google, whose answer is kept only for an account of the domain.</summary>
+    static void AddSignIn(IServiceCollection services, SignIn signIn)
+    {
+        services.Configure<ForwardedHeadersOptions>(o =>
+        {
+            o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+            o.KnownIPNetworks.Clear();
+            o.KnownProxies.Clear();
+        });
+        services.AddAuthentication(o =>
+            {
+                o.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+                o.DefaultChallengeScheme = GoogleDefaults.AuthenticationScheme;
+            })
+            .AddCookie(o =>
+            {
+                o.Cookie.Name = SignInCookie;
+                o.Cookie.HttpOnly = true;
+                o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                // Lax, not Strict: Strict would drop the cookie on the redirect back from Google.
+                o.Cookie.SameSite = SameSiteMode.Lax;
+                o.ExpireTimeSpan = TimeSpan.FromDays(14);
+                o.SlidingExpiration = true;
+                o.LoginPath = "/sign-in";
+            })
+            .AddGoogle(o =>
+            {
+                o.ClientId = signIn.ClientId;
+                o.ClientSecret = signIn.ClientSecret;
+                // Only what the check reads: no profile, so Google sends no name or picture to keep or drop.
+                o.Scope.Clear();
+                o.Scope.Add("openid");
+                o.Scope.Add("email");
+                o.ClaimActions.Clear();
+                o.ClaimActions.MapJsonKey(ClaimTypes.Email, "email");
+                o.ClaimActions.MapJsonKey(SignIn.HdClaim, "hd");
+                o.ClaimActions.MapCustomJson(SignIn.VerifiedClaim, SignIn.Verified);
+                // hd narrows Google's account chooser to the domain: a hint for the person, not the check.
+                o.Events.OnRedirectToAuthorizationEndpoint = context =>
+                {
+                    context.Response.Redirect(context.RedirectUri + "&hd=" + Uri.EscapeDataString(signIn.Domain) + "&prompt=select_account");
+                    return Task.CompletedTask;
+                };
+                o.Events.OnTicketReceived = context =>
+                {
+                    var (kept, refused) = signIn.Keep(context.Principal!);
+                    if (kept is null)
+                    {
+                        context.Response.Redirect("/sign-in" + QueryString.Create([new KeyValuePair<string, string?>("error", "not-listed"), new("email", refused ?? "")]));
+                        context.HandleResponse();
+                        return Task.CompletedTask;
+                    }
+                    context.Principal = kept;
+                    return Task.CompletedTask;
+                };
+                o.Events.OnRemoteFailure = context =>
+                {
+                    context.Response.Redirect("/sign-in?error=google");
+                    context.HandleResponse();
+                    return Task.CompletedTask;
+                };
+            });
+    }
+
+    static string? Email(ClaimsPrincipal who) => who.Identity?.IsAuthenticated == true ? who.FindFirstValue(ClaimTypes.Email) : null;
+
+    /// <summary>A return address kept only when it is a path on this site, so sign-in is never an open redirect.</summary>
+    internal static string? Local(string? url) =>
+        url is { Length: > 0 } && url[0] == '/' && (url.Length == 1 || url[1] is not ('/' or '\\')) ? url : null;
+
+    static string FirstSegment(PathString path) =>
+        path.Value is { Length: > 1 } v ? v[1..].Split('/')[0] : "";
 
     static IResult Html(string page) => Results.Content(page, "text/html; charset=utf-8");
 

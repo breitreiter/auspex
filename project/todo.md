@@ -1794,11 +1794,12 @@ step: the live badges and what each configuration is compared with
 (each row against its own live counterpart), the predictions' outcomes
 matching `stats.json`. Python Playwright with `-I`, outside the test
 suites, since it needs podman and a built image; `View/hosting/` beside
-`make-root.py` is the place, with the v5 and v6 recipe (publish, make-root
-with its `--replace` scrubs, leak grep, build, local run) folded into one
-`deploy.sh`, which the Containerfile already names and nothing provides.
+`make-root.py` is the place. The v5 and v6 recipe (publish, make-root with
+its `--replace` scrubs, leak grep, build, local run) is `deploy.sh` since
+2026-11-29, whose local check reads only each exam's index page: the walk
+goes there.
 
-## Sign-in for the viewer: owed, planned, not built (2026-11-29)
+## Sign-in for the viewer: built on the branch viewer-sign-in, not deployed (2026-11-29)
 
 The "sign-in required" mode decided in `project/plans/report-hosting.md`
 was never built, and `app.auspex.bot/sign-in` was a page titled "Sign in"
