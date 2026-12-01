@@ -177,9 +177,11 @@ wa-button.pill::part(base){height:24px;min-height:24px;padding:0 10px;color:var(
 .values>span{overflow-wrap:anywhere}
 
 /* the comparison page */
-.meas{grid-template-columns:minmax(150px,.9fr) minmax(240px,2fr) 124px 124px 64px minmax(170px,1fr);align-items:center;gap:8px 20px}
-.lanes{display:flex;flex-direction:column;gap:5px}
-.lane-name{width:78px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meas{grid-template-columns:minmax(150px,.9fr) minmax(80px,max-content) minmax(220px,2fr) 72px 112px 64px minmax(170px,1fr);align-items:center;gap:6px 20px}
+.meas>.both{grid-row:span 2}
+.meas .side{max-width:200px}
+.side{overflow-wrap:anywhere}
+.dist-bare{grid-template-columns:minmax(0,1fr) auto}
 .cchecks{grid-template-columns:minmax(170px,1fr) 110px 100px 100px minmax(160px,1fr) minmax(190px,1.1fr);align-items:baseline;padding:8px 0;gap:8px 24px}
 .cstages{grid-template-columns:minmax(180px,1.1fr) 92px 64px 64px 64px 72px minmax(130px,.8fr) minmax(170px,1fr);align-items:start;gap:8px 20px}
 .two{display:flex;flex-direction:column;gap:4px}
@@ -228,6 +230,13 @@ wa-tooltip{--max-width:320px;font:var(--t-small)}
 .search{margin-left:auto;display:flex;gap:12px;align-items:center;padding-bottom:6px}
 .search wa-input{width:240px}
 wa-details.step[hidden]{display:none}
+/* Until the details component is defined its body is plain flow, so a long transcript lays out open and then folds.
+   With script on it is held folded from the first paint, its summary where the header will put it; with none, it stays open. */
+@media (scripting: enabled){
+  wa-details:not(:defined)>:not([slot=summary]){display:none}
+  wa-details.step:not(:defined)>[slot=summary]{padding:12px 8px 12px 12px}
+  wa-details.quiet:not(:defined)>[slot=summary]{padding:10px 0;font:var(--t-small);color:var(--soft)}
+}
 .pick{display:flex;gap:10px;align-items:center}
 /* Weight, last so that it holds over any role above. */
 .strong{font-weight:600}
