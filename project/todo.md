@@ -1968,3 +1968,16 @@ endpoint as written), and the report counts judges from the grades under
 the current standard (`Judge.Uses`), so a published root names them. A
 grade made before then names none until graded again. The exams in this
 machine's bank have not been graded again.
+
+## Deep links to one step of a transcript (not now, 2026-12-01)
+
+Pointing someone at a step means linking the transcript and saying "step 14"
+by hand; the user wanted it several times on 2026-12-01. Each step on the
+transcript page already carries an anchor (`id="s<step id>"`,
+`View/TryStagePage.cs`), but nothing offers it: no way to copy a step's link,
+and a step folded from first paint (`08be017`) is not opened or scrolled to
+when the page loads on its fragment. Start there: a copy-link control on the
+step's summary, the target step opened and highlighted on load, and maybe a
+step range (`#s14-s17`). Friction points and check evidence already name ATIF
+step ids, so they could link the same way, and `compare`/`coverage`'s tries'
+addresses could carry a step when they have one.
