@@ -1,13 +1,13 @@
 {
   "id": "evidence-harbor",
-  "description": "A scripted control for evidence from a service (issue 17): nb on Mock asks the fixture's tally for something in each stage, and the check reads what the tally itself recorded, handed over by Harbor. The last stage asks for the wrong thing, so its check fails on the evidence. No model.",
+  "description": "A scripted control for evidence from a service (issue 17): nb on Mock asks the fixture's tally for something in each stage, and the check reads what the tally itself recorded, handed over by Harbor. The last stage asks for the wrong thing, so its check fails on the evidence. The second stage reaches the tally by name (image.hosts), and a check holds the checks' container to having a fresh tally of its own. No model.",
   "tries": 1,
   "fixture": "tally",
   "harbor": { "version": "0.26.0" },
   "limits": { "wall_ms": 120000 },
   "stages": [
     { "id": "alpha", "about": "add the record alpha", "prompt": "MOCK:tool=bash curl -s -X POST localhost:8090/records/alpha", "expect": { "recorded": "POST /records/alpha" } },
-    { "id": "beta", "about": "add the record beta; the tally still holds alpha, since a service is not restored between stages", "prompt": "MOCK:tool=bash curl -s -X POST localhost:8090/records/beta", "expect": { "recorded": "POST /records/beta" } },
+    { "id": "beta", "about": "add the record beta, reaching the tally by the name the fixture gives it; the tally still holds alpha, since a service is not restored between stages", "prompt": "MOCK:tool=bash curl -s -X POST tally.test:8090/records/beta", "expect": { "recorded": "POST /records/beta" } },
     { "id": "missed", "about": "the last stage, where the agent's container is stopped before the tally is asked: gamma is expected and delta is added", "prompt": "MOCK:tool=bash curl -s -X POST localhost:8090/records/delta", "expect": { "recorded": "POST /records/gamma" } }
   ],
   "axes": {
@@ -17,6 +17,6 @@
   "configurations": { "control": { "assistant": "nb-mock" } },
   "grading": {
     "checks": { "exit_ok": { "exit_reason": "ok" } },
-    "correctness": ["exit_ok", "recorded"]
+    "correctness": ["exit_ok", "recorded", "another-tally"]
   }
 }

@@ -73,6 +73,10 @@ read and let the user correct you.
    answers (a document, a prompt, a tool definition, a chatbot turn), the
    value names a `provider` and a `model`, nb runs it bare with
    `tools none`, and it needs no sandbox. Start there when you can.
+   A shipped agent cannot be answered mid-task (no answer sheet beside
+   one): if the work has a "propose, then wait for a yes" step, put the
+   answer in the prompt, the same in every configuration, and say so in
+   `PLAN.md`.
 7. **What will it cost?** Model runs = named configurations × the exam's `tries` × the stages in each: a try is every stage once.
    Estimate tokens per stage, price it, and agree the number with the user
    before any paid run. A free tier or a local model is the place to iterate.
@@ -200,8 +204,9 @@ once; an attempt is one stage of it), bank, live, prediction.
 - **A coding agent reaches its model and what its fixture provides,
   nothing else.** Code that calls an API needs that API as a service of
   the fixture (`image.services`), reached at `localhost`, which the
-  agent can call and cannot read; the checks get no services and start
-  their own. A model or a dev server on the user's own machine is named
+  agent can call and cannot read (`image.hosts` gives it a real name
+  when `localhost` will not do); the checks' container starts a fresh
+  copy of each service, never the one the agent used. A model or a dev server on the user's own machine is named
   as `localhost` and auspex relays the one port. Never propose opening
   the host's loopback to containers. `docs/network.md` and
   `docs/service-fixtures.md` have the rules; plan for them before

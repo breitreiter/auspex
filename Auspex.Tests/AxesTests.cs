@@ -239,4 +239,18 @@ public class AxesTests
         axes = repo.LoadExam("smoke").Axes!;
         Assert.Equal("docs=rewritten,assistant=b", axes.Alone(new Dictionary<string, string> { ["docs"] = "rewritten" })!.Key);
     }
+
+    [Fact]
+    public void AnExamOfVendorAgentsOnly_NeedsNoProgramTemplate_AndAnyOtherDoes()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("tern-docs");
+        File.Delete(Path.Combine(repo.Root, "exams", "tern-docs", "program.nb"));
+        Assert.DoesNotContain(repo.Problems("tern-docs"), p => p.Message.Contains("program template"));
+        Assert.NotNull(repo.LoadExam("tern-docs").Hash);
+
+        repo.CopyExam("smoke");
+        File.Delete(Path.Combine(repo.Root, "exams", "smoke", "program.nb"));
+        Assert.Contains(repo.Problems("smoke"), p => p.File.EndsWith("program.nb") && p.Message.StartsWith("missing program template"));
+    }
 }

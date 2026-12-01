@@ -44,7 +44,8 @@ Follow these rules through every step of this page.
 - **Leave the machine's files out of git.** Setup writes
   `exams/auspex.json`, `exams/nb.json`, `exams/setup.json` and
   `exams/sandbox-plan.md`, and lists them in `exams/.gitignore`. Edit only
-  the entries an exam needs.
+  the entries an exam needs. They belong to this root: a second directory
+  of exams elsewhere needs `auspex setup` run in it too.
 - **Never open the host's loopback interface to containers**, and never
   suggest it. A model or dev server on the user's machine is named as
   `localhost`, and Auspex relays that one port. The rules are in

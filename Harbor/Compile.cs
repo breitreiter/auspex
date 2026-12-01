@@ -138,6 +138,7 @@ static class HarborCompile
                 source.CopyTo(dest);
             File.WriteAllText(compose, Relayed(File.Exists(compose) ? File.ReadAllText(compose) : "services:\n", relayDir!, relayed));
         }
+        if (fixture.Def.Image.Hosts is { Count: > 0 } hosts) File.WriteAllText(compose, Named(File.Exists(compose) ? File.ReadAllText(compose) : "services:\n", hosts));
         if (File.Exists(compose)) File.WriteAllText(compose, Confined(File.ReadAllText(compose)));
         // Every tree parameter the base declares, by name, empty when the configuration gives it nothing: a compose file mounts ./params/<NAME>.
         foreach (var (name, tree) in TreeParams(exam, fixture, configuration))
@@ -235,6 +236,20 @@ static class HarborCompile
     /// author's and is left as written.
     /// </summary>
     public static string Confined(string compose) => InServices(compose, "main: { cap_drop: [NET_RAW] }", "main");
+
+    /// <summary>Harbor's egress sidecar, whose network namespace every service that declares none joins, `main` included (Harbor 0.26.0, `environments/docker/docker.py`).</summary>
+    const string EgressSidecar = "harbor-docker-egress-control-sidecar";
+
+    /// <summary>
+    /// A compose file in which the fixture's names (image.hosts) resolve, for the agent and for every service beside it.
+    /// They go on Harbor's egress sidecar, as a partial service compose merges with Harbor's own: `main` joins that
+    /// container's network namespace, so the engine refuses `extra_hosts` on `main` itself (podman: "cannot set extra host
+    /// entries when the container is joined to another containers network namespace"), and whatever joins a namespace
+    /// reads its owner's hosts file. The sidecar is there whenever a phase is not public, and the checks' never is. A
+    /// file that declares the sidecar itself is the author's and is left as written.
+    /// </summary>
+    public static string Named(string compose, Dictionary<string, string> hosts) =>
+        InServices(compose, $"{EgressSidecar}: {{ extra_hosts: [{string.Join(", ", hosts.Select(h => Toml($"{h.Key}:{h.Value}")))}] }}", EgressSidecar);
 
     /// <summary>A compose file with one more service, written as the first line under `services:` at the file's own indentation; unchanged when it has no `services:` or already declares a service of that name.</summary>
     static string InServices(string compose, string line, string name)

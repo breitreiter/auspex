@@ -103,6 +103,15 @@ else by naming a different file: `auspex run code-change --config
 exams/auspex.other.json`. Files named `exams/auspex.*.json` and `exams/nb.*.json`
 are gitignored, apart from the `*.example.json` ones.
 
+**The machine's files belong to a root.** A root is the directory that
+holds `exams/` (the current directory, or `--root`), and
+`exams/auspex.json`, `exams/nb.json` and `exams/setup.json` are read
+from there and nowhere else. A second root, such as a repository of your
+own exams beside this one, starts with none: `auspex setup --check` says
+setup has not been run there. Run `auspex setup` in that root, or copy
+the three files across and keep them out of git; relative paths in them
+are against the new `exams/`. `--config` replaces `auspex.json` only.
+
 The same file names the judges that the model checks call at grade time,
 by wire shape rather than vendor. A `systemone` judge answers typed
 questions with probabilities in the System One request shape (TypeSafe's
@@ -239,6 +248,11 @@ if absent).
 - `"when": "<axis> = <value>"` says where a stage applies (`!=`, and
   several terms joined by `and`). A try is the stages that apply in its
   configuration. A stage with no condition applies everywhere.
+- **When an axis's values each name a `fixture`, every stage must have a
+  `when` naming one value of that axis** (`"when": "project = billing"`):
+  a stage's checks and expected values come from one fixture, so a stage
+  belongs to one. A stage without it is a problem `auspex list` reports.
+  See "An axis of worlds" below.
 - A stage that did not run (a provider error, a rate limit, a cancelled
   or crashed nb) loses the try: nothing more of it is launched, none of
   it counts, and `auspex run` makes another, whole.
@@ -437,6 +451,10 @@ in the value.
 
 ### The program template
 
+An exam whose every configuration is a vendor's agent needs no
+`program.nb` (every value of one axis names an `agent` other than nb);
+any other exam must have one.
+
 `program.nb` is the nb program a value that runs nb is given, with
 `{{prompt}}`, `{{stage}}` (the stage's id), `{{work}}` (the
 checkout), `{{provider}}`, `{{model}}`, `{{harness}}`,
@@ -504,10 +522,17 @@ service: `{ "service": "api", "command": "…", "path":
 "/evidence/requests.txt" }`. As each stage ends the command runs in that
 service's container and the path, a file or a directory, is carried into
 the stage's checks at the same path, named by
-`AUSPEX_EVIDENCE_<SERVICE>`. It is how a check grades what the agent did
+`AUSPEX_EVIDENCE_<SERVICE>`. (The checks' container starts fresh copies
+of the services, so it never holds the ones the agent talked to.) It is how a check grades what the agent did
 to a service, and it is through Harbor only
 ([`service-fixtures.md`](service-fixtures.md), "Evidence from a
 service").
+
+`image.hosts` gives names that resolve in the agent's container and in
+every service beside it (`"hosts": { "docs.example.com": "127.0.0.1" }`,
+each a name to an IPv4 address), for a service that must answer under a
+real name: docs that link by full URL, an endpoint that is TLS-only
+([`service-fixtures.md`](service-fixtures.md), "A name for a service").
 
 `image.allowed_hosts` names hosts the agent may reach beside its model's
 (`"allowed_hosts": ["api.example.com"]`), for a service that cannot
@@ -837,6 +862,13 @@ The agent is a vendor's own CLI at a pinned version (`claude-code`,
 "cc-haiku": { "note": "Claude Code on Haiku", "agent": "claude-code", "agent_version": "2.1.301", "model": "claude-haiku-5-5" },
 "floor":    { "note": "nb on the local model, through Harbor", "route": "harbor", "provider": "local-qcoder", "model": "qwen3-coder-next" }
 ```
+
+**A vendor's agent cannot be answered.** A stage with an answer sheet
+([Oracles](#oracles)) is refused beside a vendor's agent, so a task
+whose instructions say "propose a name and wait for confirmation" has
+nobody to confirm. Decide this when planning: put the answers the agent
+would have asked for in the stage's prompt, the same in every
+configuration, or run that stage on nb.
 
 `exam.json` pins Harbor and the time each stage may take:
 

@@ -1,11 +1,12 @@
 {
   "id": "tally",
-  "description": "A scripted control for evidence from a service: an empty checkout beside a tally (services/tally.py, localhost:8090) that keeps every request it is sent, and hands the checks that record as each stage ends (image.collect).",
+  "description": "A scripted control for evidence from a service: an empty checkout beside a tally (services/tally.py, localhost:8090) that keeps every request it is sent, and hands the checks that record as each stage ends (image.collect). The agent reaches it under a name too (image.hosts), and the checks' container gets another copy of it.",
   "source": { "path": "repo" },
   "stack": "none",
   "image": {
     "from": "python:3.13",
     "services": "services",
+    "hosts": { "tally.test": "127.0.0.1" },
     "collect": [
       { "service": "tally", "command": "mkdir -p /evidence && wget -qO /evidence/requests.txt http://127.0.0.1:8090/requests", "path": "/evidence/requests.txt" }
     ]
@@ -14,6 +15,10 @@
     "recorded": {
       "script": "checks/recorded.sh",
       "description": "the tally's own record holds the request this stage was to make"
+    },
+    "another-tally": {
+      "script": "checks/another-tally.sh",
+      "description": "the checks' container has a tally of its own, started fresh, which answers under the fixture's name and holds no request"
     }
   }
 }

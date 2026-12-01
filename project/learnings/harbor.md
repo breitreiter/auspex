@@ -991,3 +991,37 @@ an allowlist (`image.allowed_hosts` naming a host that does not exist).
   `steps/<step>/artifacts/<path less its leading slash>`. The service is
   not restarted between steps, so its state accumulates.
 - Not run on Docker.
+
+## The verifier's services, names, and a shared volume (2026-11-30)
+
+Harbor 0.26.0 on rootless podman 5.7.0 (sanjuro), the same control
+(`evidence-harbor` on `fixtures/tally`), three runs, $0.
+
+- **A separate verifier is built from the task's `environment/`, compose
+  file and all.** `resolve_verifier_environment_definition` falls back
+  to `paths.environment_dir` when neither the step nor the task names a
+  verifier environment; only the job's `extra_docker_compose` is
+  dropped. A check asking `127.0.0.1:8090` in each of three stages got
+  an answer and an empty record: a fresh tally per stage, in a compose
+  project named `<trial>__verifier__<step>`, with its own egress
+  sidecar. `/proc/net/tcp` showed the port held. "The checks get no
+  services" (docs, until today) was wrong, and is why
+  `tern-docs`' acceptance script ever needed its spare port.
+- **`extra_hosts` on the sidecar reaches everything that joins it.** A
+  partial `harbor-docker-egress-control-sidecar: { extra_hosts: [...] }`
+  in the task's compose file merges with Harbor's own definition; the
+  agent (`main`) and the verifier both resolved `tally.test`. On `main`
+  itself podman refuses: "cannot set extra host entries when the
+  container is joined to another containers network namespace". The
+  sidecar is added whenever any policy is not public
+  (`_requires_egress_control`), which with a no-network verifier is
+  always.
+- **A named volume shared by `main` and a service is collected whole.**
+  `main: { volumes: [cache:/cache] }`, a service with the same volume
+  and `depends_on: [main]`, and `collect` of `/cache` from that service:
+  a file the image held at `/cache` (so the volume took the image's
+  content on first mount), and one the agent added per stage, were all
+  in the verifier at `/cache`. Declaring `main` in the fixture's compose
+  file merged with Harbor's. Run with `depends_on` only; whether the
+  image's content survives without it was not tried.
+- Not run on Docker.

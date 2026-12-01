@@ -7,7 +7,7 @@ namespace Auspex.Tests;
 /// Evidence a fixture's services hand the checks (image.collect, issue 17), as it is compiled: a collect hook and an
 /// artifact per service at the task's level, and the path in every stage's verifier. Nothing here starts a container;
 /// the scripted control (Auspex.Tests/exams/evidence-harbor on fixtures/tally) was run on rootless podman by hand on
-/// 2026-11-30, under no network and under an allowlist.
+/// 2026-11-30, under no network and under an allowlist, and again that day with a name for the tally (image.hosts).
 /// </summary>
 public class EvidenceHarborTests
 {
@@ -55,6 +55,30 @@ public class EvidenceHarborTests
         using var _ = repo;
         foreach (var stage in new[] { "alpha", "beta", "missed" })
             Assert.Contains("export AUSPEX_EVIDENCE_TALLY='/evidence/requests.txt'\n", File.ReadAllText(Path.Combine(task, "steps", stage, "tests", "env.sh")));
+    }
+
+    [Fact]
+    public void AFixturesNames_GoOnHarborsSidecar_WhoseNamespaceTheAgentJoins()
+    {
+        var (repo, task) = Compiled();
+        using var _ = repo;
+        var compose = File.ReadAllText(Path.Combine(task, "environment", "docker-compose.yaml"));
+        Assert.Contains("\n  harbor-docker-egress-control-sidecar: { extra_hosts: [\"tally.test:127.0.0.1\"] }\n", compose);
+        Assert.Contains("\n  main: { cap_drop: [NET_RAW] }\n", compose);
+    }
+
+    [Theory]
+    [InlineData("http://tally.test", "127.0.0.1", "not a host name")]
+    [InlineData("tally.test:8090", "127.0.0.1", "not a host name")]
+    [InlineData("tally.test", "tally", "'tally' is not one")]
+    [InlineData("tally.test", "::1", "as IPv4")]
+    [InlineData("tally.test", "127.0.0.999", "'127.0.0.999' is not one")]
+    public void AName_IsValidated(string name, string address, string message)
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("evidence-harbor");
+        repo.EditJson("../fixtures/tally/fixture.json", f => f["image"]!["hosts"] = new JsonObject { [name] = address });
+        Assert.Contains(repo.Problems("evidence-harbor"), p => p.Field == $"image.hosts.{name}" && p.Message.Contains(message));
     }
 
     [Fact]

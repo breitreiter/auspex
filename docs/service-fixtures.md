@@ -52,7 +52,8 @@ services:
   is left as written and is then somewhere else.
 - **The agent uses `localhost`, not the service's name.** Service names
   do not resolve from the agent's container. Write `localhost` wherever
-  the repository's settings or the prompt say where the service is.
+  the repository's settings or the prompt say where the service is, or
+  give the service a name of your own (the next section).
 - **Every service shares one set of ports** with the agent and with each
   other. Pick ports that do not collide, and not ones the agent's own
   work is likely to bind (a dev server's default, say).
@@ -72,6 +73,46 @@ One directory appears beside the compose file for a service to mount:
   when the configuration sets none. A docs service mounts one and serves
   it, so the agent reads the docs over HTTP and cannot search them on
   disk. `fixtures/tern-shop`'s docs site serves `./params/DOCS`.
+
+## A name for a service
+
+`localhost` is not always enough. Docs that link to themselves by a full
+URL, a client that dials one fixed host, or an endpoint that is TLS-only
+and whose certificate names a host all need the service to answer under
+a real name. The fixture says which names resolve, and to what:
+
+```json
+"image": {
+  "from": "python:3.13", "services": "services",
+  "hosts": { "docs.example.com": "127.0.0.1", "api.example.com": "127.0.0.1" }
+}
+```
+
+- **Each name resolves to its address in the agent's container and in
+  every service beside it.** `127.0.0.1` is a service of the fixture,
+  since they share one loopback. The address is IPv4.
+- **Do not write `extra_hosts` on `main` yourself.** The agent's
+  container joins another container's network namespace, and podman
+  then refuses host entries on it ("cannot set extra host entries when
+  the container is joined to another containers network namespace").
+  Auspex puts the names where they are accepted.
+- **A name still needs a port and, for HTTPS, a certificate.** The name
+  only resolves. A service that is to answer `https://api.example.com`
+  listens on 443 with a certificate for that name, and the image trusts
+  the authority that signed it (a step in `image.run`).
+- **A name you map is the service's for the whole try**, whatever the
+  network policy: the agent never reaches the real host of that name
+  from its container. A vendor's own web tools are another matter
+  ([`network.md`](network.md), "Vendor web tools are off").
+- The checks' container resolves the same names (below).
+
+`hosts` is part of the `image` block, so changing it makes the tries
+already made stale.
+
+Checked on 2026-11-30 with Harbor 0.26.0 on rootless podman 5.7.0:
+`fixtures/tally` answers at `tally.test`, and the second stage of
+`Auspex.Tests/exams/evidence-harbor` reaches it by that name. Not run on
+Docker.
 
 ## What the agent can and cannot see
 
@@ -106,22 +147,46 @@ So:
 - **The agent cannot take over a port a service holds**, though it can
   bind any other.
 
-## The checks get no services
+## The checks get services of their own
 
-Checks run after the agent, in a separate container with no network and
-without the fixture's services. A check that needs one starts its own
-from the fixture's copy, which the checks' container does hold:
+Checks run after the agent, in a separate container with no network.
+Harbor builds that container from the same environment as the agent's,
+compose file included, so **every service of the fixture is started
+again beside the checks, fresh**: the same ports at `localhost`, the
+same names (`image.hosts`), and none of the state the agent left. It is
+never the copy the agent talked to. (Until 2026-11-30 this page said the
+checks get no services. That was wrong.)
 
-```bash
-python -u "$AUSPEX_FIXTURE/services/tern_api.py" &
-```
+What follows from it:
 
-`exams/tern-docs/checks/acceptance.sh` does this, on a spare port when
-the usual one is taken. It is also the better test: the service the
-checks ask is one the agent never touched.
+- **A check can use the service as it finds it**, on its usual port. It
+  is the better test: the service the checks ask is one the agent never
+  touched. Reset or configure it first if the check needs a known state.
+- **A check cannot start a second copy on the same port**, since the
+  first holds it. One that wants its own process (to pass it test-only
+  settings, say) starts it from the fixture's copy on a spare port:
 
-What the agent did to the service it did talk to is another question,
-and the next section is how a check sees that.
+  ```bash
+  python -u "$AUSPEX_FIXTURE/services/tern_api.py" &
+  ```
+
+  `exams/tern-docs/checks/acceptance.sh` does this, and moves to a spare
+  port when the usual one is taken, which in the checks' container it
+  always is.
+- **A port that cannot move is the service's.** When the code under
+  change dials one fixed address (443 on a named host), the check has to
+  use the copy that is there, so the service needs a way to be reset and
+  configured over its own API.
+- **Nothing the agent did to a service is visible here.** That is the
+  next section.
+- **A shakedown on the host is not the same.** There no service runs
+  until the check starts one, so write the check to work both ways: use
+  what answers, start one when nothing does.
+
+Checked on 2026-11-30 with Harbor 0.26.0 on rootless podman 5.7.0:
+`fixtures/tally`'s check `another-tally` asks the tally from inside the
+checks' container in every stage, and passes when it answers with an
+empty record. Not run on Docker.
 
 ## Evidence from a service
 
@@ -185,6 +250,55 @@ grep -qxF "POST /records/alpha" "$AUSPEX_EVIDENCE_API"
 `collect` is part of the `image` block, so changing it makes the tries
 already made stale: what a check can see is part of what a try was made
 under.
+
+### When the agent adds dependencies
+
+The checks have no network, and the image holds only the packages the
+fixture started with. An agent that adds a dependency downloads it
+during its turn, into a cache in its own container; a check that then
+builds the agent's tree finds the cache without it and cannot fetch.
+The cache has to travel to the checks, and `collect` can carry it when a
+service shares it:
+
+```yaml
+services:
+  main:
+    cap_drop: [NET_RAW]
+    volumes:
+      - packages:/var/cache/packages
+  packages:
+    image: python:3.13-alpine
+    command: ["sleep", "infinity"]
+    depends_on: [main]
+    volumes:
+      - packages:/var/cache/packages
+volumes:
+  packages:
+```
+
+```json
+"collect": [ { "service": "packages", "command": "true", "path": "/var/cache/packages" } ]
+```
+
+`/var/cache/packages` stands for wherever the package manager keeps
+what it downloads.
+
+- The volume takes the image's content at that path when `main` first
+  mounts it, so what `image.run` restored is still there. `depends_on`
+  makes `main` the first.
+- The checks find the whole cache at the same path, the fixture's
+  packages and the agent's additions, and build offline.
+- Declaring `main` here means Auspex leaves it as written: keep the
+  `cap_drop` line, which Auspex otherwise adds.
+- The agent needs the package registry during its turn
+  (`image.allowed_hosts`), and nothing else.
+- The whole cache is copied out and in on every stage. Keep it to the
+  package cache, not a build tree.
+
+Run on 2026-11-30 with Harbor 0.26.0 on rootless podman 5.7.0, with a
+stand-in for the cache: a file the image held and one the agent added in
+each stage all reached the checks. Not run with a real package manager,
+and not on Docker.
 
 Checked on 2026-11-30 with Harbor 0.26.0 on rootless podman 5.7.0, on a
 try of three stages, with the agent's network closed and under an

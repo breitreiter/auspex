@@ -20,9 +20,11 @@ record FixtureSource(string? Path, string? Git, string? Rev, List<string>? Exclu
 /// agent is to reach at its own localhost (a dev server started by hand beside the run): each is relayed, and the try
 /// then depends on something the exam does not hold. AllowedHosts is hosts the agent may reach beside its model's, for a
 /// service that cannot sensibly be simulated: by name, as Harbor's allowlist matches them, never a port or a path.
-/// Collect is what the services hand the checks, one entry a service (<see cref="FixtureCollect"/>).
+/// Collect is what the services hand the checks, one entry a service (<see cref="FixtureCollect"/>). Hosts is names
+/// the agent's container resolves to an address, each name to an IPv4 address: a service at the agent's localhost under
+/// the name the docs or a client's certificate spell (<see cref="HarborCompile.Named"/>).
 /// </summary>
-record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>? Env, string? Services = null, List<string>? Params = null, List<int>? Serves = null, List<int>? HostPorts = null, List<string>? AllowedHosts = null, List<FixtureCollect>? Collect = null);
+record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>? Env, string? Services = null, List<string>? Params = null, List<int>? Serves = null, List<int>? HostPorts = null, List<string>? AllowedHosts = null, List<FixtureCollect>? Collect = null, Dictionary<string, string>? Hosts = null);
 
 /// <summary>
 /// Evidence a service hands the checks (issue 17): as each stage ends, Harbor runs the command in the service's own
@@ -99,6 +101,12 @@ sealed record Fixture
             foreach (var host in image.AllowedHosts ?? [])
                 if (!Regex.IsMatch(host, @"^(\*\.)?[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$"))
                     Add("image.allowed_hosts", $"'{host}' is not a host: a name or an address, with no scheme, port or path (the allowlist is by host, and every web port of it is open)");
+            foreach (var (name, address) in image.Hosts ?? [])
+            {
+                if (!Regex.IsMatch(name, @"^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$")) Add($"image.hosts.{name}", "not a host name: letters, digits, dots and hyphens, with no scheme, port or path");
+                if (address is null || !Regex.IsMatch(address, @"^\d{1,3}(\.\d{1,3}){3}$") || !System.Net.IPAddress.TryParse(address, out _))
+                    Add($"image.hosts.{name}", $"the address the name resolves to in the agent's container, as IPv4 (127.0.0.1 for a service of the fixture){(address is null ? "" : $"; '{address}' is not one")}");
+            }
             if (image.Serves is { Count: > 0 } && image.Services is null) Add("image.serves", "the ports image.services' services answer on, and there is no image.services");
             if (image.HostPorts?.Intersect(image.Serves ?? []).Order().ToList() is { Count: > 0 } both)
                 Add("image.host_ports", $"{string.Join(", ", both)} {(both.Count == 1 ? "is" : "are")} in image.serves too: a port is the fixture's service or this machine's, not both");

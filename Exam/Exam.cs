@@ -444,8 +444,12 @@ sealed class Exam
 
         var templateFile = Path.Combine(dir, Layout.ProgramTemplateFile);
         var template = "";
+        // A vendor's agent takes the stage's prompt and never the template, so an exam whose every configuration is one needs none.
+        var vendorsOnly = def.Axes.Values.Any(a => a?.Values is { Count: > 0 } values && values.Values.All(v => v?.Agent is { } agent && agent != Assistant.Nb));
         if (!File.Exists(templateFile))
-            problems.Add(new Problem(rel(templateFile), "", "missing program template"));
+        {
+            if (!vendorsOnly) problems.Add(new Problem(rel(templateFile), "", "missing program template: the nb program a value that runs nb is given"));
+        }
         else
         {
             template = File.ReadAllText(templateFile);
@@ -827,7 +831,8 @@ sealed class Exam
     /// <summary>Every definition file: the exam's own, plus each named fixture's fixture.json and check scripts. Not the fixture's source tree; that is the fixture hash, recorded per stage of a try.</summary>
     private static string HashDefinition(string root, string dir, ExamDef def, List<StageDef> tasks, IEnumerable<Fixture> fixtures)
     {
-        var files = new List<string> { Layout.ExamFileIn(dir), Path.Combine(dir, Layout.ProgramTemplateFile) };
+        var files = new List<string> { Layout.ExamFileIn(dir) };
+        if (Path.Combine(dir, Layout.ProgramTemplateFile) is var template && File.Exists(template)) files.Add(template);
         files.AddRange(tasks.Where(c => c.Oracle is not null).Select(c => Path.Combine(dir, c.Oracle!)));
         foreach (var spec in def.Grading!.Checks!.Values.Concat(tasks.SelectMany(c => (c.Checks ?? []).Values)))
             if (spec["script"] is JsonValue v && v.TryGetValue<string>(out var script)) files.Add(Path.Combine(dir, script));

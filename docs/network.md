@@ -138,6 +138,17 @@ search: those run on the vendor's side, where no policy on the container
 reaches them. Qwen Code's fetch tool runs in the container, under the
 policy.
 
+**This is why an exam about docs keeps the network closed.** When a
+fixture serves a docs site under the site's real name
+(`image.hosts`, [`service-fixtures.md`](service-fixtures.md)), the name
+resolves to the fixture's copy only inside the container. A fetch made
+on the vendor's side resolves it on the internet and reads the published
+docs. On an open network, then, a try of the "no docs" or "rewritten
+docs" value could quietly read the real ones, and every value would be
+measured against the same published text. Give every configuration the
+same closed or allowlisted network, and allow only what the work itself
+needs (a package registry, say).
+
 ## What this is not
 
 It is a boundary for an agent doing its task, not a defence against one

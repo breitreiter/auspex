@@ -8,6 +8,24 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A fixture can give its services names.** `image.hosts` in
+  `fixture.json` maps a name to an IPv4 address
+  (`"hosts": { "docs.example.com": "127.0.0.1" }`), and the name
+  resolves in the agent's container, in every service beside it and in
+  the checks' container. For docs that link by full URL and an endpoint
+  that is TLS-only (`docs/service-fixtures.md`, "A name for a service").
+  Through Harbor only; a fixture without the field compiles as before,
+  and adding it makes that fixture's tries stale.
+
+- **The checks' container has the fixture's services, each a fresh
+  copy.** `docs/service-fixtures.md` said it had none; measured, Harbor
+  starts them again beside the checks. Nothing in Auspex changed. A
+  check that starts its own copy on the service's usual port will find
+  the port taken.
+
+- **An exam of vendor agents only needs no `program.nb`.** It was
+  required of every exam, though no vendor's agent reads it.
+
 - **A fixture's services can hand evidence to the checks.**
   `image.collect` in `fixture.json` names, per service, a command and a
   path: as each stage ends Harbor runs the command in the service's
