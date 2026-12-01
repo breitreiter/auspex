@@ -20,11 +20,11 @@ auspex run <exam> --value docs=rewritten   # that value, with every other axis a
 auspex run <exam> --config exams/auspex.other.json   # another machine file in place of exams/auspex.json; also list, grade
 auspex build <exam>          # nothing run, no model: what each value changes in the starting workspace, and each configuration against its values alone
 auspex build <exam> --value docs=rewritten   # one value's change, with its text
-auspex grade <exam>          # the checks over every stage of every current try -> checks.json; model verdicts cached in verdicts/
+auspex grade <exam>          # the checks over every stage of every current try -> checks.json; model verdicts cached in verdicts/; the friction rules too, where friction.json is missing or out of date
 auspex grade <exam> --rejudge   # call the judges again instead of reusing the verdict files
 auspex grade <exam> --judge glm=k2   # compare k2 against glm on the checks glm grades; checks.json is untouched
 auspex grade <exam> --configuration <name>   # only those tries (also --value); the rest keep their grades, so a paid judge pass can be staged
-auspex friction <exam>       # friction.json beside each stage's trajectory: where it paid a cost the stage did not ask for; rules only, no model, no key
+auspex friction <exam>       # friction.json beside each stage's trajectory again: where it paid a cost the stage did not ask for; rules only, no model, no key (grade runs them already)
 auspex friction <exam> --reader haiku   # a chat judge from auspex.json reads each stage too; one model call per stage, kept beside it and reused (--rejudge asks again)
 auspex report <exam>         # reports/<exam>/explore/{results.jsonl,stats.json,friction.json,summary.md}, stamped with what they were built from
 auspex compare <exam> docs=rewritten   # JSON: that value against its axis's live value (--against <value>), every other axis held

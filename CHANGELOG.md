@@ -8,6 +8,15 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **`grade` runs the friction rules.** Flagged steps are half of every
+  comparison, yet only `auspex friction` wrote them, so a run graded
+  without it reported every flagged-steps column as "not read". `grade`
+  now runs the rules (no model, no key) on every stage whose
+  `friction.json` is missing or was written under other rules or another
+  surface. A file a reader added points to is left as it was, and `grade`
+  says to run `friction --reader` again. `auspex friction` still reads
+  every stage again, and is the only way to add a reader.
+
 - **A live configuration can be retired** (issue 18). `retire` refused
   any configuration that was live, though with live marked per axis
   several are, most of them chosen by nobody. It now refuses only a

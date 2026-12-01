@@ -671,8 +671,8 @@ is `error`, never a fail.
 An exam usually tests one thing inside a fixture that holds many: a CLI, an
 MCP server, a docs site. An attempt can pass without ever using it, by going
 round. `surface` in `exam.json` says what the thing is, so
-`auspex friction <exam>` can sort each attempt's actions by it. It is optional,
-and no check, report or other verb reads it.
+the friction rules (run by `grade`, or `auspex friction <exam>`) can sort each
+attempt's actions by it. It is optional, and no check reads it.
 
 ```json
 "surface": {

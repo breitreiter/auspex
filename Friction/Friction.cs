@@ -179,6 +179,25 @@ static class Friction
         return done;
     }
 
+    /// <summary>The rules over each given attempt whose friction.json is missing or was written under other rules or another surface, as <c>grade</c> runs them: flagged steps are half of every comparison, so they are never left to a separate verb. A file a reader added points to is never rewritten here, since only <c>friction --reader</c> can read it again; those attempts are returned as <c>Behind</c>.</summary>
+    public static (int Read, List<BankAttempt> Behind) Rules(string root, Exam exam, List<BankAttempt> attempts)
+    {
+        var surface = new Surface(exam.Def.Surface);
+        var due = new List<BankAttempt>();
+        var behind = new List<BankAttempt>();
+        foreach (var a in attempts)
+        {
+            var file = Path.Combine(a.Dir(root), Layout.FrictionFile);
+            if (!File.Exists(file)) { due.Add(a); continue; }
+            var written = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+            var detector = written["detector"];
+            if (String(detector?["version"]) == RulesVersion && String(detector?["surface"]) == surface.Hash) continue;
+            if (written["reader"] is not null) behind.Add(a);
+            else due.Add(a);
+        }
+        return (Attempts(root, exam, due, TextWriter.Null).Count(f => f.Points is not null), behind);
+    }
+
     /// <summary>One trajectory into the file's content. <paramref name="attempt"/> is written as given: which attempt this is.</summary>
     public static JsonObject Detect(string trajectoryFile, Surface surface, JsonObject attempt) =>
         Detect(JsonNode.Parse(File.ReadAllText(trajectoryFile))!.AsObject(), surface, attempt).File;

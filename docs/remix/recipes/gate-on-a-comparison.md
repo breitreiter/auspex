@@ -59,7 +59,7 @@ exit 0
   you choose: with few tries a real difference is often not confirmed,
   so "not confirmed" is not "the same".
 - **The gate reads tries; it does not make them.** Something has to run
-  `auspex run`, `grade` and `friction` first, and with a hosted model
+  `auspex run` and `grade` first, and with a hosted model
   that costs money each time.
 - **The bank is not in git.** `bank/`, `log/` and `exams-seen/` live on
   the machine that made the tries. A pipeline on another machine needs

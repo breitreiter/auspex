@@ -223,9 +223,13 @@ The directories are for reading, not for namespaces: everything is
   a sentence in `grade`'s output, in the report ("The standard moved") and in every comparison that reads the tries
   concerned, because a number can move with nothing re-run. Before a judged grade asks anything, `Grade.Cost` counts
   what it would ask of each judge and what is already on file (`JudgeClient.Counting`).
-- **Friction is beside grading, not in it.** `auspex friction` writes
-  `friction.json` in an attempt and reads only `trajectory.json` and the
-  exam's `surface`; no check, verdict or report reads either. The rules
+- **Friction is beside grading, not in it, and `grade` runs its rules.** The rules write
+  `friction.json` in an attempt and read only `trajectory.json` and the
+  exam's `surface`; no check or verdict reads either, but the report does: flagged steps are half of every
+  comparison, so `grade` runs the rules wherever the file is missing or was written under another `RulesVersion` or
+  surface (`Friction.Rules`; it was a verb of its own until 2026-12-01, and an agent that skipped it as optional got
+  a report with every flagged-steps column "not read"). A file a reader added points to is never rewritten by
+  `grade`; it says to run `auspex friction --reader` again. `auspex friction` reads every stage again. The rules
   have their own version (`Friction.RulesVersion`, in every file and
   every point), bumped whenever a rule changes what it flags. They were
   ported from a Python trial in the viewer's old repository (`project/trials/friction.py` there;

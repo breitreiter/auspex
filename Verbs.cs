@@ -306,6 +306,10 @@ static class Verbs
         else if (untouched > 0 && Configurations.NotGraded(root, exam, Bank.Select(root, exam).Current) is { Count: > 0 } rest)
             Console.WriteLine($"  {rest.Count} {(rest.Count == 1 ? "try" : "tries")} elsewhere not yet graded under the checks as they are now: in no number until graded");
         foreach (var line in Bank.Describe(selection.Stale, "not graded")) Console.WriteLine(line);
+        var (frictionRead, behind) = Auspex.Friction.Rules(root, exam, selection.Current);
+        if (frictionRead > 0) Console.WriteLine($"  friction: the rules read {frictionRead} stage{(frictionRead == 1 ? "" : "s")} (no model)");
+        if (behind.Count > 0)
+            Console.WriteLine($"  friction: {behind.Count} stage{(behind.Count == 1 ? "" : "s")} read by a reader under earlier rules or another surface, left as {(behind.Count == 1 ? "it was" : "they were")}; `auspex friction {exam.Id} --reader <judge>` reads {(behind.Count == 1 ? "it" : "them")} again");
         foreach (var (judge, reasons) in judges?.Errors ?? [])
         {
             var top = reasons.GroupBy(r => r).OrderByDescending(g => g.Count()).First();

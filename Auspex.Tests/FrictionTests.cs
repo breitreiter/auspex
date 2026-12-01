@@ -210,4 +210,37 @@ public class FrictionTests
         Assert.All(selection.Stale, s => Assert.Equal($"configuration {TestRepo.A} is not declared now", s.Why));
         Assert.Equal(4, selection.Stale.Count);
     }
+
+    [Fact]
+    public void Rules_ReadWhatIsMissingOrOutOfDate_AndLeaveAReadersFileAlone()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        repo.OneConfiguration();
+        repo.Run("smoke");
+        var exam = repo.LoadExam("smoke");
+        var current = Bank.Select(repo.Root, exam).Current;
+        var path = Path.Combine(repo.StageDir("smoke", TestRepo.A, "uses-bash"), Layout.FrictionFile);
+
+        var (read, behind) = Friction.Rules(repo.Root, exam, current);
+        Assert.True(read > 0);
+        Assert.Empty(behind);
+        Assert.True(File.Exists(path));
+
+        // Read already under these rules: nothing to do.
+        Assert.Equal(0, Friction.Rules(repo.Root, exam, current).Read);
+
+        // Under earlier rules it is read again; with a reader's points as well, it is left and said.
+        var file = JsonNode.Parse(File.ReadAllText(path))!.AsObject();
+        file["detector"]!["version"] = "0.0";
+        File.WriteAllText(path, file.ToJsonString());
+        Assert.Equal(1, Friction.Rules(repo.Root, exam, current).Read);
+
+        file["reader"] = new JsonObject { ["model"] = "m" };
+        File.WriteAllText(path, file.ToJsonString());
+        var (again, left) = Friction.Rules(repo.Root, exam, current);
+        Assert.Equal(0, again);
+        Assert.Equal("uses-bash", Assert.Single(left).Stage);
+        Assert.Equal("0.0", JsonNode.Parse(File.ReadAllText(path))!["detector"]!["version"]!.GetValue<string>());
+    }
 }
