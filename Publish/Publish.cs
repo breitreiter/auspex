@@ -45,6 +45,8 @@ static partial class Publish
 
     [GeneratedRegex(@"sk-ant-[A-Za-z0-9_-]{8,}|sk-[A-Za-z0-9_-]{32,}|AIza[0-9A-Za-z_-]{30,}")]
     private static partial Regex KeyShape();
+    /// <summary>KeyShape in words, for a refusal.</summary>
+    const string KeyShapes = "sk-ant- and 8 or more of A-Z a-z 0-9 _ -, sk- and 32 or more, or AIza and 30 or more";
 
     /// <summary>
     /// Publish an exam into dest: its definition and fixtures, the log entries of its current tries, and of each stage the
@@ -97,7 +99,7 @@ static partial class Publish
             {
                 var said = new List<string> { $"{exam.Id}: not published. {refused.Count} file{(refused.Count == 1 ? "" : "s")} would carry what must not leave this machine:" };
                 said.AddRange(refused.Select(r => $"  {r.File}: {r.Why}"));
-                said.Add("Nothing was written. A key in a try's evidence cannot be edited out: move the try out of the bank, or leave the exam unpublished.");
+                said.Add("Nothing was written. A key-shaped string that a file of the exam or a fixture carries, committed and unchanged, is let through wherever it is quoted; any other key in a try's evidence cannot be edited out: move the try out of the bank, or leave the exam unpublished.");
                 return (new(PublishAnswer.SchemaName, exam.Id, "refused", dest, 0, 0, 0, [], 0, [], refused), said);
             }
             ReadBack(staging, exam.Id, tries.Select(t => t.Key).ToList());
@@ -172,23 +174,62 @@ static partial class Publish
     /// <summary>
     /// Search everything about to be published. A key's shape, or text the machine's file says to refuse, refuses. What is
     /// left of this machine (its name, the home directory, auspex's root) is listed and let through: it is in what an
-    /// agent did, and a first publish must not be refused for it. A key-shaped string in a file of the definition that git
-    /// holds unchanged is let through too: it is already as public as the repository (a shakedown's planted fake).
+    /// agent did, and a first publish must not be refused for it. A key-shaped string that a file of the definition git
+    /// holds unchanged carries is let through wherever it is, in that file or quoted in evidence: it is already as public
+    /// as the repository (a shakedown's planted fake, a fixture's placeholder an agent read).
     /// </summary>
     static (List<PublishRefusal> Refused, List<string> Names) Search(string root, List<(string Relative, string Full)> files, PublishConfig? config, PublishMachine machine)
     {
         var (refused, names) = (new List<PublishRefusal>(), new List<string>());
         var named = Named(machine.Name);
-        foreach (var (relative, full) in files)
+        var texts = files.Select(f => (f.Relative, Text: Text(f.Full))).Where(t => t.Text is not null).ToList();
+
+        // Every key-shaped string the definition carries, each with a file that holds it, and whether git holds it unchanged.
+        var defined = new Dictionary<string, (string File, bool Committed)>(StringComparer.Ordinal);
+        foreach (var (relative, text) in texts.Where(t => Definition(t.Relative) && KeyShape().IsMatch(t.Text!)))
         {
-            var bytes = File.ReadAllBytes(full);
-            if (bytes.AsSpan(0, Math.Min(bytes.Length, 8000)).Contains((byte)0)) continue;
-            var text = Encoding.UTF8.GetString(bytes);
-            if (KeyShape().IsMatch(text) && !(Definition(relative) && Committed(root, relative))) refused.Add(new(relative, "holds something shaped like an API key"));
-            else if (config?.Refuse?.FirstOrDefault(r => r.Length > 0 && text.Contains(r, StringComparison.Ordinal)) is { } hit) refused.Add(new(relative, $"holds \"{hit}\", which {Layout.AuspexConfigFile}'s publish.refuse names"));
-            else if (text.Contains(machine.Root, StringComparison.Ordinal) || (machine.Home.Length > 0 && text.Contains(machine.Home, StringComparison.Ordinal)) || named?.IsMatch(text) == true) names.Add(relative);
+            var committed = Committed(root, relative);
+            foreach (Match m in KeyShape().Matches(text!))
+                if (!defined.TryGetValue(m.Value, out var was) || (committed && !was.Committed)) defined[m.Value] = (relative, committed);
+        }
+
+        foreach (var (relative, text) in texts)
+        {
+            var keys = KeyShape().Matches(text!).Where(m => !(defined.TryGetValue(m.Value, out var d) && d.Committed)).ToList();
+            if (keys.Count > 0) refused.Add(new(relative, KeysFound(text!, keys, defined)));
+            else if (config?.Refuse?.FirstOrDefault(r => r.Length > 0 && text!.Contains(r, StringComparison.Ordinal)) is { } hit) refused.Add(new(relative, $"holds \"{hit}\", which {Layout.AuspexConfigFile}'s publish.refuse names"));
+            else if (text!.Contains(machine.Root, StringComparison.Ordinal) || (machine.Home.Length > 0 && text.Contains(machine.Home, StringComparison.Ordinal)) || named?.IsMatch(text) == true) names.Add(relative);
         }
         return (refused, names);
+    }
+
+    /// <summary>A file's text, or null for a binary file (a zero byte in its first 8000).</summary>
+    static string? Text(string full)
+    {
+        var bytes = File.ReadAllBytes(full);
+        return bytes.AsSpan(0, Math.Min(bytes.Length, 8000)).Contains((byte)0) ? null : Encoding.UTF8.GetString(bytes);
+    }
+
+    /// <summary>
+    /// Why a file's keys refuse: the shapes searched for, and each string found, redacted to its first ten characters and
+    /// its length, with the lines it is on, so the file can be searched without the key being printed.
+    /// </summary>
+    static string KeysFound(string text, List<Match> keys, Dictionary<string, (string File, bool Committed)> defined)
+    {
+        var lineStarts = new List<int> { 0 };
+        for (var i = 0; i < text.Length; i++) if (text[i] == '\n') lineStarts.Add(i + 1);
+        int LineOf(int index) { var at = lineStarts.BinarySearch(index); return (at >= 0 ? at : ~at - 1) + 1; }
+
+        var distinct = keys.GroupBy(m => m.Value, StringComparer.Ordinal).ToList();
+        var each = distinct.Take(3).Select(g =>
+        {
+            var lines = g.Select(m => LineOf(m.Index)).Distinct().ToList();
+            var at = $"line{(lines.Count == 1 ? "" : "s")} {string.Join(", ", lines.Take(5))}{(lines.Count > 5 ? $" and {lines.Count - 5} more" : "")}";
+            var also = defined.TryGetValue(g.Key, out var d) ? $"; also in {d.File}, which git does not hold as it is, so it is not let through" : "";
+            return $"\"{g.Key[..10]}…\" ({g.Key.Length} chars) at {at}{also}";
+        }).ToList();
+        var more = distinct.Count > 3 ? $"; and {distinct.Count - 3} more different" : "";
+        return $"holds {keys.Count} string{(keys.Count == 1 ? "" : "s")} shaped like an API key ({KeyShapes}): {string.Join("; ", each)}{more}";
     }
 
     static bool Definition(string relative) => relative.StartsWith(Layout.ExamsDir + "/", StringComparison.Ordinal) || relative.StartsWith(Layout.FixturesDir + "/", StringComparison.Ordinal);

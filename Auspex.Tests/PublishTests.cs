@@ -105,9 +105,39 @@ public class PublishTests
         File.AppendAllText(Path.Combine(stage.Dir(repo.Root), Layout.DiffFile), "+KEY=sk-ant-" + new string('a', 24) + "\n");
         var (keyed, said, _) = Publish(repo);
         Assert.Equal("refused", keyed.Did);
-        Assert.EndsWith(Layout.DiffFile, Assert.Single(keyed.Refused).File);
+        var refusal = Assert.Single(keyed.Refused);
+        Assert.EndsWith(Layout.DiffFile, refusal.File);
+        Assert.Contains("sk-ant- and 8 or more", refusal.Why);
+        Assert.Contains("\"sk-ant-aaa…\" (31 chars) at line", refusal.Why);
+        Assert.DoesNotContain("sk-ant-" + new string('a', 24), refusal.Why);
         Assert.Contains("not published", said[0]);
         Assert.Empty(Files(dest));
+    }
+
+    [Fact]
+    public void AKeyShapedPlaceholder_AFixtureCommits_IsLetThrough_WhereverEvidenceQuotesIt()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        repo.OneConfiguration();
+        const string placeholder = "sk-ant-your-key";
+        repo.Write("../fixtures/note/repo/env.example", $"ANTHROPIC_API_KEY={placeholder}\n");
+        foreach (var args in new[] { "init -q", "add exams fixtures", "-c user.email=t@t -c user.name=t commit -q -m one" })
+            Assert.Equal(0, Subprocess.Run("git", args.Split(' '), repo.Root).ExitCode);
+        repo.Run("smoke");
+        var exam = repo.LoadExam("smoke");
+        var stage = Bank.Select(repo.Root, exam).Current[0];
+        File.AppendAllText(Path.Combine(stage.Dir(repo.Root), Layout.DiffFile), $"+cat env.example: {placeholder}\n");
+
+        var (quoted, _, _) = Publish(repo);
+        Assert.Equal("published", quoted.Did);
+
+        File.AppendAllText(Path.Combine(stage.Dir(repo.Root), Layout.DiffFile), "+KEY=sk-ant-" + new string('b', 24) + "\n");
+        var (minted, _) = Auspex.Publish.Make(repo.Root, exam, Path.Combine(repo.Root, "again"), null, Machine with { Root = repo.Root });
+        Assert.Equal("refused", minted.Did);
+        var why = Assert.Single(minted.Refused).Why;
+        Assert.Contains("holds 1 string", why);
+        Assert.DoesNotContain("sk-ant-you", why);
     }
 
     [Fact]

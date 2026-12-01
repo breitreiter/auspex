@@ -95,7 +95,10 @@ echo '{ "schema": "public/1", "exams": ["readme-answers"] }' > /tmp/team-root/pu
   and any text that must never go out, is declared in `exams/auspex.json`
   (`publish.scrub`, `publish.refuse`; [cli.md](cli.md#publishing)).
 - Anything shaped like an API key refuses the publish and nothing is
-  written. The evidence itself is never edited, so what a trajectory still
+  written; the output names each file and what in it looked like a key,
+  cut short. A placeholder your exam or a fixture commits (an
+  `env.example`'s `sk-ant-your-key`) does not refuse, even quoted in a
+  trajectory. The evidence itself is never edited, so what a trajectory still
   says of your machine is listed as the first lines of the output:
   **read those files** before the root goes anywhere.
 

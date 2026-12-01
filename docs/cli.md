@@ -186,10 +186,16 @@ other published exams; one that already holds this exam is refused.
   `scrub` is replaced in those two files; `refuse` is text that must be in
   nothing published.
 - **What refuses.** Anything shaped like an API key, in any file, or a
-  `refuse` text. The files are named and nothing is written. A key-shaped
-  string in a file of the exam or a fixture that git holds unchanged is
-  let through, since it is as public as the repository already (a planted
-  fake).
+  `refuse` text. A key's shape is `sk-ant-` and 8 or more of `A-Z a-z 0-9
+  _ -`, `sk-` and 32 or more, or `AIza` and 30 or more. Nothing is
+  written, and each file is named with what was found in it: each string
+  cut to its first ten characters, its length and the lines it is on, so
+  you can search for it without the key being printed. A key-shaped
+  string that a file of the exam or a fixture carries, where git holds
+  that file unchanged, is let through wherever it is, in that file or
+  quoted in a try's evidence, since it is as public as the repository
+  already (a planted fake, or a placeholder in an `env.example` that an
+  agent read).
 - **What is only said.** Evidence is never edited, so a trajectory may
   still hold the machine's name or a path under home. Those files are
   listed first in the output, for you to read before the directory goes

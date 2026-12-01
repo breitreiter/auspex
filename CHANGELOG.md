@@ -8,6 +8,15 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **`publish` lets a committed placeholder through wherever an agent
+  quoted it, and says what it refused** (issue 19). A key-shaped string
+  that a file of the exam or a fixture carries, committed and unchanged,
+  was let through in that file only, so a try whose agent read the
+  fixture's `env.example` was refused for the same string. It passes
+  now. A refusal for a key names the shapes searched for and, per file,
+  each string found cut to its first ten characters, with its length
+  and lines; `publish/1`'s `refused[].why` carries the same words.
+
 - **A fixture can give its services names.** `image.hosts` in
   `fixture.json` maps a name to an IPv4 address
   (`"hosts": { "docs.example.com": "127.0.0.1" }`), and the name
