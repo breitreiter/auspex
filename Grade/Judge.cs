@@ -202,6 +202,7 @@ static class Judge
         var known = name == Decide ? new[] { "ask", "window", "options", "expect", "threshold", "with" } : ["ask", "window", "expect", "votes", "with"];
         if (spec.FirstOrDefault(f => !known.Contains(f.Key)) is { Key: { } extra }) return $"unknown field '{extra}'; known: {string.Join(", ", known)}";
         if (spec["ask"] is not JsonValue a || !a.TryGetValue<string>(out var ask) || string.IsNullOrWhiteSpace(ask)) return "ask is required: the question, in a sentence, or @expect";
+        if (spec["window"] is { } wn && (wn is not JsonValue wsv || !wsv.TryGetValue<string>(out _))) return "window is a string: window names joined with +";
         if (Window.Validate((spec["window"] as JsonValue)?.GetValue<string>()) is { } w) return $"window: {w}";
         if (spec["with"] is { } with && (with is not JsonValue wv || !wv.TryGetValue<string>(out _))) return "with is a judge name from exams/auspex.json";
         var expect = spec["expect"];

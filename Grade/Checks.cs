@@ -283,29 +283,39 @@ static class Checks
             return name == "script" ? "a script path cannot come from the stage" : null;
         return name switch
         {
-            "script" when value is not JsonValue => "a script is a path string",
+            "script" when !IsString(value) => "a script is a path string",
             "script" when !File.Exists(Path.Combine(examDir, value!.GetValue<string>())) => $"script not found: {value}",
-            "exit_reason" or "answer_contains" or "answer_regex" or "answer_equals" or "result_matches" when value is not JsonValue => "expects a string",
+            "exit_reason" or "answer_contains" or "answer_regex" or "answer_equals" or "result_matches" when !IsString(value) => "expects a string",
             "answer_regex" or "result_matches" when !IsRegex(value!.GetValue<string>()) => "not a valid regular expression",
-            "tools_used" or "tools_used_any" when value is not JsonArray => "expects a list of tool names",
-            "loop_nudged" when value is not JsonValue => "expects true or false",
-            "max_tool_calls" or "max_tokens" or "max_duration_ms" when value is not JsonValue => "expects a number",
-            "denied_calls" or "tool_errors" or "oracle_misses" or "oracle_turns" when value is not JsonObject o || o["max"] is null => "expects {max}",
-            "oracle_hit" when value is not JsonArray a || a.Count == 0 => "expects a non-empty list of answer sheet entry ids",
+            "tools_used" or "tools_used_any" when !IsStrings(value) => "expects a list of tool names",
+            "loop_nudged" when !IsBool(value) => "expects true or false",
+            "max_tool_calls" or "max_tokens" or "max_duration_ms" when !IsLong(value) => "expects a whole number",
+            "denied_calls" or "tool_errors" or "oracle_misses" or "oracle_turns" when value is not JsonObject o || !IsWhole(o["max"]) => "expects {max}, a whole number",
+            "oracle_hit" when !IsStrings(value) || value!.AsArray().Count == 0 => "expects a non-empty list of answer sheet entry ids",
             "answer_words" when value is not JsonObject || (value["min"] is null && value["max"] is null) => "expects {min} and/or {max}",
-            "tool_args" when value?["name"] is null => "expects {name, args, mode: partial|exact, match: equals|regex, ignore: [globs]}",
-            "tool_args" when value["mode"] is JsonValue m && m.GetValue<string>() is not ("partial" or "exact") => "mode is partial or exact",
-            "tool_args" when value["match"] is JsonValue m && m.GetValue<string>() is not ("equals" or "regex") => "match is equals or regex",
-            "tool_args" when value["match"]?.GetValue<string>() == "regex" && value["args"] is JsonObject a
+            "answer_words" when value!["min"] is { } n && !IsWhole(n) || value["max"] is { } x && !IsWhole(x) => "min and max are whole numbers",
+            "tool_args" when !IsString(value?["name"]) => "expects {name, args, mode: partial|exact, match: equals|regex, ignore: [globs]}",
+            "tool_args" when value!["args"] is { } and not JsonObject => "args is an object of argument name to expected value",
+            "tool_args" when value!["ignore"] is { } i && !IsStrings(i) => "ignore is a list of globs",
+            "tool_args" when value!["mode"] is { } m && !IsOneOf(m, "partial", "exact") => "mode is partial or exact",
+            "tool_args" when value!["match"] is { } m && !IsOneOf(m, "equals", "regex") => "match is equals or regex",
+            "tool_args" when IsOneOf(value!["match"], "regex") && value["args"] is JsonObject a
                 && a.FirstOrDefault(kv => kv.Value is JsonValue r && r.TryGetValue<string>(out var p) && !IsRegex(p)) is { Key: not null } bad
                 => $"args.{bad.Key} is not a valid regular expression",
-            "tool_sequence" when value?["names"] is not JsonArray => "expects {names, mode: in_order|exact}",
-            "tool_sequence" when value["mode"] is JsonValue m && m.GetValue<string>() is not ("in_order" or "exact") => "mode is in_order or exact",
-            "files_touched" when value?["paths"] is not JsonArray => "expects {paths, mode: at_least|exactly|at_most}",
-            "files_touched" when value["mode"] is not JsonValue m || m.GetValue<string>() is not ("at_least" or "exactly" or "at_most") => "mode is required: at_least, exactly or at_most",
+            "tool_sequence" when !IsStrings(value?["names"]) => "expects {names, mode: in_order|exact}",
+            "tool_sequence" when value!["mode"] is { } m && !IsOneOf(m, "in_order", "exact") => "mode is in_order or exact",
+            "files_touched" when !IsStrings(value?["paths"]) => "expects {paths, mode: at_least|exactly|at_most}",
+            "files_touched" when !IsOneOf(value!["mode"], "at_least", "exactly", "at_most") => "mode is required: at_least, exactly or at_most",
             _ => null,
         };
 
+        // Each is what BuiltIn reads the value as, so a value that passes here cannot throw there.
+        static bool IsString(JsonNode? n) => n is JsonValue v && v.TryGetValue<string>(out _);
+        static bool IsBool(JsonNode? n) => n is JsonValue v && v.TryGetValue<bool>(out _);
+        static bool IsLong(JsonNode? n) => n is JsonValue v && v.TryGetValue<long>(out _);
+        static bool IsWhole(JsonNode? n) => n is JsonValue v && v.TryGetValue<int>(out _);
+        static bool IsStrings(JsonNode? n) => n is JsonArray a && a.All(IsString);
+        static bool IsOneOf(JsonNode? n, params string[] options) => n is JsonValue v && v.TryGetValue<string>(out var s) && options.Contains(s);
         static bool IsRegex(string p) { try { _ = new Regex(p); return true; } catch (ArgumentException) { return false; } }
     }
 
@@ -336,6 +346,8 @@ static class Checks
             // Keyed by the check's name first, so two checks over one field can differ per stage; by the field for the common single stage.
             value = (attempt.Expect?[check] as JsonObject)?[name] ?? attempt.Expect?[name];
             if (value is null) return Verdict.Err($"{name}: stage has no expect.{check}.{name} or expect.{name}");
+            // The stage's expect is free-form; its value is held to the check's shape here, so a wrong one is an error, never a crash.
+            if (name != "script" && ValidateSpec(name, value, scriptDir) is { } problem) return Verdict.Err($"{name}: expect.{name} {problem}");
         }
         var verdict = name == "script"
             ? attempt.ScriptsInVerifier ? VerifierScript(check, attempt) : RunScript(value!.GetValue<string>(), scriptDir, attempt)

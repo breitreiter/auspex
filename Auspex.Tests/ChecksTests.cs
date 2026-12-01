@@ -306,6 +306,32 @@ public class ChecksTests
     public void ToolArgs_MatchIsValidated(string spec, string? problem) =>
         Assert.Equal(problem, Checks.ValidateSpec("tool_args", JsonNode.Parse(spec), "/nonexistent"));
 
+    // Issue 20: a value of the wrong type passed the load-time check and threw at grade.
+    [Theory]
+    [InlineData("answer_contains", "true", "expects a string")]
+    [InlineData("answer_regex", "3", "expects a string")]
+    [InlineData("result_matches", "false", "expects a string")]
+    [InlineData("exit_reason", "{}", "expects a string")]
+    [InlineData("max_tool_calls", "\"40\"", "expects a whole number")]
+    [InlineData("max_tokens", "1.5", "expects a whole number")]
+    [InlineData("loop_nudged", "\"yes\"", "expects true or false")]
+    [InlineData("tool_errors", "{\"max\": \"2\"}", "expects {max}, a whole number")]
+    [InlineData("tools_used", "[\"bash\", 3]", "expects a list of tool names")]
+    [InlineData("answer_words", "{\"max\": \"ten\"}", "min and max are whole numbers")]
+    [InlineData("tool_args", "{\"name\": \"bash\", \"mode\": 1}", "mode is partial or exact")]
+    [InlineData("files_touched", "{\"paths\": [\"a\"], \"mode\": true}", "mode is required: at_least, exactly or at_most")]
+    [InlineData("max_tool_calls", "40", null)]
+    [InlineData("loop_nudged", "false", null)]
+    public void AValueOfTheWrongType_IsRefusedAtLoad(string name, string value, string? problem) =>
+        Assert.Equal(problem, Checks.ValidateSpec(name, JsonNode.Parse(value), "/nonexistent"));
+
+    [Fact]
+    public void AValueOfTheWrongTypeFromTheStage_IsAnError_NotAThrow()
+    {
+        var v = Exam("{\"answer_contains\": \"@expect\"}", Fixture("plain"), JsonNode.Parse("{\"answer_contains\": true}")!.AsObject());
+        Assert.Equal((Verdict.Error, "answer_contains: expect.answer_contains expects a string"), (v.Result, v.Reason));
+    }
+
     [Fact]
     public void ToolArgs_ABadPatternFromTheTask_IsAnError()
     {
