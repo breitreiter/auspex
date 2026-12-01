@@ -230,6 +230,13 @@ wa-tooltip{--max-width:320px;font:var(--t-small)}
 .search{margin-left:auto;display:flex;gap:12px;align-items:center;padding-bottom:6px}
 .search wa-input{width:240px}
 wa-details.step[hidden]{display:none}
+/* Until the details component is defined its body is plain flow, so a long transcript lays out open and then folds.
+   With script on it is held folded from the first paint, its summary where the header will put it; with none, it stays open. */
+@media (scripting: enabled){
+  wa-details:not(:defined)>:not([slot=summary]){display:none}
+  wa-details.step:not(:defined)>[slot=summary]{padding:12px 8px 12px 12px}
+  wa-details.quiet:not(:defined)>[slot=summary]{padding:10px 0;font:var(--t-small);color:var(--soft)}
+}
 .pick{display:flex;gap:10px;align-items:center}
 /* Weight, last so that it holds over any role above. */
 .strong{font-weight:600}

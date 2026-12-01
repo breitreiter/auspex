@@ -24,6 +24,7 @@ public static class Server
 {
     public const string AssetPrefix = "assets/";
     public const string SignInCookie = "auspex-signin";
+    static readonly Microsoft.Net.Http.Headers.EntityTagHeaderValue AssetTag = new($"\"{typeof(Server).Assembly.ManifestModule.ModuleVersionId:N}\"");
 
     /// <summary>The first segments of an address that are never an exam's and are open in the sign-in mode.</summary>
     static readonly HashSet<string> Unguarded = ["", "assets", "healthz", "sign-in", "sign-out", "signin-google"];
@@ -130,8 +131,14 @@ public static class Server
         app.MapGet("/", (HttpContext context) => Html(signIn is null
             ? IndexPage.Render(root)
             : IndexPage.Render(root, exam => May(exam, context.User), Email(context.User))));
-        app.MapGet("/assets/{**name}", (string name) =>
-            typeof(Server).Assembly.GetManifestResourceStream(AssetPrefix + name) is { } stream ? Results.Stream(stream, ContentType(name)) : Results.NotFound());
+        // An asset changes only with the build, so the build is its tag: a page after the first asks and is told "not modified",
+        // where it would fetch every Web Awesome module again before a component could upgrade.
+        app.MapGet("/assets/{**name}", (string name, HttpContext context) =>
+        {
+            if (typeof(Server).Assembly.GetManifestResourceStream(AssetPrefix + name) is not { } stream) return Results.NotFound();
+            context.Response.Headers.CacheControl = "no-cache";
+            return Results.Stream(stream, ContentType(name), entityTag: AssetTag);
+        });
         // An exam's page, and what it shares (project/plans/share-link.md). A private exam's link would need a key, which
         // is not built yet (step 3), so under sign-in its pages carry no Share button. Run locally, the link carries the
         // start's token, since the agent that reads it holds no cookie.
