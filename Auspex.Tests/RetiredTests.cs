@@ -129,10 +129,34 @@ public class RetiredTests
     public void WhatCannotBeRetiredIsRefusedWithWhatToDo()
     {
         using var repo = Repo();
-        Assert.Contains("is live", Assert.Throws<AuspexException>(() => Verbs.Retire(repo.Root, Id, "shipped", "no", false)).Message);
         Assert.Contains("--reason", Assert.Throws<AuspexException>(() => Verbs.Retire(repo.Root, Id, "rewritten", null, false)).Message);
         Assert.Contains("names no configuration 'nope'", Assert.Throws<AuspexException>(() => Verbs.Retire(repo.Root, Id, "nope", "no", false)).Message);
         Assert.False(System.IO.File.Exists(File(repo)));
+    }
+
+    [Fact]
+    public void ALiveConfiguration_CanBeRetired_UnlessAnotherIsComparedWithItAndNothingElse_WithoutAnyway()
+    {
+        using var repo = Repo();
+        // shipped holds the live value of prompt and of length; rewritten and long each differ from it on that axis alone,
+        // and have nothing else to be compared with. rewritten-long has rewritten and long, so it leans on neither.
+        var refused = Assert.Throws<AuspexException>(() => Verbs.Retire(repo.Root, Id, "shipped", "dropped", false)).Message;
+        Assert.Contains("shipped is entangled", refused);
+        Assert.Contains("long (on length) and rewritten (on prompt) with it", refused);
+        Assert.DoesNotContain("terse-two", refused);
+        Assert.Contains("--anyway", refused);
+        Assert.False(System.IO.File.Exists(File(repo)));
+
+        // Once nothing that leans on it is left running, it goes with no flag. rewritten-long goes first, or it would lean
+        // on long once rewritten was gone.
+        Verbs.Retire(repo.Root, Id, "rewritten-long", "dropped", false);
+        Verbs.Retire(repo.Root, Id, "rewritten", "dropped", false);
+        Verbs.Retire(repo.Root, Id, "long", "dropped", false);
+        Assert.Equal(0, Verbs.Retire(repo.Root, Id, "shipped", "dropped", false));
+
+        Assert.Throws<AuspexException>(() => Verbs.Retire(repo.Root, Id, "shipped-b", "dropped", false));
+        Assert.Equal(0, Verbs.Retire(repo.Root, Id, "shipped-b", "dropped", false, anyway: true));
+        Assert.Contains("shipped-b", Retired.Load(repo.LoadExam(Id)).Keys);
     }
 
     [Fact]

@@ -8,6 +8,13 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A live configuration can be retired** (issue 18). `retire` refused
+  any configuration that was live, though with live marked per axis
+  several are, most of them chosen by nobody. It now refuses only a
+  configuration that another, still running, is compared with in the
+  report and with nothing else, naming each and the axis; `--anyway`
+  retires it regardless. Predictions never stop a retirement.
+
 - **`publish` lets a committed placeholder through wherever an agent
   quoted it, and says what it refused** (issue 19). A key-shaped string
   that a file of the exam or a fixture carries, committed and unchanged,

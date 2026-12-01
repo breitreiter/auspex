@@ -190,9 +190,9 @@ static class Verbs
     /// which are retired. Nothing is deleted: `run` makes no new tries of a retired configuration and the main lists leave it out.
     /// With `--json` the answer is what was done and what is retired now (`retire/1`), in place of the sentence.
     /// </summary>
-    public static int Retire(string root, string examId, string? name, string? reason, bool bringBack, bool json = false)
+    public static int Retire(string root, string examId, string? name, string? reason, bool bringBack, bool json = false, bool anyway = false)
     {
-        var (answer, said) = Retiring(root, examId, name, reason, bringBack);
+        var (answer, said) = Retiring(root, examId, name, reason, bringBack, anyway);
         if (json) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(answer, AnswerJson));
         else foreach (var line in said) Console.WriteLine(line);
         return 0;
@@ -215,7 +215,7 @@ static class Verbs
     }
 
     /// <summary>What `retire` did, and what it says of it to a person.</summary>
-    internal static (RetireAnswer Answer, List<string> Said) Retiring(string root, string examId, string? name, string? reason, bool bringBack)
+    internal static (RetireAnswer Answer, List<string> Said) Retiring(string root, string examId, string? name, string? reason, bool bringBack, bool anyway = false)
     {
         var exam = LoadExam(root, examId);
         var axes = exam.Axes;
@@ -226,14 +226,14 @@ static class Verbs
             marks.OrderBy(m => m.Key, StringComparer.Ordinal).ToDictionary(m => m.Key, m => new RetiredNow(m.Value.Reason, m.Value.Since, Named(m.Key))));
         if (name is null)
         {
-            if (reason is not null || bringBack) throw new AuspexException("say which configuration: auspex retire <exam> <configuration> --reason \"...\", or --bring-back");
+            if (reason is not null || bringBack || anyway) throw new AuspexException("say which configuration: auspex retire <exam> <configuration> --reason \"...\", or --bring-back");
             var lines = marks.Select(m => $"{m.Key}: retired {m.Value.Since}: {m.Value.Reason}{(Named(m.Key) ? "" : "  (exam.json names no such configuration now)")}").ToList();
             if (marks.Count == 0) lines.Add($"{exam.Id}: nothing is retired; `auspex retire {exam.Id} <configuration> --reason \"...\"` retires one");
             return (Answer("listed"), lines);
         }
         if (bringBack)
         {
-            if (reason is not null) throw new AuspexException("--bring-back takes no --reason: the reason it was retired for goes with the mark");
+            if (reason is not null || anyway) throw new AuspexException("--bring-back takes no --reason or --anyway: the reason it was retired for goes with the mark");
             if (!marks.Remove(name, out var was))
                 throw new AuspexException($"{name} is not retired ({string.Join(", ", marks.Keys.DefaultIfEmpty("nothing is"))})");
             Retired.Save(exam, marks);
@@ -242,13 +242,37 @@ static class Verbs
         var configuration = axes.Named.FirstOrDefault(c => c.Name == name)
             ?? throw new AuspexException($"exam '{exam.Id}' names no configuration '{name}' ({string.Join(", ", axes.Named.Select(c => c.Name!).DefaultIfEmpty("none"))})");
         if (string.IsNullOrWhiteSpace(reason)) throw new AuspexException($"retiring {name} needs its reason, which is kept with it: --reason \"...\"");
-        if (axes.IsLive(configuration)) throw new AuspexException($"{name} is live, and the live configuration cannot be retired: make another value live in exam.json first");
+        var leaning = Leaning(axes, configuration, marks);
+        if (leaning.Count > 0 && !anyway && !marks.ContainsKey(name))
+            throw new AuspexException($"{name} is entangled: the report compares {string.Join(" and ", leaning.Select(l => $"{l.Name} (on {l.Axis})"))} with it and with nothing else still running, "
+                + "since it has the live value of that axis and every other axis is the same. Retired, it gets no new tries while they go on getting theirs, "
+                + $"so their new tries are compared with its old ones. Retire {(leaning.Count == 1 ? "that one" : "those")} too, or say --anyway to retire {name} regardless");
         var before = marks.GetValueOrDefault(name);
         marks[name] = new RetiredMark(reason.Trim(), before?.Since ?? DateTime.UtcNow.ToString("yyyy-MM-dd"));
         Retired.Save(exam, marks);
         return before is null
             ? (Answer("retired"), [$"{file}: {name} is retired. Its tries, predictions and comparisons stay; `run` makes no new tries of it. `auspex retire {exam.Id} {name} --bring-back` undoes this"])
             : (Answer("reason_replaced", before), [$"{file}: {name} was already retired, since {before.Since}; its reason is replaced"]);
+    }
+
+    /// <summary>
+    /// The named configurations, not retired, that the report compares with this one and with no other (`Configurations.Of`):
+    /// each is compared, along every axis where it holds a value other than the live one, with the configuration that is
+    /// the same but for the live value there, and of those still running this is the only one. Each with the axis it is
+    /// compared along. Predictions are not among them: a prediction reads the tries its configurations have, retired or not.
+    /// </summary>
+    static List<(string Name, string Axis)> Leaning(Axes axes, Configuration configuration, Dictionary<string, RetiredMark> marks)
+    {
+        var running = axes.Named.Where(c => c.Key != configuration.Key && !marks.ContainsKey(c.Name!)).ToList();
+        var leaning = new List<(string, string)>();
+        foreach (var c in running)
+        {
+            var partners = axes.Def.Where(a => a.Value.Live is { } live && c[a.Key] != live)
+                .Select(a => (Axis: a.Key, With: axes.Named.FirstOrDefault(o => o.Key != c.Key && axes.Def.Keys.All(k => o[k] == (k == a.Key ? a.Value.Live : c[k])))))
+                .Where(p => p.With is not null && (p.With.Key == configuration.Key || !marks.ContainsKey(p.With.Name!))).ToList();
+            if (partners.Count > 0 && partners.All(p => p.With!.Key == configuration.Key)) leaning.Add((c.Name!, partners[0].Axis));
+        }
+        return leaning.OrderBy(l => l.Item1, StringComparer.Ordinal).ToList();
     }
 
     public static int Grade(string root, string examId, List<string>? judgeRemaps = null, bool rejudge = false, string? configFile = null)

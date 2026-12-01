@@ -238,7 +238,15 @@ tries of it (and refuses one asked for with `--configuration` or
 `--value`), `list` and the report mark it, and the viewer lists it under
 "retired" with its reason, out of the main lists.
 
-The live configuration cannot be retired: make another value live first.
+A live configuration can be retired like any other. One thing is refused:
+retiring a configuration that another, still running, is compared with in
+the report and with nothing else. On an axis with a live value, each other
+value's configuration is compared with the one that is the same but for the
+live value there; if that one is all it has left, retiring it means the
+other's new tries are compared with its old ones. The refusal names each
+such configuration and the axis. Retire those too, or say `--anyway` to
+retire it regardless. A prediction never stops a retirement: it reads the
+tries its configurations have, retired or not.
 `--bring-back` removes the mark, and the next `run` makes whatever tries
 it lacks.
 

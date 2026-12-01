@@ -26,7 +26,8 @@ static class Program
                                  whose configuration it is about to make tries of. The report says how each change it expects came out
           retire <exam> [configuration]  retire a named configuration with --reason "..." (kept in
                                  exams/<exam>/retired.json; commit it), or bring one back with --bring-back; with no
-                                 configuration, list the retired. Nothing is deleted: `run` makes no new tries of it
+                                 configuration, list the retired. Nothing is deleted: `run` makes no new tries of it.
+                                 A configuration the report compares another with, and only it, is refused unless --anyway
           publish <exam> --dir <directory>  the exam as a viewer reads it, as a root of its own: its definition, fixtures,
                                  current tries' evidence and grades, this machine taken out of the records. A key's
                                  shape, or text auspex.json's publish.refuse names, refuses it (exit 1)
@@ -56,6 +57,7 @@ static class Program
         --reader <judge>      friction: a chat judge reads each stage too and adds what rules cannot see (repair, lost, reread, dead-end, workaround), each with a checked quote; a model call per stage, kept beside it and reused
         --reason <text>       retire: why, kept with the mark
         --bring-back          retire: undo it
+        --anyway              retire: even when a configuration not retired is compared with this one and nothing else
         --json                retire: answer as JSON (retire/1): what was done and what is retired now; publish: as publish/1
         --dir <directory>     publish: where the published root is written; it may hold other published exams
         --version             print auspex's version (see CHANGELOG.md for what changed between versions)
@@ -75,7 +77,7 @@ static class Program
     {
         var root = Directory.GetCurrentDirectory();
         string? nbPath = null, runner = null, configFile = null, reader = null, against = null, asOf = null, reason = null, dir = null;
-        var bringBack = false;
+        var (bringBack, anyway) = (false, false);
         var json = false;
         List<string>? within = null;
         List<string>? labels = null, judges = null;
@@ -105,6 +107,7 @@ static class Program
                 case "--to": return Fail(NoTo);
                 case "--reason" when i + 1 < args.Length: reason = args[++i]; break;
                 case "--bring-back": bringBack = true; break;
+                case "--anyway": anyway = true; break;
                 case "--json": json = true; break;
                 case "--rejudge": rejudge = true; break;
                 case "--reader" when i + 1 < args.Length: reader = args[++i]; break;
@@ -140,8 +143,8 @@ static class Program
                 ("report", [var exam]) => Verbs.Report(root, exam),
                 ("baseline", _) => Fail(NoLive),
                 ("resume", _) => Fail(NoResume),
-                ("retire", [var exam]) => Verbs.Retire(root, exam, null, reason, bringBack, json),
-                ("retire", [var exam, var configuration]) => Verbs.Retire(root, exam, configuration, reason, bringBack, json),
+                ("retire", [var exam]) => Verbs.Retire(root, exam, null, reason, bringBack, json, anyway),
+                ("retire", [var exam, var configuration]) => Verbs.Retire(root, exam, configuration, reason, bringBack, json, anyway),
                 ("publish", [var exam]) => Verbs.Publish(root, exam, dir, json, configFile),
                 ("setup", []) => Verbs.Setup(root, check, probe),
                 _ => Fail(Usage),
