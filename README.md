@@ -141,6 +141,4 @@ auspex report <exam>   # reports/<exam>/explore/summary.md
 
 ## License
 
-MIT. The wizard hat icon (`assets/pointy-hat.svg`) is adapted from
-["Pointy hat"](https://game-icons.net/1x1/lorc/pointy-hat.html) by Lorc,
-licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+MIT.

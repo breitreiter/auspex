@@ -1883,7 +1883,7 @@ folder. One renderer, no second view. The plan is
 `project/plans/static-export.md`; a shared bank for several people is a
 separate question it names and leaves out.
 
-## Take the hat out of the repository
+## Take the hat out of the repository (**done** 2026-12-01)
 
 The user, 2026-11-30. Nothing uses the wizard hat any more, and the new
 mark is made and in use ("A new logo", above).
