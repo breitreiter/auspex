@@ -887,23 +887,19 @@ laid over it) and installs the agent at its pin, so a trial installs
 nothing and needs no network to start.
 
 The machine needs [uv](https://docs.astral.sh/uv/), which runs the pinned
-Harbor, and a container engine, set by `harbor.engine` in
-`exams/auspex.json`:
+Harbor, and rootless podman, with its API socket running, docker-compose
+v2 behind `podman compose`, and three lines of user config. The setup,
+and why each step is there, is [`podman.md`](podman.md); `run` checks
+what it can before it starts. `harbor.engine` in `exams/auspex.json` is
+`podman`, the default and the only value.
 
-- **Podman**, rootless, with its API socket running, docker-compose v2
-  behind `podman compose`, and three lines of user config. The setup,
-  and why each step is there, is [`podman.md`](podman.md);
-  `run` checks what it can before it starts.
-- **Docker** is what the field defaults to, but it is not maintained.
-  Running on it is a remix:
-  [Run on another engine](remix/recipes/another-engine.md), and
-  [`docker.md`](docker.md) for what last worked.
-
-Rootless podman on Linux (Arch and Ubuntu) is the engine that is
-supported: it is where Auspex's own gates are run. Docker is not
-maintained. An engine off the machine (Modal) was in Auspex until
-2026-11-27 and is not now: `harbor.engine: modal` is refused, and its
-code is at the git tag `modal-in-core`.
+Rootless podman on Linux (Arch and Ubuntu) is where Auspex's own gates
+are run, and the only engine. Two were taken out, and each is refused
+with where it went: Docker on 2026-12-01 (`harbor.engine: docker`; its
+code is at the git tag `docker-in-core`, its guide in
+`project/archive/docker.md`), and an engine off the machine, Modal, on
+2026-11-27 (the git tag `modal-in-core`). Running on another engine is a
+fork: [Run on another engine](remix/recipes/another-engine.md).
 
 What an agent's container may reach on the network, and how to see it,
 is [`network.md`](network.md).

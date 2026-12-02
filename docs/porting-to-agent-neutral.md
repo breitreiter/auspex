@@ -18,7 +18,7 @@ A container engine and uv on the machine that runs it; the bare path
 needs neither. The engine that is supported is rootless podman, whose
 setup is [`podman.md`](podman.md). In `exams/auspex.json`:
 
-- `harbor.engine`: `podman`, or `docker` (the default, not maintained).
+- `harbor.engine`: `podman`, the default and the only value.
 - `agents.<agent>`: `base_url` and `api_key` for each vendor agent the
   exam names (`claude-code` an Anthropic route, `codex` and `qwen-code`
   an OpenAI-dialect one). The base URL's host is the only name the

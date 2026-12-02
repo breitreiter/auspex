@@ -34,6 +34,18 @@ formats or the vocabulary; a patch bump does not.
   unknown check type is named, with the nearest one when it is a slip
   away, in place of a list of every type.
 
+- **Breaking: rootless podman is the only engine; Docker is gone.**
+  `harbor.engine` defaults to `podman`, and `podman` is its only value.
+  `harbor.engine: docker` is refused with a sentence saying where it
+  went: the code is at the git tag `docker-in-core`, and its guide is
+  `project/archive/docker.md`. A machine file that left the field out
+  ran on Docker and now runs on podman: set podman up
+  (`docs/podman.md`) before the next `run` through Harbor. `setup` looks
+  for podman only, and the gate takes no `AUSPEX_GATE_ENGINE`. Log
+  entries already written keep reading as made on Docker when they name
+  no engine. Exams on the built-in harness with no container are
+  untouched.
+
 - **`grade` runs the friction rules.** Flagged steps are half of every
   comparison, yet only `auspex friction` wrote them, so a run graded
   without it reported every flagged-steps column as "not read". `grade`

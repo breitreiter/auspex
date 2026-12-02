@@ -157,19 +157,18 @@ public class RelayTests
 
     /// <summary>A host inside the range an engine gives its container networks is warned of, by address or by name, and no other.</summary>
     [Theory]
-    [InlineData("docker", "172.17.1.20", true)]
-    [InlineData("docker", "172.16.0.5", false)]
-    [InlineData("docker", "10.88.0.5", false)]
+    [InlineData("podman", "10.88.0.5", true)]
     [InlineData("podman", "10.89.3.2", true)]
+    [InlineData("podman", "10.90.0.1", false)]
     [InlineData("podman", "172.17.1.20", false)]
-    [InlineData("docker", "library", true)]
-    [InlineData("docker", "api.example.com", false)]
-    [InlineData("docker", "nowhere", false)]
+    [InlineData("podman", "library", true)]
+    [InlineData("podman", "api.example.com", false)]
+    [InlineData("podman", "nowhere", false)]
     public void SubnetWarning_NamesAHostInsideTheEnginesDefaultRange(string engine, string host, bool warned)
     {
         IPAddress[] Resolve(string name) => name switch
         {
-            "library" => [IPAddress.Parse("fe80::1"), IPAddress.Parse("172.20.0.9")],
+            "library" => [IPAddress.Parse("fe80::1"), IPAddress.Parse("10.88.0.9")],
             "api.example.com" => [IPAddress.Parse("93.184.216.34")],
             _ => throw new SocketException(11001),
         };

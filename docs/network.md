@@ -4,12 +4,12 @@ A coding agent runs in a container, through
 [Harbor](https://github.com/harbor-framework/harbor), and Auspex
 compiles what that container may reach on the network. This page says
 what that is, what it is not, and how to see it for yourself. The engine
-guides ([`docker.md`](docker.md), [`podman.md`](podman.md)) say how to set a machine up; they point here for
+guide, [`podman.md`](podman.md), says how to set a machine up; it points here for
 the rules.
 
 Checked on 2026-11-27 with Harbor 0.26.0, on rootless podman 5.7.0 and
-rootless Docker 29.1.3, both on Linux. Not run: rootful Docker, Docker Desktop, any engine on macOS or
-Windows.
+rootless Docker 29.1.3, both on Linux; Docker has since been taken out (2026-12-01), and where this
+page still names it, that is what was measured then. Not run: any engine on macOS or Windows.
 
 None of this applies to nb run bare. Bare nb runs on your
 machine, or in whatever the exam's `nb.runner` starts, with that
@@ -117,8 +117,7 @@ beside the agent is named `auspex-relay`, and runs on
 a gateway bound to every interface). Each hands every loopback service
 on the machine to every trial.
 
-The relay has not been tried on Docker
-Desktop or any macOS engine, where a host socket may not mount through
+The relay has not been tried on any macOS engine, where a host socket may not mount through
 the engine's virtual machine.
 
 ## The agent holds its model's key

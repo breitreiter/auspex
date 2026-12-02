@@ -180,7 +180,7 @@ static partial class SetupWizard
             .AddChoices("local", Skip)
             .UseConverter(c => c switch
             {
-                "local" => $"{"On this machine",-30} [grey]Docker or podman, plus uv[/]",
+                "local" => $"{"On this machine",-30} [grey]rootless podman, plus uv[/]",
                 _ => $"{"Skip for now",-30} [grey]You won't be able to measure Claude Code, Codex, etc[/]",
             }));
 

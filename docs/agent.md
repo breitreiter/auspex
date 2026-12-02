@@ -205,7 +205,7 @@ instructions on purpose. Exams on the built-in harness, like the two
 above, need no sandbox.
 
 The supported platform is rootless podman on Arch and Ubuntu, with uv
-installed. Docker is not maintained and macOS is not run. Start with
+installed. Docker is not supported and macOS is not run. Start with
 `docs/podman.md`, which lists what the machine needs and why.
 
 In `auspex setup`, choose **Sandbox**, then *On this machine*. Setup looks

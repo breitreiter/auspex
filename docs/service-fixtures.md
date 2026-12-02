@@ -8,7 +8,9 @@ That last part is the point: a planted behaviour stays planted when the
 agent can only ask.
 
 Checked on 2026-11-27 with Harbor 0.26.0 on rootless podman 5.7.0 and
-rootless Docker 29.1.3, both on Linux. Nothing here was run on macOS.
+rootless Docker 29.1.3, both on Linux. Docker has since been taken out
+(2026-12-01); where this page compares the two, that is what was
+measured then. Nothing here was run on macOS.
 
 Two fixtures in this repository have services, and are the examples to
 copy: `fixtures/stub` (one service, a scripted model) and
@@ -349,7 +351,7 @@ as the model and no cost ([`podman.md`](podman.md), section 7).
 
 ## Moving between machines
 
-`fixtures/stub` runs unchanged on rootless podman and rootless Docker.
+`fixtures/stub` ran unchanged on rootless podman and rootless Docker.
 Use images published for both Intel and Apple processors if the exam
 will move between an Apple laptop and a Linux server; the `python:*-alpine` images
 do. Harbor is changing how services are placed on Docker (its pull

@@ -33,7 +33,7 @@ public class ConformanceTests
         var named = Environment.GetEnvironmentVariable("AUSPEX_CONFORMANCE");
         var file = named is null or "1" ? Path.Combine(TestRepo.SourceRoot, "exams", "auspex.json") : Path.GetFullPath(named);
         var harbor = File.Exists(file) ? JsonNode.Parse(File.ReadAllText(file))?["harbor"] : null;
-        return (harbor?["uv"]?.GetValue<string>() ?? "uv", harbor?["engine"]?.GetValue<string>() ?? "docker");
+        return (harbor?["uv"]?.GetValue<string>() ?? "uv", harbor?["engine"]?.GetValue<string>() ?? "podman");
     }
 
     [ConformanceFact]

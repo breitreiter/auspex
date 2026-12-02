@@ -6,7 +6,7 @@ docker-compose 2.40.3 and Harbor 0.24.0: conformance (every vendor agent
 against the stub) and the oracle pass over `code-change` both run green.
 Checked again on 2026-11-26 and 27 with Harbor 0.26.0: both gates,
 conformance, and section 5. Earlier findings came from podman 6.1.3.
-Docker needs little of this; its own page is [`docker.md`](docker.md).
+Podman is the only engine; Docker was taken out on 2026-12-01.
 What an agent's container can reach, on any engine, is
 [`network.md`](network.md).
 
@@ -107,8 +107,7 @@ rootless Docker's host-loopback switch) hand every loopback service on
 the machine to every trial, and an allowlist that names the host then
 names all of them.
 
-Run on rootless podman and rootless Docker. Not tried on Docker Desktop
-or any macOS engine.
+Not tried on any macOS engine.
 
 ## 6. Ubuntu 26.04: let podman stop pasta (issue #7)
 

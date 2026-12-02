@@ -215,8 +215,7 @@ public class HarborTests
         var job = HarborCompile.Job(assistant, "/t", "/j", new AgentRoute(BaseUrl, "sk-secret"));
         Assert.Equal(1, job["n_attempts"]!.GetValue<int>());
         Assert.Equal(0, job["retry"]!["max_retries"]!.GetValue<int>());
-        Assert.Equal("docker", job["environment"]!["type"]!.GetValue<string>());
-        Assert.Equal("podman", HarborCompile.Job(assistant, "/t", "/j", new AgentRoute(BaseUrl, "sk-secret"), engine: "podman")["environment"]!["type"]!.GetValue<string>());
+        Assert.Equal("podman", job["environment"]!["type"]!.GetValue<string>());
         var agent = job["agents"]![0]!;
         Assert.Equal("claude-code", agent["name"]!.GetValue<string>());
         Assert.Equal("claude-haiku-5-5", agent["model_name"]!.GetValue<string>());
@@ -753,7 +752,7 @@ public class HarborTests
         var config = Exam.LoadConfig(repo.Root, [], file);
         Assert.Equal("podman", config.HarborOrDefault.Engine);
         Assert.Equal(Path.Combine("exams", "auspex.other.json"), config.Source);
-        Assert.Equal("docker", Exam.LoadConfig(repo.Root, []).HarborOrDefault.Engine);
+        Assert.Equal("podman", Exam.LoadConfig(repo.Root, []).HarborOrDefault.Engine);
         Assert.Equal(Path.Combine("exams", "auspex.json"), Exam.LoadConfig(repo.Root, []).Source);
         Assert.Contains("--config nowhere.json: no such file", Assert.Throws<AuspexException>(() => Exam.LoadConfig(repo.Root, [], "nowhere.json")).Message);
     }
@@ -800,12 +799,13 @@ public class HarborTests
     }
 
     [Theory]
-    [InlineData("docker", null)]
     [InlineData("podman", null)]
-    [InlineData("modal", HarborConfig.GoneWhere)]
-    [InlineData("nerdctl", "unknown engine 'nerdctl'; known: docker, podman")]
-    public void Config_KnowsDockerAndPodman_AndSaysWhereModalWent(string engine, string? message)
+    [InlineData("docker", "gone")]
+    [InlineData("modal", "gone")]
+    [InlineData("nerdctl", "unknown engine 'nerdctl'; known: podman")]
+    public void Config_KnowsPodman_AndSaysWhereDockerAndModalWent(string engine, string? message)
     {
+        if (message == "gone") message = HarborConfig.Gone[engine];
         var (repo, _) = AgentRepo();
         using var _r = repo;
         File.WriteAllText(Path.Combine(repo.Root, "exams", "auspex.json"), $$$"""{"harbor": {"engine": "{{{engine}}}"}}""");

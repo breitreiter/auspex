@@ -4,7 +4,8 @@ namespace Auspex;
 
 /// <summary>
 /// A run's Harbor, as its log entry keeps it: the pinned release and the hash of the tasks compiled for it; with nb, the nb layer its images copy (auspex.json harbor.nb, tagged by content); the container
-/// engine every attempt runs on (auspex.json harbor.engine), which holds that layer.
+/// engine every attempt runs on (auspex.json harbor.engine), which holds that layer. Engine defaults to docker because an entry
+/// that names none was written when docker was the default, and its tries were made on it.
 /// </summary>
 record ResolvedHarbor(string Version, string TasksHash, string? NbImage = null, string Engine = "docker", ResolvedRelay? Relay = null);
 
@@ -61,8 +62,8 @@ static class HarborRun
     /// <summary>
     /// Whether a host an agent is to reach has an address inside the range a local engine gives its container networks by
     /// default, and the sentence that says so, or null. A container then takes the address for a neighbour on its own
-    /// network and never leaves it, and the attempt times out with nothing to say why (seen on golem, 2026-11-25: the
-    /// Wi-Fi was 172.17.1.0/24 and Docker's bridge 172.17.0.0/16). A warning and never a refusal: the ranges are the
+    /// network and never leaves it, and the attempt times out with nothing to say why (seen on golem, 2026-11-25, under
+    /// Docker: the Wi-Fi was 172.17.1.0/24 and Docker's bridge 172.17.0.0/16). A warning and never a refusal: the ranges are the
     /// engines' defaults, which a machine may have moved, and only a network in use at the address collides.
     /// </summary>
     public static string? SubnetWarning(string engine, string host, Func<string, System.Net.IPAddress[]> resolve)
@@ -74,7 +75,6 @@ static class HarborRun
         {
             var range = engine switch
             {
-                "docker" when b[0] == 172 && b[1] is >= 17 and <= 31 => "172.17.0.0 to 172.31.255.255",
                 "podman" when b[0] == 10 && b[1] is 88 or 89 => "10.88.0.0 to 10.89.255.255",
                 _ => null,
             };

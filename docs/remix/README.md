@@ -44,8 +44,8 @@ quietly:
 Rootless podman on Arch and on Ubuntu. That is where tries are made
 every day, and a break there is a bug.
 
-- **Docker on Linux** is not maintained. It last worked on the date its
-  guide gives ([docker.md](../docker.md)).
+- **Docker** is not in Auspex. It was taken out on 2026-12-01; the code
+  is kept at the git tag `docker-in-core`.
 - **macOS** is not run.
 - An engine off the machine is not in Auspex. One was built and taken
   out again; the code is kept at the git tag `modal-in-core`.

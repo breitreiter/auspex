@@ -69,8 +69,8 @@ Said plainly, so you do not build on it:
   There is no code for "worse, confirmed" or "a try was lost": read the
   answer or the files. `setup` alone exits 2, when it has no terminal.
 - **A schema name on every file.** The described files above have none.
-- **An extension point for an engine.** `harbor.engine` takes `docker`
-  or `podman` and nothing else.
+- **An extension point for an engine.** `harbor.engine` takes `podman`
+  and nothing else.
 - **An API.** Auspex has no server, and the viewer serves pages to a
   person and nothing to a program. None is planned in this repository.
 

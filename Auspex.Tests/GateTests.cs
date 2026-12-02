@@ -4,7 +4,7 @@ using Auspex;
 
 namespace Auspex.Tests;
 
-/// <summary>Runs only when AUSPEX_GATE names nb's self-contained linux-x64 publish; it needs Docker or podman (AUSPEX_GATE_ENGINE, default docker), uv and Harbor too.</summary>
+/// <summary>Runs only when AUSPEX_GATE names nb's self-contained linux-x64 publish; it needs rootless podman, uv and Harbor too.</summary>
 sealed class GateFactAttribute : FactAttribute
 {
     public GateFactAttribute()
@@ -40,7 +40,7 @@ public class GateTests
             harbor = new
             {
                 nb = Path.GetFullPath(Environment.GetEnvironmentVariable("AUSPEX_GATE")!),
-                engine = Environment.GetEnvironmentVariable("AUSPEX_GATE_ENGINE") is { Length: > 0 } engine ? engine : "docker",
+                engine = "podman",
             },
         }));
         var problems = new List<Problem>();

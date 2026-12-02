@@ -13,15 +13,23 @@ sandbox service, and Auspex supports rootless podman on Linux."
 Coding agents under test run in containers through Harbor. Auspex
 compiles each try into a Harbor task, starts Harbor, and reads back what
 Harbor wrote. Which engine Harbor uses is one setting in the machine's
-config, `harbor.engine`: `docker` or `podman`.
+config, `harbor.engine`, and its one value is `podman`.
 
 - **Podman, rootless, on Arch and Ubuntu** is supported:
   [podman.md](../../podman.md).
-- **Docker on Linux** is in the code and is the default when the field
-  is left out, but it is not maintained. Its guide,
-  [docker.md](../../docker.md), says when it last worked: 2026-11-27,
-  rootless Docker 29.1.3. If that is your engine, start there, and
-  expect to fix what has drifted since.
+- **Docker** was in the code until 2026-12-01 and was taken out. The
+  last revision with it is the git tag `docker-in-core`: there it last
+  passed both gates and conformance on 2026-11-27, rootless Docker
+  29.1.3, and its guide is `docs/docker.md` (now
+  `project/archive/docker.md`). It is the nearest starting point for a
+  Docker fork: Harbor speaks Docker natively, so what comes back is a
+  value in `HarborConfig.Engines`, the Docker range in
+  `HarborRun.SubnetWarning`, and the guide. Setup finding Docker and
+  writing it into its brief (`SandboxPlan`), the gate's
+  `AUSPEX_GATE_ENGINE` (without it the gate runs on podman only) and the
+  wizard's engine line went too; the gate is the one to restore first,
+  since it is how a fork is checked. Expect to fix what has drifted
+  since.
 - **macOS** is not run. What the guides say of it comes from other
   projects' documentation and issues.
 - **A sandbox service** was built once and taken out. The code is at the

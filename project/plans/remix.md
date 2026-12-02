@@ -347,6 +347,10 @@ real money on vendor agents, so it waits for a decision.
    made today") was decided on purpose. A date as a value of an axis
    keeps the rule; a flag on `run` bends it.
 5. **Is the remix exam worth its spend**, and on which agents.
-6. **Is `docker` still the default of `harbor.engine`** when podman is
-   what is run and supported? Changing it breaks every machine file
-   that leaves the field out.
+6. ~~**Is `docker` still the default of `harbor.engine`**~~ Decided (the
+   user, 2026-12-01): no, and Docker is out of the core. Both daily
+   machines are rootless podman, and keeping Docker meant running the
+   gate and conformance on a third machine that is rarely on. Podman is
+   the default and the only value; `docker` is refused with where it
+   went (the git tag `docker-in-core`, `project/archive/docker.md`), as
+   `modal` is.

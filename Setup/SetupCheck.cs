@@ -103,7 +103,7 @@ static class SetupCheck
         {
             case "sandbox":
                 if (job.Where == "hosted") return $"wanted: hosted ({job.Service ?? "not sure which"}), not supported yet";
-                var engine = (string?)config?["harbor"]?["engine"] ?? "docker";
+                var engine = (string?)config?["harbor"]?["engine"] ?? "podman";
                 var uv = Runner.FindOnPath("uv");
                 var plan = Path.Combine(examsDir, SetupFiles.SandboxPlan);
                 return Runner.FindOnPath(engine) is not null && uv is not null

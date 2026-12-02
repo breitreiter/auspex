@@ -273,7 +273,7 @@ public class SetupFilesTests : IDisposable
     [Fact]
     public void SandboxPlan_SaysWhatWasSeen_AndWhichEngineSetupWrote()
     {
-        var seen = new List<SandboxPlan.Observation> { new("OS", "Ubuntu 26.04, x64"), new("uv", "uv 0.9.4"), new("docker", "not found"), new("podman", "podman version 5.6.1") };
+        var seen = new List<SandboxPlan.Observation> { new("OS", "Ubuntu 26.04, x64"), new("uv", "uv 0.9.4"), new("podman", "podman version 5.6.1") };
         Assert.Equal("podman", SandboxPlan.EngineFrom(seen));
         var plan = SandboxPlan.Render(new DateOnly(2026, 11, 8), seen, ["Claude Code"], "podman");
         Assert.Contains("| podman | podman version 5.6.1 |", plan);
@@ -284,6 +284,6 @@ public class SetupFilesTests : IDisposable
     }
 
     [Fact]
-    public void SandboxPlan_WithNoEngine_WritesNone() =>
-        Assert.Null(SandboxPlan.EngineFrom([new("docker", "not found"), new("podman", "not found")]));
+    public void SandboxPlan_WithNoPodman_WritesNone_EvenWithDocker() =>
+        Assert.Null(SandboxPlan.EngineFrom([new("docker", "Docker version 29.1.3"), new("podman", "not found")]));
 }

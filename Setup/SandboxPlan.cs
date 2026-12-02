@@ -14,9 +14,9 @@ static class SandboxPlan
     /// <summary>One observed fact: what was asked, what came back. Nothing here is a diagnosis.</summary>
     public record Observation(string What, string Found);
 
-    /// <summary>The engine to name in auspex.json from what is installed: docker when it is there, else podman when it is, else none.</summary>
+    /// <summary>The engine to name in auspex.json from what is installed: podman when it is there, else none (podman is the only engine).</summary>
     public static string? EngineFrom(IReadOnlyList<Observation> seen) =>
-        Found(seen, "docker") ? "docker" : Found(seen, "podman") ? "podman" : null;
+        Found(seen, "podman") ? "podman" : null;
 
     /// <summary>Asks the machine. Each probe is one short command; a missing tool is "not found", never an error.</summary>
     public static List<Observation> Observe()
@@ -25,10 +25,8 @@ static class SandboxPlan
         {
             new("OS", $"{RuntimeInformation.OSDescription.Trim()}, {RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant()}"),
             new("uv", Version("uv", "--version")),
-            new("docker", Version("docker", "--version")),
+            new("podman", Version("podman", "--version")),
         };
-        if (Found(seen, "docker")) seen.Add(new("docker compose", Version("docker", "compose", "version")));
-        seen.Add(new("podman", Version("podman", "--version")));
         if (Found(seen, "podman"))
         {
             seen.Add(new("`podman compose`", Version("podman", "compose", "version")));
@@ -65,30 +63,28 @@ static class SandboxPlan
 
         b.AppendLine("## What auspex needs").AppendLine();
         b.AppendLine("The requirement, not the route. Any route that ends here is fine.").AppendLine();
-        b.AppendLine("- A container engine Harbor drives: Docker with the Compose v2 and buildx plugins, or rootless podman with its "
-            + "API socket running and docker-compose v2 behind `podman compose`.");
-        b.AppendLine("- For podman: an unqualified-search registry (the egress sidecar is `FROM gogost/gost`) and "
+        b.AppendLine("- Rootless podman, the one engine auspex drives Harbor with, with its API socket running and docker-compose v2 "
+            + "behind `podman compose`. Docker is not supported, even where it is installed.");
+        b.AppendLine("- An unqualified-search registry (the egress sidecar is `FROM gogost/gost`) and "
             + "`compose_warning_logs = false` (Harbor reads the compose banner as agent output).");
         b.AppendLine("- uv on PATH; it runs the pinned Harbor.");
         b.AppendLine(engine is null
-            ? "- `harbor.engine` in `exams/auspex.json` naming the engine (`docker` is the default; setup found neither, so wrote nothing)."
-            : $"- `harbor.engine` in `exams/auspex.json` naming the engine (`docker` is the default; setup wrote `{engine}` here, from what it found).");
+            ? "- `harbor.engine` in `exams/auspex.json` may be left out: `podman` is the default and the only value (setup found no podman, so wrote nothing)."
+            : $"- `harbor.engine` in `exams/auspex.json`: `podman`, the default and the only value (setup wrote `{engine}` here, from what it found).");
         b.AppendLine();
         b.AppendLine("Why each of these exists, and the known traps (Ubuntu's pasta AppArmor profile among them), are in "
-            + "`docs/podman.md` for podman and `docs/docker.md` for Docker (rootless Docker's socket, its bridge's address range, "
-            + "what was not run on macOS). What an agent's container may reach, and that the host's loopback is never to be opened to "
+            + "`docs/podman.md`, checked on Arch and Ubuntu; macOS is not run. What an agent's container may reach, and that the host's loopback is never to be opened to "
             + "containers to reach a model on this machine (auspex relays that port itself), is `docs/network.md`.");
         if (OperatingSystem.IsWindows())
-            b.AppendLine().AppendLine("This is Windows. Harbor on a Windows host has not been tried with auspex; Docker Desktop on WSL2 is the "
-                + "likely route, and `docs/podman.md` and `docs/docker.md` were checked on Linux only. Say so to the user before they spend effort on it.");
+            b.AppendLine().AppendLine("This is Windows. Harbor on a Windows host has not been tried with auspex; podman inside WSL2 is the "
+                + "likely route, and `docs/podman.md` was checked on Linux only. Say so to the user before they spend effort on it.");
         b.AppendLine();
 
         b.AppendLine("## How to proceed").AppendLine();
         b.AppendLine("- Ask before you change anything. Learn what the user may do on this machine: whether it is a managed work "
-            + "laptop, whether installing packages or system services needs approval, whether Docker Desktop's licence is an issue "
-            + "for their employer, whether there is a proxy or a private registry mirror. The right route depends on the answers, "
+            + "laptop, whether installing packages or system services needs approval, whether there is a proxy or a private registry mirror. The right route depends on the answers, "
             + "and a route that needs a ticket the user cannot get is not a route.");
-        b.AppendLine("- Prefer what is already installed" + (engine is null ? "." : $". Here {engine} is present, so finishing it is likely cheaper than adding another engine, unless the user says otherwise."));
+        b.AppendLine("- Prefer what is already installed" + (engine is null ? "." : $". Here {engine} is present, so finishing its setup is likely the cheapest route, unless the user says otherwise."));
         b.AppendLine("- Propose the steps as a short plan and let the user approve it. Run nothing that needs root without saying so "
             + "first. Do not put any API key on a command line or in a file other than the user's auspex env file.");
         b.AppendLine("- If this machine cannot be made to work within the user's constraints, say so plainly. Exams with no agent "

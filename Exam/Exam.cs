@@ -48,15 +48,19 @@ record AgentEndpoint(string? BaseUrl, string? ApiKey, string? Config = null);
 /// <summary>
 /// auspex.json's harbor block: the uv that runs the exam's pinned Harbor (default: uv on PATH), nb's self-contained
 /// linux-x64 publish directory, which the image carries where nb runs through Harbor (relative to exams/, like nb.path), and the container
-/// engine Harbor drives, its environment type: docker (the default) or podman, on this machine. An engine off the machine (Modal) was
-/// taken out of the core on 2026-11-27 and is kept at the tag modal-in-core (project/archive/modal-runs.md).
+/// engine Harbor drives, its environment type: podman, rootless, on this machine, the only engine. Docker was taken out of the
+/// core on 2026-12-01 and is kept at the tag docker-in-core; an engine off the machine (Modal) on 2026-11-27, kept at the tag
+/// modal-in-core (project/archive/modal-runs.md). The field stays as the seam a fork adds an engine at.
 /// </summary>
-record HarborConfig(string Uv = "uv", string? Nb = null, string Engine = "docker")
+record HarborConfig(string Uv = "uv", string? Nb = null, string Engine = "podman")
 {
-    public static readonly string[] Engines = ["docker", "podman"];
-    /// <summary>An engine that was here once, with where its code went.</summary>
-    public const string Gone = "modal";
-    public const string GoneWhere = "the modal engine was moved out of auspex on 2026-11-27; its code is at the git tag modal-in-core, with its plan and guide in project/archive/. Supported: podman";
+    public static readonly string[] Engines = ["podman"];
+    /// <summary>The engines that were here once, each with where its code went.</summary>
+    public static readonly Dictionary<string, string> Gone = new()
+    {
+        ["docker"] = "the docker engine was taken out of auspex on 2026-12-01; its code is at the git tag docker-in-core, with its guide in project/archive/docker.md. Supported: podman, rootless (docs/podman.md)",
+        ["modal"] = "the modal engine was moved out of auspex on 2026-11-27; its code is at the git tag modal-in-core, with its plan and guide in project/archive/. Supported: podman",
+    };
 }
 
 /// <summary>
@@ -345,7 +349,7 @@ sealed class Exam
             if (raw?[field] is not null)
                 problems.Add(new Problem(Path.GetRelativePath(root, file), $"nb.{field}", $"belongs in the exam: exam.json nb.{field}"));
         if (config?.Harbor is { } harbor && !HarborConfig.Engines.Contains(harbor.Engine))
-            problems.Add(new Problem(Path.GetRelativePath(root, file), "harbor.engine", harbor.Engine == HarborConfig.Gone ? HarborConfig.GoneWhere : $"unknown engine '{harbor.Engine}'; known: {string.Join(", ", HarborConfig.Engines)}"));
+            problems.Add(new Problem(Path.GetRelativePath(root, file), "harbor.engine", HarborConfig.Gone.TryGetValue(harbor.Engine, out var where) ? where : $"unknown engine '{harbor.Engine}'; known: {string.Join(", ", HarborConfig.Engines)}"));
         Judges.Validate(config?.Judges, (field, message) => problems.Add(new Problem(Path.GetRelativePath(root, file), field, message)));
         foreach (var (name, endpoint) in config?.Agents ?? [])
         {

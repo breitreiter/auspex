@@ -297,7 +297,7 @@ static class HarborCompile
     /// The key is not here: it goes in the environment of the one Harbor process. auspex's own agents (nb, Qwen
     /// Code) are named by import path; nb's kwargs carry the attempt's host-compiled program and nb's config.
     /// </summary>
-    public static JsonObject Job(Assistant assistant, string taskDir, string jobsDir, AgentRoute route, NbAttempt? nb = null, string engine = "docker", OracleAttempt? oracle = null)
+    public static JsonObject Job(Assistant assistant, string taskDir, string jobsDir, AgentRoute route, NbAttempt? nb = null, string engine = "podman", OracleAttempt? oracle = null)
     {
         var agent = new JsonObject();
         if (OwnAgents.TryGetValue(assistant.Agent!, out var own)) agent["import_path"] = own.Import;

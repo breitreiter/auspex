@@ -187,8 +187,8 @@ when `grade` runs.
 
 ### The engine
 
-`harbor.engine` is `docker` (the default when the field is left out) or
-`podman`; anything else is refused. There is no extension point. In the
+`harbor.engine` is `podman`, the default and the only value; anything
+else is refused, `docker` and `modal` with where their code went. There is no extension point. In the
 source, what depends on the engine is kept to three files: `Run/Harbor.cs`
 (the engine's checks before a run, the image for the built-in harness),
 `Harbor/Compile.cs` (what a try compiles to) and `HarborConfig` in

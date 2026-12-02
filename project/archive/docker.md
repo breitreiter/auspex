@@ -1,5 +1,10 @@
 # Coding agents on Docker
 
+> **Archived 2026-12-01.** Docker was taken out of Auspex that day; rootless podman is the only engine
+> ([`docs/podman.md`](../../docs/podman.md)). The code this page describes is at the git tag `docker-in-core`.
+> Kept as the record of what last worked, and as the starting point for a fork
+> ([Run on another engine](../../docs/remix/recipes/another-engine.md)). Its links are as they were written.
+
 Docker is the default engine (`harbor.engine: docker`, or no
 `harbor.engine` at all). It needs less setting up than podman. Rootless
 Docker needs a little more than rootful, in section 2.

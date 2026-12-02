@@ -88,8 +88,8 @@ auspex setup
 
 The installer puts `auspex`, the viewer `auspex-view` and its bundled
 harness `nb` in `~/.local/bin`; the clone holds the example exams. Running
-coding agents also needs rootless podman (Docker works and is not
-maintained) and uv. macOS and Windows are not supported; to try them, build
+coding agents also needs rootless podman (the only engine; Docker was
+taken out on 2026-12-01) and uv. macOS and Windows are not supported; to try them, build
 from source with the .NET 10 SDK, as
 [`docs/agent.md`](docs/agent.md) shows.
 
@@ -126,7 +126,7 @@ auspex report <exam>   # reports/<exam>/explore/summary.md
 - [`docs/configuration.md`](docs/configuration.md): exams, stages, axes and values, fixtures, checks, judges, and the machine's config
 - [`docs/network.md`](docs/network.md): what a coding agent's container can reach, and why
 - [`docs/service-fixtures.md`](docs/service-fixtures.md): a fixture that brings an API or a docs site the agent can call and cannot read
-- [`docs/podman.md`](docs/podman.md): running coding agents on rootless podman, the engine that is supported; [`docs/docker.md`](docs/docker.md) is not maintained
+- [`docs/podman.md`](docs/podman.md): running coding agents on rootless podman, the one engine
 - [`docs/porting-to-agent-neutral.md`](docs/porting-to-agent-neutral.md): what a fixture needs for a coding agent to run in it
 - [`docs/porting-from-suites.md`](docs/porting-from-suites.md): moving an exam of the earlier shapes to stages and axes
 
