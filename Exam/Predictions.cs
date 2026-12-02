@@ -51,8 +51,9 @@ static class Predictions
             var axes = exam.Axes;
             if (!Regex.IsMatch(name, "^[a-z0-9][a-z0-9._-]*$")) Add("", "a prediction is named in lowercase letters, digits, dots, hyphens and underscores");
             PredictionDef? def;
-            try { def = JsonSerializer.Deserialize<PredictionDef>(File.ReadAllText(file), Exam.JsonOptions); }
-            catch (JsonException e) { Add("", $"not JSON a prediction can be read from: {e.Message}"); continue; }
+            var json = File.ReadAllText(file);
+            try { def = JsonSerializer.Deserialize<PredictionDef>(json, Exam.JsonOptions); }
+            catch (JsonException e) { Add(JsonShape.Field(e), JsonShape.Said<PredictionDef>(e, json)); continue; }
             if (def is null) { Add("", "a prediction is an object: {configuration, changes}"); continue; }
 
             // One full configuration, by the name the exam gives it: never a value with the other axes however they fall.

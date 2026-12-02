@@ -1771,7 +1771,7 @@ and go through every sentence it can print (the answer's `sentence`,
 cautions, not-run lines, `methods`), saying for each what the reader should
 do with it or dropping it.
 
-## A refused exam.json can say a .NET type name (2026-11-29)
+## A refused exam.json can say a .NET type name (2026-11-29; **done** 2026-12-01)
 
 When an exam's JSON does not fit its record, `Exam.Load` passes on the
 `JsonException`'s words: an agent in `agent-onboarding` got

@@ -8,6 +8,16 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A file of the wrong shape is refused in plain words.** When
+  `exam.json`, `fixture.json`, `auspex.json` or a prediction holds a
+  value of the wrong kind, the problem used to pass on .NET's message
+  ("could not be converted to System.Collections.Generic.Dictionary`2[…]").
+  It now says what was expected at that field and what is there
+  ("expected an object of names, each to …, found a list") and points at
+  `docs/configuration.md`; malformed JSON says its line and column. An
+  unknown check type is named, with the nearest one when it is a slip
+  away, in place of a list of every type.
+
 - **`grade` runs the friction rules.** Flagged steps are half of every
   comparison, yet only `auspex friction` wrote them, so a run graded
   without it reported every flagged-steps column as "not read". `grade`

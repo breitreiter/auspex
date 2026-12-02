@@ -74,8 +74,9 @@ sealed record Fixture
             return null;
         }
         FixtureDef? def;
-        try { def = JsonSerializer.Deserialize<FixtureDef>(File.ReadAllText(file), Exam.JsonOptions); }
-        catch (JsonException e) { problems.Add(new Problem(rel, e.Path ?? "", e.Message.Split(" Path:")[0])); return null; }
+        var json = File.ReadAllText(file);
+        try { def = JsonSerializer.Deserialize<FixtureDef>(json, Exam.JsonOptions); }
+        catch (JsonException e) { problems.Add(new Problem(rel, JsonShape.Field(e), JsonShape.Said<FixtureDef>(e, json))); return null; }
         if (def is null) return null;
 
         var before = problems.Count;

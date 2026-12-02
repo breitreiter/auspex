@@ -271,12 +271,31 @@ static class Checks
         _ => $"{ms} ms",
     };
 
+    // The known type a slip of a few letters away from what was written, or none.
+    static string? Nearest(string name)
+    {
+        static int Distance(string a, string b)
+        {
+            var row = Enumerable.Range(0, b.Length + 1).ToArray();
+            for (var i = 1; i <= a.Length; i++)
+            {
+                var (diagonal, row0) = (row[0], i);
+                row[0] = row0;
+                for (var j = 1; j <= b.Length; j++)
+                    (diagonal, row[j]) = (row[j], Math.Min(Math.Min(row[j] + 1, row[j - 1] + 1), diagonal + (a[i - 1] == b[j - 1] ? 0 : 1)));
+            }
+            return row[b.Length];
+        }
+        var (best, distance) = Known.Select(k => (k, Distance(name, k))).MinBy(x => x.Item2);
+        return distance <= Math.Max(2, name.Length / 4) ? best : null;
+    }
+
     /// <summary>Shape-check one field of a check spec at load time. Null when fine.</summary>
     public static string? ValidateSpec(string key, JsonNode? value, string examDir)
     {
         var (name, negated) = Split(key);
         if (NotYet.TryGetValue(name, out var why)) return $"not yet: {why}";
-        if (!Known.Contains(name)) return $"unknown check; known: {string.Join(", ", Known)}";
+        if (!Known.Contains(name)) return $"no check type is called \"{name}\"{(Nearest(name) is { } near ? $" (did you mean \"{near}\"?)" : "")}; the types are under \"Checks\" in docs/configuration.md";
         if (negated && name == "script") return "a script cannot be negated; make the script return the verdict you mean";
         if (name is Judge.Decide or Judge.JudgeCheck) return negated ? "a model check cannot be negated; say what you expect with expect" : Judge.ValidateSpec(name, value);
         if (value is JsonValue v && v.TryGetValue<string>(out var s) && s == FromExpect)

@@ -201,7 +201,51 @@ public class ExamTests
         repo.CopyExam("smoke");
         repo.Write("smoke/exam.json", "{ not json");
 
-        Assert.Contains(repo.Problems("smoke"), p => p.File.EndsWith("smoke/exam.json"));
+        Assert.Contains(repo.Problems("smoke"), p => p.File.EndsWith("smoke/exam.json") && p.Message.StartsWith("not valid JSON at line 1, column 3"));
+    }
+
+    [Theory]
+    [InlineData("configurations", "[\"a\", \"b\"]", "configurations", "expected an object of names, each to an object of names, each to a string, found a list")]
+    [InlineData("tries", "\"four\"", "tries", "expected a whole number, found the string \"four\"")]
+    [InlineData("chained", "1", "chained", "expected true or false, found the number 1")]
+    [InlineData("stages", "{\"a\": {}}", "stages", "expected a list, each item an object, found an object")]
+    [InlineData("labels", "[\"x\"]", "labels", "expected an object of names, each to ")]
+    public void AJsonValueOfTheWrongShape_IsSaidWithoutDotNet(string field, string json, string expectedField, string expected)
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        repo.EditJson("smoke/exam.json", e => e[field] = JsonNode.Parse(json));
+
+        var problem = Assert.Single(repo.Problems("smoke"), p => p.Field == expectedField);
+        Assert.StartsWith(expected, problem.Message);
+        Assert.EndsWith("see docs/configuration.md", problem.Message);
+        Assert.DoesNotContain("System.", problem.Message);
+    }
+
+    [Fact]
+    public void AWrongShapeDeepInAStage_NamesTheFieldThere()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        repo.EditJson("smoke/exam.json", e => e["stages"]![0]!["checks"] = JsonNode.Parse("{\"x\": [\"exit_reason\"]}"));
+
+        var problem = Assert.Single(repo.Problems("smoke"), p => p.Field == "stages[0].checks.x");
+        Assert.StartsWith("expected an object, found a list", problem.Message);
+    }
+
+    [Theory]
+    [InlineData("answer_regexp", "(did you mean \"answer_regex\"?)")]
+    [InlineData("matches_everything", "; the types are under")]
+    public void AnUnknownCheckType_IsNamedWithItsNearestAndTheDocs(string type, string expected)
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        repo.EditJson("smoke/exam.json", e => e["grading"]!["checks"]!["x"] = JsonNode.Parse($"{{\"{type}\": \"y\", \"description\": \"d\"}}"));
+
+        var problem = Assert.Single(repo.Problems("smoke"), p => p.Field == $"grading.checks.x.{type}");
+        Assert.StartsWith($"no check type is called \"{type}\"", problem.Message);
+        Assert.Contains(expected, problem.Message);
+        Assert.EndsWith("docs/configuration.md", problem.Message);
     }
 
     [Fact]

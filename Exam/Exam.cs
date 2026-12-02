@@ -859,13 +859,14 @@ sealed class Exam
 
     private static T? ReadJson<T>(string file, List<Problem> problems) where T : class
     {
+        var json = File.ReadAllText(file);
         try
         {
-            return JsonSerializer.Deserialize<T>(File.ReadAllText(file), JsonOptions);
+            return JsonSerializer.Deserialize<T>(json, JsonOptions);
         }
         catch (JsonException e)
         {
-            problems.Add(new Problem(file, e.Path ?? "", e.Message.Split(" Path:")[0]));
+            problems.Add(new Problem(file, JsonShape.Field(e), JsonShape.Said<T>(e, json)));
             return null;
         }
     }
