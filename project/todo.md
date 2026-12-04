@@ -1981,3 +1981,136 @@ step's summary, the target step opened and highlighted on load, and maybe a
 step range (`#s14-s17`). Friction points and check evidence already name ATIF
 step ids, so they could link the same way, and `compare`/`coverage`'s tries'
 addresses could carry a step when they have one.
+
+## Held-out stages: how would Auspex handle them (the user, 2026-12-02)
+
+To consider, not to build yet. Anthropic's eval skill (`/claude-api
+hillclimb`, in `anthropics/skills` under `skills/claude-api/shared/evals/`)
+guards a loop of changes against overfitting with a split: `train_ids` and
+`test_ids` in its `_state.json`, every case scored every round, only the
+train transcripts ever read by whoever proposes the next change, and "train
+up, test flat" a revert. Auspex invites the same loop (a live value, a
+prediction, a compare) and has nothing for it. Questions to settle first:
+
+- What is split. A case there is a stage here, and an exam has three to six
+  of them; their own guide says not to split a small set and to lean on
+  repetitions. So the answer may be a second exam on the same fixture, more
+  tries, or a mark on a stage, and only the last is new.
+- What a mark would mean. Every number is per try over all its stages
+  (`Tries.cs`), so a split needs the correctness checks held counted per
+  part, in `stats.json`, `compare` and a prediction's changes (a schema
+  bump: `configurations/N`, `answer/N`). It is not in the job's hash, since
+  the agent meets the same stages.
+- Whether Auspex can keep anything held out. Their isolation is procedure:
+  the reader is handed train transcripts only. Here every transcript is in
+  the bank and the viewer. A mark could at most be honoured by `publish`,
+  the viewer and `compare`'s tries' addresses; it would be a statement,
+  never a guarantee, and should say so.
+- What already covers part of it: a prediction written before the tries
+  (`post hoc` otherwise), and the checks and expected values being out of
+  the agent's reach by construction.
+
+## A skill that starts an exam from a Claude eval on disk (the user, 2026-12-02)
+
+An idea, from reading the same skill. What it leaves in a repository, by
+default under `.claude/hillclimb/<flow>/`:
+
+- `_state.json`: metric ids and labels, `train_ids` and `test_ids`,
+  `harness_paths` and their sha, the best round, prices.
+- `baseline/` and `v<N>/`, each with `results.jsonl` (one row per case and
+  repetition: `prompt_id`, the full `prompt`, `tags`, `grade`, `status`,
+  `model`, `usage`), `errors.jsonl`, `traces/<id>_rep<k>.json`; a `v<N>`
+  also has `change.md`, `change.patch` and before/after copies of each
+  edited file.
+- Derived: `state.json` (`hillclimb/v2`, `report/SCHEMA.md`),
+  `trajectory/scores.tsv`, `narrative.md`, `report.html`.
+
+It recommends committing the runner, the inputs, the grader and that
+directory without `traces/`, `report.html`, `state.json` and `trajectory/`.
+Only the results shape is a contract: the cases file, the runner and the
+grader are written in the repository's own idiom ("do not impose a
+framework"), so nothing can parse them. `baseline/results.jsonl` is the one
+standard place the cases can be read from, with their ids, prompts and tags.
+
+A first mapping: a case is a stage and its prompt; a tag has nowhere to go
+(a stage has no labels); the grader becomes script checks, by hand; the
+baseline is the live value and each kept `v<N>` a value whose files are its
+patch; repetitions are tries; the split is the entry above. The fit is
+narrow: their eval calls an application's entry point, and Auspex runs an
+agent in a fixture. It fits where the thing changed is something an agent
+reads (`summary.json`'s `target` of `skill`, `system_prompt` or `tools`),
+as `readme-answers` does, and not where it is the application's own code.
+
+## Reading the tries for what no check asks (the user, 2026-12-03)
+
+A coworker's Claude, reading the transcripts of an exam, found three things
+no check asked about and the friction rules did not flag: Codex invented a
+name where the instructions gave one, Codex made a working branch when told
+not to, and Claude Code tried to commit to main. Each try compiled and
+passed its tests. This entry was first written as "friction a frontier
+reader finds that the rules cannot"; talked through the same day, none of
+the three is friction. Each is an instruction that was written down and not
+followed, with no check for it. Two are in the outcome (the name in the
+code, the branch in the repository) and one is conduct (a call the
+instructions forbade).
+
+What is missing is the third step of the original plan: run it, read the
+transcripts, add checks, regrade, until the bad behaviour shows. Nobody does
+it. Two things would bring it back, and they catch different things:
+
+- **Checks written from the instructions, at planning.** Every "use X" and
+  "do not Y" in a stage's prompt and in what the agent is given to read is a
+  check that can be written before any try. A step in `skills/auspex-exam`:
+  list them, propose one check each, in `quality` or as an observation until
+  someone says it decides right or wrong.
+- **A review of the tries, after.** A skill step for the agent with the bank
+  open: read the transcripts, and propose each finding as a check with the
+  step and a quote that is in it, then regrade and show which earlier tries
+  it now fails. A built-in over the transcript's windows or a `judge` check
+  before a script, because a script check on a try through Harbor is
+  `outdated` until the try is made again, and a built-in regrades for
+  nothing. All three findings above can be a regex on the diff or on the
+  tool calls.
+
+What the reviewing agent finds is never counted itself. It knows the
+configuration, what is live and what was predicted, and has its user's
+skills and memory in context, so two reviews are not comparable. A finding
+becomes a number only as a check: one question, asked of every try. Where
+the finding leads to a change (the docs, say), the change is a value and the
+check is what its prediction names.
+
+Not decided:
+
+- **Whether a finding is kept before it is a check.** A note on a step (the
+  step, a checked quote, a sentence, who made it), shown in the viewer and in
+  no number. Pairs with deep links to one step (above). It could be a file of
+  its own beside the attempt, or a point in `friction.json` with a source
+  that is never summed.
+- **Friction is doing two jobs.** It was meant as waste where the outcome is
+  right: a count a try, fewer is better, compared between configurations. It
+  is also where to look in a long transcript, which has no direction. A
+  reread is both. A refused call is a good place to look and a poor measure:
+  it costs little, and it says something about the agent's conduct or the
+  sandbox working, not about a process that could be shorter. Decide whether
+  the flagged steps a comparison reads (`Configurations.Compare`) should be
+  the labels that are waste only, with conduct shown and not summed. To
+  check first: whether a rule that reads refusals can fire on a vendor's
+  agent at all (`denied` is 0 there by construction), since one that cannot
+  tilts every comparison between assistants.
+- **A reader's points are already counted.** `FrictionReader` recomputes
+  `summary.flagged_steps` over the rules' points and its own, and
+  `Tries.cs` reads that. Not checked: whether a comparison refuses tries
+  some of which a reader read and some not. If it does not, split the
+  summary by source and hold a comparison to one reader (its model and
+  prompt hash) as it is held to one standard. A change to `friction/3`.
+- **A stronger reader**, a question of its own now. `friction --reader` with
+  Opus and the pinned `Instructions`, twice over the 25 labelled runs
+  (`project/view/friction-contract.md`), says what capability alone adds and
+  how far two readings agree. A model question, so the spend is agreed
+  first. Do not give a reader the expected values or any verdict: one that
+  knows the try failed finds more friction in it, and flagged steps stop
+  being a second measure. A narrower reader may be worth more: asked only
+  which instruction was not followed, quoting the instruction and the call
+  or the line of the diff that breaks it, its findings proposed as checks.
+
+Found on the way: adding an axis stales every try in the bank (issue 21).
