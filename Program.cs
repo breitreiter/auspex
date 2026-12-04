@@ -35,7 +35,8 @@ static class Program
 
         A try is current while its configuration's values and the exam's stages are as they were when it was made; one
         made before either changed is stale, listed and never counted. What is live is declared on an axis in exam.json
-        ("live": "<value>").
+        ("live": "<value>"). run refuses while files of the exam or its fixtures are not committed to git, since a try
+        made from them could not be made again as it was (--uncommitted goes on, and marks the tries).
 
         --root <dir>          the repository root holding exams/ (default: current directory)
         --config <file>       list, run, grade: this machine's config in place of exams/auspex.json
@@ -57,6 +58,8 @@ static class Program
         --reader <judge>      friction: a chat judge reads each stage too and adds what rules cannot see (repair, lost, reread, dead-end, workaround), each with a checked quote; a model call per stage, kept beside it and reused
         --reason <text>       retire: why, kept with the mark
         --bring-back          retire: undo it
+        --uncommitted         run: go on though files of the exam or its fixtures are not committed to git; the tries are
+                              counted, said to be made from uncommitted files wherever they are read, and left out by publish
         --anyway              retire: even when a configuration not retired is compared with this one and nothing else
         --json                retire: answer as JSON (retire/1): what was done and what is retired now; publish: as publish/1
         --dir <directory>     publish: where the published root is written; it may hold other published exams
@@ -77,7 +80,7 @@ static class Program
     {
         var root = Directory.GetCurrentDirectory();
         string? nbPath = null, runner = null, configFile = null, reader = null, against = null, asOf = null, reason = null, dir = null;
-        var (bringBack, anyway) = (false, false);
+        var (bringBack, anyway, uncommitted) = (false, false, false);
         var json = false;
         List<string>? within = null;
         List<string>? labels = null, judges = null;
@@ -108,6 +111,7 @@ static class Program
                 case "--reason" when i + 1 < args.Length: reason = args[++i]; break;
                 case "--bring-back": bringBack = true; break;
                 case "--anyway": anyway = true; break;
+                case "--uncommitted": uncommitted = true; break;
                 case "--json": json = true; break;
                 case "--rejudge": rejudge = true; break;
                 case "--reader" when i + 1 < args.Length: reader = args[++i]; break;
@@ -131,7 +135,7 @@ static class Program
             return (positional[0], positional.Skip(1).ToList()) switch
             {
                 ("list", var rest) => Verbs.List(root, rest.FirstOrDefault(), labels, configFile),
-                ("run", [var exam]) => Verbs.Run(root, exam, nbPath, runner, configFile),
+                ("run", [var exam]) => Verbs.Run(root, exam, nbPath, runner, configFile, uncommitted),
                 ("build", [var exam]) => Verbs.Build(root, exam, nbPath, runner, configFile),
                 ("compare", [var exam, var what]) => Verbs.Compare(root, exam, what, against, within, asOf),
                 ("compare", [var exam]) => Verbs.Compare(root, exam, null, against, within, asOf),

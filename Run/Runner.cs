@@ -13,12 +13,14 @@ namespace Auspex;
 /// are in the bank; nothing a person reads is grouped by log entry. Stages is the stage ids in the order they ran,
 /// which is how a try's stage directories are named. An entry written before an exam was stages and axes has no Stages,
 /// or tries with no id: it is of the earlier shape (<see cref="Earlier"/>), and nothing reads its attempts.
+/// Uncommitted is the files of the exam and its fixtures that git did not hold when the run went on anyway
+/// (<see cref="Auspex.Uncommitted"/>); none when all were committed, or when the entry is from before auspex looked (2026-12-04).
 /// </summary>
 record LogEntry(
     string Id, string Exam, string ExamHash, List<SeenConfiguration> Configurations, List<Ref> StageHashes, List<AttemptRef> Attempts,
     string Created, string CommandLine, string Host,
     Dictionary<string, string> Versions, GitInfo? Repo, ResolvedNb Nb,
-    ResolvedHarbor? Harbor = null, List<string>? Stages = null)
+    ResolvedHarbor? Harbor = null, List<string>? Stages = null, List<string>? Uncommitted = null)
 {
     /// <summary>The id a try's directory is named by.</summary>
     public string? IdOf(string key, int attempt) => Attempts.FirstOrDefault(a => a.Configuration == key && a.TryNumber == attempt)?.Id;
@@ -126,13 +128,13 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     /// again, whole, under the next number. Returns the id of the log entry written, or null when there was nothing to make.
     /// </summary>
     public static string? Run(string root, Exam exam, AuspexConfig config, string? nbOverride, string? runnerOverride, string commandLine, TextWriter log,
-        IReadOnlyCollection<string>? keys = null)
+        IReadOnlyCollection<string>? keys = null, List<string>? uncommitted = null)
     {
         RefuseChangedValues(root, exam);
         var bank = Bank.Of(root, exam);
         Standing(exam, bank, log, keys);
         var missing = Bank.Missing(exam, bank, keys);
-        if (missing.Count > 0) return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, missing);
+        if (missing.Count > 0) return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, missing, uncommitted);
         log.WriteLine("nothing to make");
         return null;
     }
@@ -159,7 +161,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
 
     /// <summary>A new run that makes the given tries, stage by stage: only what goes through Harbor among them is compiled.</summary>
     static string Start(string root, Exam exam, AuspexConfig config, string? nbOverride, string? runnerOverride, string commandLine, TextWriter log,
-        List<(Assistant Assistant, StageDef Stage, int TryNumber)> attempts)
+        List<(Assistant Assistant, StageDef Stage, int TryNumber)> attempts, List<string>? uncommitted = null)
     {
         var assistants = exam.Assistants.Where(v => attempts.Any(a => a.Assistant == v)).ToList();
         var tasks = exam.Stages.Where(t => attempts.Any(a => a.Stage == t)).ToList();
@@ -181,7 +183,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             Attempts: attempts.Select(a => new AttemptRef(a.Assistant.Id!, a.Stage.Id!, a.TryNumber, tryIds[(a.Assistant.Id!, a.TryNumber)])).ToList(),
             Created: Now(), CommandLine: commandLine, Host: Environment.MachineName,
             Versions: Versions(nb.Path), Repo: GitInfo(root), Nb: nb,
-            Stages: exam.StageIds);
+            Stages: exam.StageIds, Uncommitted: uncommitted is { Count: > 0 } ? uncommitted : null);
         var agents = assistants.Any(v => v.IsAgent);
         ResolvedRelay? relay = null;
         if (agents)

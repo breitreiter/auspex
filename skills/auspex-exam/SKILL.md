@@ -116,6 +116,13 @@ In the user's repository, `exams/` at the root holds their exams and
 `exams/setup.json` there, all gitignored. Edit only the entries an exam
 needs; setup tracks its own and leaves the rest alone.
 
+Commit the exam and its fixtures before a run that matters. `auspex run`
+refuses while a file of either is not committed to git, because a try
+made from it could not be made again as it was. While you are still
+shaking the exam down, `--uncommitted` goes on: those tries are counted,
+marked wherever they are read, and never published. Never pass it for a
+run the user is paying for.
+
 ```
 exams/<id>/exam.json      description, attempts, fixture, stages (id, about, prompt, expect, its own checks), axes (each with its values), configurations (the ones to run), grading (checks, correctness, integrity, quality), labels
 exams/<id>/values/<axis>/<value>/   the files a value carries

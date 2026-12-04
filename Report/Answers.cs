@@ -161,7 +161,7 @@ static class Answers
         var byKey = tries.Configurations.ToDictionary(v => v.Id);
         var standing = Combinations.Load(exam).Stand(exam);
         var moves = Standard.Moves(root, exam, current);
-        var comparison = Configurations.Compare(exam, byKey, standing, change, against, within, moves);
+        var comparison = Configurations.Compare(exam, byKey, standing, change, against, within, moves, Uncommitted.Of(exam, current));
 
         // Both sides under the checks as they are now. A try with no grade, or one graded only under earlier checks, is not yet graded;
         // the rest of the exam may stay that way, and this comparison may not.

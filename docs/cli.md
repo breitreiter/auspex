@@ -38,6 +38,9 @@ auspex retire <exam>         # which configurations are retired, since when and 
 auspex --version
 ```
 
+`run --uncommitted` goes on though files of the exam or its fixtures are
+not committed to git ("Committed, or said not to be", below).
+
 `--value` and `--configuration` narrow `grade`, `friction` and `report`
 to the configurations the exam carries that hold them. `compare` and
 `coverage` also take `--as-of <time>`, the answer as it stood then, and
@@ -52,7 +55,9 @@ whenever it was made. One made last week counts as one made today. A try
 is **current** while its configuration's values and the exam's stages
 are what they were when it was made; one made before either changed is
 **stale**. `run` first says where each configuration stands, and what it
-is about to make:
+is about to make. Before that it looks at git: while a file of the exam's
+directory or of a fixture's is not committed, it stops and lists them
+(see "Committed, or said not to be" below).
 
 ```
 $ auspex run tern-docs
@@ -118,6 +123,37 @@ or fail for, of those the check applies to:
 grade: a check just added reads all new. `cannot be regraded from what
 was kept` is the outdated script check, above.
 
+## Committed, or said not to be
+
+A try can be made again as it was only if what it met can be had again.
+So `run` asks that the exam's directory and each of its fixtures' be
+committed to git, and the log entry records the commit:
+
+```
+$ auspex run cli-for-agents
+cli-for-agents: 1 file of the exam or its fixtures is not committed to git, so a try made now could not be made again as it was:
+  exams/cli-for-agents/exam.json
+Commit them, or pass --uncommitted: the tries are made and counted, said to be from uncommitted files wherever they are read, and left out by `publish`.
+```
+
+- **What counts as uncommitted.** A file changed since the last commit, one
+  staged, one never added, and one git ignores, since a hook or the
+  checkout can read it all the same. Outside a repository, or in one with
+  no commit, everything.
+- **What is not asked for.** The machine's own files (`exams/auspex.json`
+  and the like are outside the exam's directory), the files Auspex writes
+  beside an exam (`combinations.json`, `retired.json`, `predictions/`),
+  a fixture's `source.exclude` directories and the caches a tool leaves.
+- **`--uncommitted` goes on.** The tries are made and counted like any
+  other. The log entry lists the files (`uncommitted`), and `list`, the
+  report and every comparison that reads those tries say so:
+  "Try 3 of terse was made from uncommitted files (exams/x/exam.json): it
+  is counted, and cannot be made again as it was." `publish` leaves them
+  out.
+
+A commit that is never pushed can be had again on this machine only.
+Auspex does not look at that.
+
 ## What is live
 
 What is live is declared on an axis in `exam.json`, `"live":
@@ -169,6 +205,11 @@ derived from it (`grades/`, `friction.json`). It is what a team viewer
 serves ([team-viewer.md](team-viewer.md)). The directory may already hold
 other published exams; one that already holds this exam is refused.
 
+- **What is left out.** A try made from uncommitted files (`run
+  --uncommitted`) is never published, since whoever reads the folder could
+  not make it again. `publish` says so first, in capitals, with how many
+  and which, and publishes the rest; the folder's numbers are then not
+  this machine's. With nothing else to publish it stops.
 - **Which tries.** Every current, whole try, graded or not: one not yet
   graded under the checks as they are now reads so there, and the output
   counts them. Stale and lost tries stay home.
@@ -208,7 +249,8 @@ Exit 0 when published; 1 when refused, when there is nothing to publish,
 or when the directory already holds the exam. `--json` answers as
 `publish/1`: `did` (`published` or `refused`), `dir`, `tries`,
 `not_graded`, `log_entries`, `fixtures`, `files`, `names` (the files that
-still name this machine) and `refused` (each `file` and `why`). `--to
+still name this machine), `refused` (each `file` and `why`) and `left_out`
+(the current tries made from uncommitted files, never published). `--to
 <viewer>`, which sends the same thing to a running viewer, is not built.
 
 ## Retiring a configuration

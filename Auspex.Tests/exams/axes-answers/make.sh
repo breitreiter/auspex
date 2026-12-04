@@ -14,6 +14,8 @@ cp -r "$repo/fixtures/note" "$root/fixtures/note"
 cp "$repo/exams/nb.example.json" "$root/exams/nb.json"
 printf '{ "nb": { "path": "%s", "config": "nb.json" } }\n' "$(realpath "$nb")" > "$root/exams/auspex.json"
 auspex() { dotnet "$repo/bin/Debug/net10.0/auspex.dll" --root "$root" "$@"; }
+# Committed, since `auspex run` asks that an exam and its fixtures be.
+(cd "$root" && git init -q && git add -A && git -c user.name=auspex -c user.email=auspex@example.invalid commit -qm "scratch")
 auspex build axes-answers > "$root/build.txt"
 # Every named configuration but long-b, which is left as a hole.
 for name in shipped shipped-b rewritten rewritten-b terse-two long rewritten-long; do auspex run axes-answers --configuration "$name" | tail -1; done

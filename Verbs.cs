@@ -46,7 +46,7 @@ static class Verbs
     }
 
     /// <summary>Make what the exam lacks: the configurations it names, or with --configuration or --value the one asked for.</summary>
-    public static int Run(string root, string examId, string? nbPath, string? runner, string? configFile = null)
+    public static int Run(string root, string examId, string? nbPath, string? runner, string? configFile = null, bool uncommitted = false)
     {
         var problems = new List<Problem>();
         var config = Exam.LoadConfig(root, problems, configFile);
@@ -60,7 +60,11 @@ static class Verbs
         // A prediction whose configuration is about to be run is pinned first: the standard it was made under is on record before the tries.
         foreach (var prediction in PredictionsOf(root, exam).Where(c => keys.Contains(c.Configuration.Key)))
             if (Predictions.Stamp(exam, prediction)) Console.WriteLine($"prediction {prediction.Name}: its standard pinned now, before its tries are made");
-        Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys);
+        // What a try meets is committed, or the run says it is not: the commit the log entry records is how a try is made again as it was.
+        var files = Uncommitted.Files(root, exam);
+        if (!uncommitted && Uncommitted.Refusal(exam, files) is { } refusal) throw new AuspexException(refusal);
+        if (files.Count > 0) Console.WriteLine($"not committed to git: {string.Join(", ", files.Take(5))}{(files.Count > 5 ? $" and {files.Count - 5} more" : "")}. These tries will be said to be made from uncommitted files, and `publish` leaves them out");
+        Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files);
         return 0;
     }
 
@@ -497,6 +501,7 @@ static class Verbs
             Console.WriteLine($"  cannot be told from its values alone: {c.Name ?? c.Label}; several of them change the same lines");
         var unchecked_ = axes.Configurations.Where(c => standing.GetValueOrDefault(c.Key).State == Combinations.NotChecked).Select(c => c.Name ?? c.Label).ToList();
         if (unchecked_.Count > 0) Console.WriteLine($"  not checked against its values alone: {string.Join("; ", unchecked_)}  (`auspex build {exam.Id}`)");
+        foreach (var u in Uncommitted.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
         var stale = bank.Select(a => Bank.Stale(exam, a)).OfType<string>().ToList();
         if (stale.Count > 0) Console.WriteLine($"  {Count(stale.Count, "stale stage")}, not counted: {string.Join("; ", stale.GroupBy(w => w).Select(g => $"{g.Key} ({g.Count()})"))}");
     }
@@ -547,6 +552,7 @@ static class Verbs
             foreach (var p in c.Changes) Console.WriteLine($"    {p.Sentence}");
             foreach (var label in c.Labels) Console.WriteLine($"    {label}");
         }
+        foreach (var u in stats.Uncommitted ?? []) Console.WriteLine($"  {u.Sentence}");
         foreach (var (key, mixed) in built.Mixed ?? []) Console.WriteLine($"warning: the tries of {key} were made under mixed conditions: {string.Join("; ", mixed)}");
         foreach (var line in Bank.Describe(selection.Stale, "left out")) Console.WriteLine(line);
         return 0;

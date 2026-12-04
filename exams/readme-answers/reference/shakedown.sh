@@ -22,6 +22,7 @@ exam="$tmp/exams/readme-answers/exam.json"
 for id in "${!answer[@]}"; do
   jq --arg id "$id" --arg a "${answer[$id]}" '(.stages[] | select(.id == $id) | .prompt) = "MOCK:response=ANSWER: \($a)\nWHY: scripted."' "$exam" > "$exam.new" && mv "$exam.new" "$exam"
 done
-cd "$tmp" && git init -q
+# Committed, since `auspex run` asks that an exam and its fixtures be.
+cd "$tmp" && git init -q && git add -A && git -c user.name=auspex -c user.email=auspex@example.invalid commit -qm "scratch"
 "${auspex[@]}" run readme-answers > run.log
 "${auspex[@]}" grade readme-answers | grep "^graded"

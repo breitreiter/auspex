@@ -8,6 +8,22 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **`run` refuses while files of the exam or its fixtures are not
+  committed to git.** A try made from files no commit holds cannot be
+  made again as it was. `run` now looks at the exam's directory and each
+  of its fixtures' and stops, listing the files, when one is changed,
+  never added or ignored, or when the root is in no repository. The files
+  Auspex writes beside an exam (`combinations.json`, `retired.json`,
+  `predictions/`) and a fixture's `source.exclude` directories are not
+  asked for. `--uncommitted` goes on: the tries are made and counted, the
+  log entry lists the files (`uncommitted`), and `list`, the report
+  (`stats.json` `uncommitted`, a section in `summary.md`) and every
+  comparison that reads them say so in a sentence. `publish` leaves such
+  tries out and says how many (`left_out` in `publish/1`), and publishes
+  the rest. Tries made before this change carry no mark: Auspex did not
+  look then. A root that is not a git repository, such as a scratch copy,
+  now needs `git init` and a commit, or the flag.
+
 - **A file of the wrong shape is refused in plain words.** When
   `exam.json`, `fixture.json`, `auspex.json` or a prediction holds a
   value of the wrong kind, the problem used to pass on .NET's message

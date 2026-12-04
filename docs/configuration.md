@@ -499,6 +499,11 @@ any directory named in `source.exclude`, and the caches a tool leaves
 where a test was run (`__pycache__`, `.pytest_cache`, `.mypy_cache`,
 `.ruff_cache`); the fixture's hash leaves all of these out too.
 
+A fixture given as a `path` is files on disk, and they must be committed
+to git before a try is made in it: `run` refuses otherwise, or goes on
+with `--uncommitted` and marks the tries ([cli.md](cli.md), "Committed, or
+said not to be"). The same holds for the exam's own directory.
+
 A fixture's `expect` is a default that a stage's `expect` overlays one
 top-level key at a time: a stage's `files_touched` replaces the
 fixture's whole `files_touched`. The merged block is what `"@expect"`

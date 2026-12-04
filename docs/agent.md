@@ -187,6 +187,12 @@ auspex list <id>               # validates the exam and shows its configurations
 auspex build <id>              # shows what each value changes, with nothing run
 ```
 
+Commit the exam and its fixtures before the run you pay for. `auspex run`
+stops while a file of either is not committed to git, since a try made
+from it could not be made again as it was. `--uncommitted` goes on while
+the exam is still being shaken down; those tries are counted, marked in
+every report, and left out when you publish.
+
 When the exam needs a provider you have not added, run `auspex setup`.
 
 ## 4. The sandbox, for coding agents under test

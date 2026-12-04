@@ -30,6 +30,10 @@ public sealed class AxesBank : IDisposable
         var exam = JsonNode.Parse(File.ReadAllText(examFile))!;
         exam["tries"] = 1;
         File.WriteAllText(examFile, exam.ToJsonString());
+        // Committed, since `auspex run` asks that an exam and its fixtures be.
+        Git("init", "-q");
+        Git("add", "-A");
+        Git("-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "test");
 
         foreach (var name in new[] { "shipped", "shipped-b", "rewritten", "rewritten-b" })
         {
@@ -52,6 +56,13 @@ public sealed class AxesBank : IDisposable
         process.WaitForExit();
         Assert.True(process.ExitCode == 0, $"auspex {string.Join(' ', args)} exited {process.ExitCode}: {error.Result}");
         return output.Result;
+    }
+
+    void Git(params string[] args)
+    {
+        using var process = Process.Start(new ProcessStartInfo("git", args) { WorkingDirectory = Root, RedirectStandardError = true })!;
+        process.WaitForExit();
+        Assert.True(process.ExitCode == 0, $"git {string.Join(' ', args)}: {process.StandardError.ReadToEnd()}");
     }
 
     public void Dispose() => Directory.Delete(_temp, recursive: true);

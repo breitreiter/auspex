@@ -43,7 +43,7 @@ record AxisComparison(string Axis, string Value, string Live, List<ComparedCell>
 /// together. Judges are the endpoints whose verdicts the tries hold, each with the checks it graded, when any check asks a model.
 /// </summary>
 record ConfigurationsFile(string Schema, string Exam, bool Chained, List<AxisInfo> Axes, List<StageInfo> Stages, List<ConfigurationRow> Configurations, List<Dictionary<string, string>> Excluded,
-    List<AxisComparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null);
+    List<AxisComparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null, List<UncommittedTries>? Uncommitted = null);
 
 static class Configurations
 {
@@ -59,6 +59,7 @@ static class Configurations
         current = current.Where(a => !ungraded.Contains((a.Configuration, a.TryNumber))).ToList();
         rows = rows.Where(r => !ungraded.Contains((r.Configuration, r.TryNumber))).ToList();
         var moves = Standard.Moves(root, exam, current);
+        var uncommitted = Auspex.Uncommitted.Of(exam, current);
         var (tries, friction) = Tries.Compute(root, exam, current, bank, rows, built);
         var byKey = tries.Configurations.ToDictionary(v => v.Id);
         bool Live(Configuration c) => axes.Def.Any(a => a.Value.Live is not null) && axes.Def.All(a => a.Value.Live is null || a.Value.Live == c[a.Key]);
@@ -82,7 +83,7 @@ static class Configurations
         var comparisons = new List<AxisComparison>();
         foreach (var (axis, def) in axes.Def.Where(a => a.Value.Live is not null))
             foreach (var value in def.Values!.Keys.Where(v => v != def.Live))
-                comparisons.Add(Compare(exam, byKey, standing, axis, value, def.Live!, moves: moves));
+                comparisons.Add(Compare(exam, byKey, standing, axis, value, def.Live!, moves: moves, uncommitted: uncommitted));
 
         var methods = "A configuration is one value on every axis. A try is every stage that applies in its configuration, once, in one workspace, and gives two numbers: "
             + "the correctness checks it held, and its flagged steps (the steps inside any friction point). "
@@ -96,7 +97,8 @@ static class Configurations
         return (new ConfigurationsFile(Schema, exam.Id, exam.Chained,
                 axes.Def.Select(a => new AxisInfo(a.Key, a.Value.About, a.Value.Live, a.Value.Values!.Select(v => new ValueInfo(v.Key, v.Value!.Note, axes.ValueHashes[(a.Key, v.Key)], v.Value.Why)).ToList())).ToList(),
                 tries.Stages, configurations, axes.Excludes.Select(e => new Dictionary<string, string>(e)).ToList(), comparisons, tries.Lost, methods, built, moves.Count > 0 ? moves : null,
-                predictions is { Count: > 0 } ? PredictionOutcomes.Compute(exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null), friction);
+                predictions is { Count: > 0 } ? PredictionOutcomes.Compute(exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null,
+                uncommitted.Count > 0 ? uncommitted : null), friction);
     }
 
     /// <summary>
@@ -106,8 +108,8 @@ static class Configurations
     /// is "better here, worse there", and they are not read as one: opposite differences would cancel into "the same".
     /// </summary>
     public static AxisComparison Compare(Exam exam, IReadOnlyDictionary<string, ConfigurationTries> byKey, Dictionary<string, (string State, List<string> Paths)> standing,
-        string axis, string value, string against, IReadOnlyDictionary<string, string>? within = null, IReadOnlyList<StandardMove>? moves = null) =>
-        Compare(exam, byKey, standing, new Dictionary<string, string> { [axis] = value }, new Dictionary<string, string> { [axis] = against }, within, moves);
+        string axis, string value, string against, IReadOnlyDictionary<string, string>? within = null, IReadOnlyList<StandardMove>? moves = null, IReadOnlyList<UncommittedTries>? uncommitted = null) =>
+        Compare(exam, byKey, standing, new Dictionary<string, string> { [axis] = value }, new Dictionary<string, string> { [axis] = against }, within, moves, uncommitted);
 
     /// <summary>The tries, by configuration and number, with a completed stage that holds no grade under the standard as it is now.</summary>
     public static HashSet<(string Configuration, int TryNumber)> NotGraded(string root, Exam exam, IEnumerable<BankAttempt> current) =>
@@ -118,7 +120,8 @@ static class Configurations
     /// how a configuration is compared with another (plans/axes-build.md, 3c): the change is the axes on which they differ.
     /// </summary>
     public static AxisComparison Compare(Exam exam, IReadOnlyDictionary<string, ConfigurationTries> byKey, Dictionary<string, (string State, List<string> Paths)> standing,
-        IReadOnlyDictionary<string, string> change, IReadOnlyDictionary<string, string> instead, IReadOnlyDictionary<string, string>? within = null, IReadOnlyList<StandardMove>? moves = null)
+        IReadOnlyDictionary<string, string> change, IReadOnlyDictionary<string, string> instead, IReadOnlyDictionary<string, string>? within = null, IReadOnlyList<StandardMove>? moves = null,
+        IReadOnlyList<UncommittedTries>? uncommitted = null)
     {
         var axes = exam.Axes!;
         // In the order the exam declares its axes, so a change reads the same however it was asked for.
@@ -167,6 +170,9 @@ static class Configurations
         // Where the checks changed after these tries were graded: a number here may have moved with nothing re-run.
         foreach (var move in (moves ?? []).Where(m => m.Configurations.Any(k => inIt.Any(c => c.Key == k))))
             cautions.Add("The standard moved: " + move.Sentence);
+        // Where a side's tries were made from files git does not hold: the comparison stands, and cannot be made again from a commit.
+        foreach (var made in (uncommitted ?? []).Where(u => inIt.Any(c => c.Key == u.Configuration)))
+            cautions.Add(made.Sentence);
         var verdict = compared.Count == 0 ? "nothing_to_compare" : disagree ? "better_here_worse_there" : (pooled?.Held ?? compared[0].Held!).Direction;
         var sentence = Sentence($"{value} against {against}", cells, compared, pooled, notRun, disagree);
         // In the record one axis reads as it always did: the axis, its value and the value it is compared with.
@@ -319,6 +325,12 @@ static class Configurations
             md.AppendLine().AppendLine("## The standard moved").AppendLine();
             md.AppendLine("The checks changed after some of these tries were graded, and the tries were graded again without being made again. Every number here is under the checks as they are now.").AppendLine();
             foreach (var m in moved) md.AppendLine($"- {m.Sentence}");
+        }
+        if (stats.Uncommitted is { Count: > 0 } loose)
+        {
+            md.AppendLine().AppendLine("## Made from uncommitted files").AppendLine();
+            md.AppendLine("Some files of the exam or its fixtures were not committed to git when these tries were made, so no commit holds what they met. They are counted here like any other try; `auspex publish` leaves them out.").AppendLine();
+            foreach (var u in loose) md.AppendLine($"- {u.Sentence}");
         }
         if (stats.Predictions is { Count: > 0 } proposed)
         {

@@ -26,10 +26,11 @@ record PublishRefusal(string File, string Why);
 /// <summary>
 /// What `publish` answers (`publish/1`). Did is `published` or `refused`. Tries counts the tries published, NotGraded
 /// those among them with no grade under the checks as they are now. Names are the published files that still name this
-/// machine, said and never refused; Refused the files that stopped it, when it was.
+/// machine, said and never refused; Refused the files that stopped it, when it was. LeftOut counts the current tries
+/// made from uncommitted files, which are never published.
 /// </summary>
 record PublishAnswer(string Schema, string Exam, string Did, string Dir, int Tries, int NotGraded, int LogEntries, List<string> Fixtures, int Files,
-    List<string> Names, List<PublishRefusal> Refused)
+    List<string> Names, List<PublishRefusal> Refused, int LeftOut = 0)
 {
     public const string SchemaName = "publish/1";
 }
@@ -60,8 +61,13 @@ static partial class Publish
         if (Directory.Exists(Layout.Bank(dest, exam.Id))) throw new AuspexException($"{Layout.Bank(dest, exam.Id)} exists: {dest} already holds {exam.Id}. Remove it, or publish to another directory");
 
         var current = Bank.Select(root, exam).Current;
+        // A try made from files git does not hold cannot be made again by whoever reads the published root, so it does not go.
+        var loose = Uncommitted.Of(exam, current);
+        var left = current.Where(a => a.Entry.Uncommitted is { Count: > 0 }).Select(a => a.Try).Distinct().Count();
+        current = current.Where(a => a.Entry.Uncommitted is not { Count: > 0 }).ToList();
         var tries = current.GroupBy(a => a.Try).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
-        if (tries.Count == 0) throw new AuspexException($"{exam.Id} has no current tries to publish: `auspex run {exam.Id}` makes them");
+        if (tries.Count == 0) throw new AuspexException(left == 0 ? $"{exam.Id} has no current tries to publish: `auspex run {exam.Id}` makes them"
+            : $"{exam.Id} has no tries to publish: its {left} current {(left == 1 ? "try was" : "tries were")} made from uncommitted files, which `publish` leaves out. Commit the exam and its fixtures, and `auspex run {exam.Id}` makes tries that can be published");
         var notGraded = tries.Count(t => t.Any(a => a.Status == AttemptStatus.Completed && !Standard.Current(exam, exam.StageOf(a.Stage), a.Dir(root))));
 
         var staging = Path.Combine(dest, $".publishing-{exam.Id}");
@@ -116,6 +122,11 @@ static partial class Publish
             }
 
             var lines = new List<string>();
+            if (left > 0)
+            {
+                lines.Add($"LEFT OUT: {left} {(left == 1 ? "try" : "tries")} made from uncommitted files {(left == 1 ? "is" : "are")} not in this folder, so its numbers are not this machine's:");
+                lines.AddRange(loose.Select(u => $"  {u.Sentence}"));
+            }
             if (names.Count > 0)
             {
                 lines.Add($"this folder names this machine in {names.Count} file{(names.Count == 1 ? "" : "s")} (its name, the home directory or auspex's root, in what an agent did or saw); read them before it goes anywhere:");
@@ -124,7 +135,7 @@ static partial class Publish
             }
             lines.Add($"{exam.Id}: published {tries.Count} {(tries.Count == 1 ? "try" : "tries")} from {entries.Count} log {(entries.Count == 1 ? "entry" : "entries")}, with {(fixtures.Count == 0 ? "no fixture" : "fixtures " + string.Join(", ", fixtures))}, to {dest}");
             if (notGraded > 0) lines.Add($"{notGraded} of them {(notGraded == 1 ? "is" : "are")} not yet graded under the checks as they are now, and will read so there: `auspex grade {exam.Id}` first brings them in");
-            return (new(PublishAnswer.SchemaName, exam.Id, "published", dest, tries.Count, notGraded, entries.Count, fixtures, files.Count, names, []), lines);
+            return (new(PublishAnswer.SchemaName, exam.Id, "published", dest, tries.Count, notGraded, entries.Count, fixtures, files.Count, names, [], left), lines);
         }
         finally
         {

@@ -131,6 +131,7 @@ in the order the verbs run them. Every file is one concern:
 | `Exam/Predictions.cs` | `exams/<exam>/predictions/<name>.json`: one configuration the exam names, what it is compared with (`against`, or what is live), and the changes expected, each a check or a metric (`held`, `flagged_steps`, `tool_calls`, `tokens`, `duration`) with `more` or `less`; validation; when it was made (`written`, its author's, required: a date or a time in UTC); the pin (`Predictions.Stamp`: each stage's standard when Auspex first saw it, set once). Committed with the exam and in no hash |
 | `Exam/Retired.cs` | `exams/<exam>/retired.json`: the named configurations retired, each with its reason and date (`auspex retire`, `--bring-back`). Committed with the exam and in no hash. Nothing is deleted: `run` makes no new tries of one (`Verbs.ForRun`) and the main lists leave it out; the live configuration cannot be retired; `retire --json` answers as `retire/1` (`RetireAnswer`) |
 | `Run/Runner.cs` | `run`: where each configuration stands (`Standing`), then the tries it lacks made, each whole: every applicable stage in one workspace, restored between stages unless chained; a lost try made again under the next number, never continued; the log entry (`log/<id>/entry.json`), `exams-seen/` and each stage's manifest, hooks, nb as a subprocess, a try through Harbor; a changed value under a name that made tries refused (`RefuseChangedValues`) |
+| `Run/Uncommitted.cs` | whether what a try meets is committed to git: the files of an exam's directory and its fixtures' that HEAD does not hold as they are (`Uncommitted.Files`: changed, staged, never added or ignored; outside a repository, the directories), what `run` says when it stops, and a configuration's tries made anyway with the sentence that travels with them (`Uncommitted.Of`) |
 | `Run/GitFiles.cs` | a value's files or a tree parameter from a git revision: cloned once under `.auspex/files/<rev>`, a `paths` subset copied to `<rev>-<hash>` (`GitFiles.Fetch`); a path the revision lacks stops the run |
 | `Run/Build.cs` | `build`: the starting workspace of the reference twice, of each value alone and of each several-valued configuration, with the setup hooks and nothing run; a value's change (`ValueChange`) and the combination check, whose changes to one file are merged line by line |
 | `Run/Bank.cs` | an exam's bank: the log entries of this shape (`Bank.Entries`; the earlier ones only counted, `Bank.Earlier`), each stage of each try (`Bank.Of`), current or stale by the configuration's and the job's hashes it was made under (`Bank.Stale`), the tries a configuration lacks (`Bank.Missing`), the selection `--value` and `--configuration` narrow (`Bank.Select`) |
@@ -654,6 +655,16 @@ The directories are for reading, not for namespaces: everything is
   and list the stale ones; a new or changed check is a regrade of every
   current try, never a rerun, except a script check through Harbor, whose
   verdicts go `outdated` (above) until the tries are made again.
+- **What a try meets is committed, or the try says it is not** (the user, 2026-12-03). `Verbs.Run` refuses while a
+  file of the exam's directory or of a fixture's is not in git's HEAD as it is (`Uncommitted.Files`), and
+  `--uncommitted` goes on. The refusal is the verb's, at the boundary: `Runner.Run` only records the list it is
+  handed in the log entry (`uncommitted`), so the tests' temp roots, which are no repositories, run unmarked.
+  The files Auspex writes beside an exam (`combinations.json`, `retired.json`, `predictions/`), a fixture's
+  `source.exclude` directories and `Tree.Litter` are not asked for; an ignored file is, since a hook can read it.
+  A try of such a run is counted and marked: `list`, the report (`stats.json` `uncommitted`, a section of
+  `summary.md`) and every comparison's cautions carry `UncommittedTries.Sentence`, and `publish` leaves the try out,
+  says so first and publishes the rest (`left_out`). An entry from before this has no list and is read as
+  committed. The viewer does not show the mark yet.
 - **Reports are stamped and kept.** `report <exam>` writes
   `reports/<exam>/explore/`; one already there is moved into a directory
   named by its build time beside it. `stats.json` `built_from` is the

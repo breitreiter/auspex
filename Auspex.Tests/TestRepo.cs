@@ -108,12 +108,22 @@ sealed class TestRepo : IDisposable
         });
 
     /// <summary>`auspex run` as the verb does it: the configurations the exam names (or those asked for), made. Returns the log entry's id and what was printed.</summary>
-    public (string? Id, string Log) Run(string examId, List<string>? values = null, string? configuration = null, AuspexConfig? config = null)
+    public (string? Id, string Log) Run(string examId, List<string>? values = null, string? configuration = null, AuspexConfig? config = null, List<string>? uncommitted = null)
     {
         var log = new StringWriter();
         var (exam, keys) = Verbs.ForRun(Root, LoadExam(examId), null, values, configuration);
-        var id = Runner.Run(Root, exam, config ?? Exam.LoadConfig(Root, []), null, null, "test", log, keys);
+        var id = Runner.Run(Root, exam, config ?? Exam.LoadConfig(Root, []), null, null, "test", log, keys, uncommitted);
         return (id, log.ToString());
+    }
+
+    /// <summary>Commit everything under the temp root to a git repository there, made on the first call.</summary>
+    public void Commit()
+    {
+        string[] who = ["-c", "user.name=test", "-c", "user.email=test@example.invalid"];
+        if (!Directory.Exists(Path.Combine(Root, ".git"))) Subprocess.Run("git", ["init", "-q"], Root);
+        Subprocess.Run("git", ["add", "-A"], Root);
+        var made = Subprocess.Run("git", [.. who, "commit", "-q", "--allow-empty", "-m", "test"], Root);
+        if (made.ExitCode != 0) throw new InvalidOperationException(made.Stderr);
     }
 
     /// <summary>The smoke exam's two named configurations, by key: a (the first Mock, nothing laid over) and b (the second Mock, with the extra files).</summary>
