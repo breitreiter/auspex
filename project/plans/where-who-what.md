@@ -910,6 +910,84 @@ inline text that explains what a row means. No sentence per row is to
 be added for this. What the viewer does with a partly lined-up
 comparison waits for a design of its own.
 
+### Showing stages that do not line up (2026-12-05; mine, to confirm)
+
+The hard case: the exam has stages A, B, C, D; Foo has tries of A and
+D, Bar of A and B. Asked for with no sentence a row.
+
+**The viewer has most of it already,** because a stage's `when` makes
+the same shape today (in `code-change` a configuration runs only its
+repository's stages). The compare page's Stages section shows "–" for
+a side without a stage and "only in Bar" as the outcome
+(`View/ComparePage.cs`); the configuration page's Stages table gives
+"right in r of n tries" with an n per stage. What is missing is one
+mark, and what the top numbers are taken over.
+
+**The mark: a stage strip.** One slot a stage of the exam, in the
+exam's order, no words; its legend sits with the section heading, as
+`project/view/exam-page.md` already asks.
+
+```
+Foo   ■ · · ■
+Bar   ■ ■ · ·
+      A B C D
+```
+
+- filled: every try has the stage
+- half: some tries have it (a stage added after the first tries)
+- a faint dot: not asked. Not the dashed square (`sq-lost`), which
+  already means not reached or undecided.
+
+**Exam page, the configurations table.** The strip sits in the
+Configuration cell beside "N of M tries", and only when some
+configuration of the exam is short of a stage; an exam where all line
+up shows nothing new. The measure cells stay: Checks held already
+carries its own denominator, and rows already differ in it under
+`when`. The table does not line rows up. Ticking two and comparing
+does.
+
+**Compare page.**
+
+```
+Foo vs Bar   [ Foo is better · not confirmed ]
+Stages   Foo ■ · · ■
+         Bar ■ ■ · ·        1 of 4 in both
+
+Tries · over stage A
+  Checks held   Foo  ●●●● 3/3
+                Bar  ●●●● 2/3
+Stages
+  A   3 over 2   right in 4 over 3 of 4   Higher, cannot confirm
+  B   – over 2                            only in Bar
+  D   3 over –                            only in Foo
+```
+
+- The two strips, one above the other, are a fact in the header beside
+  "Tries" and "As of". The column both fill is the explanation.
+- The headline and all five measures are taken over the stages both
+  sides have, and only those: checks held, and flagged steps, tool
+  calls, tokens and time too, since a try's totals over different
+  stages are no more comparable. The section's heading names them.
+- The Stages table is as it is. B and D keep their one-sided numbers
+  for close reading and get no outcome. C has no row (neither side has
+  it) and is two faint dots in the strip.
+- No stage in both: the headline says "not compared"; the note for
+  that is already there.
+
+**Configuration page.** In the tries table, "Stages in order" leaves a
+faint dot where a try was not asked a stage, so the columns stay lined
+up from try to try. Orphaned attempts are not drawn. The Stages table
+does not change.
+
+**`compare` and `answer/1`** carry the same: the stages compared, and
+the stages not compared with the side that lacks each, as fields beside
+every number taken across stages.
+
+**Later, not proposed:** a stage filter on the exam table (a chip a
+stage, every measure taken over the chosen ones, a row that lacks one
+dashed out). It would make the table itself line up and it sits well
+with filtering by label. It is more than this needs.
+
 ## Git (the user's question, 2026-12-04; mine, to confirm)
 
 Whether to lean on git more, and whether that helps the core need: to
@@ -1170,8 +1248,8 @@ Each ends with the suites green and something to look at.
    chained exam whose stage list changed is another thing; not chained,
    a stage added or removed is missing data, and a comparison counts
    every stage once and gives no share. Open inside it: how the
-   viewer shows a partly lined-up comparison without more text (pinned);
-   whether a
+   viewer shows a partly lined-up comparison without more text
+   (proposed: "Showing stages that do not line up"); whether a
    stage added later is filled by whole new tries or by that stage
    alone.
 
