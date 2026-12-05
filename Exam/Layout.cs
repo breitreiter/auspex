@@ -41,6 +41,8 @@ static class Layout
     public const string ManifestFile = "manifest.json";
     /// <summary>A try's record of parts (met/1), in the try's directory beside its stages.</summary>
     public const string MetFile = "met.json";
+    /// <summary>Beside an exam's tries: the files of each workspace a try started from, kept once (start/1).</summary>
+    public const string StartsDir = "starts";
     public const string StatusFile = "status";
     public const string ProgramFile = "program.nb";
     public const string CompiledProgramFile = "program.jsonl";
@@ -84,6 +86,8 @@ static class Layout
     /// <summary>One stage of a try: under the try by its place among the exam's stages and its id, so the directory lists in the order the stages ran.</summary>
     public static string Attempt(string root, string examId, string stage, IReadOnlyList<string> stages, string id) =>
         Path.Combine(Try(root, examId, id), StagesDir, $"{stages.ToList().IndexOf(stage) + 1}-{stage}");
+    /// <summary>The files of one start, by the start's hash with its colon made a dash so it is a file name everywhere.</summary>
+    public static string Start(string root, string examId, string start) => Path.Combine(Bank(root, examId), StartsDir, start.Replace(':', '-') + ".json");
     /// <summary>The checkout a try runs in, which its stages share.</summary>
     public static string Work(string root, string examId, string id) => Path.Combine(root, WorkDir, examId, id);
     /// <summary>A stage's workspace rebuilt for grading: the fixture with the stage's diff on it, since the try's own checkout only holds what the last stage left.</summary>

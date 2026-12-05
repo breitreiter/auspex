@@ -9,7 +9,7 @@ namespace Auspex;
 /// its met.json, else its log entry's for the configuration (a try the run never began), else one given to a try made
 /// before parts were recorded (<see cref="Parts.AdoptOne"/>); none when such a try does not pass.
 /// </summary>
-record BankAttempt(LogEntry Entry, string Configuration, string Stage, int TryNumber, string Status, string ConfigurationHash, string StageHash, Met? Met = null)
+record BankAttempt(LogEntry Entry, string Configuration, string Stage, int TryNumber, string Status, string ConfigurationHash, string StageHash, Met? Met = null, string? Start = null)
 {
     public string Label => $"{Configuration}/{TryNumber}/{Stage}";
     /// <summary>The id the try is kept under.</summary>
@@ -112,7 +112,7 @@ static class Bank
                 // A try never begun has no manifest, so a record given from one of its stages that has one is the try's.
                 if (manifest is not null || met is not null) records[a.Id!] = met;
             }
-            return new BankAttempt(entry, a.Configuration, a.Stage, a.TryNumber, Runner.ReadStatus(dir), configurationHash, stageHash, met);
+            return new BankAttempt(entry, a.Configuration, a.Stage, a.TryNumber, Runner.ReadStatus(dir), configurationHash, stageHash, met, manifest?.StartTree);
         })).ToList()
             // A try's stages share one record: the one given from its first stage with a manifest.
             .Select(a => records.TryGetValue(a.Try, out var met) ? a with { Met = met } : a).ToList();

@@ -91,6 +91,9 @@ static partial class Publish
                 Directory.CreateDirectory(Layout.Try(staging, exam.Id, a.Try));
                 Runner.WriteJson(Path.Combine(Layout.Try(staging, exam.Id, a.Try), Layout.MetFile), a.Met!);
             }
+            // The workspaces the published tries started from, so a reader can tell two starts apart.
+            foreach (var start in current.Select(a => a.Start).OfType<string>().Distinct())
+                if (File.Exists(Layout.Start(root, exam.Id, start))) Copy(Layout.Start(root, exam.Id, start), Layout.Start(staging, exam.Id, start));
             foreach (var a in current)
             {
                 var (from, to) = (a.Dir(root), a.Dir(staging));

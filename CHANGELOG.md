@@ -8,6 +8,29 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **`run` keeps the exam as it is on disk, and no longer stops for
+  uncommitted files.** Before it makes anything, in a root that is a
+  git repository, `run` commits the exam's directory, its fixtures and
+  its runner as they are on disk under `refs/auspex/<exam>/<log id>`,
+  with an index of its own, so the branch, the index and the working
+  tree are not touched. The log entry records it (`snapshot`). Tries
+  made while some of those files are not committed are still marked
+  and left out by `publish`, and their sentence now says where what
+  they met is kept. `--uncommitted` is accepted and does nothing, and
+  goes in the next version.
+- **Where each try started is recorded, and a configuration whose tries
+  started differently is said.** Through Harbor a try's start is now
+  the content of the compiled `environment/` (`start_tree` in its
+  manifests, which bare tries already had); both are in `met.json` as
+  `start`. The files of each start are kept once in
+  `bank/<exam>/starts/<start>.json` (`start/1`), and `publish` copies
+  those of the tries it publishes. `list`, `grade`, the report
+  (`stats.json` `started_differently`, a "Started differently" section)
+  and every comparison that reads such tries say so; a comparison's
+  cells give the paths on which the two sides' starts differ
+  (`start_differs`, `start_not_compared`). The start is no part of the
+  record: it never makes a try stale. Tries made before this read as
+  "not recorded" and raise nothing.
 - **Breaking: a try is matched by a record of what it met, part by
   part.** Each try now writes `met.json` (`met/1`) in its directory,
   and each log entry keeps the same record for every configuration it

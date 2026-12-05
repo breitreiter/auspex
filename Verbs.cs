@@ -60,10 +60,10 @@ static class Verbs
         // A prediction whose configuration is about to be run is pinned first: the standard it was made under is on record before the tries.
         foreach (var prediction in PredictionsOf(root, exam).Where(c => keys.Contains(c.Configuration.Key)))
             if (Predictions.Stamp(exam, prediction)) Console.WriteLine($"prediction {prediction.Name}: its standard pinned now, before its tries are made");
-        // What a try meets is committed, or the run says it is not: the commit the log entry records is how a try is made again as it was.
+        // What a try meets is committed, or the run says it is not. The run's snapshot holds it either way (slice 1b), so
+        // nothing is refused: --uncommitted is accepted and does nothing, for one version.
         var files = Uncommitted.Files(root, exam);
-        if (!uncommitted && Uncommitted.Refusal(exam, files) is { } refusal) throw new AuspexException(refusal);
-        if (files.Count > 0) Console.WriteLine($"not committed to git: {string.Join(", ", files.Take(5))}{(files.Count > 5 ? $" and {files.Count - 5} more" : "")}. These tries will be said to be made from uncommitted files, and `publish` leaves them out");
+        if (files.Count > 0) Console.WriteLine(Uncommitted.Said(files));
         Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files);
         return 0;
     }
@@ -306,6 +306,7 @@ static class Verbs
         foreach (var line in Auspex.Grade.ByCheck(grades, before)) Console.WriteLine(line);
         if (Auspex.Grade.OutdatedSummary(exam.Id, grades) is { } summary) Console.WriteLine(summary);
         foreach (var move in Standard.Moves(root, exam, selection.Current)) Console.WriteLine($"  the standard moved: {move.Sentence}");
+        foreach (var spread in Starts.Spread(root, exam, selection.Current.Where(a => a.Counts))) Console.WriteLine($"  {spread.Sentence}");
         if (untouched == 0 && Configurations.NotGraded(root, exam, Bank.Select(root, exam).Current) is { Count: > 0 } left)
             Console.WriteLine($"  {left.Count} {(left.Count == 1 ? "try" : "tries")} not yet graded under the checks as they are now");
         else if (untouched > 0 && Configurations.NotGraded(root, exam, Bank.Select(root, exam).Current) is { Count: > 0 } rest)
@@ -503,6 +504,7 @@ static class Verbs
         var unchecked_ = axes.Configurations.Where(c => standing.GetValueOrDefault(c.Key).State == Combinations.NotChecked).Select(c => c.Name ?? c.Label).ToList();
         if (unchecked_.Count > 0) Console.WriteLine($"  not checked against its values alone: {string.Join("; ", unchecked_)}  (`auspex build {exam.Id}`)");
         foreach (var u in Uncommitted.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
+        foreach (var u in Starts.Spread(root, exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
         // Counted in tries, one line for each thing that moved, since a try is matched whole.
         foreach (var why in bank.Select(a => (a.Try, Why: Bank.Stale(exam, a))).Where(x => x.Why is not null).Distinct().GroupBy(x => x.Why))
             Console.WriteLine($"  {TryCount(why.Count())} no longer {(why.Count() == 1 ? "matches" : "match")}, not counted: {why.Key}");

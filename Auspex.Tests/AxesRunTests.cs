@@ -61,7 +61,7 @@ public class AxesRunTests
 
     /// <summary>The tries in the bank, by the configuration each manifest names.</summary>
     static Dictionary<string, string> Tries(TestRepo repo) =>
-        Directory.GetDirectories(Path.Combine(repo.Root, "bank", "smoke")).ToDictionary(
+        repo.TryDirs("smoke").ToDictionary(
             dir => JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "stages", "1-read", "manifest.json")))!["configuration"]!["id"]!.GetValue<string>(), dir => dir);
 
     [Fact]
@@ -182,7 +182,7 @@ public class AxesRunTests
         // A plain run tops up what is named and leaves the rest as it is.
         repo.EditJson("smoke/exam.json", e => e["tries"] = 2);
         Assert.Contains("1 try made: 1 whole", Run(repo));
-        Assert.Equal(4, Directory.GetDirectories(Path.Combine(repo.Root, "bank", "smoke")).Length);
+        Assert.Equal(4, repo.TryDirs("smoke").Length);
         Assert.Contains("nothing to make", Run(repo, configuration: "shipped"));
         Assert.Contains("1 try made: 1 whole", Run(repo, ["docs=rewritten"]));
     }

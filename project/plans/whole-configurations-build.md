@@ -2,7 +2,7 @@
 type: plan
 title: Building whole configurations — slices 0 to 4
 created: 2026-12-05
-status: slice 0 built (2026-12-05); 1 to 4 to build. Slices 0 to 4 of `whole-configurations.md`, each built under axes as they are. Slices 5 to 7 get their plan after these have been lived with
+status: slices 0 and 1 built (2026-12-05); 2 to 4 to build. Slices 0 to 4 of `whole-configurations.md`, each built under axes as they are. Slices 5 to 7 get their plan after these have been lived with
 ---
 
 # Building whole configurations: slices 0 to 4
@@ -297,6 +297,41 @@ any fixture did change under paid tries.
 ---
 
 ## Slice 1: whether the setup held
+
+**BUILT 2026-12-05** (1a, 1b; 1d spiked, nothing built). Both suites
+green (Auspex.Tests 689 passed, 4 skipped; View 57). Decided while
+building, to confirm:
+
+- **The start is written into `met.json` once known**: bare, after the
+  setup commit; through Harbor, before the try. The record's parts are
+  never touched, and `Bank.Stale` ignores `start`.
+- **The relay's host directory is read as a fixed word** in the compose
+  file when the start through Harbor is hashed: it is the machine's
+  (the user's runtime directory and the run's id), and every Harbor try
+  that reaches this machine would otherwise have a start of its own.
+- **A start's file is named by its hash with the colon made a dash**
+  (`starts/git-<tree>.json`, `starts/sha256-<hash>.json`), so it is a
+  file name on Windows too.
+- **`starts/` sits beside the tries in `bank/<exam>/`**, as planned.
+  Four tests and one viewer test counted every directory there as a
+  try; they now count the ones with `stages/` (`TestRepo.TryDirs`).
+  The viewer itself already skipped it. Anyone else's script that does
+  the same will see one more directory.
+- **A snapshot that git cannot make is a warning**, and the tries are
+  made all the same.
+- **The uncommitted sentence names the snapshot** ("…it is counted,
+  and what it met is kept at refs/auspex/…"); with none it says, as
+  before, that it cannot be made again as it was.
+- **`Uncommitted.Refusal` is gone**, replaced by `Uncommitted.Said`, the
+  line `run` prints as it goes on.
+- **No version bump**, for the reason given under slice 0.
+
+Not looked at: `list` on `exam-authoring` and `agent-onboarding`,
+whose tries on this machine are none, so whether real setups make the
+same workspace twice is still to learn from the first real run. 1d is
+written up in `project/learnings/harbor.md`, "Harbor's regrade": it
+works on podman at the pin and at 0.27.0, in a fifth of the time of
+making the try, and the user decides whether `grade` takes it.
 
 ### 1a. The start, recorded and compared
 

@@ -44,7 +44,7 @@ public sealed class AxesBank : IDisposable
         Cli("grade", Exam);
     }
 
-    HashSet<string> Made() => Directory.Exists(Path.Combine(Root, "bank", Exam)) ? [.. Directory.GetDirectories(Path.Combine(Root, "bank", Exam)).Select(d => Path.GetFileName(d)!)] : [];
+    HashSet<string> Made() => Directory.Exists(Path.Combine(Root, "bank", Exam)) ? [.. Directory.GetDirectories(Path.Combine(Root, "bank", Exam)).Where(d => Directory.Exists(Path.Combine(d, "stages"))).Select(d => Path.GetFileName(d)!)] : [];
 
     /// <summary>Run the auspex built in this repository over the root, and give what it printed.</summary>
     public string Cli(params string[] args)

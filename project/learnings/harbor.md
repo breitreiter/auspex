@@ -1025,3 +1025,43 @@ Harbor 0.26.0 on rootless podman 5.7.0 (sanjuro), the same control
   file merged with Harbor's. Run with `depends_on` only; whether the
   image's content survives without it was not tried.
 - Not run on Docker.
+
+## Harbor's regrade (spike, 2026-12-05)
+
+Slice 1d of `project/plans/whole-configurations-build.md`, by hand, $0:
+one try of `Auspex.Tests/exams/evidence-harbor` (nb on Mock, three
+stages on `fixtures/tally`) made by `auspex run` on rootless podman,
+then `harbor jobs regrade <try>/harbor/jobs/job -p <task> --env podman
+-o <dir>` against a copy of the run's compiled task with
+`tests/fixture/checks/recorded.sh` changed. Nothing was built.
+
+- **It runs on podman, at the pin (0.26.0) and at 0.27.0**, with
+  `--env podman`; the default is `docker`. 0.28.0 (2026-12-03) was
+  inside the seven-day cooldown and was not run.
+- **It took 56 s (0.26.0) and 59 s (0.27.0) against 269 s to make the
+  try**, image builds included in the try and none needed by the
+  regrade, since the images were cached.
+- **The fixture's services start beside each step's verifier**, fresh,
+  as on a try: `another-tally` held on every step.
+- **The verdict flipped as the changed check said**: `missed`'s
+  `recorded` went from 0 to 1. Each step's `verifier/reward.json` and
+  `verifier/<check>.out` are written under
+  `<dir>/<job name>/<trial>/steps/<step>/`, the same shape as a try's,
+  so `Ingest` could read them. The source job is not modified. The
+  agent's logs and every collected artifact are copied into the new
+  job (`steps/<step>/agent/`, `steps/<step>/artifacts/`), and the
+  verifier is handed the artifacts as the try's was.
+- **A check that reads a file the try never collected says nothing to
+  Harbor.** The script exited 3 with "not there" on its `.out`, its key
+  was missing from `reward.json`, and Harbor's summary read "Mean
+  1.000" from the other key. Auspex reads a missing key as `error`, so
+  it would be seen there and nowhere in Harbor's output.
+- **`diff.patch` reaches the verifier only through Harbor's automatic
+  collection of `/logs/artifacts`.** The compiled `task.toml` has a
+  `[[verifier.collect]]` that writes it there and no `[[artifacts]]`
+  entry for it; `artifacts/manifest.json` lists `/logs/artifacts` with
+  `service: null`, which no entry of ours declares.
+- The sidecar's `compose down` failed on every verifier
+  (`rootless netns: kill network process: permission denied`) and left
+  exited sidecars, as on a try (above, 2026-11-27).
+- Not run on Docker.

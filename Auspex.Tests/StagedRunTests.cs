@@ -100,7 +100,7 @@ public class StagedRunTests
         Assert.Contains("1 of 3 tries   making 2", log);
         Assert.Contains("2 tries made: 2 whole", log);
         // Each try is kept under an id of its own; its number is its place among the configuration's.
-        Assert.Equal(3, Directory.GetDirectories(Path.Combine(repo.Root, "bank", "smoke")).Length);
+        Assert.Equal(3, repo.TryDirs("smoke").Length);
         Assert.Equal(3, new[] { 1, 2, 3 }.Select(n => TryDir(repo, n)).Where(Directory.Exists).Distinct().Count());
     }
 

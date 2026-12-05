@@ -20,7 +20,7 @@ record SideAnswer(string Configuration, string? Name, string? Together, string A
 /// </summary>
 record CellAnswer(Dictionary<string, string> Holding, string State, SideAnswer Value, SideAnswer Against, Measure? Held, Measure? Flagged, bool CouldConfirm, double SmallestP, List<CheckHeld>? Checks = null,
     Measure? ToolCalls = null, Measure? Tokens = null, Measure? Duration = null,
-    List<CheckCompared>? ByCheck = null, List<StageCompared>? ByStage = null, List<LabelCompared>? Friction = null, double? FlaggedPerTry = null, double? OtherFlaggedPerTry = null);
+    List<CheckCompared>? ByCheck = null, List<StageCompared>? ByStage = null, List<LabelCompared>? Friction = null, double? FlaggedPerTry = null, double? OtherFlaggedPerTry = null, StartDiffers? StartDiffers = null, string? StartNotCompared = null);
 
 /// <summary>
 /// One check in one setting, both sides: how often it held of the times it was asked, and the two compared try against
@@ -161,7 +161,7 @@ static class Answers
         var byKey = tries.Configurations.ToDictionary(v => v.Id);
         var standing = Combinations.Load(exam).Stand(exam);
         var moves = Standard.Moves(root, exam, current);
-        var comparison = Configurations.Compare(exam, byKey, standing, change, against, within, moves, Uncommitted.Of(exam, current));
+        var comparison = Configurations.Compare(exam, byKey, standing, change, against, within, moves, Uncommitted.Of(exam, current), Starts.Read(root, exam, current));
 
         // Both sides under the checks as they are now. A try with no grade, or one graded only under earlier checks, is not yet graded;
         // the rest of the exam may stay that way, and this comparison may not.
@@ -214,7 +214,7 @@ static class Answers
         }
         var cells = comparison.Cells.Select(c => new CellAnswer(c.Holding, c.State, Side(c.Key), Side(c.LiveKey), c.Held, c.Flagged,
             Tries.MinP(c.Tries, c.LiveTries) < Alpha, Tries.MinP(c.Tries, c.LiveTries), ChecksOf(c), c.ToolCalls, c.Tokens, c.Duration,
-            ByCheck(c), ByStage(c), ByLabel(c), c.State == "compared" ? rollup.Configurations.FirstOrDefault(v => v.Id == c.Key)?.PerTry : null, c.State == "compared" ? rollup.Configurations.FirstOrDefault(v => v.Id == c.LiveKey)?.PerTry : null)).ToList();
+            ByCheck(c), ByStage(c), ByLabel(c), c.State == "compared" ? rollup.Configurations.FirstOrDefault(v => v.Id == c.Key)?.PerTry : null, c.State == "compared" ? rollup.Configurations.FirstOrDefault(v => v.Id == c.LiveKey)?.PerTry : null, c.StartDiffers, c.StartNotCompared)).ToList();
 
         // What these counts of tries could have shown at best. A difference not confirmed is not a difference shown to be absent.
         var compared = cells.Where(c => c.State == "compared").ToList();

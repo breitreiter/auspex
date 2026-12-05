@@ -38,8 +38,9 @@ auspex retire <exam>         # which configurations are retired, since when and 
 auspex --version
 ```
 
-`run --uncommitted` goes on though files of the exam or its fixtures are
-not committed to git ("Committed, or said not to be", below).
+`run` keeps the exam as it is on disk under a ref of its own, and marks
+the tries made while files of it are not committed ("Committed, or said
+not to be", below). `--uncommitted` is accepted and does nothing.
 
 `--value` and `--configuration` narrow `grade`, `friction` and `report`
 to the configurations the exam carries that hold them. `compare` and
@@ -79,6 +80,29 @@ reader sees (`about`, `note`, `labels`) or what the run was made under
 (versions, `--runner`, `auspex.json`), which the log entry keeps. Two
 things are not covered: a file a hook reads that is not the hook, and
 what an image step or a service does with what it is handed.
+
+**Where a try started** is measured, not met, so it is no part of the
+record: a try is never stale for it. Bare, a try's start is the git tree
+of its workspace after the values' files were laid and the setup hook
+ran; through Harbor, the content of the compiled `environment/` its
+image is built from (what the build is handed, not the image). Each
+stage's manifest records it (`start_tree`), and so does `met.json`
+(`start`). The files of each start are kept once, in
+`bank/<exam>/starts/` (`start/1`: each path with its sha256). When one
+configuration's current tries began from more than one workspace,
+`list` and `grade` say so, the report has a section ("Started
+differently", `stats.json` `started_differently`), and every comparison
+that reads those tries carries it as a caution:
+
+```
+  sonnet: its 4 tries started from 2 workspaces (1 path differs: vendor/lock.json)
+```
+
+In each setting of a comparison where each side began from one start,
+`compare` gives the paths that differ between the two (`start_differs`:
+`added`, `changed`, `removed`, fifty of each at most), or says in
+`start_not_compared` why it cannot: a side with several starts, one not
+recorded, or one side bare and the other through Harbor.
 
 A try made before records were kept is given one by the next `run` or
 `grade`, if it still matches by the hashes it was made under. Its
@@ -156,30 +180,38 @@ was kept` is the outdated script check, above.
 ## Committed, or said not to be
 
 A try can be made again as it was only if what it met can be had again.
-So `run` asks that the exam's directory and each of its fixtures' be
-committed to git, and the log entry records the commit:
+So before it makes anything, `run` commits the exam's directory, each of
+its fixtures' and the runner it names, as they are on disk, under a ref
+of its own: `refs/auspex/<exam>/<log id>`, whose parent is `HEAD`. It
+uses an index file of its own, so your branch, your staged changes and
+your working tree are left as they were. The log entry records it
+(`snapshot`: `ref`, `commit`, `tree`):
 
 ```
 $ auspex run cli-for-agents
-cli-for-agents: 1 file of the exam or its fixtures is not committed to git, so a try made now could not be made again as it was:
-  exams/cli-for-agents/exam.json
-Commit them, or pass --uncommitted: the tries are made and counted, said to be from uncommitted files wherever they are read, and left out by `publish`.
+not committed to git: exams/cli-for-agents/exam.json. These tries will be said to be made from uncommitted files, and `publish` leaves them out
+run 20261205-1412-cli-for-agents-x7q2: 4 tries to make; what they meet is at refs/auspex/cli-for-agents/20261205-1412-cli-for-agents-x7q2
 ```
 
-- **What counts as uncommitted.** A file changed since the last commit, one
-  staged, one never added, and one git ignores, since a hook or the
-  checkout can read it all the same. Outside a repository, or in one with
-  no commit, everything.
-- **What is not asked for.** The machine's own files (`exams/auspex.json`
-  and the like are outside the exam's directory), the files Auspex writes
-  beside an exam (`combinations.json`, `retired.json`, `predictions/`),
-  a fixture's `source.exclude` directories and the caches a tool leaves.
-- **`--uncommitted` goes on.** The tries are made and counted like any
-  other. The log entry lists the files (`uncommitted`), and `list`, the
-  report and every comparison that reads those tries say so:
-  "Try 3 of terse was made from uncommitted files (exams/x/exam.json): it
-  is counted, and cannot be made again as it was." `publish` leaves them
-  out.
+`git show refs/auspex/<exam>/<log id>:exams/<exam>/exam.json` is the
+file as that run read it. A ref is never pushed and never removed by
+Auspex; `git for-each-ref refs/auspex/` lists them.
+
+- **What is taken.** Every file of those directories, an ignored one too,
+  since a hook or the checkout can read it, and nothing that was deleted.
+  Not the caches a tool leaves (`__pycache__` and the like) or a
+  fixture's `source.exclude` directories.
+- **Outside a repository** there is no snapshot and nothing is said of it.
+- **Still marked.** A try made while some of those files were not
+  committed is counted like any other. The log entry lists the files
+  (`uncommitted`), and `list`, the report and every comparison that reads
+  those tries say so: "Try 3 of terse was made from uncommitted files
+  (exams/x/exam.json): it is counted, and what it met is kept at
+  refs/auspex/x/20261205-1412-x-x7q2." `publish` leaves them out, since
+  whoever reads the folder could not have the snapshot. What is not asked
+  for: the machine's own files (`exams/auspex.json` is outside the exam's
+  directory), the files Auspex writes beside an exam (`combinations.json`,
+  `retired.json`, `predictions/`), `source.exclude` and tool caches.
 
 A commit that is never pushed can be had again on this machine only.
 Auspex does not look at that.

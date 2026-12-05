@@ -171,7 +171,7 @@ public class BuildTests
         using var repo = Smoke();
         var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, null, "terse-two");
         Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys);
-        var tryDir = Assert.Single(Directory.GetDirectories(Path.Combine(repo.Root, "bank", "smoke")));
+        var tryDir = Assert.Single(repo.TryDirs("smoke"));
         var stage = Path.Combine(tryDir, "stages", "1-write");
 
         // The starting state is recorded, and is the one `build` finds for the same configuration.

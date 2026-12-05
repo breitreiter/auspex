@@ -20,7 +20,7 @@ record LogEntry(
     string Id, string Exam, string ExamHash, List<SeenConfiguration> Configurations, List<Ref> StageHashes, List<AttemptRef> Attempts,
     string Created, string CommandLine, string Host,
     Dictionary<string, string> Versions, GitInfo? Repo, ResolvedNb Nb,
-    ResolvedHarbor? Harbor = null, List<string>? Stages = null, List<string>? Uncommitted = null)
+    ResolvedHarbor? Harbor = null, List<string>? Stages = null, List<string>? Uncommitted = null, SnapshotRef? Snapshot = null)
 {
     /// <summary>The id a try's directory is named by.</summary>
     public string? IdOf(string key, int attempt) => Attempts.FirstOrDefault(a => a.Configuration == key && a.TryNumber == attempt)?.Id;
@@ -185,6 +185,10 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             Created: Now(), CommandLine: commandLine, Host: Environment.MachineName,
             Versions: Versions(nb.Path), Repo: GitInfo(root), Nb: nb,
             Stages: exam.StageIds, Uncommitted: uncommitted is { Count: > 0 } ? uncommitted : null);
+        // The exam, its fixtures and its runner as they are on disk, committed under a ref of the run's own, before anything is made.
+        var (snapshot, noSnapshot) = Snapshot.Take(root, exam, id, nb.Runner?.Path);
+        if (noSnapshot is not null) log.WriteLine($"warning: no snapshot of {exam.Id} was made ({noSnapshot}); the tries are made all the same");
+        entry = entry with { Snapshot = snapshot };
         var agents = assistants.Any(v => v.IsAgent);
         ResolvedRelay? relay = null;
         if (agents)
@@ -211,7 +215,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         }
         KeepExam(root, exam);
         WriteJson(Path.Combine(dir, Layout.LogEntryFile), entry);
-        log.WriteLine($"run {id}: {TryCount(attempts.Select(a => (a.Assistant, a.TryNumber)).Distinct().Count())} to make");
+        log.WriteLine($"run {id}: {TryCount(attempts.Select(a => (a.Assistant, a.TryNumber)).Distinct().Count())} to make{(snapshot is null ? "" : $"; what they meet is at {snapshot.Ref}")}");
         new Runner(root, entry, exam, config, log).Make(attempts);
         return id;
     }
@@ -334,6 +338,18 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     /// stopped breaks the try: the stages after it are skipped, and the try still counts (plans/bank.md, "How a stage ends").
     /// </summary>
     string? startTree;
+    readonly Dictionary<string, string> harborStarts = [];
+
+    /// <summary>
+    /// A try's start, once known: its files kept beside the bank (when given; through Harbor they were kept once for the
+    /// configuration), and the try's record of parts written again with it. The start is not a part: it is measured, not met.
+    /// </summary>
+    void KeepStart(Assistant assistant, int n, string start, Dictionary<string, (long Size, string Hash)>? files)
+    {
+        if (files is not null) Starts.Keep(root, exam.Id, start, files);
+        var met = Path.Combine(TryDir(assistant, n), Layout.MetFile);
+        if (File.Exists(met) && ReadJson<Met>(met) is { } record) WriteJson(met, record with { Start = start });
+    }
 
     void RunTry(Assistant assistant, int n)
     {
@@ -355,6 +371,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         startTree = null;
         if (lost is null && first.Fixture is not null && Checkout.CommitSetup(workDir, Path.Combine(tryDir, Layout.SetupPatchFile), out startTree) is { } commitError)
             lost = $"could not record the starting state: {commitError}";
+        if (lost is null && startTree is not null) KeepStart(assistant, n, startTree, Starts.OfCheckout(workDir));
         string? lostAt = null, brokeAt = null, broke = null;
         if (lost is not null) { Mark(assistant, stages[0], n, AttemptStatus.Failed, lost); lostAt = stages[0].Id; }
 
@@ -398,6 +415,15 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var tryDir = TryDir(assistant, n);
         Directory.CreateDirectory(tryDir);
         var taskDir = Layout.HarborJobTask(entryDir, assistant.Id!, exam.Id);
+        // The start is the task's compiled environment, the same for every try of the configuration in this run.
+        if (!harborStarts.TryGetValue(assistant.Id!, out var start))
+        {
+            var (hash, files) = Starts.OfContext(Path.Combine(taskDir, "environment"), entry.Harbor?.Relay?.Dir);
+            harborStarts[assistant.Id!] = start = hash;
+            Starts.Keep(root, exam.Id, start, files);
+        }
+        startTree = start;
+        KeepStart(assistant, n, start, null);
         // One stage with an answer sheet is a plain task: the simulated user answers a task, never a step.
         if (HarborCompile.Plain(exam, assistant.Id!)) { RunAgentTask(assistant, stages[0], n, AttemptDir(assistant, stages[0], n), taskDir); return; }
         var route = Route(root, config, entry.Nb, assistant);
@@ -414,7 +440,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             var attemptDir = AttemptDir(assistant, stage, n);
             Directory.CreateDirectory(attemptDir);
             var program = assistant.IsVendor ? null : ResolveProgram(exam.ProgramTemplate, assistant, stage, n, HarborCompile.Workdir, Context(root, entry, exam, assistant, stage, n));
-            var manifest = NewManifest(assistant, stage, n, fixture, Sha256(program ?? stage.Prompt!)) with { Runner = null, Nb = null, Transcript = new TranscriptRef(Layout.TrajectoryFile, "atif") };
+            var manifest = NewManifest(assistant, stage, n, fixture, Sha256(program ?? stage.Prompt!)) with { Runner = null, Nb = null, Transcript = new TranscriptRef(Layout.TrajectoryFile, "atif"), StartTree = startTree };
             manifest.Agent = new AgentTrial(assistant.Agent!, null, assistant.Model ?? "", HarborCompile.AgentKwargs(assistant, route, assistant.IsVendor ? null : new NbAttempt(programs, entry.Nb.Config)), HarborCompile.AgentEnv(assistant, route), entry.Harbor!.Version, null);
             manifest.Tries++;
             manifest.Started = Now();
@@ -535,7 +561,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var fixture = exam.FixtureOf(task)!;
         // nb's program is compiled on the host as on the bare path, with the checkout where the image has it.
         var program = assistant.IsVendor ? null : ResolveProgram(exam.ProgramTemplate, assistant, task, n, HarborCompile.Workdir, Context(root, entry, exam, assistant, task, n));
-        var manifest = NewManifest(assistant, task, n, fixture, Sha256(program ?? File.ReadAllText(Path.Combine(taskDir, "instruction.md")))) with { Runner = null, Nb = null, Transcript = new TranscriptRef(Layout.TrajectoryFile, "atif") };
+        var manifest = NewManifest(assistant, task, n, fixture, Sha256(program ?? File.ReadAllText(Path.Combine(taskDir, "instruction.md")))) with { Runner = null, Nb = null, Transcript = new TranscriptRef(Layout.TrajectoryFile, "atif"), StartTree = startTree };
         var nb = program is null ? null : new NbAttempt(Path.Combine(attemptDir, Layout.CompiledProgramFile), entry.Nb.Config);
         var oracle = OracleAttemptOf(assistant, task);
         manifest.Agent = new AgentTrial(assistant.Agent!, null, assistant.Model ?? "", HarborCompile.AgentKwargs(assistant, route, nb), HarborCompile.AgentEnv(assistant, route), entry.Harbor!.Version, null);

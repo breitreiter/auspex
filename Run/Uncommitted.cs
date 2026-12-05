@@ -5,9 +5,9 @@ record UncommittedTries(string Configuration, List<int> Tries, List<string> File
 
 /// <summary>
 /// Whether what a try meets can be had again: the files of the exam and of its fixtures are committed to git, so the
-/// commit the log entry records holds them as they were. `run` refuses when some are not, unless told to go on
-/// (`--uncommitted`); the tries are then made, counted, and said to be so wherever they are read, and `publish`
-/// leaves them out. The files auspex writes beside an exam itself are in no hash and are not asked for.
+/// commit the log entry records holds them as they were. When some are not, `run` goes on and says so (the run's
+/// snapshot keeps them, `Snapshot`); the tries are made, counted, and said to be so wherever they are read, and
+/// `publish` leaves them out. The files auspex writes beside an exam itself are in no hash and are not asked for.
 /// </summary>
 static class Uncommitted
 {
@@ -36,13 +36,10 @@ static class Uncommitted
             .Where(f => !own.Contains(f)).Distinct().Order(StringComparer.Ordinal).ToList();
     }
 
-    /// <summary>What `run` says when it stops, or null when everything is committed.</summary>
-    public static string? Refusal(Exam exam, List<string> files) => files.Count == 0 ? null
-        : (files.All(f => f.EndsWith('/'))
-            ? $"{exam.Id}: the exam and its fixtures are in no git repository, or in one with no commit yet, so a try made now could not be made again as it was:\n"
-            : $"{exam.Id}: {Count(files.Count)} of the exam or its fixtures {(files.Count == 1 ? "is" : "are")} not committed to git, so a try made now could not be made again as it was:\n")
-            + string.Concat(Listed(files, 10).Select(f => $"  {f}\n"))
-            + "Commit them, or pass --uncommitted: the tries are made and counted, said to be from uncommitted files wherever they are read, and left out by `publish`.";
+    /// <summary>What `run` says before it goes on with files git does not hold.</summary>
+    public static string Said(List<string> files) =>
+        (files.All(f => f.EndsWith('/')) ? "in no git repository, or in one with no commit yet: " : "not committed to git: ")
+        + string.Join(", ", Listed(files, 5)) + ". These tries will be said to be made from uncommitted files, and `publish` leaves them out";
 
     /// <summary>The current tries made by a run that went on with uncommitted files, by configuration, in the exam's order.</summary>
     public static List<UncommittedTries> Of(Exam exam, IEnumerable<BankAttempt> current) =>
@@ -52,9 +49,14 @@ static class Uncommitted
                 var tries = g.Select(a => a.TryNumber).Distinct().Order().ToList();
                 var files = g.SelectMany(a => a.Entry.Uncommitted!).Distinct().Order(StringComparer.Ordinal).ToList();
                 var name = exam.Axes.Of(g.Key) is { } c ? c.Name ?? c.Label : g.Key;
+                // A run's snapshot holds what its tries met; a try from a run with none cannot be made again as it was.
+                var snapshots = g.Select(a => a.Entry.Snapshot?.Ref).Distinct().ToList();
+                var again = snapshots.All(r => r is not null)
+                    ? $"what {(tries.Count == 1 ? "it" : "they")} met is kept at {string.Join(", ", snapshots)}"
+                    : $"cannot be made again as {(tries.Count == 1 ? "it was" : "they were")}";
                 return new UncommittedTries(g.Key, tries, files,
                     $"{(tries.Count == 1 ? "Try" : "Tries")} {string.Join(", ", tries)} of {name} {(tries.Count == 1 ? "was" : "were")} made from uncommitted files ({string.Join(", ", Listed(files, 3))}): "
-                    + $"{(tries.Count == 1 ? "it is" : "they are")} counted, and cannot be made again as {(tries.Count == 1 ? "it was" : "they were")}.");
+                    + $"{(tries.Count == 1 ? "it is" : "they are")} counted, and {again}.");
             }).ToList();
 
     static string Count(int n) => n == 1 ? "1 file" : $"{n} files";

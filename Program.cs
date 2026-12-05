@@ -33,10 +33,10 @@ static class Program
                                  shape, or text auspex.json's publish.refuse names, refuses it (exit 1)
           setup                  set up providers and keys for this machine, job by job (needs a terminal)
 
-        A try is current while its configuration's values and the exam's stages are as they were when it was made; one
-        made before either changed is stale, listed and never counted. What is live is declared on an axis in exam.json
-        ("live": "<value>"). run refuses while files of the exam or its fixtures are not committed to git, since a try
-        made from them could not be made again as it was (--uncommitted goes on, and marks the tries).
+        A try is current while every part of what it met is as it is today; one made before a part moved is stale, listed
+        and never counted. What is live is declared on an axis in exam.json ("live": "<value>"). run commits the exam,
+        its fixtures and its runner as they are on disk under refs/auspex/<exam>/<log id> when the root is a git
+        repository; tries made while some of those files are not committed are marked, and left out by publish.
 
         --root <dir>          the repository root holding exams/ (default: current directory)
         --config <file>       list, run, grade: this machine's config in place of exams/auspex.json
@@ -58,8 +58,7 @@ static class Program
         --reader <judge>      friction: a chat judge reads each stage too and adds what rules cannot see (repair, lost, reread, dead-end, workaround), each with a checked quote; a model call per stage, kept beside it and reused
         --reason <text>       retire: why, kept with the mark
         --bring-back          retire: undo it
-        --uncommitted         run: go on though files of the exam or its fixtures are not committed to git; the tries are
-                              counted, said to be made from uncommitted files wherever they are read, and left out by publish
+        --uncommitted         run: accepted and does nothing; run no longer stops for uncommitted files (goes in the next version)
         --anyway              retire: even when a configuration not retired is compared with this one and nothing else
         --json                retire: answer as JSON (retire/1): what was done and what is retired now; publish: as publish/1
         --dir <directory>     publish: where the published root is written; it may hold other published exams

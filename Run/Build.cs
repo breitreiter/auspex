@@ -165,8 +165,7 @@ static class Build
             var task = Path.Combine(scratch, label);
             HarborCompile.Job(task, exam, agent, new AgentRoute(null, null), nbImage: "auspex-nb");
             var handed = Path.Combine(task, "environment");
-            return (new Built(Directory.EnumerateFiles(handed, "*", SearchOption.AllDirectories)
-                .ToDictionary(f => Path.GetRelativePath(handed, f), f => (new FileInfo(f).Length, Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(f))))), null, handed, Harbor: true), null);
+            return (new Built(Starts.OfContext(handed, null).Files, null, handed, Harbor: true), null);
         }
         var (work, attemptDir) = (Path.Combine(scratch, label), Path.Combine(scratch, label + ".build"));
         Directory.CreateDirectory(work);
@@ -191,12 +190,9 @@ static class Build
         if (failure is null && fixture is not null)
         {
             failure = Checkout.CommitSetup(work, Path.Combine(attemptDir, Layout.SetupPatchFile), out tree);
-            var listed = Subprocess.Run("git", ["ls-files", "-z"], work);
-            if (failure is null && listed is not { Started: true, ExitCode: 0 }) failure = $"git ls-files: {listed.FirstStderrLine}";
             if (failure is null)
-                foreach (var path in listed.Stdout.Split('\0', StringSplitOptions.RemoveEmptyEntries))
-                    if (new FileInfo(Path.Combine(work, path)) is { Exists: true } file)
-                        files[path] = (file.Length, Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file.FullName))));
+                try { files = Starts.OfCheckout(work); }
+                catch (InvalidOperationException e) { failure = e.Message; }
         }
         // A tree parameter is files the program or a script is handed, outside the checkout: they are part of what the value changes,
         // so they are read too, under params/<NAME>/ as a task through Harbor has them.

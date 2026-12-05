@@ -4,8 +4,8 @@ namespace Auspex.Tests;
 
 /// <summary>
 /// What a try meets is committed to git, or the try says it is not (`Uncommitted`): which files of an exam and its
-/// fixtures git does not hold as they are; what `run` says when it stops; a try made anyway counted, said wherever it
-/// is read, and left out by `publish`.
+/// fixtures git does not hold as they are; what `run` says as it goes on; such a try counted, said wherever it is read,
+/// and left out by `publish`.
 /// </summary>
 public class UncommittedTests
 {
@@ -24,9 +24,7 @@ public class UncommittedTests
     {
         using var repo = Smoke();
         Assert.Equal(["exams/smoke/", "fixtures/note/"], Files(repo));
-        var refusal = Uncommitted.Refusal(repo.LoadExam("smoke"), Files(repo));
-        Assert.Contains("in no git repository", refusal);
-        Assert.Contains("--uncommitted", refusal);
+        Assert.StartsWith("in no git repository, or in one with no commit yet: exams/smoke/, fixtures/note/.", Uncommitted.Said(Files(repo)));
     }
 
     [Fact]
@@ -35,14 +33,13 @@ public class UncommittedTests
         using var repo = Smoke();
         repo.Commit();
         Assert.Empty(Files(repo));
-        Assert.Null(Uncommitted.Refusal(repo.LoadExam("smoke"), Files(repo)));
 
         File.AppendAllText(Path.Combine(repo.Root, "fixtures", "note", "repo", "note.txt"), "changed\n");
         repo.Write("smoke/added.txt", "new\n");
         File.WriteAllText(Path.Combine(repo.Root, ".gitignore"), "ignored.txt\n");
         repo.Write("smoke/hooks/ignored.txt", "git never lists this, and a hook could read it\n");
         Assert.Equal(["exams/smoke/added.txt", "exams/smoke/hooks/ignored.txt", "fixtures/note/repo/note.txt"], Files(repo));
-        Assert.StartsWith("smoke: 3 files of the exam or its fixtures are not committed to git", Uncommitted.Refusal(repo.LoadExam("smoke"), Files(repo)));
+        Assert.StartsWith("not committed to git: exams/smoke/added.txt, exams/smoke/hooks/ignored.txt, fixtures/note/repo/note.txt.", Uncommitted.Said(Files(repo)));
     }
 
     [Fact]
