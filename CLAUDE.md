@@ -64,7 +64,7 @@ everyone outside this branch. A form that only ever existed on this branch
 `results.jsonl`, `stats.json` and `friction.json` (`friction/3`) a
 configuration's key is `configuration` and a stage is `stage`; a manifest's
 `values` is the value on each axis and `place` the stage's place in its try;
-a log entry's `stage_hashes` is each stage it ran with the job's hash.
+a log entry's `stage_hashes` is each stage it ran with its own hash (the job's hash in an entry from before 2026-12-05).
 `AUSPEX_STAGE`, `AUSPEX_STAGE_JSON` and `{{stage}}` hold a stage. In code a
 stage is a `StageDef` (`Exam.Stages`) and one stage of one try a
 `BankAttempt`. Nothing reads the earlier field names: no compatibility layer
@@ -120,7 +120,8 @@ in the order the verbs run them. Every file is one concern:
 | `Program.cs` | flag parsing and verb dispatch; `AuspexException` is a user-facing failure; what proctor 0.3 had and this has not (`--arm`, `--tasks`, `--live`, `baseline`, `resume`) refused with what replaces each |
 | `Verbs.cs` | one method per verb: `list`, `run`, `build`, `grade`, `friction`, `report`, `compare`, `coverage`, `predict`, `retire`, `publish`; which configurations a `--value` or `--configuration` selects (`Verbs.ForRun`); the earlier report moved aside |
 | `Exam/Layout.cs` | paths and file names, nothing else |
-| `Exam/Exam.cs` | `auspex.json` (the host binary and its config, `HarborConfig`), `exam.json` (attempts, stages, the `nb` block with the runner and mounts, hooks, grading), the program template: records, loading, validation (`Problem` = file, field, message); the earlier shape refused with what each part becomes; the merged check set and expect block per stage; the stages that apply in a configuration (`StagesOf`); the exam's hash and the job's (`JobHash`: what the agent meets) |
+| `Exam/Exam.cs` | `auspex.json` (the host binary and its config, `HarborConfig`), `exam.json` (attempts, stages, the `nb` block with the runner and mounts, hooks, grading), the program template: records, loading, validation (`Problem` = file, field, message); the earlier shape refused with what each part becomes; the merged check set and expect block per stage; the stages that apply in a configuration (`StagesOf`); the exam's hash, each stage's own hash, and the earlier job hash (`EarlierJobHash`), kept only to give tries made before parts were recorded a record |
+| `Exam/Parts.cs` | a try's record of parts (`met.json`, `met/1`): each part of what it met by name (`who`, `sets`, `lays`, `fixture.*`, `program`, the hooks, `chained`, `limits`, `oracle`, `nb.*`, `stages`), today's for a configuration (`Parts.Of`, cached as `Exam.MetOf`), what moved between two (`Parts.Moved`) said by name (`Parts.Describe`), and a record given to a try made before (`Parts.AdoptOne`, written by `run` and `grade` through `Parts.Adopt`) |
 | `Exam/Fixture.cs` | `fixtures/<id>/fixture.json`: source, checks, default expect, the image with its services, the names that resolve beside them (`image.hosts`) and what they hand the checks (`FixtureCollect`); the source-tree hash |
 | `Exam/EnvFile.cs` | the user's env file (`~/.config/auspex/env`, `%LOCALAPPDATA%\auspex\env` on Windows, or `AUSPEX_ENV_FILE`): `NAME=value` lines `Program.Main` loads into the process environment before any verb, the real environment winning, so every `${VAR}` resolver and child process sees them |
 | `Exam/JsonShape.cs` | a hand-written file of the wrong shape said in the author's words (`JsonShape.Said`): what is expected at the field and what is there, never a .NET type; malformed JSON with its line and column |
@@ -134,7 +135,7 @@ in the order the verbs run them. Every file is one concern:
 | `Run/Uncommitted.cs` | whether what a try meets is committed to git: the files of an exam's directory and its fixtures' that HEAD does not hold as they are (`Uncommitted.Files`: changed, staged, never added or ignored; outside a repository, the directories), what `run` says when it stops, and a configuration's tries made anyway with the sentence that travels with them (`Uncommitted.Of`) |
 | `Run/GitFiles.cs` | a value's files or a tree parameter from a git revision: cloned once under `.auspex/files/<rev>`, a `paths` subset copied to `<rev>-<hash>` (`GitFiles.Fetch`); a path the revision lacks stops the run |
 | `Run/Build.cs` | `build`: the starting workspace of the reference twice, of each value alone and of each several-valued configuration, with the setup hooks and nothing run; a value's change (`ValueChange`) and the combination check, whose changes to one file are merged line by line |
-| `Run/Bank.cs` | an exam's bank: the log entries of this shape (`Bank.Entries`; the earlier ones only counted, `Bank.Earlier`), each stage of each try (`Bank.Of`), current or stale by the configuration's and the job's hashes it was made under (`Bank.Stale`), the tries a configuration lacks (`Bank.Missing`), the selection `--value` and `--configuration` narrow (`Bank.Select`) |
+| `Run/Bank.cs` | an exam's bank: the log entries of this shape (`Bank.Entries`; the earlier ones only counted, `Bank.Earlier`), each stage of each try (`Bank.Of`) with its try's record of parts, current or stale by what moved, part by part (`Bank.Stale`), the tries a configuration lacks (`Bank.Missing`), the selection `--value` and `--configuration` narrow (`Bank.Select`) |
 | `Harbor/Compile.cs` | a configuration's try as a Harbor task whose steps are its stages (`instruction.md`, `task.toml`, the image, the verifier per step), or as a plain task when it is one stage with an answer sheet (`Plain`), and its job file; whether a compiled script check is still the check as it is now (`Outdated`) |
 | `Harbor/nb_agent.py` | nb as a Harbor agent: uploads the stage's program and nb's config, runs nb on stdin; embedded, compiled into `log/<id>/harbor/agents/` (Python, not compiled into Auspex) |
 | `Harbor/oracle_user.py` | the oracle as Harbor's simulated user, on the host: sends the task over the ACP bridge (`acpx`), judges each finished turn with the host's `nb --judge`, answers from the sheet, writes `oracle-user.json`; embedded and compiled like `nb_agent.py` with its template (`oracle_user.j2`) when nb through Harbor meets a stage with an answer sheet |
@@ -298,7 +299,7 @@ The directories are for reading, not for namespaces: everything is
   the checks' never is, so podman refuses `extra_hosts` on `main`; the names are a partial
   `harbor-docker-egress-control-sidecar` service in the task's compose file, which compose merges with Harbor's own.
   That name is Harbor's internal one and is in `Harbor/Compile.cs` only: a Harbor pin that renames it breaks the
-  field there and nowhere else. IPv4 only. The `image` block is in the job's hash, so `hosts` is.
+  field there and nowhere else. IPv4 only. The `image` block is in the record's `fixture.built`, so `hosts` is.
 - **`program.nb` is required unless every configuration is a vendor's agent** (some axis whose every value names an
   `agent` other than nb; `Exam.Load`, 2026-11-30).
 - **A service hands evidence to the checks through `image.collect`, and only so** (issue 17, 2026-11-30). Each entry
@@ -310,7 +311,7 @@ The directories are for reading, not for namespaces: everything is
   files the agent wrote; never a path under `/app`, `/tests` or `/logs`. Harbor stops `main` before asking the
   service on a try's last step only, and a hook that fails is a line in `trial.log` and no file, so a check exits 3
   (`error`) when the file is missing. A service is not restored between stages, so the record accumulates. The
-  `image` block is in the job's hash, so `collect` is. Nothing ingests the evidence into the attempt: it stays under
+  `image` block is in the record's `fixture.built`, so `collect` is. Nothing ingests the evidence into the attempt: it stays under
   the try's `harbor/` (`steps/<stage>/artifacts/<path>`), and a bare run has none. Run on rootless podman with the
   control.
 - **A vendor's agent, or `route: harbor`, runs through Harbor; nb without a
@@ -628,25 +629,38 @@ The directories are for reading, not for namespaces: everything is
   `judge` or `decide` (`Checks.AsksAModel`), not declared.
 - **A value is declared data, and its hash is its identity.** A value's hash
   covers what it sets and carries, its files by content, and not its `note`
-  or `why` (`Axes.ValueHash`); a configuration's is its values' together. The
-  job's hash covers what the agent meets: every stage's id and prompt in
-  order, an oracle's answer sheet, the program template, the hooks and the
-  fixture (how it is built and its source by content), not the checks, their
-  scripts or the expected values, which are the standard and so a regrade
-  (`Exam.JobHash`). Each stage's manifest records the exam, the configuration's
-  key and hash (`configuration`), the stage (`stage`), the try and `log`
-  (the entry of the run that made it); the log entry keeps `exam_hash` (the
-  definition itself is under `exams-seen/`, once per hash), each
-  configuration it made tries of with its values as they stood, its stages,
-  and the tries it set out to make, each with its id. `run` refuses a value
-  whose name made tries under another content, saying which configuration's
-  (`Runner.RefuseChangedValues`). Hooks are the exam's; one that branches on
-  `AUSPEX_AXIS_*` to change what the agent sees hides it from the hash.
+  or `why` (`Axes.ValueHash`); a configuration's is its values' together.
+  `run` refuses a value whose name made tries under another content, saying
+  which configuration's (`Runner.RefuseChangedValues`). Each stage's
+  manifest records the exam, the configuration's key and hash
+  (`configuration`), the stage with its own hash (`stage`: its id, prompt
+  and answer sheet, `Parts.StageHash`), the try and `log`; the log entry
+  keeps `exam_hash` (the definition itself is under `exams-seen/`, once per
+  hash), each configuration it made tries of with its values as they stood
+  and its record of parts (`met`), its stages, and the tries it set out to
+  make, each with its id.
+- **A try is matched by its record of parts** (slice 0 of
+  `project/plans/whole-configurations-build.md`, 2026-12-05). `met.json` in
+  the try's directory is written before its first stage, from the log
+  entry's record for the configuration; a try never begun is matched by the
+  entry's. Each part is a short JSON (`who`, `sets`, `limits`, …) or a hash
+  of content, and a part that does not exist for the try has no key. Only
+  what the agent meets is a part: never the standard, a reader's words or a
+  run's conditions. The record must be the same on two machines, so nothing
+  of the machine goes in (a tree by content or `git:<rev>`, a secret by its
+  variable's name); `PartsTests` holds two roots to one record. Hooks that
+  branch on `AUSPEX_AXIS_*`, or read a file that is not the hook, hide what
+  they do from it. A try from before records has the earlier job hash in its
+  manifests (`Exam.EarlierJobHash`); when that and its configuration's hash
+  are today's it is given a record (`Parts.AdoptOne`) that names the parts
+  taken as they are today (`adopted.taken`), written by `run` and `grade`
+  and given in memory by every other reader; otherwise it is stale with
+  "made before parts were recorded, and …".
 - **An exam's tries are its bank; `run` makes what is lacking.** The bank is
   every try every run of the exam set out to make (`Bank.Of`, which reads the
   log entries' lists, so a directory no entry lists is not seen). A try is
-  current when the configuration's and the job's hashes it was made under are
-  today's, and stale otherwise (`Bank.Stale`, which says which moved). Per
+  current when every part of its record is today's, and stale otherwise
+  (`Bank.Stale`, which names each part that moved). Per
   named configuration, missing is the exam's `tries` less its current
   tries that were not lost (`Bank.Missing`); a new try is numbered after
   every try of that configuration, and filed under an id of its own,

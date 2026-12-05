@@ -39,6 +39,8 @@ static class Layout
     public const string HooksDir = "hooks";
 
     public const string ManifestFile = "manifest.json";
+    /// <summary>A try's record of parts (met/1), in the try's directory beside its stages.</summary>
+    public const string MetFile = "met.json";
     public const string StatusFile = "status";
     public const string ProgramFile = "program.nb";
     public const string CompiledProgramFile = "program.jsonl";

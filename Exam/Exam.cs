@@ -223,12 +223,21 @@ sealed class Exam
     /// <summary>Who does the work in each configuration the exam carries, by the configuration's key, in the order of the axes' values; each carries the configuration's hash.</summary>
     public required List<Assistant> Assistants { get; init; }
     /// <summary>
-    /// Each stage's hash by id. An exam is one job of stages (plans/bank.md, B5): one workspace, set up once, the agent
-    /// launched once per stage in order. So every stage carries the job's hash: what the agent meets (each prompt and
-    /// answer sheet in order, the program template, the hooks and the fixture), not the checks or expected values, and a
-    /// change to any stage changes what every later stage meets.
+    /// Each stage's own hash by id (<see cref="Parts.StageHash"/>): its id, its prompt and its answer sheet. What else a
+    /// try met, the stages beside it and their order included, is its record of parts (<see cref="MetOf"/>).
     /// </summary>
     public required Dictionary<string, string> StageHashes { get; init; }
+    /// <summary>
+    /// The one hash every stage was made under before parts were recorded (slice 0 of whole-configurations-build.md):
+    /// read only to tell whether a try made then passes and can be given a record (<see cref="Parts.AdoptOne"/>).
+    /// </summary>
+    public required string EarlierJobHash { get; init; }
+    readonly Dictionary<string, Met> met = [];
+    /// <summary>Today's record of parts for a configuration, by its key, worked out once.</summary>
+    public Met MetOf(string key)
+    {
+        lock (met) return met.TryGetValue(key, out var m) ? m : met[key] = Parts.Of(this, key);
+    }
     /// <summary>The exam's axes (plans/axes.md): what is under test, declared in exam.json.</summary>
     public required Axes Axes { get; init; }
     /// <summary>
@@ -488,7 +497,8 @@ sealed class Exam
             Hash = HashDefinition(root, dir, def, tasks, fixtures.Values),
             Axes = axes,
             Assistants = assistants,
-            StageHashes = tasks.ToDictionary(c => c.Id!, _ => JobHash(root, dir, def, tasks, def.Fixture is null ? null : fixtures[def.Fixture])),
+            StageHashes = tasks.ToDictionary(c => c.Id!, c => Parts.StageHash(dir, c)),
+            EarlierJobHash = JobHash(root, dir, def, tasks, def.Fixture is null ? null : fixtures[def.Fixture]),
         };
     }
 
@@ -813,7 +823,9 @@ sealed class Exam
     }
 
     /// <summary>
-    /// A job's identity is what an agent meets when it attempts it: each prompt in order, the answer sheets an oracle
+    /// The job's hash as every stage was made under before parts were recorded, kept to tell whether a try made then
+    /// passes (<see cref="EarlierJobHash"/>); nothing else reads it. Its words as they were:
+    /// a job's identity is what an agent meets when it attempts it: each prompt in order, the answer sheets an oracle
     /// reads from, the program template, the hooks, and the fixture (how it is built, and its source by content). An
     /// exam is one job of all its stages, by id and prompt, so changing, adding, moving or renaming one stage is a
     /// different job (plans/bank.md, B2). Not the checks, their scripts, the expected values

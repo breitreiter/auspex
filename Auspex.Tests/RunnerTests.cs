@@ -72,7 +72,7 @@ public class RunnerTests
         var tryDir = repo.TryDir("smoke", A, 1);
         Assert.Equal(Path.Combine(repo.Root, "bank", "smoke"), Path.GetDirectoryName(tryDir));
         Assert.Matches(@"^\d{8}-\d{4}-[a-z0-9]{4}$", Path.GetFileName(tryDir));
-        Assert.Equal(["hooks", "setup.patch", "stages"], Directory.GetFileSystemEntries(tryDir).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Equal(["hooks", "met.json", "setup.patch", "stages"], Directory.GetFileSystemEntries(tryDir).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.Equal(["try.setup.log", "try.teardown.log"], Directory.GetFiles(Path.Combine(tryDir, "hooks")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.Equal(["1-plain", "2-uses-bash", "3-loops", "4-writes-a-file"], Directory.GetDirectories(Path.Combine(tryDir, "stages")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
 
@@ -146,7 +146,6 @@ public class RunnerTests
     {
         using var repo = new TestRepo();
         var id = StartSmoke(repo, One);
-        var before = repo.LoadExam("smoke").StageHashes["plain"];
         repo.EditStage("smoke", "plain", c => c["prompt"] = "MOCK:response=hello again");
 
         var (again, log) = RunAgain(repo);
@@ -161,7 +160,8 @@ public class RunnerTests
         var selection = Bank.Select(repo.Root, exam);
         Assert.Equal([$"{A}/2/loops", $"{A}/2/plain", $"{A}/2/uses-bash", $"{A}/2/writes-a-file"], selection.Current.Select(a => a.Label).Order(StringComparer.Ordinal));
         Assert.Equal(4, selection.Stale.Count);
-        Assert.Contains(selection.Stale, s => s.Attempt == $"{A}/1/plain" && s.Why == $"the stages changed ({before[7..15]} then, {exam.StageHashes["plain"][7..15]} now)");
+        // Matched by its record, part by part: the stages it was asked moved, and the line says so by name.
+        Assert.All(selection.Stale, s => Assert.Equal("stages changed (plain changed)", s.Why));
     }
 
     [Fact]

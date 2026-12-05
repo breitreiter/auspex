@@ -2,7 +2,7 @@
 type: plan
 title: Building whole configurations — slices 0 to 4
 created: 2026-12-05
-status: proposed; nothing built. Slices 0 to 4 of `whole-configurations.md`, each built under axes as they are. Slices 5 to 7 get their plan after these have been lived with
+status: slice 0 built (2026-12-05); 1 to 4 to build. Slices 0 to 4 of `whole-configurations.md`, each built under axes as they are. Slices 5 to 7 get their plan after these have been lived with
 ---
 
 # Building whole configurations: slices 0 to 4
@@ -64,6 +64,53 @@ the user:
 ---
 
 ## Slice 0: the record of parts
+
+**BUILT 2026-12-05.** `Exam/Parts.cs`, `met.json` in every try and
+`met` in every log entry's configurations; `Bank.Stale` part by part;
+tries made before given a record by `run` and `grade`;
+`Auspex.Tests/PartsTests.cs` (26 tests). Both suites green, and the
+gates run once as the rules ask: `GateTests` and `OracleGateTests`
+(5 min) and `ConformanceTests` (40 min, not the 20 CLAUDE.md says) pass
+on podman. Decided while building, to confirm:
+
+- **`params` is not in `fixture.built`.** What a parameter resolves to
+  is `sets` or `lays` already, and leaving the declarations out keeps
+  `fixture.built` exactly what the earlier job hash held, so a try made
+  before reads it as held, not taken.
+- **A part a try cannot meet has no key:** `program` is not there for a
+  vendor's agent (it never sees the template), `nb.runner` and
+  `nb.mounts` only on a bare run, `limits` only through Harbor, and
+  `oracle` only where a stage the try is asked has a sheet. Otherwise a
+  runner edit would stale every Harbor try.
+- **A secret parameter is recorded by its variable,** as `$NAME`, never
+  its value.
+- **The configuration's hash is no longer compared.** `who`, `sets`,
+  `lays` and the fixture's parts cover everything in it.
+  `RefuseChangedValues` still guards a value's name until slice 4.
+- **`stages` is said by the stages** ("stages changed (loops no longer
+  asked)"), from the record's list, not by two hashes: the first look
+  showed two hashes give a person nothing to act on.
+- **`lays` is taken, for a try made before, when a tree parameter has a
+  default,** since no earlier hash covered a default.
+- **`publish` writes each try's record** rather than copying the file, so
+  a try given its record in memory carries it too.
+- **The version is not bumped here.** `CHANGELOG.md`'s Unreleased section
+  already holds breaking changes over 0.5.0 (podman only), so the next
+  release is a minor one whatever this slice does; the entry is there.
+
+What it looked like (a scratch copy of `smoke`, two tries of each named
+configuration, then a file added to the fixture, `loops` narrowed to
+`extra = smoke` and `chained` set):
+
+```
+  2 tries no longer match, not counted: chained changed (false then, true now); fixture.source of note changed (72c9c9c3 then, b4b41e4f now); stages changed (loops no longer asked)
+  2 tries no longer match, not counted: chained changed (false then, true now); fixture.source of note changed (72c9c9c3 then, b4b41e4f now)
+```
+
+The bank on this machine (`tern-docs`) holds only tries of the earlier
+shape, which nothing reads, so no real tries were given a record here.
+A machine with a bank of `code-change` is still the look the plan asks
+for.
 
 Today a try is matched by two hashes: its configuration's, and one for
 the whole exam (`Exam.JobHash`, `Exam/Exam.cs:823`, handed to every

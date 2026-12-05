@@ -85,6 +85,12 @@ static partial class Publish
             var fixtures = exam.Fixtures.Keys.Order(StringComparer.Ordinal).ToList();
             foreach (var fixture in fixtures) CopyTree(Layout.Fixture(root, fixture), Layout.Fixture(staging, fixture));
 
+            // A try's record goes with it; one given in memory to a try made before parts were recorded is written there.
+            foreach (var a in current.DistinctBy(a => a.Try).Where(a => a.Met is not null))
+            {
+                Directory.CreateDirectory(Layout.Try(staging, exam.Id, a.Try));
+                Runner.WriteJson(Path.Combine(Layout.Try(staging, exam.Id, a.Try), Layout.MetFile), a.Met!);
+            }
             foreach (var a in current)
             {
                 var (from, to) = (a.Dir(root), a.Dir(staging));

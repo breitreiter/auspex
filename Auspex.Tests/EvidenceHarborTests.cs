@@ -95,15 +95,17 @@ public class EvidenceHarborTests
         Assert.DoesNotContain("AUSPEX_EVIDENCE", File.ReadAllText(Path.Combine(dir, "steps", "alpha", "tests", "env.sh")));
     }
 
-    /// <summary>What a check can see is part of what a try was made under: the image block is in the job's hash.</summary>
+    /// <summary>What a check can see is part of what a try was made under: the image block is in the record's fixture.built.</summary>
     [Fact]
     public void ChangingWhatIsCollected_IsAnotherJob()
     {
         using var repo = new TestRepo();
         repo.CopyExam("evidence-harbor");
-        var before = repo.LoadExam("evidence-harbor").StageHashes["alpha"];
+        var exam = repo.LoadExam("evidence-harbor");
+        var key = exam.Assistants[0].Id!;
+        var before = exam.MetOf(key);
         repo.EditJson("../fixtures/tally/fixture.json", f => f["image"]!["collect"]![0]!["path"] = "/evidence/other.txt");
-        Assert.NotEqual(before, repo.LoadExam("evidence-harbor").StageHashes["alpha"]);
+        Assert.Equal([Parts.FixtureBuilt], Parts.Moved(before, repo.LoadExam("evidence-harbor").MetOf(key)).Select(m => m.Part));
     }
 
     [Theory]

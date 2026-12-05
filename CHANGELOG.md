@@ -8,6 +8,31 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **Breaking: a try is matched by a record of what it met, part by
+  part.** Each try now writes `met.json` (`met/1`) in its directory,
+  and each log entry keeps the same record for every configuration it
+  made tries of (`configurations[].met`). The record names each part of
+  what the try met: who did the work, the parameters it was set, what
+  was laid over the checkout, the fixture's source, how the fixture was
+  built and its services, the program, each hook, whether the stages
+  are chained, the limits, the oracle, the runner and its mounts, and
+  the stages it was asked, each by its own hash. A try is current while
+  every part is what it is today. A stale try now says which part moved
+  and how, counted in tries: "1 try no longer matches: fixture.source
+  of note changed (3f9a1c20 then, 81bb02e7 now)". This closes three
+  gaps. A fixture named by an axis value was in no hash (issue 22). A
+  fixture's `services/` directory was in no hash. A stage added that
+  applies only to another configuration made every try stale. A
+  stage's hash in `manifest.json` and `stage_hashes` is now its own:
+  its id, its prompt and its answer sheet. Tries made before this have
+  no record, and the next `run` or `grade` gives each one that still
+  matches by the earlier hashes a record. The fixture's source is read
+  off the try's manifests, and how the stages ran off the exam as it
+  stood (`exams-seen/`). What cannot be checked, such as a parameter's
+  default, is taken as it is today, and the record names those parts
+  (`adopted.taken`). `list`, `report` and `publish` give the record in
+  memory and write nothing.
+
 - **`run` refuses while files of the exam or its fixtures are not
   committed to git.** A try made from files no commit holds cannot be
   made again as it was. `run` now looks at the exam's directory and each

@@ -5,9 +5,11 @@ namespace Auspex;
 /// <summary>
 /// One stage of one try in an exam's bank: the configuration by its key, the stage, the try's number among the
 /// configuration's, its status, the configuration and stage hashes it was made under, and the log entry of the run that
-/// made it, which says how nb and Harbor were resolved for it.
+/// made it, which says how nb and Harbor were resolved for it. Met is the try's record of parts, which it is matched by:
+/// its met.json, else its log entry's for the configuration (a try the run never began), else one given to a try made
+/// before parts were recorded (<see cref="Parts.AdoptOne"/>); none when such a try does not pass.
 /// </summary>
-record BankAttempt(LogEntry Entry, string Configuration, string Stage, int TryNumber, string Status, string ConfigurationHash, string StageHash)
+record BankAttempt(LogEntry Entry, string Configuration, string Stage, int TryNumber, string Status, string ConfigurationHash, string StageHash, Met? Met = null)
 {
     public string Label => $"{Configuration}/{TryNumber}/{Stage}";
     /// <summary>The id the try is kept under.</summary>
@@ -27,15 +29,15 @@ record BankAttempt(LogEntry Entry, string Configuration, string Stage, int TryNu
     public bool Counts => !Lost;
 }
 
-/// <summary>An attempt left out because a hash it was made under has moved: which, and how.</summary>
-record StaleAttempt(string Attempt, string Why);
+/// <summary>An attempt left out because a part of what its try met has moved: which, and how. Try is the try's id, by which lines count tries.</summary>
+record StaleAttempt(string Attempt, string Why, string? Try = null);
 
 /// <summary>What a verb reads: the current stages of the tries within the configurations asked for, and the stale ones it leaves out.</summary>
 record BankSelection(List<BankAttempt> Current, List<StaleAttempt> Stale);
 
 /// <summary>
-/// An exam's bank is every try of it under bank/&lt;exam&gt;/, whenever it was made. A try is current when the
-/// configuration and stage hashes it was made under are today's, and stale otherwise; only current tries count, and
+/// An exam's bank is every try of it under bank/&lt;exam&gt;/, whenever it was made. A try is current when every part of
+/// its record (met.json, <see cref="Parts"/>) is today's, and stale otherwise; only current tries count, and
 /// only whole ones fill what the exam wants. A stale try stays where it is and is left out.
 /// </summary>
 static class Bank
@@ -93,24 +95,46 @@ static class Bank
         return all.Select(a => lost.Contains((a.Configuration, a.TryNumber)) ? a with { Lost = true } : a).ToList();
     }
 
-    static List<BankAttempt> Read(string root, Exam exam) =>
-        Entries(root, exam.Id).SelectMany(entry => entry.Attempts.Select(a =>
+    static List<BankAttempt> Read(string root, Exam exam)
+    {
+        var records = new Dictionary<string, Met?>();
+        return Entries(root, exam.Id).SelectMany(entry => entry.Attempts.Select(a =>
         {
             var dir = Layout.Attempt(root, exam.Id, a.Stage, entry.Stages!, a.Id!);
             var manifestFile = Path.Combine(dir, Layout.ManifestFile);
             var manifest = File.Exists(manifestFile) ? Runner.ReadManifest(manifestFile) : null;
-            return new BankAttempt(entry, a.Configuration, a.Stage, a.TryNumber, Runner.ReadStatus(dir),
-                manifest?.Configuration.Hash ?? entry.Configurations.First(v => v.Id == a.Configuration).Hash,
-                manifest?.Stage.Hash ?? entry.StageHashes.First(t => t.Id == a.Stage).Hash);
-        })).ToList();
+            var seen = entry.Configurations.First(v => v.Id == a.Configuration);
+            var (configurationHash, stageHash) = (manifest?.Configuration.Hash ?? seen.Hash, manifest?.Stage.Hash ?? entry.StageHashes.First(t => t.Id == a.Stage).Hash);
+            if (!records.TryGetValue(a.Id!, out var met))
+            {
+                var file = Path.Combine(Layout.Try(root, exam.Id, a.Id!), Layout.MetFile);
+                met = File.Exists(file) ? Runner.ReadJson<Met>(file) : seen.Met ?? Parts.AdoptOne(root, exam, entry, a.Configuration, configurationHash, stageHash, manifest);
+                // A try never begun has no manifest, so a record given from one of its stages that has one is the try's.
+                if (manifest is not null || met is not null) records[a.Id!] = met;
+            }
+            return new BankAttempt(entry, a.Configuration, a.Stage, a.TryNumber, Runner.ReadStatus(dir), configurationHash, stageHash, met);
+        })).ToList()
+            // A try's stages share one record: the one given from its first stage with a manifest.
+            .Select(a => records.TryGetValue(a.Try, out var met) ? a with { Met = met } : a).ToList();
+    }
 
-    /// <summary>Null when the stage is current; otherwise which hash moved since its try was made.</summary>
-    public static string? Stale(Exam exam, BankAttempt a) =>
-        exam.Assistants.FirstOrDefault(v => v.Id == a.Configuration) is not { } assistant ? $"configuration {a.Configuration} is not declared now"
-        : assistant.Hash != a.ConfigurationHash ? $"configuration {a.Configuration} changed ({Short(a.ConfigurationHash)} then, {Short(assistant.Hash)} now)"
-        : !exam.StageHashes.TryGetValue(a.Stage, out var task) ? $"stage {a.Stage} is no longer in the exam"
-        : task != a.StageHash ? $"the stages changed ({Short(a.StageHash)} then, {Short(task)} now)"
-        : null;
+    /// <summary>
+    /// Null when the stage's try is current; otherwise what moved since it was made, part by part, each by its name. A try
+    /// made before parts were recorded that did not pass is stale as it was then, and says so.
+    /// </summary>
+    public static string? Stale(Exam exam, BankAttempt a)
+    {
+        if (exam.Assistants.FirstOrDefault(v => v.Id == a.Configuration) is not { } assistant) return $"configuration {a.Configuration} is not declared now";
+        if (a.Met is null)
+            return "made before parts were recorded, and " + (assistant.Hash != a.ConfigurationHash ? $"configuration {a.Configuration} changed ({Short(a.ConfigurationHash)} then, {Short(assistant.Hash)} now)"
+                : !exam.StageHashes.ContainsKey(a.Stage) ? $"stage {a.Stage} is no longer in the exam"
+                : $"the stages changed ({Short(a.StageHash)} then, {Short(exam.EarlierJobHash)} now)");
+        var moved = Parts.Moved(a.Met, exam.MetOf(a.Configuration));
+        if (moved.Count == 0) return null;
+        var stages = exam.StagesOf(a.Configuration);
+        var fixture = stages.Count > 0 ? exam.FixtureOf(stages[0])?.Id : null;
+        return string.Join("; ", moved.Select(m => m.Part == Parts.Stages ? Parts.DescribeStages(a.Met, exam.MetOf(a.Configuration)) : Parts.Describe(m, fixture)));
+    }
 
     /// <summary>What a verb reads, narrowed to the configurations given, by key, split into current and stale.</summary>
     public static BankSelection Select(string root, Exam exam, IReadOnlyCollection<string>? keys = null)
@@ -118,7 +142,7 @@ static class Bank
         var within = Of(root, exam).Where(a => keys is null || keys.Contains(a.Configuration)).ToList();
         // A lost try's stages are neither current nor stale: they are not results, and nothing moved.
         return new BankSelection(within.Where(a => Stale(exam, a) is null && !a.Lost).ToList(),
-            within.Select(a => (a, Why: Stale(exam, a))).Where(x => x.Why is not null).Select(x => new StaleAttempt(x.a.Label, x.Why!)).ToList());
+            within.Select(a => (a, Why: Stale(exam, a))).Where(x => x.Why is not null).Select(x => new StaleAttempt(x.a.Label, x.Why!, x.a.Try)).ToList());
     }
 
     /// <summary>For each configuration and stage: the tries the exam wants less its current, whole tries in the bank.</summary>
@@ -144,12 +168,13 @@ static class Bank
         return missing.GroupBy(m => m.Item1).SelectMany(g => g.OrderBy(m => m.Item3)).ToList();
     }
 
-    /// <summary>The stale stages as lines, grouped by why, each with the stages it covers.</summary>
+    /// <summary>The stale tries as lines, grouped by what moved, each counting its tries and listing their stages.</summary>
     public static IEnumerable<string> Describe(List<StaleAttempt> stale, string leftOut)
     {
         foreach (var why in stale.GroupBy(s => s.Why))
         {
-            yield return $"  {why.Count()} stale stage{(why.Count() == 1 ? "" : "s")} {leftOut}: {why.Key}";
+            var tries = why.Select(s => s.Try ?? s.Attempt).Distinct().Count();
+            yield return $"  {tries} {(tries == 1 ? "try" : "tries")} no longer {(tries == 1 ? "matches" : "match")}, {leftOut}: {why.Key}";
             yield return $"    {string.Join(" ", why.Select(s => s.Attempt))}";
         }
     }

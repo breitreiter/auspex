@@ -52,9 +52,39 @@ axes that hold that value.
 An exam says how many tries it wants of each configuration it names
 (`tries` in `exam.json`). Its tries are its bank: every try under `bank/<exam>/`,
 whenever it was made. One made last week counts as one made today. A try
-is **current** while its configuration's values and the exam's stages
-are what they were when it was made; one made before either changed is
-**stale**. `run` first says where each configuration stands, and what it
+is **current** while what it met is what it would meet today, and
+**stale** once any of it moved. What it met is written down when it is
+made, part by part, in `met.json` in the try's directory (`met/1`):
+
+| part | what it is |
+|---|---|
+| `who` | the agent, its version, nb's harness, the provider and model, bare or through Harbor |
+| `sets` | every text parameter, with what it resolves to (a default counts; a secret by the variable that holds it) |
+| `lays` | the values' files laid over the checkout, and each tree parameter, by content |
+| `fixture.source`, `fixture.built`, `fixture.services` | the try's fixture: its source by content, how its image is described, and its services directory |
+| `program` | the program template (not for a vendor's agent, which never sees it) |
+| `hook.configuration.setup`, `…teardown`, `hook.try.setup`, `…teardown` | each hook script |
+| `chained`, `limits`, `oracle`, `nb.runner`, `nb.mounts` | how the stages run: chained or not, the limits through Harbor, the oracle where a stage has a sheet, the exam's runner and its mounts on a bare run |
+| `stages` | the stages the try was asked, in order, each by its id, prompt and answer sheet |
+
+A stale try is left out with the part that moved, counted in tries:
+
+```
+  4 tries no longer match, left out: fixture.source of tern-shop changed (3f9a1c20 then, 81bb02e7 now)
+```
+
+The checks, their scripts and the expected values are no part of it:
+they are the standard, and a change there is a regrade. Nor is what a
+reader sees (`about`, `note`, `labels`) or what the run was made under
+(versions, `--runner`, `auspex.json`), which the log entry keeps. Two
+things are not covered: a file a hook reads that is not the hook, and
+what an image step or a service does with what it is handed.
+
+A try made before records were kept is given one by the next `run` or
+`grade`, if it still matches by the hashes it was made under. Its
+fixture's source is read off its manifests, and how its stages ran off
+the exam as it stood. A part that cannot be checked is taken as it is
+today, and the record says which (`adopted.taken`). `run` first says where each configuration stands, and what it
 is about to make. Before that it looks at git: while a file of the exam's
 directory or of a fixture's is not committed, it stops and lists them
 (see "Committed, or said not to be" below).

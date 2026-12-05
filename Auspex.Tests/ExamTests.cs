@@ -340,12 +340,13 @@ public class ExamTests
     }
 
     [Fact]
-    public void AnExam_IsOneJob_SoAnyStageChangesEveryStagesHash_AndTheStandardDoesNot()
+    public void AStagesHash_IsItsOwn_AndTheStagesATryIsAsked_AreAPartOfItsRecord_AndTheStandardIsNeither()
     {
         using var repo = new TestRepo();
         repo.CopyExam("smoke");
-        var before = repo.LoadExam("smoke").StageHashes;
-        Assert.Single(before.Values.Distinct());
+        var exam = repo.LoadExam("smoke");
+        var (before, met) = (exam.StageHashes, exam.MetOf(TestRepo.A));
+        Assert.Equal(before.Count, before.Values.Distinct().Count());
 
         // What grades or labels a stage is not what the agent meets.
         repo.EditJson("smoke/exam.json", e => e["stages"]![1]!["about"] = "Another sentence");
@@ -353,16 +354,22 @@ public class ExamTests
         repo.EditJson("smoke/exam.json", e => e["stages"]![0]!["checks"] = JsonNode.Parse("""{"own": {"exit_reason": "ok"}}"""));
         repo.EditJson("smoke/exam.json", e => e["grading"]!["checks"]!["exit_ok"]!["description"] = "the run ended on its own");
         repo.EditJson("smoke/exam.json", e => e["grading"]!["integrity"] = JsonNode.Parse("[]"));
-        Assert.Equal(before, repo.LoadExam("smoke").StageHashes);
+        exam = repo.LoadExam("smoke");
+        Assert.Equal(before, exam.StageHashes);
+        Assert.Empty(Parts.Moved(met, exam.MetOf(TestRepo.A)));
 
+        // A prompt changes its stage's hash, and no other's; the try's record names it as the stages it is asked.
         repo.EditJson("smoke/exam.json", e => e["stages"]![1]!["prompt"] = "MOCK:response=goodbye");
-        var changed = repo.LoadExam("smoke").StageHashes;
-        Assert.Single(changed.Values.Distinct());
-        Assert.NotEqual(before["loops"], changed["loops"]);
+        exam = repo.LoadExam("smoke");
+        var changed = exam.StageHashes;
+        Assert.Equal(["uses-bash"], before.Keys.Where(k => before[k] != changed[k]));
+        Assert.Equal([Parts.Stages], Parts.Moved(met, exam.MetOf(TestRepo.A)).Select(m => m.Part));
 
-        // The order is part of the job: a stage meets what the stages before it left.
+        // The order is part of what a try is asked, and of no stage's hash.
         repo.EditJson("smoke/exam.json", e => { var stages = e["stages"]!.AsArray(); var last = stages[2]!; stages.RemoveAt(2); stages.Insert(0, last); });
-        Assert.NotEqual(changed["loops"], repo.LoadExam("smoke").StageHashes["loops"]);
+        var moved = repo.LoadExam("smoke");
+        Assert.Equal(changed, moved.StageHashes);
+        Assert.NotEqual(exam.MetOf(TestRepo.A).Parts[Parts.Stages], moved.MetOf(TestRepo.A).Parts[Parts.Stages]);
     }
 
     [Theory]

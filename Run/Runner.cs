@@ -34,8 +34,8 @@ record Ref(string Id, string Hash);
 /// <summary>One stage of one try a run set out to make: the configuration's key, the stage, the try's number among the configuration's, and the id the try is kept under.</summary>
 record AttemptRef(string Configuration, string Stage, int TryNumber, string? Id = null);
 
-/// <summary>A configuration as a log entry keeps it: its key, its hash, and each axis's value by name and hash.</summary>
-record SeenConfiguration(string Id, string Hash, JsonObject Def);
+/// <summary>A configuration as a log entry keeps it: its key, its hash, each axis's value by name and hash, and its record of parts, which a try the run never began is matched by (none in an entry from before parts were recorded).</summary>
+record SeenConfiguration(string Id, string Hash, JsonObject Def, Met? Met = null);
 
 /// <summary>exams-seen/sha256-&lt;hash&gt;.json: the exam's own definition as it stood at that hash.</summary>
 record ExamSeen(string Exam, string Hash, JsonObject Def);
@@ -131,6 +131,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         IReadOnlyCollection<string>? keys = null, List<string>? uncommitted = null)
     {
         RefuseChangedValues(root, exam);
+        if (Parts.Adopt(root, exam) is { } adopted) log.WriteLine(adopted);
         var bank = Bank.Of(root, exam);
         Standing(exam, bank, log, keys);
         var missing = Bank.Missing(exam, bank, keys);
@@ -178,7 +179,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         }
         var entry = new LogEntry(
             Id: id, Exam: exam.Id, ExamHash: exam.Hash,
-            Configurations: assistants.Select(v => new SeenConfiguration(v.Id!, v.Hash, SeenDef(exam, v))).ToList(),
+            Configurations: assistants.Select(v => new SeenConfiguration(v.Id!, v.Hash, SeenDef(exam, v), exam.MetOf(v.Id!))).ToList(),
             StageHashes: tasks.Select(c => new Ref(c.Id!, exam.StageHashes[c.Id!])).ToList(),
             Attempts: attempts.Select(a => new AttemptRef(a.Assistant.Id!, a.Stage.Id!, a.TryNumber, tryIds[(a.Assistant.Id!, a.TryNumber)])).ToList(),
             Created: Now(), CommandLine: commandLine, Host: Environment.MachineName,
@@ -302,8 +303,13 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             }
 
             foreach (var n in pending.Select(p => p.TryNumber).Distinct())
+            {
+                // What the try meets is recorded before it meets any of it, as the log entry recorded it.
+                Directory.CreateDirectory(TryDir(assistant, n));
+                WriteJson(Path.Combine(TryDir(assistant, n), Layout.MetFile), entry.Configurations.First(v => v.Id == assistant.Id).Met!);
                 if (assistant.IsAgent) RunAgentTry(assistant, n);
                 else RunTry(assistant, n);
+            }
 
             var teardown = RunHook(exam.Def.Hooks?.Configuration?.Teardown, hookEnv, Path.Combine(hooksDir, $"{assistant.Id}.teardown.log"));
             if (teardown is not null) log.WriteLine($"  {assistant.Id}: configuration teardown hook failed: {teardown}");

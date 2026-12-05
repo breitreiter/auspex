@@ -286,6 +286,7 @@ static class Verbs
         var problems = new List<Problem>();
         var config = Exam.LoadConfig(root, problems, configFile);
         if (problems.Count > 0) throw new AuspexException(string.Join("\n", problems));
+        if (Parts.Adopt(root, exam) is { } adopted) Console.WriteLine(adopted);
         var selection = Bank.Select(root, exam, keys);
         var judges = exam.Judged || judgeRemaps is { Count: > 0 } ? JudgeClient.From(config, judgeRemaps, rejudge, Console.WriteLine) : null;
         var before = Auspex.Grade.Before(root, selection.Current);
@@ -502,8 +503,13 @@ static class Verbs
         var unchecked_ = axes.Configurations.Where(c => standing.GetValueOrDefault(c.Key).State == Combinations.NotChecked).Select(c => c.Name ?? c.Label).ToList();
         if (unchecked_.Count > 0) Console.WriteLine($"  not checked against its values alone: {string.Join("; ", unchecked_)}  (`auspex build {exam.Id}`)");
         foreach (var u in Uncommitted.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
-        var stale = bank.Select(a => Bank.Stale(exam, a)).OfType<string>().ToList();
-        if (stale.Count > 0) Console.WriteLine($"  {Count(stale.Count, "stale stage")}, not counted: {string.Join("; ", stale.GroupBy(w => w).Select(g => $"{g.Key} ({g.Count()})"))}");
+        // Counted in tries, one line for each thing that moved, since a try is matched whole.
+        foreach (var why in bank.Select(a => (a.Try, Why: Bank.Stale(exam, a))).Where(x => x.Why is not null).Distinct().GroupBy(x => x.Why))
+            Console.WriteLine($"  {TryCount(why.Count())} no longer {(why.Count() == 1 ? "matches" : "match")}, not counted: {why.Key}");
+        // A try from before parts were recorded is given its record by the next run or grade; list writes nothing.
+        if (Parts.Waiting(bank.Where(a => a.Met?.Adopted is not null && !File.Exists(Path.Combine(Layout.Try(root, exam.Id, a.Try), Layout.MetFile))).DistinctBy(a => a.Try).Select(a => a.Met!).ToList(),
+            $"is waiting for a record, which the next `auspex run {exam.Id}` or `auspex grade {exam.Id}` gives", $"are waiting for a record, which the next `auspex run {exam.Id}` or `auspex grade {exam.Id}` gives") is { } waiting)
+            Console.WriteLine($"  {waiting}");
     }
 
     static string Count(int n, string one) => $"{n} {one}{(n == 1 ? "" : "s")}";
