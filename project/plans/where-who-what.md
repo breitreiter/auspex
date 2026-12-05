@@ -2,7 +2,7 @@
 type: plan
 title: Where, who and what changed — three fixed dimensions in place of axes, and what a try is matched by
 created: 2026-12-04
-status: parked 2026-12-04 (the user: pin it, circle back); proposed; nothing built; twelve decisions open (end of file). Slices 0, 1, 2 and 4 are worth building whatever is decided
+status: parked 2026-12-04 (the user: pin it, circle back); proposed; nothing built; thirteen decisions open (end of file). Slices 0, 1, 2 and 4 are worth building whatever is decided
 ---
 
 # Where, who and what changed
@@ -647,6 +647,269 @@ the three, and from it:
   (open 11) goes with it. With the user's first answer above (a
   filterable table is enough), 11 leans to "a tag like any other".
 
+## Stages, once there are tries (the user's question, 2026-12-04; mine, to confirm)
+
+The worry: stages 1 and 2 have tries, a stage is put between them, and
+the last stage now starts from everything the new one did. Comparing
+its old tries with its new ones is jagged.
+
+**That is right, and it is why a section's stages, in order, are part
+of what a try met.** Add, remove or move one and the section's tries no
+longer match; `run` stops and says so. No comparison is ever made
+across two stage lists, and a try stays whole: what it held is counted
+"of all that apply", so two tries with different stages have no common
+measure anyway.
+
+**What an inserted stage really changes depends on the exam:**
+
+- **Chained:** everything after it. Everything before it is untouched,
+  since nothing later can reach back.
+- **Independent** (the default): the workspace is restored before each
+  stage, so the files are what they were. What is outside the workspace
+  is not restored: a service keeps what it was sent, the container
+  keeps what was installed. So "the same" is likely and not shown.
+
+**What the exams have** (2026-12-04): none is chained. Nine of
+thirteen run one stage a try. Four run several independent ones:
+`tern-docs` and `readme-answers` six, and the scripted `smoke`, `gate`
+and `playground`.
+
+**So, proposed** (withdrawn 2026-12-05; see "The try stays whole"):
+
+1. **A section's stage list is fixed once it has tries.** To change it,
+   copy the section under a new name and leave the old one, as METR and
+   Inspect Evals advise for a task. Two configurations are compared in
+   the sections both have tries in, and the answer says where one has
+   tries the other lacks.
+2. **New work is a new section,** which touches nothing. This is how
+   fixture data grows.
+3. **A stage means "the same sitting, in this order".** Work that does
+   not need the sitting is better as a section of its own: adding and
+   removing it is then free, and the question of what a stage left
+   behind does not arise. It costs a container a stage where it was a
+   container a try, and the measure changes from one try's count over
+   six stages to six sections read together. What that does to what
+   four tries a side can confirm has not been worked out.
+
+Not proposed: counting an old try for the stages before an inserted
+one, or for all of them when a stage is added at the end. It is true
+to what they met, and it makes tries of different lengths in one
+section, which is the jaggedness again.
+
+### Stages were doing two things (the user, 2026-12-05)
+
+- **The first: one long piece of work, looked at part way, or given a
+  natural follow-on.** That is chained.
+- **The second: a bundle of loosely related tests of one thing.** From
+  early work on an in-product chat assistant: twenty-odd tests, each
+  setting up the system prompt and tools, a user prompt (and some fake
+  history, later mostly an oracle), a fake state of the world for that
+  one test, then run as an nb program and graded. Nothing continued
+  from one to the next. They were together because the job was "test
+  this assistant". It was dropped for its complexity: every step was a
+  small configuration of its own.
+
+**What follows** (mine; withdrawn 2026-12-05, see "The try stays
+whole"):
+
+- **The two get a word each.** A stage is the first and only the
+  first: the stages of a section always build on each other, and
+  `chained` goes. The second is the section: one test, with its own
+  state of the world, run as a try of its own. This settles open 13
+  the way "Stages, once there are tries" leaned.
+- **The through line is the configuration.** "The thing being tested"
+  (the assistant's system prompt and tools, on some agent) is said
+  once, for every section. What made each step a small configuration
+  was that the subject and the test were set up in the same place.
+- **A section carries its own state of the world,** the way a
+  configuration carries its change: `files` laid over the fixture and
+  `set` on declared parameters, with its prompt, its answer sheet and
+  its expected values. Twenty tests are twenty short entries over one
+  fixture, never twenty fixtures. A section with one stage is written
+  flat.
+- **The order is fixed:** the fixture, then the section's files, then
+  the configuration's. A section and a configuration may not lay the
+  same path or set the same parameter; that is refused at load (it is
+  today's refusal of two axes touching one path, kept for the one pair
+  left). It is what stops a test from quietly redefining the subject.
+- **What a try met** gains the section's files and parameters as a
+  part.
+- **There is no "once through the whole suite"** as a unit. Each
+  section has its tries; a configuration is read section by section and
+  then across them, which is pairing by test. The exams that run
+  several independent stages become that many sections: `tern-docs`
+  and `readme-answers` six each.
+- **The cost** is a container a section where there was one a try,
+  through Harbor. For a chat test on bare nb with no tools there is no
+  container at all.
+- The word is still open (2). "Case" and "question" are the nearest;
+  an exam is "one question" in the vocabulary today.
+
+### The try stays whole; stages are lined up, not walled off (the user, 2026-12-05)
+
+The user, against the two proposals above: stages are grouped in one
+try for the reader's sake. A configuration's tries, each once through
+everything, are easy to look at and to compare, and they stay roughly
+comparable with caveats everyone understands. A try for every section
+makes both the quick read and the close one harder, and the uneven
+tries still have to be lined up. Walling sections off buys little.
+
+**Agreed, and withdrawn:** independent stages as sections of their own,
+a section's stage list fixed once it has tries, and "no once through
+the whole suite". Each moved the lining up somewhere else and took
+away the one unit a person reads, the try. `chained` stays as it is.
+A section is a place and its stages, as it was before these two
+proposals: one stage or several, and a try is once through them.
+
+**What does need doing is smaller: say what each attempt met, not what
+the exam is.** Today one hash for the whole exam covers every stage's
+prompt, so any edit to any stage stales every try. In the record of
+parts, a try lists its stages in order, each by content (prompt,
+answer sheet). Then:
+
+- **Not chained:** an attempt is the same thing while its own stage is.
+  The workspace is restored before each stage, so another stage being
+  added, removed or reworded does not touch it. (What is outside the
+  workspace is not restored: a service keeps what it was sent. Said,
+  not shown, as today.)
+- **Chained:** an attempt is the same thing while its stage and every
+  stage before it are. A stage put in the middle leaves the earlier
+  ones alone and makes the later ones something else. Added at the end,
+  it touches nothing.
+
+**A comparison lines up by stage.** Two configurations are compared on
+the stages whose attempts on both sides met the same thing. A try's
+count is taken over those stages, so every try in the comparison is
+counted over the same ones. The stages left out are named with why
+and how many tries each side has of them: "stage 4 was added on
+2026-12-05: two tries here, none there"; "stages 3 and 4 follow a
+stage that was put in before them: compared up to stage 2". This is
+the caveat everyone understands, written down by Auspex.
+
+**The stop does not fire for a stage.** Adding, removing or rewording
+a stage is not a new thing; it leaves tries short of a stage, and
+`run` and `coverage` say which. The stop keeps to what every stage of
+a try meets: the fixture, the program template, the hooks, how it
+runs.
+
+**Open: how the short tries are filled.**
+
+- Whole new tries only. Simple, a try stays whole, and it pays for
+  every stage to get one: four more tries of `tern-docs` for a seventh
+  stage is twenty-eight attempts for four wanted.
+- Or, where not chained, `run` makes only the missing stage for the
+  tries that lack it (the back-fill `bank.md` planned and never built).
+  Sound for the workspace, since the stage starts from the same commit.
+  Through Harbor it is a fresh container from the same image, so it is
+  as close as two tries are, not closer. It makes a try whose attempts
+  were made on different days.
+
+Leaning to the first until the cost is felt, since nothing else in
+the bank makes a try in two sittings.
+
+**Kept from "Stages were doing two things":** the user's account of
+the two uses, as history. The bundle of loosely related tests is what
+an unchained exam with several stages already is. Its per-test state
+of the world (files and parameters on a stage) is not proposed: it is
+the "small configuration a step" that got the bundle dropped.
+
+### A stage added or removed is missing data (the user, 2026-12-05)
+
+The user: read a stage added after a try as skipped for that try, and
+ignore the attempts of a stage that has since gone ("orphaned"). The
+comparison is still uneven, but it is now a question of missing data,
+which is easier. An orphan must be told apart for good: add
+`handle_error`, remove it, add it back some day, and the old attempts
+must not come back by name.
+
+**Agreed. Three states, all worked out when read, none written into a
+try:**
+
+- **not asked:** the exam has a stage this try has no attempt of.
+  Counts neither for nor against. (Not `skipped`, which is written by
+  `run` and means stopped or lost; `not_reached` counts against.)
+- **orphaned:** the try has an attempt of a stage the exam no longer
+  has, or has under other content. Kept on disk, read by nothing,
+  listed like stale tries are.
+- **current:** both have it, the same.
+
+**This missing data is the mild kind.** Whether a try was asked a stage
+depends on when the try was made, never on how the agent did, so
+leaving it out biases nothing. What it does carry is time: the tries
+that have the new stage are the later ones, which is the caution
+`built_from` already gives for mixed conditions.
+
+**A stage is matched by its content, not its name** (prompt, answer
+sheet; chained, the stages before it too). So:
+
+- `handle_error` brought back with another prompt: the old attempts
+  stay orphaned.
+- Brought back word for word: they are current again. They met exactly
+  what a new attempt would, which is the rule everywhere else in this
+  plan (the same thing by measurement).
+
+If the second is not wanted, content cannot do it and something has to
+be said: a committed record of the removal beside `retired.json`
+(stage, content, date), after which that content is orphaned whatever
+the exam says. Not proposed until it is wanted; it is one more file
+an author can forget.
+
+**An agent in the raw files.** A try's directory will hold attempts
+nothing counts and lack ones the exam asks. Three things, cheapest
+first: each attempt's manifest already names its stage and gains the
+stage's content hash, so a reader can tell; `results.jsonl`, which
+`report` writes, carries a row for every stage of every try with its
+state (`current`, `not_asked`, `orphaned`), so the file an agent is
+likeliest to open is already lined up; and `skills/auspex-answers`
+says to read `compare`, `coverage` and the report, never the bank.
+
+### Stages: what the user decided (2026-12-05)
+
+1. **A stage is matched by all of it.** Whatever a stage declares that
+   the agent meets is in the match, in full. Today that is the prompt
+   and the answer sheet; the rule is the whole stage, not the prompt,
+   so anything a stage gains later joins it. (Its `about`, its checks
+   and its expected values stay out, as now: a label and the standard.)
+2. **A stage brought back word for word gets its old attempts back.**
+   No record of removals.
+3. **Chained: a changed stage list is another thing.** Add, remove,
+   move or change a stage of a chained exam and its earlier tries no
+   longer match, whole: not a key missing teeth, a key of the wrong
+   size. This replaces "the stages before the inserted one stay
+   comparable" above. That was true to what they met, and it is a
+   special case for a kind of exam nobody has; the stage list in order
+   is simply a part of what a chained try met, and the stop applies.
+4. **Not chained: missing data, lined up as well as can be.**
+
+**How a partly lined-up comparison is said.** The user's case: A and C
+have ten stages, B has one. "C is ahead of B on every stage" misleads,
+since it is one stage; "on a tenth" misleads the other way, as if B
+were ahead on the other nine. So:
+
+- **Every stage of the exam is in exactly one count,** and the counts
+  are given together, never as a share: "of 10 stages: 1 compared (C
+  ahead), 9 not compared (B has no tries of them)". Where both sides
+  have everything: "of 10: C ahead on 9, A on 1".
+- **No percentage of stages,** in `compare`, the report or the viewer.
+  A share needs a denominator and neither one is right.
+- **The number across stages names its stages:** "over the 1 stage
+  both have", in the same sentence as the number, and in `answer/1` as
+  fields (`stages_compared`, `stages_not_compared` with the side that
+  lacks each), so an agent cannot quote the one without the other.
+- **Coverage comes first when it is partial:** the line about what was
+  not compared is above the result, not in the cautions under it.
+
+Auspex still says who is ahead on what was compared and no more; what
+one stage of ten is worth is the reader's.
+
+**Pinned (the user, 2026-12-05): how this is shown is not settled.**
+The four points above are what must be true of the numbers, and they
+hold for `compare` and `answer/1`. In the viewer they ask for room it
+does not have: it is already dense, and several passes have taken out
+inline text that explains what a row means. No sentence per row is to
+be added for this. What the viewer does with a partly lined-up
+comparison waits for a design of its own.
+
 ## Git (the user's question, 2026-12-04; mine, to confirm)
 
 Whether to lean on git more, and whether that helps the core need: to
@@ -902,6 +1165,15 @@ Each ends with the suites green and something to look at.
    agent without it). ("Opaque configurations with tags, gamed out".)
 12. **What ships.** Decided (the user, 2026-12-04): live dies; a label
    for whoever wants one ("What becomes of live").
+13. **Stages.** Decided (the user, 2026-12-05; "Stages: what the user
+   decided"): the try stays whole; a stage is matched by all of it; a
+   chained exam whose stage list changed is another thing; not chained,
+   a stage added or removed is missing data, and a comparison counts
+   every stage once and gives no share. Open inside it: how the
+   viewer shows a partly lined-up comparison without more text (pinned);
+   whether a
+   stage added later is filled by whole new tries or by that stage
+   alone.
 
 ## Sources
 
