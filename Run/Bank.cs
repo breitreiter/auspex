@@ -27,13 +27,23 @@ record BankAttempt(LogEntry Entry, string Configuration, string Stage, int TryNu
     /// broke before it, which is a result too.
     /// </summary>
     public bool Counts => !Lost;
+    /// <summary>A try made by `run --look`: made to be read, never counted, never stale, filling no gap (slice 2).</summary>
+    public bool Look => Entry.Look == true;
 }
 
 /// <summary>An attempt left out because a part of what its try met has moved: which, and how. Try is the try's id, by which lines count tries.</summary>
 record StaleAttempt(string Attempt, string Why, string? Try = null);
 
-/// <summary>What a verb reads: the current stages of the tries within the configurations asked for, and the stale ones it leaves out.</summary>
-record BankSelection(List<BankAttempt> Current, List<StaleAttempt> Stale);
+/// <summary>
+/// What a verb reads: the current stages of the tries within the configurations asked for, and the stale ones it leaves
+/// out. Looks are the stages of tries made by `run --look` that were not lost: in neither, and read only by the verbs
+/// that grade and read friction.
+/// </summary>
+record BankSelection(List<BankAttempt> Current, List<StaleAttempt> Stale, List<BankAttempt> Looks)
+{
+    /// <summary>What `grade` and `friction` read: the current stages and the looks.</summary>
+    public List<BankAttempt> Read => [.. Current, .. Looks];
+}
 
 /// <summary>
 /// An exam's bank is every try of it under bank/&lt;exam&gt;/, whenever it was made. A try is current when every part of
@@ -88,7 +98,10 @@ static class Bank
     }
 
     /// <summary>Every stage of every try each run of the exam set out to make. One never started has no manifest, and was to be made under the hashes its log entry recorded.</summary>
-    public static List<BankAttempt> Of(string root, Exam exam)
+    public static List<BankAttempt> Of(string root, Exam exam) => All(root, exam).Where(a => !a.Look).ToList();
+
+    /// <summary>Every stage of every try the exam's runs set out to make, looks included, each marked lost when its try was.</summary>
+    public static List<BankAttempt> All(string root, Exam exam)
     {
         var all = Read(root, exam);
         var lost = all.Where(a => a.Unfinished).Select(a => (a.Configuration, a.TryNumber)).ToHashSet();
@@ -137,12 +150,18 @@ static class Bank
     }
 
     /// <summary>What a verb reads, narrowed to the configurations given, by key, split into current and stale.</summary>
+    /// <summary>The stages of the looks that were not lost, within the configurations given, in the order they were made.</summary>
+    public static List<BankAttempt> Looks(string root, Exam exam, IReadOnlyCollection<string>? keys = null) =>
+        All(root, exam).Where(a => a.Look && !a.Lost && (keys is null || keys.Contains(a.Configuration))).ToList();
+
     public static BankSelection Select(string root, Exam exam, IReadOnlyCollection<string>? keys = null)
     {
-        var within = Of(root, exam).Where(a => keys is null || keys.Contains(a.Configuration)).ToList();
+        var all = All(root, exam).Where(a => keys is null || keys.Contains(a.Configuration)).ToList();
+        var within = all.Where(a => !a.Look).ToList();
         // A lost try's stages are neither current nor stale: they are not results, and nothing moved.
         return new BankSelection(within.Where(a => Stale(exam, a) is null && !a.Lost).ToList(),
-            within.Select(a => (a, Why: Stale(exam, a))).Where(x => x.Why is not null).Select(x => new StaleAttempt(x.a.Label, x.Why!, x.a.Try)).ToList());
+            within.Select(a => (a, Why: Stale(exam, a))).Where(x => x.Why is not null).Select(x => new StaleAttempt(x.a.Label, x.Why!, x.a.Try)).ToList(),
+            all.Where(a => a.Look && !a.Lost).ToList());
     }
 
     /// <summary>For each configuration and stage: the tries the exam wants less its current, whole tries in the bank.</summary>
@@ -155,15 +174,16 @@ static class Bank
     /// of its configuration already in the bank, stale and lost ones included, so a configuration's nth try names one
     /// try for good. In the order they are made: each configuration's tries in order, each try's stages in theirs.
     /// </summary>
-    public static List<(Assistant Assistant, StageDef Stage, int TryNumber)> Missing(Exam exam, List<BankAttempt> bank, IReadOnlyCollection<string>? keys = null)
+    public static List<(Assistant Assistant, StageDef Stage, int TryNumber)> Missing(Exam exam, List<BankAttempt> bank, IReadOnlyCollection<string>? keys = null, bool look = false)
     {
-        var gaps = Gaps(exam, bank);
+        // A look fills no gap, and is numbered among the tries like any other, so a number names one try.
+        var gaps = Gaps(exam, bank.Where(a => !a.Look).ToList());
         var missing = new List<(Assistant, StageDef, int)>();
         foreach (var assistant in exam.Assistants.Where(v => keys is null || keys.Contains(v.Id!)))
             foreach (var task in exam.StagesOf(assistant.Id!))
             {
                 var next = bank.Where(a => a.Configuration == assistant.Id && a.Stage == task.Id).Select(a => a.TryNumber).DefaultIfEmpty(0).Max() + 1;
-                for (var i = 0; i < gaps[(assistant.Id!, task.Id!)]; i++) missing.Add((assistant, task, next + i));
+                for (var i = 0; i < (look ? 1 : gaps[(assistant.Id!, task.Id!)]); i++) missing.Add((assistant, task, next + i));
             }
         return missing.GroupBy(m => m.Item1).SelectMany(g => g.OrderBy(m => m.Item3)).ToList();
     }

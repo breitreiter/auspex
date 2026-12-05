@@ -69,6 +69,10 @@ static class Measured
         return new Reported(stats, friction, ids);
     });
 
+    /// <summary>The ids of the exam's looks (`auspex run --look`): tries made to be read, which no configuration counts.</summary>
+    public static (HashSet<string>? Ids, string? Problem) Looks(string root, P.Exam exam) =>
+        Asked(() => P.Bank.Looks(root, exam).Select(a => a.Try).ToHashSet());
+
     public sealed record Reported(P.ConfigurationsFile Stats, P.FrictionRollup Friction, Dictionary<(string Configuration, int Try), string> TryIds);
 
     static (T? Answer, string? Problem) Asked<T>(Func<T> ask) where T : class

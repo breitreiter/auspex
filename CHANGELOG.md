@@ -8,6 +8,14 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **`run --look`: a try to read, never counted.** It makes one try of
+  each configuration asked for, whatever the bank holds, and nothing
+  stops it. A look is graded and read for friction; `list` names it,
+  the report says how many there are (`stats.json` `looks`), and the
+  viewer lists them at `/<exam>/looks`. No number, gap, comparison,
+  coverage or prediction reads it, and it is never stale. Its log
+  entry carries `look: true`. `publish` leaves looks out, and
+  `publish --looks` takes them.
 - **`run` keeps the exam as it is on disk, and no longer stops for
   uncommitted files.** Before it makes anything, in a root that is a
   git repository, `run` commits the exam's directory, its fixtures and

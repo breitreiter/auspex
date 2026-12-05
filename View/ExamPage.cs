@@ -119,6 +119,8 @@ static class ExamPage
                     .Append($"<span class=\"small dim\">retired {E(c.Retired!.Since)} · {c.Made} {(c.Made == 1 ? "try" : "tries")}</span><span class=\"soft\">{E(c.Retired.Reason)}</span></div>");
             page.Append("</wa-details></div>");
         }
+        if (stats.Looks is { } looks)
+            page.Append($"<div class=\"row note\" style=\"display:block\"><a id=\"looks\" href=\"{U($"/{e.Id}/looks")}\">{looks.Tries} {(looks.Tries == 1 ? "look" : "looks")}</a> <span class=\"dim\">made to be read. In the bank, and in no number here.</span></div>");
         if (EarlierLink(e) is { Length: > 0 } earlier) page.Append($"<div class=\"row note\" style=\"display:block\">{earlier}</div>");
         page.Append("</div></div></section>");
     }

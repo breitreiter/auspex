@@ -2,7 +2,7 @@
 type: plan
 title: Building whole configurations — slices 0 to 4
 created: 2026-12-05
-status: slices 0 and 1 built (2026-12-05); 2 to 4 to build. Slices 0 to 4 of `whole-configurations.md`, each built under axes as they are. Slices 5 to 7 get their plan after these have been lived with
+status: slices 0 to 2 built (2026-12-05); 3 and 4 to build. Slices 0 to 4 of `whole-configurations.md`, each built under axes as they are. Slices 5 to 7 get their plan after these have been lived with
 ---
 
 # Building whole configurations: slices 0 to 4
@@ -461,6 +461,34 @@ Then the user decides whether `grade` takes it.
 ## Slice 2: looking
 
 `auspex run <exam> --look`: a run made to be read.
+
+**BUILT 2026-12-05.** Both suites green (Auspex.Tests 693 passed, 4
+skipped; View 58). Decided while building, to confirm:
+
+- **`Bank.Of` is the bank without looks**, and `Bank.All` has them. So
+  every reader that was there (gaps, stale, the report, `compare`,
+  `coverage`, predictions, adoption, `RefuseChangedValues`) leaves them
+  out without being touched, and only `grade`, `friction`, `list`,
+  `publish --looks` and the viewer's page ask for them.
+- **A look of a configuration the exam does not carry** is refused as a
+  plain run refuses it (`ForRun`), and a retired one likewise: "nothing
+  stops it" is about the bank and git, not about what can be made.
+- **A look made from uncommitted files is left out by `publish
+  --looks`** as any try is: the snapshot is not in the published root.
+- **`report` with only looks refuses as before, and says the looks are
+  there** ("It has 1 look (mock/1), which a report never reads").
+- **The exam page links "1 look"** beside the earlier attempts' link,
+  from `stats.json` `looks`, so the viewer counts nothing itself.
+- **Recorded, not filed** (the user, 2026-12-05: no generated issues
+  for now): `diff.patch` reaches the verifier only through Harbor's
+  automatic collection of `/logs/artifacts`, which our compile does not
+  declare (slice 1d).
+
+Looked at on `playground` in a scratch root, before any commit: the look
+ran, graded (its `builds` and `tests-pass` errored on a machine with no
+Node, as any try's would), `list` named it with its id, and `report`
+refused, naming it. Not looked at in the viewer by hand; the viewer's
+test opens its page and its stage.
 
 **Build.**
 

@@ -43,7 +43,10 @@ record AxisComparison(string Axis, string Value, string Live, List<ComparedCell>
 /// together. Judges are the endpoints whose verdicts the tries hold, each with the checks it graded, when any check asks a model.
 /// </summary>
 record ConfigurationsFile(string Schema, string Exam, bool Chained, List<AxisInfo> Axes, List<StageInfo> Stages, List<ConfigurationRow> Configurations, List<Dictionary<string, string>> Excluded,
-    List<AxisComparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null, List<UncommittedTries>? Uncommitted = null, List<StartedDifferently>? StartedDifferently = null);
+    List<AxisComparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null, List<UncommittedTries>? Uncommitted = null, List<StartedDifferently>? StartedDifferently = null, LooksMade? Looks = null);
+
+/// <summary>The looks (`run --look`) the exam has: how many tries, and of which configurations. In no number; said so that nobody wonders where they went.</summary>
+record LooksMade(int Tries, List<string> Configurations);
 
 static class Configurations
 {
@@ -99,7 +102,8 @@ static class Configurations
                 axes.Def.Select(a => new AxisInfo(a.Key, a.Value.About, a.Value.Live, a.Value.Values!.Select(v => new ValueInfo(v.Key, v.Value!.Note, axes.ValueHashes[(a.Key, v.Key)], v.Value.Why)).ToList())).ToList(),
                 tries.Stages, configurations, axes.Excludes.Select(e => new Dictionary<string, string>(e)).ToList(), comparisons, tries.Lost, methods, built, moves.Count > 0 ? moves : null,
                 predictions is { Count: > 0 } ? PredictionOutcomes.Compute(exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null,
-                uncommitted.Count > 0 ? uncommitted : null, starts.Spread.Count > 0 ? starts.Spread : null), friction);
+                uncommitted.Count > 0 ? uncommitted : null, starts.Spread.Count > 0 ? starts.Spread : null,
+                Bank.Looks(root, exam) is { Count: > 0 } looks ? new LooksMade(looks.Select(a => a.Try).Distinct().Count(), looks.Select(a => a.Configuration).Distinct().ToList()) : null), friction);
     }
 
     /// <summary>
@@ -337,6 +341,8 @@ static class Configurations
             md.AppendLine("Some files of the exam or its fixtures were not committed to git when these tries were made, so no commit holds what they met. They are counted here like any other try; `auspex publish` leaves them out.").AppendLine();
             foreach (var u in loose) md.AppendLine($"- {u.Sentence}");
         }
+        if (stats.Looks is { } looked)
+            md.AppendLine().AppendLine($"{looked.Tries} {(looked.Tries == 1 ? "look" : "looks")} (`auspex run --look`) of {string.Join(", ", looked.Configurations)} {(looked.Tries == 1 ? "is" : "are")} in the bank too, made to be read and in no number here.");
         if (stats.StartedDifferently is { Count: > 0 } spread)
         {
             md.AppendLine().AppendLine("## Started differently").AppendLine();

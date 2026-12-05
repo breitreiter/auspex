@@ -17,6 +17,7 @@ auspex list --label kind=bugfix   # only the exams carrying that label
 auspex run <exam>            # make the tries the exam lacks, of the configurations it names
 auspex run <exam> --configuration <name>   # only that named configuration
 auspex run <exam> --value docs=rewritten   # that value, with every other axis at its live value, or its first
+auspex run <exam> --look     # one try of each configuration asked for, to read: graded, never counted ("Looking before measuring")
 auspex run <exam> --config exams/auspex.other.json   # another machine file in place of exams/auspex.json; also list, grade
 auspex build <exam>          # nothing run, no model: what each value changes in the starting workspace, and each configuration against its values alone
 auspex build <exam> --value docs=rewritten   # one value's change, with its text
@@ -176,6 +177,33 @@ or fail for, of those the check applies to:
 `new` counts the stages the check had no pass or fail for before this
 grade: a check just added reads all new. `cannot be regraded from what
 was kept` is the outdated script check, above.
+
+## Looking before measuring
+
+`auspex run <exam> --look` makes one try of each configuration asked for
+(`--configuration`, `--value`, or every one the exam names), to be read.
+Nothing stops it: not uncommitted files, not a value changed under a
+name that made tries. Whatever the bank holds, it makes one try of each.
+
+```
+$ auspex run cli-for-agents --look --configuration local
+cli-for-agents: a look, one try of local, to be read and never counted
+```
+
+A look is graded and read for friction like any try, so its verdicts
+and its friction are there to read. It is never counted: it fills no
+try the exam wants, is never said to be stale, and no report,
+comparison, coverage or prediction reads it. `list` names the looks with
+their ids, the report says how many there are (`stats.json` `looks`),
+and the viewer lists them at `/<exam>/looks`, each opening its stages.
+A look is numbered among its configuration's tries, so a number still
+names one try, and its log entry says it is one (`look: true`).
+`publish` leaves looks out; `publish --looks` takes them, marked by
+their log entries.
+
+Look while writing an exam, to see what the agent makes of a stage and
+whether the checks read it as you meant. Measure, with a plain `run`,
+once the exam is committed and what you want to know is a number.
 
 ## Committed, or said not to be
 

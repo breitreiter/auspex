@@ -157,6 +157,11 @@ public static class Server
         // What was made before the exam was stages and axes: still in the bank, read by nothing but this page and the stage page.
         app.MapGet("/{exam}/earlier", (string exam, HttpRequest request) =>
             Bank.FindExam(root, exam) is { Earlier.Count: > 0 } e ? AsJson(request) ? NoJson(exam) : Page(exam, Pages.Held(e, earlier: true)) : Results.NotFound());
+        // The looks (`auspex run --look`): tries made to be read, in no number, each opening its stages like any try.
+        app.MapGet("/{exam}/looks", (string exam, HttpRequest request) =>
+            Bank.FindExam(root, exam) is { Axes: true } e && Measured.Load(root, e.Id).Exam is { } x && Measured.Looks(root, x).Ids is { Count: > 0 } ids
+                ? AsJson(request) ? NoJson(exam) : Page(exam, Pages.Held(e, earlier: false, looks: [.. e.Attempts.Where(a => a.ById && ids.Contains(a.N))]))
+                : Results.NotFound());
         // The addresses `auspex compare` and `auspex coverage` give in their answers (auspex's plans/axes-build.md, 3d).
         // A try sits under its own id; a comparison and coverage carry the time they were answered (as_of).
         // With ?format=json, each is the answer the CLI gives (answer/1).

@@ -212,4 +212,17 @@ public class AxesPagesTests(AxesBank bank) : IClassFixture<AxesBank>
 
         await Get($"/{AxesBank.Exam}/try/no-such-try", HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task ALook_IsListedOnItsOwnPage_InNoNumber_AndItsStagesOpen()
+    {
+        var exam = await Get($"/{AxesBank.Exam}");
+        Assert.Contains($"href=\"/{AxesBank.Exam}/looks\">1 look</a>", exam);
+        var looks = await Get($"/{AxesBank.Exam}/looks");
+        Assert.Contains($"/{AxesBank.Exam}/try/{bank.Look}", looks);
+        Assert.DoesNotContain(bank.Tries["shipped"], looks);
+        // Its stage opens like any try's, though no configuration counts it.
+        var stage = Text(await Get($"/{AxesBank.Exam}/try/{bank.Look}"));
+        Assert.Contains("correctness", stage);
+    }
 }

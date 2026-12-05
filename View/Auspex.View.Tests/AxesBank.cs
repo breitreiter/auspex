@@ -41,8 +41,15 @@ public sealed class AxesBank : IDisposable
             Cli("run", Exam, "--configuration", name);
             Tries[name] = Made().Except(before).Single();
         }
+        // A look of one of them: made to be read, in no number.
+        var made = Made();
+        Cli("run", Exam, "--configuration", "shipped", "--look");
+        Look = Made().Except(made).Single();
         Cli("grade", Exam);
     }
+
+    /// <summary>The id of the one look (`auspex run --look`), of shipped.</summary>
+    public string Look { get; private set; } = "";
 
     HashSet<string> Made() => Directory.Exists(Path.Combine(Root, "bank", Exam)) ? [.. Directory.GetDirectories(Path.Combine(Root, "bank", Exam)).Where(d => Directory.Exists(Path.Combine(d, "stages"))).Select(d => Path.GetFileName(d)!)] : [];
 

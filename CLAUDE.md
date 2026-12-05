@@ -664,6 +664,14 @@ The directories are for reading, not for namespaces: everything is
   (written again once known), and no part of the record, so a start never stales a try. It is said, as the uncommitted
   mark is: `list`, `grade`, `stats.json` `started_differently`, a comparison's caution and its cells'
   `start_differs`. A bare start is never compared with one through Harbor.
+- **A look is read, never counted** (slice 2 of `whole-configurations-build.md`, 2026-12-05). `run --look` makes
+  one try of each configuration asked for (`Bank.Missing(look: true)`), skips `RefuseChangedValues`, and marks its
+  log entry `look: true` (`BankAttempt.Look`). `Bank.Of` is the bank without looks, so every reader of it (gaps,
+  stale, the report, `compare`, `coverage`, predictions, adoption) never sees one; `Bank.All` has them and numbers
+  new tries after them; `Bank.Looks` and `BankSelection.Looks` are them, and `BankSelection.Read` (current and looks)
+  is what `grade` and `friction` read. `list` names them, `stats.json` `looks` counts them, the viewer lists them at
+  `/{exam}/looks` (`Measured.Looks`), and `publish --looks` takes them. Anything new that reads the bank picks
+  `Bank.Of` unless it grades or reads friction.
 - **An exam's tries are its bank; `run` makes what is lacking.** The bank is
   every try every run of the exam set out to make (`Bank.Of`, which reads the
   log entries' lists, so a directory no entry lists is not seen). A try is

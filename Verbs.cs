@@ -45,8 +45,15 @@ static class Verbs
         return exit;
     }
 
+    /// <summary>The looks among some stages, as a phrase: "2 looks (a/3, b/3)", each with its try's id when asked; null when there are none.</summary>
+    internal static string? Looked(Exam exam, IEnumerable<BankAttempt> looks, bool ids = false)
+    {
+        var tries = looks.DistinctBy(a => a.Try).Select(a => $"{(exam.Axes.Of(a.Configuration) is { } c ? c.Name ?? c.Label : a.Configuration)}/{a.TryNumber}{(ids ? $" {a.Try}" : "")}").ToList();
+        return tries.Count == 0 ? null : $"{tries.Count} {(tries.Count == 1 ? "look" : "looks")} ({string.Join(", ", tries)})";
+    }
+
     /// <summary>Make what the exam lacks: the configurations it names, or with --configuration or --value the one asked for.</summary>
-    public static int Run(string root, string examId, string? nbPath, string? runner, string? configFile = null, bool uncommitted = false)
+    public static int Run(string root, string examId, string? nbPath, string? runner, string? configFile = null, bool uncommitted = false, bool look = false)
     {
         var problems = new List<Problem>();
         var config = Exam.LoadConfig(root, problems, configFile);
@@ -64,7 +71,7 @@ static class Verbs
         // nothing is refused: --uncommitted is accepted and does nothing, for one version.
         var files = Uncommitted.Files(root, exam);
         if (files.Count > 0) Console.WriteLine(Uncommitted.Said(files));
-        Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files);
+        Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files, look);
         return 0;
     }
 
@@ -207,12 +214,12 @@ static class Verbs
     /// taken out of the records (Publish.Make). Exit 0 when published, 1 when refused or when there is nothing to publish.
     /// With `--json` the answer is `publish/1` in place of the lines.
     /// </summary>
-    public static int Publish(string root, string examId, string? dir, bool json, string? configFile)
+    public static int Publish(string root, string examId, string? dir, bool json, string? configFile, bool looks = false)
     {
         if (dir is null) throw new AuspexException($"say where: auspex publish {examId} --dir <directory>");
         var problems = new List<Problem>();
         var config = Exam.LoadConfig(root, problems, configFile);
-        var (answer, said) = Auspex.Publish.Make(root, LoadExam(root, examId), dir, config.Publish, PublishMachine.This(root));
+        var (answer, said) = Auspex.Publish.Make(root, LoadExam(root, examId), dir, config.Publish, PublishMachine.This(root), looks);
         if (json) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(answer, AnswerJson));
         else foreach (var line in said) Console.WriteLine(line);
         return answer.Did == "published" ? 0 : 1;
@@ -289,30 +296,31 @@ static class Verbs
         if (Parts.Adopt(root, exam) is { } adopted) Console.WriteLine(adopted);
         var selection = Bank.Select(root, exam, keys);
         var judges = exam.Judged || judgeRemaps is { Count: > 0 } ? JudgeClient.From(config, judgeRemaps, rejudge, Console.WriteLine) : null;
-        var before = Auspex.Grade.Before(root, selection.Current);
+        var before = Auspex.Grade.Before(root, selection.Read);
         // What the judges will be asked, said before any is: a regrade's cost is the verdicts not already on file.
-        if (judges is { Comparing: false } && Auspex.Grade.Cost(root, exam, selection.Current, judges) is { Count: > 0 } cost)
+        if (judges is { Comparing: false } && Auspex.Grade.Cost(root, exam, selection.Read, judges) is { Count: > 0 } cost)
         {
             Console.WriteLine("judged checks, before any is asked:");
             foreach (var line in cost) Console.WriteLine(line);
         }
-        var grades = Auspex.Grade.Attempts(root, exam, selection.Current, Console.Out, judges);
+        var grades = Auspex.Grade.Attempts(root, exam, selection.Read, Console.Out, judges);
         var graded = grades.Count(g => g.Checks is not null);
         var invalid = grades.Count(g => g.Invalid is not null);
         var undecided = grades.Where(g => g.Checks is not null && g.Invalid is null && g.Pass is null).ToList();
         var outdated = undecided.Count(g => Auspex.Grade.Outdated(g.Checks!, exam.CorrectnessFor(exam.StageOf(g.Stage))) is not null);
-        var untouched = keys is null ? 0 : Bank.Select(root, exam).Current.Count - grades.Count;
+        var untouched = keys is null ? 0 : Bank.Select(root, exam).Read.Count - grades.Count;
         Console.WriteLine($"graded {graded} of {grades.Count} stages{(grades.Count(g => g.Status == AttemptStatus.Skipped) is > 0 and var skipped ? $" ({skipped} not reached)" : "")}; {grades.Count(g => g.Pass == true && g.Invalid is null)} pass{(invalid > 0 ? $", {invalid} invalid" : "")}{(undecided.Count > outdated ? $", {undecided.Count - outdated} undecided" : "")}{(outdated > 0 ? $", {outdated} outdated" : "")}{(untouched > 0 ? $"; {untouched} outside --value/--configuration left as they were" : "")}");
         foreach (var line in Auspex.Grade.ByCheck(grades, before)) Console.WriteLine(line);
         if (Auspex.Grade.OutdatedSummary(exam.Id, grades) is { } summary) Console.WriteLine(summary);
         foreach (var move in Standard.Moves(root, exam, selection.Current)) Console.WriteLine($"  the standard moved: {move.Sentence}");
         foreach (var spread in Starts.Spread(root, exam, selection.Current.Where(a => a.Counts))) Console.WriteLine($"  {spread.Sentence}");
+        if (Looked(exam, selection.Looks) is { } looked) Console.WriteLine($"  {looked}, graded with the rest and in no number");
         if (untouched == 0 && Configurations.NotGraded(root, exam, Bank.Select(root, exam).Current) is { Count: > 0 } left)
             Console.WriteLine($"  {left.Count} {(left.Count == 1 ? "try" : "tries")} not yet graded under the checks as they are now");
         else if (untouched > 0 && Configurations.NotGraded(root, exam, Bank.Select(root, exam).Current) is { Count: > 0 } rest)
             Console.WriteLine($"  {rest.Count} {(rest.Count == 1 ? "try" : "tries")} elsewhere not yet graded under the checks as they are now: in no number until graded");
         foreach (var line in Bank.Describe(selection.Stale, "not graded")) Console.WriteLine(line);
-        var (frictionRead, behind) = Auspex.Friction.Rules(root, exam, selection.Current);
+        var (frictionRead, behind) = Auspex.Friction.Rules(root, exam, selection.Read);
         if (frictionRead > 0) Console.WriteLine($"  friction: the rules read {frictionRead} stage{(frictionRead == 1 ? "" : "s")} (no model)");
         if (behind.Count > 0)
             Console.WriteLine($"  friction: {behind.Count} stage{(behind.Count == 1 ? "" : "s")} read by a reader under earlier rules or another surface, left as {(behind.Count == 1 ? "it was" : "they were")}; `auspex friction {exam.Id} --reader <judge>` reads {(behind.Count == 1 ? "it" : "them")} again");
@@ -343,7 +351,7 @@ static class Verbs
         else if (again) throw new AuspexException("--rejudge goes with --reader");
         var selection = Bank.Select(root, exam, keys);
         if (exam.Def.Surface is null) Console.WriteLine($"  note: exam '{exam.Id}' declares no surface; only help, environment and tool-error points can be found");
-        var attempts = Auspex.Friction.Attempts(root, exam, selection.Current, Console.Out, judges, reader);
+        var attempts = Auspex.Friction.Attempts(root, exam, selection.Read, Console.Out, judges, reader);
         var read = attempts.Where(c => c.Points is not null).ToList();
         var skipped = attempts.Where(c => c.Skipped is not null).GroupBy(c => c.Skipped!).Select(g => $"{g.Count()} {g.Key}").ToList();
         Console.WriteLine($"friction: {read.Count} of {attempts.Count} stages read, {read.Sum(c => c.Points)} points{(skipped.Count > 0 ? $"; skipped {string.Join(", ", skipped)}" : "")}");
@@ -505,6 +513,7 @@ static class Verbs
         if (unchecked_.Count > 0) Console.WriteLine($"  not checked against its values alone: {string.Join("; ", unchecked_)}  (`auspex build {exam.Id}`)");
         foreach (var u in Uncommitted.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
         foreach (var u in Starts.Spread(root, exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
+        if (Looked(exam, Bank.Looks(root, exam), ids: true) is { } looked) Console.WriteLine($"  {looked}: made to be read, graded, and never counted");
         // Counted in tries, one line for each thing that moved, since a try is matched whole.
         foreach (var why in bank.Select(a => (a.Try, Why: Bank.Stale(exam, a))).Where(x => x.Why is not null).Distinct().GroupBy(x => x.Why))
             Console.WriteLine($"  {TryCount(why.Count())} no longer {(why.Count() == 1 ? "matches" : "match")}, not counted: {why.Key}");
@@ -535,7 +544,8 @@ static class Verbs
         var keys = Narrowed(exam);
         var selection = Bank.Select(root, exam, keys);
         if (selection.Current.Count == 0)
-            throw new AuspexException($"exam '{exam.Id}' has no current tries{(keys is null ? "" : " within --value and --configuration")} to report; `auspex run {exam.Id}` makes them");
+            throw new AuspexException($"exam '{exam.Id}' has no current tries{(keys is null ? "" : " within --value and --configuration")} to report; `auspex run {exam.Id}` makes them"
+                + (Looked(exam, selection.Looks) is { } looked ? $". It has {looked}, which a report never reads" : ""));
         var rows = Results.Collect(root, exam, selection.Current);
         var narrowed = string.Join(" ", (ValueFilters ?? []).Select(v => $"--value {v}").Append(ConfigurationName is null ? null : $"--configuration {ConfigurationName}").OfType<string>());
         var built = Stamp.Of(exam, selection, narrowed.Length > 0 ? narrowed : null, DateTime.UtcNow);
