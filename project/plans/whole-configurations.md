@@ -545,7 +545,11 @@ only be recorded and said.
    to protect; `exams-seen/` goes.
 3. **`run --at <revision>`** lays the exam and its fixtures out from
    that commit under `.auspex/` and makes more tries of anything ever
-   tried. The checks stay today's.
+   tried. The checks stay today's. Found while planning the build: a
+   try made of the exam as it was is not a try of the exam as it is,
+   so the verbs that read (`list`, `grade`, `report`, `compare`) need
+   `--at` too, and the code has one root where this needs two. The
+   snapshot is built now; this waits until it is wanted.
 
 **`--uncommitted` goes with the refusal** (mine; the user has no
 strong view): a try made from files no branch held is still marked.
@@ -651,6 +655,9 @@ an axis with a pin, and shorter names. It fixes both issues. It keeps
 the clutter, the keys and a grid no exam fills.
 
 ## Slices
+
+How slices 0 to 4 are built, file by file, is
+[`whole-configurations-build.md`](whole-configurations-build.md).
 
 Each ends with the suites green and something to look at. 0 to 4 are
 built under axes as they are. 0 to 6 are the data and the commands,
