@@ -10,7 +10,8 @@ From one sitting on issues 21 and 22 (2026-12-04): the code read, a
 scratch copy of `smoke` probed, three lookups of other tools. Pinned
 here; the proposal that came out of it is
 [`../plans/where-who-what.md`](../plans/where-who-what.md), parked with
-eight decisions open. Nothing was built.
+decisions open (listed at its end). Nothing was built. The section on
+stages was added the next day.
 
 ## Measured: which edits leave tries current
 
@@ -149,6 +150,56 @@ the plan. A quote went through a summarising fetch.
   numbers are not. Harbor's docs say automatic collection from
   `/logs/artifacts/` is to be removed, which is where Auspex's diff is
   written; not yet checked against a run.
+
+## Where we landed on stages (the user, 2026-12-05)
+
+- **Stages did two things.** One long piece of work, looked at part way
+  or given a follow-on: chained. And a bundle of loosely related tests
+  of one thing, with nothing carried from one to the next: what an
+  exam with several stages that is not chained is.
+- **The try stays whole.** Once through every stage is the unit a
+  person reads and compares by. A try for every independent stage was
+  proposed and withdrawn: the uneven tries still have to be lined up,
+  and the unit is lost. So was a per-stage state of the world (files
+  and parameters on a stage): it is the "small configuration a step"
+  that got the earlier bundle dropped.
+- **A stage is matched by all of it:** whatever a stage declares that
+  the agent meets. Today the prompt and the answer sheet; the rule is
+  the whole stage, so what a stage gains later joins. Never by name.
+- **Chained, a changed stage list is another thing.** The earlier tries
+  no longer match, whole: a key of the wrong size, not one missing
+  teeth.
+- **Not chained, a stage added or removed is missing data.** An attempt
+  is the same thing while its own stage is. A try with no attempt of a
+  stage was *not asked* it, which counts neither for nor against
+  (unlike `not_reached`, which counts against). An attempt of a stage
+  the exam no longer has is *orphaned*: kept, read by nothing. Both are
+  worked out when read; nothing is written into a try. A stage brought
+  back word for word gets its old attempts back.
+- **It is the mild kind of missing data.** Whether a try was asked a
+  stage depends on when it was made, never on how the agent did. What
+  it carries is time: the tries with the new stage are the later ones.
+- **A comparison counts every stage once and gives no share.** With ten
+  stages on one side and one on the other, "ahead on every stage" and
+  "ahead on a tenth" both mislead. The numbers at the top are taken
+  over the stages both sides have, and say which.
+- **Shown with a mark, not a sentence.** The viewer is dense and has
+  had its inline explanations taken out more than once. Proposed, not
+  confirmed: a strip with a slot for each stage of the exam (filled,
+  half, a faint dot for not asked), on the exam page only when
+  something is uneven and on the compare page for both sides. The
+  compare page already shows a one-sided stage ("–", "only in Bar"),
+  since a stage's `when` makes the same shape today.
+- **A raw reader can be misled.** A try's directory will hold attempts
+  nothing counts and lack ones the exam asks, so an agent is pointed at
+  `compare`, `coverage` and the report, and `results.jsonl` carries
+  each stage's state.
+- **Seen in the code:** `skipped` is an attempt's status already, set
+  when a try was lost at an earlier stage or a chained try was stopped
+  (`AttemptStatus.Skipped`). No exam is chained; four run several
+  independent stages a try.
+- **Open:** whether a stage added later is filled by whole new tries
+  (simple, and pays for every stage to get one) or by that stage alone.
 
 ## Not known
 
