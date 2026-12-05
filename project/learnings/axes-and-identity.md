@@ -9,9 +9,10 @@ created: 2026-12-04
 From one sitting on issues 21 and 22 (2026-12-04): the code read, a
 scratch copy of `smoke` probed, three lookups of other tools. Pinned
 here; the proposal that came out of it is
-[`../plans/where-who-what.md`](../plans/where-who-what.md), parked with
-decisions open (listed at its end). Nothing was built. The section on
-stages was added the next day.
+[`../plans/whole-configurations.md`](../plans/whole-configurations.md),
+with decisions open (listed at its end). Nothing was built. The
+sections on stages and on how the proposal moved were added the next
+day, when the plan was written again clean.
 
 ## Measured: which edits leave tries current
 
@@ -78,8 +79,8 @@ are. Each manifest's `fixture.hash` against today's is enough.
 
 ## What other tools do
 
-Docs and source read by agents on 2026-12-04; the sources are listed in
-the plan. A quote went through a summarising fetch.
+Docs and source read by agents on 2026-12-04; the sources are listed at
+the end. A quote went through a summarising fetch.
 
 - **No one declares a grid across runs.** A named run of one setup, and
   "pick two, one is the baseline" (Braintrust, LangSmith, Weave,
@@ -151,6 +152,36 @@ the plan. A quote went through a summarising fetch.
   `/logs/artifacts/` is to be removed, which is where Auspex's diff is
   written; not yet checked against a run.
 
+## How the proposal moved
+
+The plan was written in layers over two days and then written again
+clean. Its earlier text, with every withdrawn proposal in place, is in
+git at `a4a8cde` as `project/plans/where-who-what.md`.
+
+1. **Axes kept, the holes closed.** The record of parts and the stop,
+   under axes as they are. Still in the plan as the smaller course.
+2. **The assistant as a property of a configuration.** Dropped when the
+   user said three agents side by side is every week's work.
+3. **Three fixed dimensions:** where (a "section", since named a scenario), who (an assistant),
+   what was changed (a change against "the base", adopted or dropped).
+   Honestly axes with three of them fixed.
+4. **Whole configurations with labels.** The user: a comparison is two
+   configurations, full stop, and axes are worth a tag's trust. The
+   assistant and the change stop being dimensions; the section stays.
+5. **Live.** I proposed that a configuration made from nothing is what
+   ships; the user decided nothing is live.
+6. **Stages.** I proposed a section's stage list fixed once it has
+   tries, then independent stages as sections of their own; both
+   withdrawn (below).
+
+7. **The word.** "Section" became **scenario** (the user, 2026-12-05):
+   like "stage", "section" suggests going through all of them, and
+   these are alternatives a try runs one of.
+
+What did not move through any of it: the record of parts, the stop,
+whether the setup held, looking, and that these are worth building
+first.
+
 ## Where we landed on stages (the user, 2026-12-05)
 
 - **Stages did two things.** One long piece of work, looked at part way
@@ -211,3 +242,50 @@ the plan. A quote went through a summarising fetch.
   and `Measured.cs` were sized, not read.
 - Whether a control should be run alongside every time. Inferred from
   the drift findings; no source tested it.
+
+## Sources
+
+Harnesses: inspect.aisi.org.uk/tasks.html, /eval-sets.html,
+/eval-logs.html, /scoring-workflow.html;
+github.com/UKGovernmentBEIS/inspect_ai (`_eval/evalset.py`,
+`log/_log.py`);
+ukgovernmentbeis.github.io/inspect_evals/guides/comparisons-across-time.html;
+docs.harborframework.com (core-concepts, jobs/configs, jobs/regrade,
+jobs/error-classification, news/harbor-registry);
+github.com/harbor-framework/harbor (`models/job/lock.py`, `job.py`);
+tbench.ai/news/leaderboard-integrity-update;
+github.com/princeton-pli/hal-harness;
+github.com/METR/task-standard, github.com/METR/vivaria
+(docs/tutorials/create-task.md).
+
+Platforms: docs.braintrust.dev/evaluate/run-evaluations,
+/evaluate/compare-experiments,
+/kb/re-running-scorers-without-re-running-tasks;
+docs.langchain.com/langsmith/evaluation-concepts, /repetition,
+/evaluate-existing-experiment, /manage-datasets;
+promptfoo.dev/docs/configuration/guide, /docs/usage/command-line;
+docs.coreweave.com/weave/guides/evaluation/compare_evals,
+/guides/tracking/objects;
+mlflow.org/docs/latest/genai/eval-monitor/comparing-evaluation-runs,
+/genai/version-tracking/track-application-versions-with-mlflow.
+
+Trackers: asv.readthedocs.io/en/latest/benchmarks.html, /commands.html;
+bencher.dev/docs/explanation/thresholds,
+/docs/how-to/track-benchmarks;
+doc.dvc.org/command-reference/exp/show;
+codspeed.io/changelog/2026-07-07-environment-change-detection-in-run-comparisons
+(from a search result, the page not read);
+docs.growthbook.io/kb/experiments/aa-tests.
+
+Statistics and design: arxiv.org/abs/2411.00640 (Miller);
+arxiv.org/abs/2407.01502 (Kapoor et al.); arxiv.org/abs/2602.07150
+(Bjarnason, Silva and Monperrus); arxiv.org/abs/2510.11977 (HAL,
+abstract only); anthropic.com/engineering/infrastructure-noise;
+itl.nist.gov/div898/handbook/pri/section3/pri333.htm;
+en.wikipedia.org/wiki/One-factor-at-a-time_method (for Czitrom 1999,
+the paper itself not read);
+microsoft.com/en-us/research/articles/a-b-interactions-a-call-to-relax.
+
+Not read: Montgomery; Kohavi, Tang and Xu beyond its index. That a
+control should be run alongside, not reused from weeks before, is an
+inference from the drift findings; no source tested it.
