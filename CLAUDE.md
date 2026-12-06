@@ -46,6 +46,22 @@ words in code, files, prose and the report, and no others for these things:
 | **live** | A mark on one value of an axis: the one in use now, and what the other values of that axis are compared with. A configuration is live by its values (the live value on every axis that has one), so several may be; none is marked live itself. An axis with no live value is held at its first value while another is varied (`Axes.HeldAt`); there is no `reference` (the user, 2026-11-29). |
 | **prediction** | One statement written before the tries are made: run this configuration, and this will change. Its lines are **changes**, each a check or a metric and a direction. It replaced "claim" (the user, 2026-11-25); "candidate" and "treatment" are not words here. |
 
+**A term of art is capitalized** (the user, 2026-12-06). Where a word in
+running text means the Auspex concept, write it with a capital: an Exam, a
+Stage, a Check, a Fixture, an Axis, a Value, a Configuration, a Try, an
+Attempt, the Bank, a Log Entry, Live, a Prediction, and the terms defined
+since the table (a Look, the Stop, a Start, a Snapshot, Orphaned, Stale,
+Kept). The same word in its general English sense stays lowercase: "one
+more try at the build", "a look at the file", "the value of a variable". So
+a capital tells the reader which is meant, and a term nobody has defined
+for them stands out as one to look up. It holds for docs, plans, the report,
+messages to the user and what Claude writes in a conversation. A literal is
+never changed: a command, a flag, a path, a file or field name, an
+identifier, a quoted line of output (`run --look`, `tries` in `exam.json`,
+`bank/<exam>/`). Text written before this is lowercase and is brought over
+when it is next edited, not in one sweep, so a file may be mixed for a
+while; the rest of this file is.
+
 **There is one shape** (slice 7 of `axes-build.md`, 2026-11-27): an exam is
 stages and axes. Tasks as files, variants, bundles, `live.json`, `--variant`,
 `--tasks`, `auspex live`, the continuation of an interrupted run, and the

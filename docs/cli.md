@@ -98,6 +98,28 @@ to it stales the tries. Otherwise each stage stands by itself:
   4 attempts are orphaned, of a stage no longer asked there: warm-up (4). Kept, read by nothing, and current again if the stage comes back as it was
 ```
 
+**Bringing a stage back.** A stage that was taken out, renamed or
+reworded comes back with its attempts when its id, its prompt and its
+answer sheet are again exactly what the tries met, and nothing else
+has to be said. `auspex list <exam>` names the stage (the orphaned
+line above, or "lacks stage …"). What the stage was is kept with every
+run that made tries of it, in three places; take the first that
+exists. The run's snapshot holds the whole exam directory, answer
+sheets included: `log/<id>/entry.json` names it under `snapshot.ref`,
+and `git show <ref>:exams/<exam>/exam.json` prints the definition (a
+sheet is at the path the stage's `oracle` names, under the same ref).
+`exams-seen/sha256-<hash>.json` holds `exam.json` alone as it stood,
+under the entry's `exam_hash`, and is there outside a repository too.
+And the exam's own git history has it when the exam was committed.
+Copy the stage's `id` and `prompt` back character for character, and
+the sheet's file byte for byte; `about`, `expect`, the stage's checks
+and its `when` may differ. Then `auspex list <exam>` shows the
+attempts as current, with no orphaned line and nothing lacking. If it
+still says a stage is lacking, the text is not the same: a trailing
+newline in a prompt counts. To keep a reworded stage's attempts
+without putting the old words back, that is `auspex keep <exam>
+--part stages --reason "..."`, the author's word and not an agent's.
+
 The checks, their scripts and the expected values are no part of it:
 they are the standard, and a change there is a regrade. Nor is what a
 reader sees (`about`, `note`, `labels`) or what the run was made under

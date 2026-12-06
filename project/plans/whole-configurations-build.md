@@ -910,8 +910,9 @@ slice 6 leans on it.
 
 ## Decided while writing this
 
-Four are confirmed and say so. The other six are mine and still to
-confirm.
+Four are confirmed and say so. The other six were mine to confirm; the
+user went through them on 2026-12-06 with the choices made while
+building, and what was said is below the list.
 
 1. **The record is a try's, in `met.json`,** and not in each stage's
    manifest, since every stage of a try shares it and a finished
@@ -942,3 +943,36 @@ confirm.
    revision is not planned.
 10. **`--uncommitted` does nothing for one version, then goes.** The
     mark and `publish` leaving such tries out stay.
+
+### Gone through with the user, 2026-12-06
+
+Confirmed:
+
+- **Decision 2 stays** (a renamed stage is another stage), "either
+  way", on the condition that a coding agent has a documented path to
+  bring a deleted or modified stage back. That is "Bringing a stage
+  back" in `docs/cli.md`, with a line in `skills/auspex-exam`.
+- **Decision 5:** a try made before records gets one, with what could
+  not be checked named, and is not made stale.
+- **Decision 10:** `--uncommitted` does nothing for one version, then
+  goes.
+- **`keep` with no `--configuration` speaks for every configuration;**
+  with it, or by measurement, an entry is that configuration's (4b).
+- **The fixture's hash is out of the commit a try starts from** and
+  out of the compiled Dockerfile's first line (4b).
+- **`list`, `grade` and `report` keep their own stale lines** and do
+  not print the stop's blocks (4a).
+- **A configuration whose only matching try was lost still stops**
+  (4a).
+
+To review later, each in `project/todo.md`:
+
+- what `publish` stops for (4a);
+- decision 4, `--runner` on the command line as a condition and not a
+  part;
+- a look of a configuration the exam does not carry, or a retired one,
+  refused (slice 2).
+
+Not yet answered: decisions 1, 3 and 9, and the smaller choices listed
+in each slice's BUILT note.
+
