@@ -29,18 +29,29 @@ record BankAttempt(LogEntry Entry, string Configuration, string Stage, int TryNu
     public bool Counts => !Lost;
     /// <summary>A try made by `run --look`: made to be read, never counted, never stale, filling no gap (slice 2).</summary>
     public bool Look => Entry.Look == true;
+    /// <summary>
+    /// An attempt of a stage the exam no longer asks in this configuration (taken out, or its `when` narrowed away), in a
+    /// try that is otherwise current: on disk, read by nothing, and current again if the stage comes back as it was (slice 3).
+    /// </summary>
+    public bool Orphaned { get; init; }
 }
 
 /// <summary>An attempt left out because a part of what its try met has moved: which, and how. Try is the try's id, by which lines count tries.</summary>
-record StaleAttempt(string Attempt, string Why, string? Try = null);
+/// <summary>
+/// Lacks is the stages its try has no attempt of as they are now, when that is all that moved: what a later back-fill
+/// would find its tries by. Null when anything else moved too.
+/// </summary>
+record StaleAttempt(string Attempt, string Why, string? Try = null, List<string>? Lacks = null);
 
 /// <summary>
 /// What a verb reads: the current stages of the tries within the configurations asked for, and the stale ones it leaves
 /// out. Looks are the stages of tries made by `run --look` that were not lost: in neither, and read only by the verbs
 /// that grade and read friction.
 /// </summary>
-record BankSelection(List<BankAttempt> Current, List<StaleAttempt> Stale, List<BankAttempt> Looks)
+record BankSelection(List<BankAttempt> Current, List<StaleAttempt> Stale, List<BankAttempt> Looks, List<BankAttempt>? Orphans = null)
 {
+    /// <summary>The orphaned attempts of current tries: handed to nothing that grades or counts.</summary>
+    public List<BankAttempt> Orphaned => Orphans ?? [];
     /// <summary>What `grade` and `friction` read: the current stages and the looks.</summary>
     public List<BankAttempt> Read => [.. Current, .. Looks];
 }
@@ -98,15 +109,30 @@ static class Bank
     }
 
     /// <summary>Every stage of every try each run of the exam set out to make. One never started has no manifest, and was to be made under the hashes its log entry recorded.</summary>
-    public static List<BankAttempt> Of(string root, Exam exam) => All(root, exam).Where(a => !a.Look).ToList();
+    public static List<BankAttempt> Of(string root, Exam exam) => All(root, exam).Where(a => !a.Look && !a.Orphaned).ToList();
 
-    /// <summary>Every stage of every try the exam's runs set out to make, looks included, each marked lost when its try was.</summary>
+    /// <summary>Every stage of every try the exam's runs set out to make, looks and orphaned attempts included, each marked lost when its try was.</summary>
     public static List<BankAttempt> All(string root, Exam exam)
     {
         var all = Read(root, exam);
         var lost = all.Where(a => a.Unfinished).Select(a => (a.Configuration, a.TryNumber)).ToHashSet();
-        return all.Select(a => lost.Contains((a.Configuration, a.TryNumber)) ? a with { Lost = true } : a).ToList();
+        return all.Select(a => (lost.Contains((a.Configuration, a.TryNumber)) ? a with { Lost = true } : a) with { Orphaned = IsOrphaned(exam, a) }).ToList();
     }
+
+    /// <summary>Its try's record matches today's, and today's has no such stage as the one this attempt is of.</summary>
+    static bool IsOrphaned(Exam exam, BankAttempt a)
+    {
+        // A look is never stale, so it is held to less: its attempt is orphaned when no stage of that id applies now.
+        if (a.Look) return exam.Assistants.Any(v => v.Id == a.Configuration) && !exam.StagesOf(a.Configuration).Any(s => s.Id == a.Stage);
+        if (a.Met is null || Stale(exam, a) is not null) return false;
+        var hash = a.Met.Stages.FirstOrDefault(s => s.Id == a.Stage)?.Hash;
+        return !exam.MetOf(a.Configuration).Stages.Any(s => s.Id == a.Stage && s.Hash == hash);
+    }
+
+    /// <summary>The stages a stale try lacks, when that is all that moved; null otherwise.</summary>
+    public static List<string>? Lacks(Exam exam, BankAttempt a) =>
+        a.Met is not null && exam.Assistants.Any(v => v.Id == a.Configuration) && exam.MetOf(a.Configuration) is var now && Parts.Apart(a.Met, now)
+            && Parts.Moved(a.Met, now) is [{ Part: Parts.Stages }] ? Parts.Lacking(a.Met, now).Select(s => s.Id).ToList() : null;
 
     static List<BankAttempt> Read(string root, Exam exam)
     {
@@ -152,16 +178,17 @@ static class Bank
     /// <summary>What a verb reads, narrowed to the configurations given, by key, split into current and stale.</summary>
     /// <summary>The stages of the looks that were not lost, within the configurations given, in the order they were made.</summary>
     public static List<BankAttempt> Looks(string root, Exam exam, IReadOnlyCollection<string>? keys = null) =>
-        All(root, exam).Where(a => a.Look && !a.Lost && (keys is null || keys.Contains(a.Configuration))).ToList();
+        All(root, exam).Where(a => a.Look && !a.Lost && !a.Orphaned && (keys is null || keys.Contains(a.Configuration))).ToList();
 
     public static BankSelection Select(string root, Exam exam, IReadOnlyCollection<string>? keys = null)
     {
         var all = All(root, exam).Where(a => keys is null || keys.Contains(a.Configuration)).ToList();
-        var within = all.Where(a => !a.Look).ToList();
+        var within = all.Where(a => !a.Look && !a.Orphaned).ToList();
         // A lost try's stages are neither current nor stale: they are not results, and nothing moved.
         return new BankSelection(within.Where(a => Stale(exam, a) is null && !a.Lost).ToList(),
-            within.Select(a => (a, Why: Stale(exam, a))).Where(x => x.Why is not null).Select(x => new StaleAttempt(x.a.Label, x.Why!, x.a.Try)).ToList(),
-            all.Where(a => a.Look && !a.Lost).ToList());
+            within.Select(a => (a, Why: Stale(exam, a))).Where(x => x.Why is not null).Select(x => new StaleAttempt(x.a.Label, x.Why!, x.a.Try, Lacks(exam, x.a))).ToList(),
+            all.Where(a => a.Look && !a.Lost && !a.Orphaned).ToList(),
+            all.Where(a => a.Orphaned && !a.Lost).ToList());
     }
 
     /// <summary>For each configuration and stage: the tries the exam wants less its current, whole tries in the bank.</summary>
@@ -177,15 +204,18 @@ static class Bank
     public static List<(Assistant Assistant, StageDef Stage, int TryNumber)> Missing(Exam exam, List<BankAttempt> bank, IReadOnlyCollection<string>? keys = null, bool look = false)
     {
         // A look fills no gap, and is numbered among the tries like any other, so a number names one try.
-        var gaps = Gaps(exam, bank.Where(a => !a.Look).ToList());
+        var gaps = Gaps(exam, bank.Where(a => !a.Look && !a.Orphaned).ToList());
         var missing = new List<(Assistant, StageDef, int)>();
         foreach (var assistant in exam.Assistants.Where(v => keys is null || keys.Contains(v.Id!)))
-            foreach (var task in exam.StagesOf(assistant.Id!))
-            {
-                var next = bank.Where(a => a.Configuration == assistant.Id && a.Stage == task.Id).Select(a => a.TryNumber).DefaultIfEmpty(0).Max() + 1;
-                for (var i = 0; i < (look ? 1 : gaps[(assistant.Id!, task.Id!)]); i++) missing.Add((assistant, task, next + i));
-            }
-        return missing.GroupBy(m => m.Item1).SelectMany(g => g.OrderBy(m => m.Item3)).ToList();
+        {
+            // Whole tries: as many as the stage with the widest gap lacks, each with every stage, numbered after every try of the configuration.
+            var stages = exam.StagesOf(assistant.Id!);
+            var next = bank.Where(a => a.Configuration == assistant.Id).Select(a => a.TryNumber).DefaultIfEmpty(0).Max() + 1;
+            var lacking = look ? 1 : stages.Select(s => gaps[(assistant.Id!, s.Id!)]).DefaultIfEmpty(0).Max();
+            for (var i = 0; i < lacking; i++)
+                foreach (var stage in stages) missing.Add((assistant, stage, next + i));
+        }
+        return missing;
     }
 
     /// <summary>The stale tries as lines, grouped by what moved, each counting its tries and listing their stages.</summary>
@@ -196,7 +226,16 @@ static class Bank
             var tries = why.Select(s => s.Try ?? s.Attempt).Distinct().Count();
             yield return $"  {tries} {(tries == 1 ? "try" : "tries")} no longer {(tries == 1 ? "matches" : "match")}, {leftOut}: {why.Key}";
             yield return $"    {string.Join(" ", why.Select(s => s.Attempt))}";
+            if (why.All(s => s.Lacks is not null)) yield return "    nothing else of them moved; `auspex run` makes whole tries in their place";
         }
+    }
+
+    /// <summary>The orphaned attempts as one line, by stage, or none: what they are and what brings them back.</summary>
+    public static string? DescribeOrphaned(IEnumerable<BankAttempt> orphaned)
+    {
+        var by = orphaned.GroupBy(a => a.Stage).Select(g => $"{g.Key} ({g.Count()})").ToList();
+        var n = orphaned.Count();
+        return n == 0 ? null : $"  {n} {(n == 1 ? "attempt is" : "attempts are")} orphaned, of {(by.Count == 1 ? "a stage" : "stages")} no longer asked there: {string.Join(", ", by)}. Kept, read by nothing, and current again if the stage comes back as it was";
     }
 
     public static string Short(string hash) => hash.StartsWith("sha256:") ? hash[7..15] : hash;

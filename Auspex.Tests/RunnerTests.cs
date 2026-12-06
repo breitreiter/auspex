@@ -161,7 +161,7 @@ public class RunnerTests
         Assert.Equal([$"{A}/2/loops", $"{A}/2/plain", $"{A}/2/uses-bash", $"{A}/2/writes-a-file"], selection.Current.Select(a => a.Label).Order(StringComparer.Ordinal));
         Assert.Equal(4, selection.Stale.Count);
         // Matched by its record, part by part: the stages it was asked moved, and the line says so by name.
-        Assert.All(selection.Stale, s => Assert.Equal("stages changed (plain changed)", s.Why));
+        Assert.All(selection.Stale, s => Assert.Equal("lacks stage plain as it is now", s.Why));
     }
 
     [Fact]

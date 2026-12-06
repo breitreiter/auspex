@@ -2,7 +2,7 @@
 type: plan
 title: Building whole configurations — slices 0 to 4
 created: 2026-12-05
-status: slices 0 to 2 built (2026-12-05); 3 and 4 to build. Slices 0 to 4 of `whole-configurations.md`, each built under axes as they are. Slices 5 to 7 get their plan after these have been lived with
+status: slices 0 to 3 built (2026-12-05), slice 3 as written again that day; 4 to build. Slices 0 to 4 of `whole-configurations.md`, each built under axes as they are. Slices 5 to 7 get their plan after these have been lived with
 ---
 
 # Building whole configurations: slices 0 to 4
@@ -539,101 +539,138 @@ up the first time a look turns out to be interesting.
 
 ---
 
-## Slice 3: stages lined up
+## Slice 3: a stage removed, a stage lacking
 
-After slice 0 any change to a configuration's stages stales its tries,
-by `stages`. This slice makes that true only of a chained exam. In any
-other, each attempt is matched by its own stage, and a try may be
-short of a stage or hold one the exam has dropped.
+**Written again on 2026-12-05 (the user).** The slice as first written
+lined stages up: a try could be short of a stage for good, and a
+comparison was taken over the stages every try of both sides was
+asked. Gamed out on one case (five stages, ten tries, four of them
+lacking the fifth), that rule left the fifth stage out of every
+comparison for good, since new whole tries do not repair the old ones,
+and the other rule made the four tries count for nothing. Either way a
+partial try became an ordinary thing that nothing fixes. So:
+
+- **A try is whole or it is not counted.** No number, table or
+  comparison reads a try that lacks a stage. Nothing is lined up.
+- **A stage removed stales nothing.** Its attempts are orphaned and
+  read by nothing; the tries stay current.
+- **A stage added, or changed, stales the tries** of the
+  configurations it applies in, as slice 0 has it, and the reason says
+  which stage each lacks. `run` makes whole tries in their place.
+- **Back-fill is not built, and is meant to be.** A stale try whose
+  only reason is a stage it lacks could be given that stage and be
+  whole again. That is a saving of money and changes nothing a reader
+  sees, so it waits for someone who wants to add a stage to a paid
+  exam. What it needs is below ("Back-fill, later"). The tries are
+  kept, as every try is.
+
+Decision 6 at the end of this plan is withdrawn with this, and so is
+the stage strip of `whole-configurations.md` ("Stages that do not line
+up").
+
+**BUILT 2026-12-05.** `Parts.Apart`, `Parts.Lacking`, `Parts.Moved`
+and `DescribeStages` (`Exam/Parts.cs`); `BankAttempt.Orphaned`,
+`BankSelection.Orphaned`, `StaleAttempt.Lacks`, `Bank.Lacks`,
+`Bank.DescribeOrphaned`, and `Bank.Missing` by whole tries
+(`Run/Bank.cs`); `StagesTests.cs`. What came out otherwise than
+written below:
+
+- **`Bank.Of` leaves orphaned attempts out, as it does looks,** so the
+  twenty or so readers that filter the bank themselves needed no
+  change, `Report/Tries.cs` among them: a try's time was already over
+  the attempts it is handed.
+- **A look is never stale, so it is held to less:** its attempt is
+  orphaned only when no stage of that id applies in the configuration.
+  Before this, `grade` threw on a look whose stage had been removed.
+- **`Missing` did change:** it numbered by stage, so a try made after a
+  stage was added got one number for the new stage and another for the
+  rest. It makes whole tries now, numbered after every try of the
+  configuration.
+- **The viewer draws an orphaned attempt** on its try's pages, since it
+  reads a try's directories itself, and says there that the exam no
+  longer asks the stage. No page that counts shows it.
+- **The look was on `smoke`,** in a scratch root, since `playground`'s
+  checks need Node, which this account has not.
 
 ### The states
 
-Worked out when read. Nothing is written into a try.
+Worked out when read. Nothing is written into a try. Not chained only;
+on a chained exam the stage list in order is one part, as slice 0.
 
-| state | when |
-|---|---|
-| current | the try has an attempt of a stage, and the exam has a stage that applies in the configuration with that hash |
-| not asked | a stage applies in the configuration and the try has no attempt of it |
-| orphaned | the try has an attempt whose stage hash is no stage of the exam that applies in the configuration |
-
-A stage brought back as it was has its hash back, so its attempts are
-current again. A stage reworded orphans the old attempts and leaves
-every try not asked the new one.
+| what happened | the try | its attempts |
+|---|---|---|
+| a stage removed, or one that no longer applies in the configuration | current | that stage's are orphaned: on disk, read by nothing |
+| the stage put back word for word, id included | current | current again |
+| a stage added, or one that applies now and did not | stale: "lacks stage E" | none read |
+| a stage reworded (same id, another hash) | stale: "lacks stage E as it is now" | none read |
+| the stages put in another order | current | as they were |
 
 ### The code
 
+- **`Exam/Parts.cs`.** `Parts.Lacking(then, now)`: the stages of today's
+  record that the try's record has not, by id and hash. `Parts.Moved`
+  leaves `stages` out when `chained` is false in both records and
+  nothing is lacking. `DescribeStages` says "lacks stage E" for one
+  added and "lacks stage E as it is now" for one changed, and no
+  longer says anything of a stage removed or an order changed there.
 - **`Run/Bank.cs`.**
-  - `Bank.Stale`: where `chained` is false in the record and now, the
-    `stages` part is not compared. Chained, as slice 0.
-  - `BankAttempt.Orphaned`. `BankSelection` gains `Orphaned`, apart
-    from `Current`, `Stale` and `Looks`; nothing downstream is handed
-    one. (`Results.Collect`, `Report/Results.cs:35`, and
-    `Grade.Attempts`, `Grade/Grade.cs:21`, look a stage up by id and
-    throw when it is gone.)
-  - **`Gaps` and `Missing` count whole tries.** Today both count by
-    stage and `Missing` numbers by stage (`:126`, `:136`), which is
-    right only while every stage has the same gap. A configuration
-    lacks `tries` less the least number of current attempts any of its
-    stages has; `Missing` gives that many tries, each with every stage
-    that applies, numbered after every try of the configuration.
-    `Standing` (`Run/Runner.cs:143`) prints from the same count and
-    says why: "sonnet: 4 of 4 on 5 stages, 0 of 4 on error-handling;
-    making 4".
-  - **No back-fill** (the user, 2026-12-05, for now): `run` makes whole
-    tries. Nothing in `run` can be narrowed to a stage.
-- **`Report/Tries.cs`.**
-  - `TryStage` gains what each stage contributed: `Flagged`,
-    `ToolCalls`, `TokensIn`, `DurationMs`. The try's totals are their
-    sums. (Today `DurationMs` sums every manifest of the try, `:122`,
-    which would count an orphan.)
-  - A stage with no attempt is `not_asked`: a result of its own, apart
-    from `undecided` and `not_reached` (`:110`). It adds nothing to
-    what was held and nothing to what it is of.
-  - `TryRow.Of` is the try's own: the correctness checks of the stages
-    it was asked. (Today it is one number a configuration, `:97`.)
-  - `Tries.Over(row, stages)` gives a try's row over some of its
-    stages, from its `TryStage`s. Nothing is read again.
-- **`Report/Configurations.cs`, `Compare`** (`:122`). In each cell:
-  - **the stages compared** are those every try of both sides was
-    asked;
-  - every number of the cell (held, flagged, tool calls, tokens, time)
-    is over `Tries.Over(row, those)`;
-  - `ComparedCell` gains `stages_compared` and `stages_not_compared`,
-    the second with, for each stage, how many tries of each side have
-    it;
-  - no stage compared: the cell's state is `no_common_stage`, with the
-    others (`:141`), and it is left out of what is pooled.
-  - The table by stage (`Report/Answers.cs:204`) is as it is: each
-    stage with each side's own tries of it.
-- **`Report/Answers.cs`.** `CellAnswer` carries the two lists.
-  `answer/1` keeps its number: fields are added, and where every try
-  has every stage each number is what it was. `CoverageRow` gains, for
-  a configuration, each stage with how many current tries have it.
-- **`Report/Results.cs`.** A row for every stage of every current try,
-  with `state`: `current`, `not_asked` (a row with no attempt behind
-  it), and `orphaned` (from `BankSelection.Orphaned`, the last in the
-  file and read by nothing in Auspex). This is the file an agent
-  opens.
-- **`grade` and `friction`** read current attempts, as now. `list` says
-  how many attempts are orphaned and of which stages.
-- **`ConfigurationRow.Made`** and the tries a prediction counts are
-  tries with any current attempt.
-- **The viewer, a first try** (slice 7 reworks it): on the
-  configuration page a faint dot where a try was not asked a stage
-  (`View/ConfigurationPage.cs:162`, a class of its own beside
-  `sq-lost`); on the compare page the two strips in the header and the
-  stages the numbers are over in the section's heading
-  (`View/ComparePage.cs:40`, `:127`). Shown only where some try is
-  short of a stage.
+  - `Bank.Stale` reads that. `StaleAttempt` gains `Lacks`, the stage
+    ids, null when the try is stale for any other part too: the mark
+    a later back-fill finds its tries by.
+  - `BankAttempt.Orphaned`: its try is current and its stage hash is no
+    stage that applies in the configuration today. `BankSelection`
+    gains `Orphaned`, apart from `Current`, `Stale` and `Looks`, and
+    nothing downstream is handed one. (`Results.Collect`,
+    `Report/Results.cs:35`, and `Grade.Attempts`, `Grade/Grade.cs:21`,
+    look a stage up by id and throw when it is gone.)
+  - `Gaps`, `Missing` and `Standing` are as they are: every current
+    try has every stage that applies, so a count by stage is still a
+    count of tries.
+  - A lost try stays lost, whichever stage lost it, removed or not.
+- **`Report/Tries.cs`.** A try's time is the sum over its current
+  attempts (today every manifest of the try, `:122`, which would count
+  an orphan). An integrity check that failed in an orphaned stage
+  excludes nothing.
+- **`list` and `grade`** say how many attempts are orphaned and of
+  which stages, beside the stale tries, and say of a try that lacks a
+  stage that a whole try replaces it. (`list` has no `--json`.)
+- **Looks** are never stale (slice 2), so a look is held to less: its
+  attempt of a stage whose id no longer applies in the configuration is
+  orphaned, and the rest of it is read as before.
+- **Through Harbor** nothing more: a stage removed takes no compiled
+  check with it that another stage reads.
+- **The viewer.** An orphaned attempt is not drawn. Its try's page is
+  checked, since the viewer reads a try's directories itself.
+- **`answer/1`, `configurations/1`, `results.jsonl`:** no field added,
+  no number moved.
 
-### To watch
+### Back-fill, later
 
-"The stages every try of both sides was asked" lets one old try, made
-when the exam had a single stage, cut a comparison down to that stage.
-It is the rule that keeps every try and counts each over the same
-stages. The other rule (the stages both sides have at all, and only
-the tries that have every one of them) keeps the stages and drops
-tries. Built as written; sign 4 above is this going wrong.
+Not built. Written down so that what is built now does not close it.
+
+- `run` would fill before it makes: a configuration lacks `tries` less
+  its whole tries; stale tries with `Lacks` are filled first, up to
+  that number, then whole tries are made.
+- A fill rebuilds the try's workspace, holds its start to the one the
+  try recorded (slice 1a), and runs the stages it lacks into the try's
+  own directory under the new run's log entry. A start that differs
+  leaves the try stale. A fill that fails loses the try, by the rule
+  there is.
+- **What it costs, as read from the code on 2026-12-05.**
+  - Bare, about slice 1's size: `RunTry` split into setup and stages;
+    a try in two log entries, which the uncommitted mark, the
+    snapshot, the stamp, `publish` and the viewer each read as one;
+    a reworded stage's new attempt wanting the directory name of the
+    orphaned one.
+  - Through Harbor, more, and proved only by real runs: a compiled
+    task of some steps; a second Harbor job in a try's `harbor/`;
+    `HarborCompile.Outdated` by attempt; and a filled stage's
+    container and services fresh, where its siblings' had seen the
+    stages before them. Whether that last one matters is the
+    fixture's to say, and `tern-docs`, the one paid exam with several
+    stages, is where it would be asked first: a spike there before
+    any runner code.
+  - A try from before slice 1 has no start recorded.
 
 ### Tests
 
@@ -642,26 +679,25 @@ chained exam.
 
 | do | expect |
 |---|---|
-| run; add a stage; `list` | every try current, each not asked the new stage; `run` would make as many whole tries as `tries` |
-| then `run` | the new tries have every stage; the old stages have twice the tries |
-| run; remove a stage | its attempts orphaned, every try current, the report unmoved for the other stages |
-| then put it back as it was | its attempts current again |
-| put it back with another prompt | still orphaned; every try not asked the new one |
+| run; remove a stage | every try current; its attempts orphaned and in `list`; the report's numbers for the other stages unmoved; each try's time less that stage's |
+| then put it back as it was | its attempts current again, the report as at first |
+| put it back with another prompt | every try stale, "lacks stage … as it is now", `Lacks` naming it; `run` makes `tries` whole tries |
+| run; add a stage | every try stale, "lacks stage …"; then `run`: the new tries whole, the old ones still stale and in no number |
+| run; reorder the stages | every try current |
+| a stage's `when` narrowed away from one configuration | that configuration's tries current, the attempts orphaned; the other's untouched |
+| a stage added, and a value's files changed too | stale for both, `Lacks` null |
+| an integrity check failed in a stage, then the stage removed | the try counts |
 | any of these on a chained exam | every try stale, by `stages` |
-| compare a configuration whose tries have stages 1 to 3 with one whose tries have 1 to 4 | `stages_compared` 1 to 3; each number equal to the same comparison made with stage 4 never added; stage 4 in `stages_not_compared` with both counts |
-| compare two with no stage in common | `no_common_stage`, nothing pooled, no verdict |
-| a try's totals after a stage is removed | less that stage's tool calls, tokens and time |
-| `results.jsonl` | one row a stage a try, with the three states |
+| `grade` and `report` after a stage is removed | neither throws; no orphan graded |
+| the viewer's try page after a stage is removed | the stages that remain, and no orphan |
 
 Changed: `RunnerTests.Run_AfterAStageChanged_EveryTryIsStale_AndIsMadeAgain`
-becomes two, chained and not. `TriesTests`' and `AnswersTests`'
-numbers do not move, since their tries are whole.
+becomes two, chained and not.
 
-**Look at:** `tern-docs` with a seventh stage added, on the machine
-that has its paid tries: `list`, the report, a comparison of two
-`docs` values, the compare page. **It teaches:** whether "not asked"
-reads as missing data to a person and to an agent, and what the stage
-strip needs.
+**Look at:** `playground` in a scratch root: run, remove its second
+stage, `list`, `report`, the viewer; put it back. **It teaches:**
+whether "orphaned" and "lacks stage" read plainly in `list` to
+someone who has not read this plan.
 
 ---
 
@@ -814,11 +850,11 @@ confirm.
    part.** The runner the exam declares is a part.
 5. **A try made before gets a record with what could not be checked
    named in it,** and is not made stale for having none.
-6. **In a comparison, the stages compared are those every try of both
-   sides was asked** ("To watch", slice 3). **Confirmed (the user,
-   2026-12-05),** on one condition: how strong the comparison is must
-   be plain wherever it is read, so the stages compared and the stages
-   left out are said beside every answer, never only in the JSON.
+6. **Withdrawn (the user, 2026-12-05): a try is whole or it is not
+   counted,** and nothing is lined up (slice 3 as written again). What
+   it replaced: in a comparison, the stages compared are those every
+   try of both sides was asked, confirmed earlier that day on the condition
+   that the stages compared and left out be said beside every answer.
 7. **`keep` is a verb,** and `build` is what writes the entries found
    by measurement. **Confirmed (the user, 2026-12-05).**
 8. **The stop is exit 3.** **Confirmed (the user, 2026-12-05).**

@@ -43,10 +43,17 @@ public class PartsTests
     }
 
     [Fact]
-    public void AStagesConditionNarrowed_StalesOnlyTheConfigurationThatLostIt()
+    public void AStagesConditionNarrowed_StalesNoConfiguration_UnlessTheExamIsChained()
     {
+        // The configuration that lost the stage keeps its tries: the stage's attempts there are orphaned (slice 3).
         using var repo = Smoke();
         var moved = Across(repo, "smoke", () => repo.EditStage("smoke", "loops", s => s["when"] = "extra = smoke"));
+        Assert.Empty(moved[A]);
+        Assert.Empty(moved[B]);
+
+        using var chained = Smoke();
+        chained.EditJson("smoke/exam.json", e => e["chained"] = true);
+        moved = Across(chained, "smoke", () => chained.EditStage("smoke", "loops", s => s["when"] = "extra = smoke"));
         Assert.Equal([Parts.Stages], moved[A]);
         Assert.Empty(moved[B]);
     }
@@ -163,14 +170,26 @@ public class PartsTests
     [Fact]
     public void TheStagesPart_IsSaidByTheStages()
     {
+        void Edit(TestRepo repo)
+        {
+            repo.EditStage("smoke", "loops", s => s["when"] = "extra = smoke");
+            repo.EditStage("smoke", "plain", s => s["prompt"] = "MOCK:response=hello again");
+            repo.EditJson("smoke/exam.json", e => e["stages"]!.AsArray().Add(JsonNode.Parse("""{"id": "another", "prompt": "MOCK:response=x"}""")));
+        }
+        // Not chained, a try is short of stages and that is all that is said: one taken out moves nothing.
         using var repo = Smoke();
         var then = repo.LoadExam("smoke").MetOf(A);
-        repo.EditStage("smoke", "loops", s => s["when"] = "extra = smoke");
-        repo.EditStage("smoke", "plain", s => s["prompt"] = "MOCK:response=hello again");
-        repo.EditJson("smoke/exam.json", e => e["stages"]!.AsArray().Add(JsonNode.Parse("""{"id": "another", "prompt": "MOCK:response=x"}""")));
-        Assert.Equal("stages changed (loops no longer asked; another asked now; plain changed)", Parts.DescribeStages(then, repo.LoadExam("smoke").MetOf(A)));
-        var reordered = Smoke();
-        using var _ = reordered;
+        Edit(repo);
+        Assert.Equal("lacks stage plain as it is now; lacks stage another", Parts.DescribeStages(then, repo.LoadExam("smoke").MetOf(A)));
+
+        using var chained = Smoke();
+        chained.EditJson("smoke/exam.json", e => e["chained"] = true);
+        then = chained.LoadExam("smoke").MetOf(A);
+        Edit(chained);
+        Assert.Equal("stages changed (loops no longer asked; another asked now; plain changed)", Parts.DescribeStages(then, chained.LoadExam("smoke").MetOf(A)));
+
+        using var reordered = Smoke();
+        reordered.EditJson("smoke/exam.json", e => e["chained"] = true);
         var before = reordered.LoadExam("smoke").MetOf(A);
         reordered.EditJson("smoke/exam.json", e => { var stages = e["stages"]!.AsArray(); var last = stages[3]!; stages.RemoveAt(3); stages.Insert(0, last); });
         Assert.Equal("stages changed (their order changed)", Parts.DescribeStages(before, reordered.LoadExam("smoke").MetOf(A)));

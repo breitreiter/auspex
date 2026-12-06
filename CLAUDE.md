@@ -672,6 +672,15 @@ The directories are for reading, not for namespaces: everything is
   is what `grade` and `friction` read. `list` names them, `stats.json` `looks` counts them, the viewer lists them at
   `/{exam}/looks` (`Measured.Looks`), and `publish --looks` takes them. Anything new that reads the bank picks
   `Bank.Of` unless it grades or reads friction.
+- **A try is whole or it is not counted** (slice 3 of `whole-configurations-build.md`, 2026-12-05; the user, after
+  lining stages up across tries was gamed out and dropped). Where the stages are not chained (`Parts.Apart`), the
+  `stages` part has moved only when the try lacks a stage as it is now (`Parts.Lacking`): the try is stale, "lacks
+  stage E", and `StaleAttempt.Lacks` names the stages when nothing else moved, which is what a back-fill would find
+  its tries by. Back-fill is not built (the plan's "Back-fill, later" says what it needs); `run` makes whole tries.
+  A stage taken out, or narrowed away by its `when`, stales nothing: its attempts are `BankAttempt.Orphaned`,
+  left out by `Bank.Of` as looks are, in `BankSelection.Orphaned`, and handed to nothing that grades or counts. A
+  look is never stale, so its attempt is orphaned only when no stage of that id applies. `Bank.Missing` makes whole
+  tries, numbered after every try of the configuration.
 - **An exam's tries are its bank; `run` makes what is lacking.** The bank is
   every try every run of the exam set out to make (`Bank.Of`, which reads the
   log entries' lists, so a directory no entry lists is not seen). A try is

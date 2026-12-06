@@ -320,6 +320,7 @@ static class Verbs
         else if (untouched > 0 && Configurations.NotGraded(root, exam, Bank.Select(root, exam).Current) is { Count: > 0 } rest)
             Console.WriteLine($"  {rest.Count} {(rest.Count == 1 ? "try" : "tries")} elsewhere not yet graded under the checks as they are now: in no number until graded");
         foreach (var line in Bank.Describe(selection.Stale, "not graded")) Console.WriteLine(line);
+        if (Bank.DescribeOrphaned(selection.Orphaned) is { } orphaned) Console.WriteLine(orphaned);
         var (frictionRead, behind) = Auspex.Friction.Rules(root, exam, selection.Read);
         if (frictionRead > 0) Console.WriteLine($"  friction: the rules read {frictionRead} stage{(frictionRead == 1 ? "" : "s")} (no model)");
         if (behind.Count > 0)
@@ -356,6 +357,7 @@ static class Verbs
         var skipped = attempts.Where(c => c.Skipped is not null).GroupBy(c => c.Skipped!).Select(g => $"{g.Count()} {g.Key}").ToList();
         Console.WriteLine($"friction: {read.Count} of {attempts.Count} stages read, {read.Sum(c => c.Points)} points{(skipped.Count > 0 ? $"; skipped {string.Join(", ", skipped)}" : "")}");
         foreach (var line in Bank.Describe(selection.Stale, "not read")) Console.WriteLine(line);
+        if (Bank.DescribeOrphaned(selection.Orphaned) is { } orphaned) Console.WriteLine(orphaned);
         if (reader is not null)
         {
             var readings = read.Select(c => c.Reading!).ToList();
@@ -515,8 +517,9 @@ static class Verbs
         foreach (var u in Starts.Spread(root, exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
         if (Looked(exam, Bank.Looks(root, exam), ids: true) is { } looked) Console.WriteLine($"  {looked}: made to be read, graded, and never counted");
         // Counted in tries, one line for each thing that moved, since a try is matched whole.
-        foreach (var why in bank.Select(a => (a.Try, Why: Bank.Stale(exam, a))).Where(x => x.Why is not null).Distinct().GroupBy(x => x.Why))
-            Console.WriteLine($"  {TryCount(why.Count())} no longer {(why.Count() == 1 ? "matches" : "match")}, not counted: {why.Key}");
+        foreach (var why in bank.Select(a => (a.Try, Why: Bank.Stale(exam, a), Lacks: Bank.Lacks(exam, a) is not null)).Where(x => x.Why is not null).Distinct().GroupBy(x => (x.Why, x.Lacks)))
+            Console.WriteLine($"  {TryCount(why.Count())} no longer {(why.Count() == 1 ? "matches" : "match")}, not counted: {why.Key.Why}{(why.Key.Lacks ? $"  (nothing else moved; `auspex run {exam.Id}` makes whole tries in their place)" : "")}");
+        if (Bank.DescribeOrphaned(Bank.Select(root, exam).Orphaned) is { } orphaned) Console.WriteLine(orphaned);
         // A try from before parts were recorded is given its record by the next run or grade; list writes nothing.
         if (Parts.Waiting(bank.Where(a => a.Met?.Adopted is not null && !File.Exists(Path.Combine(Layout.Try(root, exam.Id, a.Try), Layout.MetFile))).DistinctBy(a => a.Try).Select(a => a.Met!).ToList(),
             $"is waiting for a record, which the next `auspex run {exam.Id}` or `auspex grade {exam.Id}` gives", $"are waiting for a record, which the next `auspex run {exam.Id}` or `auspex grade {exam.Id}` gives") is { } waiting)
@@ -573,6 +576,7 @@ static class Verbs
         foreach (var u in stats.Uncommitted ?? []) Console.WriteLine($"  {u.Sentence}");
         foreach (var (key, mixed) in built.Mixed ?? []) Console.WriteLine($"warning: the tries of {key} were made under mixed conditions: {string.Join("; ", mixed)}");
         foreach (var line in Bank.Describe(selection.Stale, "left out")) Console.WriteLine(line);
+        if (Bank.DescribeOrphaned(selection.Orphaned) is { } orphaned) Console.WriteLine(orphaned);
         return 0;
     }
 

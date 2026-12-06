@@ -75,6 +75,24 @@ A stale try is left out with the part that moved, counted in tries:
   4 tries no longer match, left out: fixture.source of tern-shop changed (3f9a1c20 then, 81bb02e7 now)
 ```
 
+**Stages** are held to one rule: a try is whole or it is not counted.
+On a chained exam the stage list in order is one part, and any change
+to it stales the tries. Otherwise each stage stands by itself:
+
+- **A stage taken out** (or one whose `when` no longer holds in the
+  configuration) stales nothing. Its attempts are **orphaned**: kept,
+  read by nothing, and current again if the stage comes back word for
+  word, id included. The stages in another order stale nothing either.
+- **A stage added, or changed,** stales the tries of the configurations
+  it applies in, and the line says which stage they lack. `run` makes
+  whole tries in their place. Nothing gives an earlier try the stage it
+  lacks yet; the tries are kept so that something can.
+
+```
+  4 tries no longer match, left out: lacks stage error-handling
+  4 attempts are orphaned, of a stage no longer asked there: warm-up (4). Kept, read by nothing, and current again if the stage comes back as it was
+```
+
 The checks, their scripts and the expected values are no part of it:
 they are the standard, and a change there is a regrade. Nor is what a
 reader sees (`about`, `note`, `labels`) or what the run was made under

@@ -33,6 +33,8 @@ static class TryStagePage
         // The grade under the checks as they are now, as every number on the other pages reads it; an attempt auspex no longer reads has only what it was graded with.
         var graded = exam?.Stages.FirstOrDefault(s => s.Id == a.Stage) is { } current ? Bank.Json(P.Standard.FileOf(exam!, current, a.Dir))?["checks"] as JsonObject : a.Checks;
         var checks = (graded ?? []).Select(c => new Check(c.Key, c.Value as JsonObject ?? [])).ToList();
+        // An orphaned attempt (slice 3): its stage is not asked in this configuration now, so nothing reads it and nothing will grade it.
+        var orphaned = configuration is not null && !exam!.StagesOf(a.Configuration).Any(s => s.Id == a.Stage);
         var friction = a.Friction;
         var points = (friction?["points"] as JsonArray ?? []).OfType<JsonObject>().ToList();
         var steps = (a.Trajectory?["steps"] as JsonArray ?? []).OfType<JsonObject>().ToList();
@@ -76,7 +78,8 @@ static class TryStagePage
             page.Append($"<a class=\"tab stab{(s.Stage == a.Stage ? " tab-on" : "")}\" role=\"tab\" aria-selected=\"{(s.Stage == a.Stage ? "true" : "false")}\" href=\"{U(s.Path)}\"><span class=\"dim num\">{s.Place}</span><span>{E(s.Stage)}</span>{tag}</a>");
         }
         page.Append($"{(stages.Count > 0 ? "</div>" : "")}<div class=\"cols\"><aside style=\"display:flex;flex-direction:column;gap:32px\">");
-        Checks(page, checks, ids, a.Status == "completed");
+        if (orphaned) page.Append("<div class=\"said soft\">The exam no longer asks this stage in this configuration. The attempt is kept and is in no number; it counts again if the stage comes back as it was.</div>");
+        Checks(page, checks, ids, a.Status == "completed", orphaned);
         Friction(page, friction, points, ids);
         page.Append("</aside>");
 
@@ -112,11 +115,11 @@ static class TryStagePage
     };
 
     /// <summary>The verdicts by role, as graded: held or did not hold where there is a preferred answer, yes or no for an observation; and the steps each points at.</summary>
-    static void Checks(StringBuilder page, List<Check> checks, List<string> ids, bool completed)
+    static void Checks(StringBuilder page, List<Check> checks, List<string> ids, bool completed, bool orphaned = false)
     {
         page.Append("<div class=\"blk blk-top\" aria-label=\"Checks\"><h2>Checks</h2>");
         // A stage that did not complete has nothing to grade, so nothing is asked for.
-        if (checks.Count == 0) page.Append(!completed ? "<div class=\"said soft\">None: this stage did not complete.</div>" : "<div class=\"said soft\">This stage has no grade under the checks as they are now. Grading the exam writes it.</div>");
+        if (checks.Count == 0) page.Append(orphaned ? "<div class=\"said soft\">None: nothing grades a stage the exam no longer asks.</div>" : !completed ? "<div class=\"said soft\">None: this stage did not complete.</div>" : "<div class=\"said soft\">This stage has no grade under the checks as they are now. Grading the exam writes it.</div>");
         foreach (var role in RoleOrder.Append(""))
         {
             var mine = checks.Where(c => (c.Role ?? "") == role || (role == "" && !RoleOrder.Contains(c.Role ?? ""))).ToList();

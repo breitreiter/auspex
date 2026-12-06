@@ -439,6 +439,13 @@ more than once (the user). So a mark, never a sentence a row.
 
 ### Stages that do not line up (the user, 2026-12-05: try it, then rework on real data)
 
+**Not built (the user, 2026-12-05, later the same day).** A try is
+whole or it is not counted: a stage removed orphans its attempts, a
+stage added stales the tries, and back-fill is to come. See slice 3 of
+[`whole-configurations-build.md`](whole-configurations-build.md). What
+follows, and "Not chained" under "Stages" above, is the earlier
+thinking, kept.
+
 The hard case: the exam has stages A, B, C, D; Foo has tries of A and
 D, Bar of A and B.
 

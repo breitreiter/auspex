@@ -8,6 +8,16 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A stage taken out no longer stales a try; a stage added says which
+  one the tries lack.** Where an exam is not chained, the attempts of a
+  stage removed (or narrowed away from a configuration by its `when`)
+  are orphaned: kept, read by nothing, and current again if the stage
+  comes back word for word. The tries stay current, and their time,
+  tool calls and tokens are those of the stages that remain. A stage
+  added or changed still stales the tries, now with "lacks stage …",
+  and `run` makes whole tries in their place. A new try is numbered
+  after every try of its configuration, whatever stages they had. A
+  chained exam is as it was. No file format changed.
 - **`run --look`: a try to read, never counted.** It makes one try of
   each configuration asked for, whatever the bank holds, and nothing
   stops it. A look is graded and read for friction; `list` names it,
