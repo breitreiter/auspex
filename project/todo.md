@@ -2142,3 +2142,64 @@ one way and works; the question is whether it is the right way.
   not carry and for a retired one, as a plain run is. To weigh, once
   looks have been used: whether a look should be allowed of anything,
   since nothing reads it.
+
+## Back-fill the competitive research
+
+Asked for by the user on 2026-12-06. The survey of 2026-11-15
+(`project/learnings/prior-art.md`) compared Auspex with other tools by
+feature, from their docs and code. On 2026-12-06 a second kind was
+started for five areas (`project/learnings/blood-rules/`): what went
+wrong for others, read from issue trackers, changelogs, postmortems
+and retractions, and the rule each adopted, with a verdict for Auspex
+(has it, lacks it, does not apply). Two things are left.
+
+- **The same reading for the rest of the design.** The five areas were
+  the ones where Auspex wrote its own rule since November: what
+  invalidates a result, noise from the machine, Checks that are wrong,
+  contamination and leaks, statistics across Stages and Tries. Not yet
+  read this way: judges and their evidence, the report and what a
+  reader is shown, publishing and what is scrubbed, what an agent's
+  container can reach, the oracle and simulated users, friction, setup
+  and keys. Each was built against the November survey or against
+  nothing.
+- **A record of where Auspex diverged, decision by decision.** A list
+  of the decisions that make Auspex what it is, each with what Auspex
+  does, what the other options are and who takes them, why Auspex chose
+  as it did, and what it costs. To start from: a Try matched by a
+  record of parts and never by one hash; a Try whole or not counted;
+  the Stop and `keep`; Axes with one comparison along one Axis and no
+  cross product; Live on a Value; a Check's four roles; a judge that
+  must quote and is verified; no decision support; a Look; grading
+  apart from running, with each grade kept under its standard; the
+  Fixture as the world, unreachable from the work directory; a
+  Prediction written before the Tries. The aim is a record a newcomer
+  can read to see where and why Auspex is unlike the others, and that
+  can be defended: each entry cites the other tool's own docs or code,
+  and says plainly where Auspex's choice is a bet not yet borne out.
+  It extends the two surveys; it is not a third.
+
+## Come back to the rules others learned the hard way
+
+Pinned by the user on 2026-12-06, to pick up later. The survey is
+`project/learnings/blood-rules/` (its `README.md` sorts the 36 rules
+Auspex lacks into three groups). Nothing in it was built and none of
+its verdicts was confirmed.
+
+It gives no reason to stop taking Axes out (slices 5 to 7 of
+`project/plans/whole-configurations.md`): none of the 72 rules is about
+how what is varied is declared, and the files found the record of
+parts, the Stop and `keep` ahead of the tools they were held against.
+One thing to carry into slice 6, which writes `compare` again as two
+whole Configurations (`answer/2`): the statistics findings land in that
+same code (something beside the p, `Tries.MinP` with ties, the count of
+comparisons, Stages that point opposite ways under one sum), so they
+are cheaper decided with that slice than patched into `Compare` before
+it.
+
+Where to start when it is picked up: the first group in the README,
+four small fixes (a git `rev` held to a commit id; a bare checkout of a
+`source.git` Fixture without the upstream's history; `code-change`'s
+`acceptance.sh` and shakedown; `MinP`) and one decision in two halves
+(whether a Check that broke, or a provider that failed a vendor agent
+in the middle of its work, counts against the agent).
+
