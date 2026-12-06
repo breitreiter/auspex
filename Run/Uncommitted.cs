@@ -30,7 +30,7 @@ static class Uncommitted
 
         static IEnumerable<string> Names(string output) => output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
         var held = Names(tracked.Stdout).ToHashSet(StringComparer.Ordinal);
-        var own = new[] { Layout.CombinationsFile, Layout.RetiredFile }.Select(name => Rel(Path.Combine(exam.Dir, name))).ToHashSet();
+        var own = new[] { Layout.CombinationsFile, Layout.RetiredFile, Layout.KeptFile }.Select(name => Rel(Path.Combine(exam.Dir, name))).ToHashSet();
         return dirs.SelectMany(d => Tree.Files(d.Dir, d.Excluded).Select(f => Rel(f.Full))).Where(f => !held.Contains(f))
             .Concat(Names(changed.Stdout).Where(f => !f.StartsWith(Rel(Path.Combine(exam.Dir, Layout.PredictionsDir)) + "/", StringComparison.Ordinal)))
             .Where(f => !own.Contains(f)).Distinct().Order(StringComparer.Ordinal).ToList();

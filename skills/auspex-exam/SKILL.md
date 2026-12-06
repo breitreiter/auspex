@@ -235,16 +235,18 @@ once; an attempt is one stage of it), bank, live, prediction.
   prediction, a file of its own, written before the tries.
 - **A value is declared data, and its identity is its content.** Editing a
   value or its files makes a new value; once the old one has made tries,
-  `run` refuses the edit under the same name, so give it a new name and
-  keep the old one. Hooks are the exam's: one that branches on an axis to
+  `run` stops on the edit under the same name (exit 3) and asks which it
+  is, so give it a new name and keep the old one. Never answer the stop
+  for the user: `auspex keep` and `run --start-over` are their word. Hooks are the exam's: one that branches on an axis to
   change what the agent sees hides that difference from auspex; put it
   in the value (a value's `files` from git can pick `paths` of a revision).
-- **A changed stage makes every try stale.** The exam has one hash
-  over what the agent meets: every stage's id and prompt in order, the
-  fixture, an oracle's answer sheet, the program template and the hooks.
-  Changing, adding, moving or renaming a stage leaves the tries
-  already made out of every count; `run` makes them again. Settle the
-  stages before a long run.
+- **A stage added, reworded or renamed makes every try stale.** A stage
+  is its id, its prompt and its answer sheet. Change one, or add one, and
+  the tries already made lack it: they are out of every count, and `run`
+  stops (exit 3) and asks before it makes them again. Taking a stage out,
+  or moving it, stales nothing unless the exam is chained. The fixture,
+  the program template and the hooks stale the tries the same way.
+  Settle the stages before a long run.
 - **A changed check is a regrade.** The checks and the expected values are
   the standard. Add or change one and `grade` applies it to every current
   try; nothing is made again.

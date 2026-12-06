@@ -108,11 +108,11 @@ sealed class TestRepo : IDisposable
         });
 
     /// <summary>`auspex run` as the verb does it: the configurations the exam names (or those asked for), made. Returns the log entry's id and what was printed.</summary>
-    public (string? Id, string Log) Run(string examId, List<string>? values = null, string? configuration = null, AuspexConfig? config = null, List<string>? uncommitted = null)
+    public (string? Id, string Log) Run(string examId, List<string>? values = null, string? configuration = null, AuspexConfig? config = null, List<string>? uncommitted = null, bool startOver = false)
     {
         var log = new StringWriter();
         var (exam, keys) = Verbs.ForRun(Root, LoadExam(examId), null, values, configuration);
-        var id = Runner.Run(Root, exam, config ?? Exam.LoadConfig(Root, []), null, null, "test", log, keys, uncommitted);
+        var id = Runner.Run(Root, exam, config ?? Exam.LoadConfig(Root, []), null, null, "test", log, keys, uncommitted, startOver: startOver);
         return (id, log.ToString());
     }
 

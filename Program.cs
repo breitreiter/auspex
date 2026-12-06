@@ -8,7 +8,12 @@ static class Program
           list [exam]            validate; the exam's axes, and per configuration it names or has tries of, its current
                                  tries against those wanted
           run <exam>             make the tries the exam lacks: of the configurations it names, or of the one asked for
-                                 with --configuration or --value. A try that was lost or never finished is made again, whole
+                                 with --configuration or --value. A try that was lost or never finished is made again, whole.
+                                 Stops (exit 3) when a configuration's every try no longer matches what the exam is now, and
+                                 asks which it is: a new thing, the same thing (keep), or a reason to start over (--start-over)
+          keep <exam> --part <part> --reason "..."  say that a part that moved is the same thing: the tries stale by it
+                                 count again, on your word, and every report and comparison that reads them says so. Kept
+                                 in exams/<exam>/kept.json; commit it. Exit 1 when no try is stale by that part
           build <exam>           nothing run and no model: build the starting workspace of each value alone and say what it
                                  changes, every other axis held; check each configuration of several values against its values
                                  alone; --value for one value with its text
@@ -30,7 +35,8 @@ static class Program
                                  A configuration the report compares another with, and only it, is refused unless --anyway
           publish <exam> --dir <directory>  the exam as a viewer reads it, as a root of its own: its definition, fixtures,
                                  current tries' evidence and grades, this machine taken out of the records. A key's
-                                 shape, or text auspex.json's publish.refuse names, refuses it (exit 1)
+                                 shape, or text auspex.json's publish.refuse names, refuses it (exit 1). Stops (exit 3)
+                                 as run does, when a named configuration's every try no longer matches
           setup                  set up providers and keys for this machine, job by job (needs a terminal)
 
         A try is current while every part of what it met is as it is today; one made before a part moved is stale, listed
@@ -56,14 +62,17 @@ static class Program
         --judge <a=b>         grade: compare judge b against judge a on the checks that name a; writes b's verdicts beside, never into checks.json (repeatable)
         --rejudge             grade: call the judges again instead of reusing the verdict files; friction --reader: ask the reader again
         --reader <judge>      friction: a chat judge reads each stage too and adds what rules cannot see (repair, lost, reread, dead-end, workaround), each with a checked quote; a model call per stage, kept beside it and reused
-        --reason <text>       retire: why, kept with the mark
+        --reason <text>       retire: why, kept with the mark; keep: why it is the same thing, kept with the entry
+        --part <part>         keep: the part that moved, as the stop names it (hook.try.setup, fixture.source, lays, ...)
+        --start-over          run: make the tries though every earlier one no longer matches; those stay, left out
         --bring-back          retire: undo it
         --uncommitted         run: accepted and does nothing; run no longer stops for uncommitted files (goes in the next version)
         --look                run: one try of each configuration asked for, to be read: nothing stops it, and it is never counted
                               (graded and read for friction, listed by list, in no report, comparison or prediction)
         --looks               publish: take the looks too, marked as such by their log entries
         --anyway              retire: even when a configuration not retired is compared with this one and nothing else
-        --json                retire: answer as JSON (retire/1): what was done and what is retired now; publish: as publish/1
+        --json                retire: answer as JSON (retire/1): what was done and what is retired now; publish: as publish/1;
+                              keep: as keep/1
         --dir <directory>     publish: where the published root is written; it may hold other published exams
         --version             print auspex's version (see CHANGELOG.md for what changed between versions)
         --check               setup: print what is set up and what is missing, plain lines for an agent; exit 1 on a problem
@@ -81,8 +90,8 @@ static class Program
     static int Main(string[] args)
     {
         var root = Directory.GetCurrentDirectory();
-        string? nbPath = null, runner = null, configFile = null, reader = null, against = null, asOf = null, reason = null, dir = null;
-        var (bringBack, anyway, uncommitted, look, looks) = (false, false, false, false, false);
+        string? nbPath = null, runner = null, configFile = null, reader = null, against = null, asOf = null, reason = null, dir = null, part = null;
+        var (bringBack, anyway, uncommitted, look, looks, startOver) = (false, false, false, false, false, false);
         var json = false;
         List<string>? within = null;
         List<string>? labels = null, judges = null;
@@ -115,6 +124,8 @@ static class Program
                 case "--anyway": anyway = true; break;
                 case "--uncommitted": uncommitted = true; break;
                 case "--look": look = true; break;
+                case "--start-over": startOver = true; break;
+                case "--part" when i + 1 < args.Length: part = args[++i]; break;
                 case "--looks": looks = true; break;
                 case "--json": json = true; break;
                 case "--rejudge": rejudge = true; break;
@@ -139,7 +150,7 @@ static class Program
             return (positional[0], positional.Skip(1).ToList()) switch
             {
                 ("list", var rest) => Verbs.List(root, rest.FirstOrDefault(), labels, configFile),
-                ("run", [var exam]) => Verbs.Run(root, exam, nbPath, runner, configFile, uncommitted, look),
+                ("run", [var exam]) => Verbs.Run(root, exam, nbPath, runner, configFile, uncommitted, look, startOver),
                 ("build", [var exam]) => Verbs.Build(root, exam, nbPath, runner, configFile),
                 ("compare", [var exam, var what]) => Verbs.Compare(root, exam, what, against, within, asOf),
                 ("compare", [var exam]) => Verbs.Compare(root, exam, null, against, within, asOf),
@@ -153,6 +164,7 @@ static class Program
                 ("resume", _) => Fail(NoResume),
                 ("retire", [var exam]) => Verbs.Retire(root, exam, null, reason, bringBack, json, anyway),
                 ("retire", [var exam, var configuration]) => Verbs.Retire(root, exam, configuration, reason, bringBack, json, anyway),
+                ("keep", [var exam]) => Verbs.Keep(root, exam, part, reason, json),
                 ("publish", [var exam]) => Verbs.Publish(root, exam, dir, json, configFile, looks),
                 ("setup", []) => Verbs.Setup(root, check, probe),
                 _ => Fail(Usage),
@@ -161,6 +173,12 @@ static class Program
         catch (AuspexException e)
         {
             return Fail(e.Message);
+        }
+        catch (AuspexStop e)
+        {
+            // Stopped, and the author is asked: not a failure, and nothing was made or written.
+            Console.Error.WriteLine(e.Message);
+            return 3;
         }
     }
 

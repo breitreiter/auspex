@@ -661,7 +661,7 @@ static class HarborCompile
 
     /// <summary>What auspex reads from an exam directory itself; a script sees its checks and expected values through the environment, and the rest is in the task's hash.</summary>
     static bool ExamDefinition(string relative) =>
-        relative is Layout.ExamFile or Layout.CombinationsFile or Layout.RetiredFile or Readme
+        relative is Layout.ExamFile or Layout.CombinationsFile or Layout.RetiredFile or Layout.KeptFile or Readme
         || relative.StartsWith(Layout.PredictionsDir + "/", StringComparison.Ordinal) && relative.EndsWith(".json", StringComparison.Ordinal);
 
     /// <summary>What auspex reads from a fixture directory itself, and its source, which reaches the verifier as the image's commit and not as a file under tests/.</summary>

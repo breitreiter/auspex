@@ -83,8 +83,9 @@ in. A text parameter is a build argument for these steps to act on.
 
 ## 6. Who does the work
 
-A value that has made tries cannot be edited into another under the
-same name, so a value moved to Harbor takes a new name.
+A value that has made tries and is edited into another under the same
+name stops `auspex run` (exit 3), so a value moved to Harbor takes a
+new name.
 
 - **nb** keeps `provider` and `model` and gains `"route": "harbor"`. Its
   provider entry in nb's config must name an `Endpoint` whose host the

@@ -128,11 +128,11 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     /// again, whole, under the next number. Returns the id of the log entry written, or null when there was nothing to make.
     /// </summary>
     public static string? Run(string root, Exam exam, AuspexConfig config, string? nbOverride, string? runnerOverride, string commandLine, TextWriter log,
-        IReadOnlyCollection<string>? keys = null, List<string>? uncommitted = null, bool look = false)
+        IReadOnlyCollection<string>? keys = null, List<string>? uncommitted = null, bool look = false, bool startOver = false)
     {
-        // A look is made to be read and never counted, so nothing stops it: one try of each configuration asked for, whatever the bank holds.
-        if (!look) RefuseChangedValues(root, exam);
         if (Parts.Adopt(root, exam) is { } adopted) log.WriteLine(adopted);
+        // A look is made to be read and never counted, so nothing stops it: one try of each configuration asked for, whatever the bank holds.
+        if (!look && !startOver && Stop.Of(root, exam, keys) is { } stop) throw new AuspexStop(stop);
         var all = Bank.All(root, exam);
         if (look)
         {
@@ -245,29 +245,6 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var file = Layout.LogEntryFileIn(root, entryId);
         if (!File.Exists(file)) throw new AuspexException($"no log entry {entryId} under {Path.Combine(root, Layout.LogDir)}");
         return ReadJson<LogEntry>(file)!;
-    }
-
-    /// <summary>
-    /// A value's name stands for its content: one whose content changed under the name it made tries by is refused, or
-    /// those tries and the new ones would be compared as one. Every value that changed is said at once, before anything is made.
-    /// </summary>
-    static void RefuseChangedValues(string root, Exam exam)
-    {
-        var axes = exam.Axes;
-        var changed = new Dictionary<string, SeenConfiguration>();
-        foreach (var entry in Bank.Entries(root, exam.Id).Where(e => e.Look != true))
-            foreach (var then in entry.Configurations)
-            {
-                if (exam.Assistants.FirstOrDefault(v => v.Id == then.Id) is not { } now || now.Hash == then.Hash) continue;
-                if (!entry.Attempts.Any(a => a.Configuration == then.Id && File.Exists(Path.Combine(Layout.Attempt(root, exam.Id, a.Stage, entry.Stages!, a.Id!), Layout.ManifestFile)))) continue;
-                changed[then.Id] = then;   // the latest entry's record says what it was
-            }
-        if (changed.Count == 0) return;
-        throw new AuspexException(string.Join("\n", changed.SelectMany(c => axes.Seen(axes.Of(c.Key)!)
-            .Where(now => c.Value.Def[now.Key]?["hash"]?.GetValue<string>() is { } then && then != now.Value.Hash)
-            .Select(now => (Axis: now.Key, Value: now.Value.Id)))
-            .GroupBy(x => (x.Axis, x.Value)).Select(g => $"exams/{exam.Id}/exam.json: axes.{g.Key.Axis}.values.{g.Key.Value}: this is not the {g.Key.Axis}={g.Key.Value} that made attempts ({string.Join(", ", changed.Keys.Where(k => axes.Of(k)![g.Key.Axis] == g.Key.Value))}).\n"
-                + "  A changed value is a new value: give it a new name, and keep the old one as it was.")));
     }
 
     /// <summary>Everything a hook or check needs to know about one stage of a try, for the runner and the grader alike. The log entry says how its run resolved nb and the Harbor tasks.</summary>

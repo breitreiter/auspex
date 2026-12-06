@@ -125,14 +125,14 @@ static class Bank
         // A look is never stale, so it is held to less: its attempt is orphaned when no stage of that id applies now.
         if (a.Look) return exam.Assistants.Any(v => v.Id == a.Configuration) && !exam.StagesOf(a.Configuration).Any(s => s.Id == a.Stage);
         if (a.Met is null || Stale(exam, a) is not null) return false;
-        var hash = a.Met.Stages.FirstOrDefault(s => s.Id == a.Stage)?.Hash;
-        return !exam.MetOf(a.Configuration).Stages.Any(s => s.Id == a.Stage && s.Hash == hash);
+        // A current try has every stage as it is now, or as it was kept: what is left over is of a stage no longer asked.
+        return !exam.MetOf(a.Configuration).Stages.Any(s => s.Id == a.Stage);
     }
 
     /// <summary>The stages a stale try lacks, when that is all that moved; null otherwise.</summary>
     public static List<string>? Lacks(Exam exam, BankAttempt a) =>
         a.Met is not null && exam.Assistants.Any(v => v.Id == a.Configuration) && exam.MetOf(a.Configuration) is var now && Parts.Apart(a.Met, now)
-            && Parts.Moved(a.Met, now) is [{ Part: Parts.Stages }] ? Parts.Lacking(a.Met, now).Select(s => s.Id).ToList() : null;
+            && Parts.Moved(a.Met, now, exam.Kept) is [{ Part: Parts.Stages }] ? Parts.Lacking(a.Met, now, exam.Kept).Select(s => s.Id).ToList() : null;
 
     static List<BankAttempt> Read(string root, Exam exam)
     {
@@ -168,11 +168,11 @@ static class Bank
             return "made before parts were recorded, and " + (assistant.Hash != a.ConfigurationHash ? $"configuration {a.Configuration} changed ({Short(a.ConfigurationHash)} then, {Short(assistant.Hash)} now)"
                 : !exam.StageHashes.ContainsKey(a.Stage) ? $"stage {a.Stage} is no longer in the exam"
                 : $"the stages changed ({Short(a.StageHash)} then, {Short(exam.EarlierJobHash)} now)");
-        var moved = Parts.Moved(a.Met, exam.MetOf(a.Configuration));
+        var moved = Parts.Moved(a.Met, exam.MetOf(a.Configuration), exam.Kept);
         if (moved.Count == 0) return null;
         var stages = exam.StagesOf(a.Configuration);
         var fixture = stages.Count > 0 ? exam.FixtureOf(stages[0])?.Id : null;
-        return string.Join("; ", moved.Select(m => m.Part == Parts.Stages ? Parts.DescribeStages(a.Met, exam.MetOf(a.Configuration)) : Parts.Describe(m, fixture)));
+        return string.Join("; ", moved.Select(m => m.Part == Parts.Stages ? Parts.DescribeStages(a.Met, exam.MetOf(a.Configuration), exam.Kept) : Parts.Describe(m, fixture)));
     }
 
     /// <summary>What a verb reads, narrowed to the configurations given, by key, split into current and stale.</summary>
@@ -226,7 +226,7 @@ static class Bank
             var tries = why.Select(s => s.Try ?? s.Attempt).Distinct().Count();
             yield return $"  {tries} {(tries == 1 ? "try" : "tries")} no longer {(tries == 1 ? "matches" : "match")}, {leftOut}: {why.Key}";
             yield return $"    {string.Join(" ", why.Select(s => s.Attempt))}";
-            if (why.All(s => s.Lacks is not null)) yield return "    nothing else of them moved; `auspex run` makes whole tries in their place";
+            if (why.All(s => s.Lacks is not null)) yield return "    nothing else of them moved; `auspex run --start-over` makes whole tries in their place";
         }
     }
 

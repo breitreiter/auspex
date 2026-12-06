@@ -1,0 +1,220 @@
+using System.Text.Json.Nodes;
+using Auspex;
+using static Auspex.Tests.TestRepo;
+
+namespace Auspex.Tests;
+
+/// <summary>
+/// The stop (slice 4 of project/plans/whole-configurations-build.md): `run` and `publish` go no further when a
+/// configuration they were asked for has tries that no longer match and none that does, and ask which it is. `keep`
+/// answers "the same thing" on the author's word; `run --start-over` answers "start over".
+/// </summary>
+public class StopTests
+{
+    static TestRepo Smoke(bool both = false)
+    {
+        var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        if (both) repo.EditJson("smoke/exam.json", e => e["tries"] = 1);
+        else repo.OneConfiguration();
+        return repo;
+    }
+
+    static void EditHook(TestRepo repo, string line = "# one more line") =>
+        File.AppendAllText(Path.Combine(repo.Root, "exams", "smoke", "hooks", "try-setup.sh"), $"\n{line}\n");
+
+    static BankSelection Selection(TestRepo repo) => Bank.Select(repo.Root, repo.LoadExam("smoke"));
+
+    static KeepAnswer Keep(TestRepo repo, string? part, string? reason = "a comment, nothing run") => Verbs.Keeping(repo.Root, "smoke", part, reason).Answer;
+
+    [Fact]
+    public void APartMoved_AndNoTryMatches_RunStops_NamesThePart_AndMakesNothing_UntilToldToStartOver()
+    {
+        using var repo = Smoke();
+        repo.Run("smoke");
+        EditHook(repo);
+        var stop = Assert.Throws<AuspexStop>(() => repo.Run("smoke")).Message;
+        Assert.StartsWith("exams/smoke: 1 try no longer matches what the exam is now.", stop);
+        Assert.Contains("  hook.try.setup changed (", stop);
+        Assert.Contains($"    {A}  1 try", stop);
+        Assert.Contains("auspex keep smoke --part hook.try.setup --reason", stop);
+        Assert.Contains("auspex run smoke --start-over", stop);
+        Assert.Single(Bank.Entries(repo.Root, "smoke"));
+        Assert.Single(repo.TryDirs("smoke"));
+
+        // A look never stops.
+        var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, null, "a");
+        Assert.NotNull(Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys, null, look: true));
+        Assert.Throws<AuspexStop>(() => repo.Run("smoke"));
+
+        var (_, log) = repo.Run("smoke", startOver: true);
+        Assert.Contains("making 1", log);
+        // Once a try of the thing as it is exists, the earlier ones are history: nothing stops, and nothing is made.
+        Assert.Contains("nothing to make", repo.Run("smoke").Log);
+        Assert.Equal(4, Selection(repo).Stale.Count);
+    }
+
+    [Fact]
+    public void AConfigurationWhoseTriesMatch_RunsWhenAskedForAlone_WhileAnotherStops()
+    {
+        using var repo = Smoke(both: true);
+        repo.Run("smoke");
+        // What b lays over the checkout changed under its name: once a refusal of its own, now the stop, by `lays`.
+        File.AppendAllText(Path.Combine(repo.Root, "exams", "smoke", "values", "extra", "smoke", "README.md"), "\nmore\n");
+        var stop = Assert.Throws<AuspexStop>(() => repo.Run("smoke")).Message;
+        Assert.Contains("lays changed (", stop);
+        Assert.Contains(B, stop);
+        Assert.DoesNotContain(A, stop);
+        Assert.Contains("nothing to make", repo.Run("smoke", configuration: "a").Log);
+        Assert.Throws<AuspexStop>(() => repo.Run("smoke", configuration: "b"));
+    }
+
+    [Fact]
+    public void Keep_OnTheAuthorsWord_MakesTheTriesCurrent_AndTheReasonTravelsWithThem()
+    {
+        using var repo = Smoke(both: true);
+        repo.Run("smoke");
+        Assert.Equal(0, Verbs.Grade(repo.Root, "smoke"));
+        EditHook(repo);
+        Assert.Empty(Selection(repo).Current);
+
+        var answer = Keep(repo, "hook.try.setup");
+        Assert.Equal(("keep/1", 2, 0), (answer.Schema, answer.Tries, answer.StillStale));
+        var entry = Assert.Single(answer.Wrote);
+        Assert.Equal(("hook.try.setup", Kept.Word, "a comment, nothing run"), (entry.Part, entry.By, entry.Reason));
+        var exam = repo.LoadExam("smoke");
+        Assert.Equal(exam.MetOf(A).Parts["hook.try.setup"], entry.Now);
+        Assert.Equal(entry, Assert.Single(Kept.Load(exam)));
+        Assert.Equal("kept/1", JsonNode.Parse(File.ReadAllText(Kept.FileOf(exam)))!["schema"]!.GetValue<string>());
+
+        var selection = Selection(repo);
+        Assert.Empty(selection.Stale);
+        Assert.Equal(8, selection.Current.Count);
+        Assert.Null(Stop.Of(repo.Root, exam, null));
+        Assert.Contains("nothing to make", repo.Run("smoke").Log);
+
+        // The report and a comparison that read them say so, with the reason and the date.
+        var (stats, friction) = Configurations.Compute(repo.Root, exam, selection.Current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, selection.Current), null);
+        Assert.Equal([A, B], stats.Kept!.Select(k => k.Configuration));
+        Assert.Contains($"hook.try.setup, on the author's word, {entry.Date}: \"a comment, nothing run\"", stats.Kept![0].Sentence);
+        Assert.Contains("## Kept as the same thing", Configurations.Markdown(stats, friction));
+        var compared = Answers.Compare(repo.Root, exam, exam.Axes.Named.Single(c => c.Name == "b"), exam.Axes.Named.Single(c => c.Name == "a"), null, null);
+        Assert.Equal(2, compared.Cautions.Count(c => c.Contains("counted as the same thing: hook.try.setup, on the author's word")));
+
+        // kept.json is the exam's own file: in no hash, and not asked to be committed before a run.
+        Assert.Empty(Kept.Idle(exam));
+        // The hook edited again: stale again, and the entry no longer applies.
+        EditHook(repo, "# and another");
+        Assert.Empty(Selection(repo).Current);
+        Assert.Equal(entry, Assert.Single(Kept.Idle(repo.LoadExam("smoke"))));
+        // Kept again, the tries match through the new entry alone.
+        Assert.Equal(2, Keep(repo, "hook.try.setup").Tries);
+        Assert.Equal(8, Selection(repo).Current.Count);
+    }
+
+    [Fact]
+    public void Keep_WithNoReason_OrAPartNothingIsStaleBy_IsRefused_AndWritesNothing()
+    {
+        using var repo = Smoke();
+        repo.Run("smoke");
+        Assert.Contains("no try is stale by any part", Assert.Throws<AuspexException>(() => Keep(repo, "hook.try.setup")).Message);
+        EditHook(repo);
+        Assert.Contains("needs the reason", Assert.Throws<AuspexException>(() => Keep(repo, "hook.try.setup", " ")).Message);
+        Assert.Contains("no try of smoke is stale by program, so there is nothing to keep (the parts its tries are stale by: hook.try.setup)", Assert.Throws<AuspexException>(() => Keep(repo, "program")).Message);
+        Assert.Contains("say which part", Assert.Throws<AuspexException>(() => Keep(repo, null)).Message);
+        Assert.False(File.Exists(Kept.FileOf(repo.LoadExam("smoke"))));
+    }
+
+    [Fact]
+    public void TwoPartsMoved_KeepingOne_LeavesTheTriesStaleByTheOther()
+    {
+        using var repo = Smoke();
+        repo.Run("smoke");
+        EditHook(repo);
+        File.AppendAllText(Path.Combine(repo.Root, "exams", "smoke", "program.nb"), "\n");
+        var answer = Keep(repo, "hook.try.setup");
+        Assert.Equal((0, 1), (answer.Tries, answer.StillStale));
+        Assert.All(Selection(repo).Stale, s => { Assert.Contains("program changed", s.Why); Assert.DoesNotContain("hook.try.setup", s.Why); });
+        Assert.Equal(1, Keep(repo, "program").Tries);
+        Assert.Empty(Selection(repo).Stale);
+    }
+
+    [Fact]
+    public void EntriesChain()
+    {
+        List<KeptEntry> kept = [new("lays", "a", "b", Kept.Word, "one", "2026-12-06"), new("lays", "b", "c", Kept.Word, "two", "2026-12-07"), new("program", "c", "d", Kept.Word, "other", "2026-12-07")];
+        Assert.Equal(["one", "two"], Kept.Through(kept, "lays", null, "a", "c")!.Select(k => k.Reason));
+        Assert.Empty(Kept.Through(kept, "lays", null, "c", "c")!);
+        Assert.Null(Kept.Through(kept, "lays", null, "a", "d"));
+        Assert.Null(Kept.Through(kept, "lays", null, "c", "a"));
+        Assert.Null(Kept.Through(kept, "lays", "loops", "a", "b"));
+    }
+
+    [Fact]
+    public void AStageAdded_Stops_AndCannotBeKept_AStageReworded_Can()
+    {
+        using var repo = Smoke();
+        repo.Run("smoke");
+        Assert.Equal(0, Verbs.Grade(repo.Root, "smoke"));
+        repo.EditJson("smoke/exam.json", e => e["stages"]!.AsArray().Add(new JsonObject { ["id"] = "another", ["prompt"] = "MOCK:response=hello again" }));
+        var stop = Assert.Throws<AuspexStop>(() => repo.Run("smoke")).Message;
+        Assert.Contains("  lacks stage another", stop);
+        Assert.DoesNotContain("auspex keep", stop);
+        Assert.Contains("a try with no attempt of a stage cannot be kept", stop);
+        Assert.Contains("stage another: the tries have no attempt of it", Assert.Throws<AuspexException>(() => Keep(repo, "stages")).Message);
+
+        // Taken out again, the tries count as they are. A prompt reworded is the same stage on the author's word.
+        repo.EditJson("smoke/exam.json", e => e["stages"]!.AsArray().RemoveAt(4));
+        Assert.Empty(Selection(repo).Stale);
+        repo.EditStage("smoke", "plain", s => s["about"] = "said another way, the prompt as it was");
+        Assert.Empty(Selection(repo).Stale);
+        var prompt = "";
+        repo.EditStage("smoke", "plain", s => { prompt = s["prompt"]!.GetValue<string>(); s["prompt"] = prompt + " "; });
+        Assert.Contains("auspex keep smoke --part stages", Assert.Throws<AuspexStop>(() => repo.Run("smoke")).Message);
+        var entry = Assert.Single(Keep(repo, "stages", "a trailing space").Wrote);
+        Assert.Equal(("stages", "plain"), (entry.Part, entry.Stage));
+        var selection = Selection(repo);
+        Assert.Empty(selection.Stale);
+        Assert.Empty(selection.Orphaned);
+        Assert.Equal(4, selection.Current.Count);
+        // Another stage taken out later stales nothing, and the kept one still holds.
+        repo.EditJson("smoke/exam.json", e => e["stages"]!.AsArray().RemoveAt(3));
+        selection = Selection(repo);
+        Assert.Empty(selection.Stale);
+        Assert.Equal(3, selection.Current.Count);
+        Assert.Empty(Kept.Idle(repo.LoadExam("smoke")));
+    }
+
+    [Fact]
+    public void OnAChainedExam_AStageRemoved_Stops_AndCanBeKeptWhole()
+    {
+        using var repo = Smoke();
+        repo.EditJson("smoke/exam.json", e => e["chained"] = true);
+        repo.Run("smoke");
+        repo.EditJson("smoke/exam.json", e => e["stages"]!.AsArray().RemoveAt(3));
+        Assert.Contains("auspex keep smoke --part stages", Assert.Throws<AuspexStop>(() => repo.Run("smoke")).Message);
+        var entry = Assert.Single(Keep(repo, "stages", "the last stage, which nothing after it read").Wrote);
+        Assert.Null(entry.Stage);
+        var selection = Selection(repo);
+        Assert.Empty(selection.Stale);
+        Assert.Equal(3, selection.Current.Count);
+        Assert.Single(selection.Orphaned);
+    }
+
+    [Fact]
+    public void Publish_Stops_WhenANamedConfigurationHasTriesAndNoneMatches()
+    {
+        using var repo = Smoke();
+        repo.Run("smoke");
+        Assert.Equal(0, Verbs.Grade(repo.Root, "smoke"));
+        EditHook(repo);
+        var dest = Path.Combine(repo.Root, "published");
+        Assert.Contains("hook.try.setup changed", Assert.Throws<AuspexStop>(() => Verbs.Publish(repo.Root, "smoke", dest, json: true, configFile: null)).Message);
+        Assert.False(Directory.Exists(dest));
+        // Kept, it publishes, and kept.json goes with the exam so the published tries read as current there too.
+        Keep(repo, "hook.try.setup");
+        var (answer, _) = Publish.Make(repo.Root, repo.LoadExam("smoke"), dest, null, PublishMachine.This(repo.Root));
+        Assert.Equal(("published", 1), (answer.Did, answer.Tries));
+        Assert.True(File.Exists(Path.Combine(dest, "exams", "smoke", Layout.KeptFile)));
+    }
+}

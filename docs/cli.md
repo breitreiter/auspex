@@ -17,6 +17,8 @@ auspex list --label kind=bugfix   # only the exams carrying that label
 auspex run <exam>            # make the tries the exam lacks, of the configurations it names
 auspex run <exam> --configuration <name>   # only that named configuration
 auspex run <exam> --value docs=rewritten   # that value, with every other axis at its live value, or its first
+auspex run <exam> --start-over   # make the tries though every earlier one no longer matches ("When no try matches")
+auspex keep <exam> --part <part> --reason "..."   # a part that moved is the same thing: the tries stale by it count again, on your word (exams/<exam>/kept.json; commit it); --json answers as keep/1
 auspex run <exam> --look     # one try of each configuration asked for, to read: graded, never counted ("Looking before measuring")
 auspex run <exam> --config exams/auspex.other.json   # another machine file in place of exams/auspex.json; also list, grade
 auspex build <exam>          # nothing run, no model: what each value changes in the starting workspace, and each configuration against its values alone
@@ -84,9 +86,12 @@ to it stales the tries. Otherwise each stage stands by itself:
   read by nothing, and current again if the stage comes back word for
   word, id included. The stages in another order stale nothing either.
 - **A stage added, or changed,** stales the tries of the configurations
-  it applies in, and the line says which stage they lack. `run` makes
-  whole tries in their place. Nothing gives an earlier try the stage it
-  lacks yet; the tries are kept so that something can.
+  it applies in, and the line says which stage they lack. A stage is
+  its id, its prompt and its answer sheet, so a stage renamed is
+  another stage; its `about`, `expect`, checks and `when` are not part
+  of it. `run --start-over` makes whole tries in their place. Nothing
+  gives an earlier try the stage it lacks yet; the tries are kept so
+  that something can.
 
 ```
   4 tries no longer match, left out: lacks stage error-handling
@@ -164,11 +169,71 @@ that configuration's tries. A try comes out one of three ways:
 its workspace is half way through: one that was lost or never finished
 is made again, whole, under the next number, by the same command.
 
-So naming a configuration makes only its tries, raising `tries`
-makes only the extra ones, and changing a stage makes every try again.
-A changed value under a name that has made tries is refused: give it a
-new name. A configuration no longer wanted is retired (below); its
-tries stay.
+So naming a configuration makes only its tries, and raising `tries`
+makes only the extra ones. A configuration no longer wanted is retired
+(below); its tries stay.
+
+### When no try matches
+
+`run` and `publish` stop, before anything is made or written, when a
+configuration they were asked for has tries that no longer match what
+the exam is now and none that does. The exit code is 3: not a failure,
+a question.
+
+```
+$ auspex run tern-docs
+exams/tern-docs: 12 tries no longer match what the exam is now.
+
+  fixture.source of tern-shop changed (3f9a1c20 then, 81bb02e7 now)
+    docs=live,assistant=sonnet         4 tries
+    docs=restructure,assistant=sonnet  4 tries
+    docs=none,assistant=sonnet         4 tries
+
+Which is it?
+  a new thing      give it a new name and leave the old one as it was
+  the same thing   auspex keep tern-docs --part fixture.source --reason "…"
+  start over       auspex run tern-docs --start-over
+```
+
+- **A new thing.** Put the old content back under the old name and give
+  the change a name of its own (a new value, a new fixture). Both keep
+  their tries.
+- **The same thing.** `auspex keep <exam> --part <part> --reason "..."`
+  says the change made no difference to what an agent meets: a typo in
+  a README, a comment in a hook. It writes `exams/<exam>/kept.json`
+  (`kept/1`; commit it), one entry for each value the part has in a
+  stale try, and those tries count again:
+
+  ```json
+  { "schema": "kept/1",
+    "kept": [
+      { "part": "fixture.source", "then": "sha256:3f9a…", "now": "sha256:81bb…",
+        "by": "word", "reason": "a typo in the README", "date": "2026-12-06" } ] }
+  ```
+
+  Any part can be kept, and it is your word: `list`, the report (a
+  section of `summary.md`, `stats.json` `kept`) and every comparison
+  that reads those tries carry the reason and the date as a caution.
+  Entries chain, so a try two kept edits back still matches. An entry
+  does nothing once the part moves again, and `list` says so. A try
+  stale by two parts needs both kept. `--configuration` and `--value`
+  narrow it to those tries. It exits 1 with no reason, or when no try
+  is stale by that part. One thing cannot be kept: a try with no
+  attempt of a stage asked now (a stage added, or renamed). Take the
+  stage out, or put it back as it was, and the tries count as they
+  are. A stage whose prompt was reworded can be kept
+  (`--part stages`).
+- **Start over.** `auspex run <exam> --start-over` makes the tries. The
+  earlier ones stay where they are, left out.
+
+Once a try of the exam as it is now exists, the earlier ones are
+history: nothing stops, and `run` makes what is lacking. `run --look`
+never stops. `list`, `grade` and `report` never stop either; they say
+what no longer matches and go on, and `list` says when `run` will stop.
+
+A value's content changed under its name was refused before this, by a
+rule of its own. It is now the stop like any other part (`who`, `sets`
+or `lays` moved).
 
 `grade`, `friction` and `report` read the current tries. Stale ones are
 listed with what moved and never graded, read or counted. Grading is
@@ -257,7 +322,7 @@ Auspex; `git for-each-ref refs/auspex/` lists them.
   whoever reads the folder could not have the snapshot. What is not asked
   for: the machine's own files (`exams/auspex.json` is outside the exam's
   directory), the files Auspex writes beside an exam (`combinations.json`,
-  `retired.json`, `predictions/`), `source.exclude` and tool caches.
+  `retired.json`, `kept.json`, `predictions/`), `source.exclude` and tool caches.
 
 A commit that is never pushed can be had again on this machine only.
 Auspex does not look at that.

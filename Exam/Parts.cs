@@ -149,16 +149,33 @@ static class Parts
     /// is held only to the parts it has. Where the stages are not chained, then or now, the stages part has moved only when
     /// the try lacks a stage (<see cref="Lacking"/>): one taken out, or their order, moves nothing (slice 3).
     /// </summary>
-    public static List<MovedPart> Moved(Met then, Met now) =>
+    public static List<MovedPart> Moved(Met then, Met now, IReadOnlyList<KeptEntry>? kept = null) =>
         then.Parts.Keys.Union(now.Parts.Keys).Order(StringComparer.Ordinal)
             .Select(k => new MovedPart(k, then.Parts.GetValueOrDefault(k), now.Parts.GetValueOrDefault(k)))
-            .Where(m => m.Then != m.Now && !(m.Part == Stages && Apart(then, now) && Lacking(then, now).Count == 0)).ToList();
+            .Where(m => m.Then != m.Now && (m.Part == Stages && Apart(then, now) ? Lacking(then, now, kept).Count > 0 : Kept.Through(kept, m.Part, null, m.Then, m.Now) is null)).ToList();
 
     /// <summary>Whether each stage stands by itself in both records: neither is of a chained exam.</summary>
     public static bool Apart(Met then, Met now) => then.Parts.GetValueOrDefault(Chained) == "false" && now.Parts.GetValueOrDefault(Chained) == "false";
 
-    /// <summary>The stages of today's record that the try's has not as they are now, by id and hash: added since, or changed.</summary>
-    public static List<Ref> Lacking(Met then, Met now) => now.Stages.Where(s => !then.Stages.Any(t => t.Id == s.Id && t.Hash == s.Hash)).ToList();
+    /// <summary>
+    /// The stages of today's record that the try's has not as they are now, by id and hash: added since, or changed. A
+    /// stage whose change was kept (kept.json) is not lacking.
+    /// </summary>
+    public static List<Ref> Lacking(Met then, Met now, IReadOnlyList<KeptEntry>? kept = null) =>
+        now.Stages.Where(s => !then.Stages.Any(t => t.Id == s.Id && Kept.Through(kept, Stages, s.Id, t.Hash, s.Hash) is not null)).ToList();
+
+    /// <summary>The kept entries a record is matched through, when it matches only so: none when it matches by itself, or does not match.</summary>
+    public static List<KeptEntry> Through(Met then, Met now, IReadOnlyList<KeptEntry>? kept)
+    {
+        if (kept is null || kept.Count == 0 || Moved(then, now, kept).Count > 0) return [];
+        var through = new List<KeptEntry>();
+        foreach (var m in Moved(then, now))
+            if (m.Part == Stages && Apart(then, now))
+                foreach (var s in Lacking(then, now))
+                    through.AddRange(Kept.Through(kept, Stages, s.Id, then.Stages.First(t => t.Id == s.Id).Hash, s.Hash)!);
+            else through.AddRange(Kept.Through(kept, m.Part, null, m.Then, m.Now)!);
+        return through.Distinct().ToList();
+    }
 
     /// <summary>
     /// A moved part as a line says it, by its name: a JSON part by the fields that differ, never the whole, and any
@@ -184,12 +201,12 @@ static class Parts
     /// sheet changed, or only their order. Not chained: each stage the try lacks, added since or changed. Two hashes
     /// would tell a person nothing to act on.
     /// </summary>
-    public static string DescribeStages(Met then, Met now)
+    public static string DescribeStages(Met then, Met now, IReadOnlyList<KeptEntry>? kept = null)
     {
         var (was, isNow) = (then.Stages.ToDictionary(s => s.Id, s => s.Hash), now.Stages.ToDictionary(s => s.Id, s => s.Hash));
         // Not chained, a try is short of stages and nothing else of them matters: a whole try replaces it.
         if (Apart(then, now))
-            return string.Join("; ", Lacking(then, now).Select(s => was.ContainsKey(s.Id) ? $"lacks stage {s.Id} as it is now" : $"lacks stage {s.Id}"));
+            return string.Join("; ", Lacking(then, now, kept).Select(s => was.ContainsKey(s.Id) ? $"lacks stage {s.Id} as it is now" : $"lacks stage {s.Id}"));
         var said = then.Stages.Where(s => !isNow.ContainsKey(s.Id)).Select(s => $"{s.Id} no longer asked")
             .Concat(now.Stages.Where(s => !was.ContainsKey(s.Id)).Select(s => $"{s.Id} asked now"))
             .Concat(now.Stages.Where(s => was.TryGetValue(s.Id, out var h) && h != s.Hash).Select(s => $"{s.Id} changed")).ToList();

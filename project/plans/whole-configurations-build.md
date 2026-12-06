@@ -2,7 +2,7 @@
 type: plan
 title: Building whole configurations — slices 0 to 4
 created: 2026-12-05
-status: slices 0 to 3 built (2026-12-05), slice 3 as written again that day; 4 to build. Slices 0 to 4 of `whole-configurations.md`, each built under axes as they are. Slices 5 to 7 get their plan after these have been lived with
+status: slices 0 to 3 built (2026-12-05), slice 3 as written again that day; 4a built (2026-12-06), 4b to build. Slices 0 to 4 of `whole-configurations.md`, each built under axes as they are. Slices 5 to 7 get their plan after these have been lived with
 ---
 
 # Building whole configurations: slices 0 to 4
@@ -808,6 +808,50 @@ name is `who`, `sets` or `lays` moved, and stops like any part.
 | `publish` with tries that no longer match and none that does | exit 3 |
 | a value's content changed under its name | stops by `lays`, in place of the earlier refusal |
 | `run --look` in any of these | runs |
+
+**BUILT, 4a (2026-12-06):** the stop, `keep` by word, `--start-over`,
+and `RefuseChangedValues` gone. 4b, `build` writing entries by
+measurement, is not built; the user asked for the slice in two pieces,
+to look at this one first. What differs from the above, the first
+three the user's that day:
+
+- **A stage added or reworded stops `run`,** where the rule above said
+  a stage of an exam that is not chained never stops anything. That
+  line was written for the slice 3 that staled nothing; as slice 3 was
+  built, a stage added stales every try, and making them all again
+  unasked is the thing this slice ends. A stage taken out or moved
+  still stops nothing, since it stales nothing.
+- **A stage is its id, its prompt and its answer sheet** (decision 2,
+  held to): a rename is another stage and stops like one added. Its
+  `about`, `expect`, checks and `when` are not in it. Anything added to
+  a stage later that changes what the agent meets goes into its hash.
+- **`keep` takes any part,** `who` and `sets` included: an honest
+  mistake needs a way back, and the reason travels as a caution.
+- **A try with no attempt of a stage asked now cannot be kept.** `keep
+  --part stages` is refused for it, and the stop offers no `keep` line,
+  only: take the stage out, or put it back as it was. A reworded stage
+  can be kept.
+- **A `stages` entry on an exam that is not chained is about one
+  stage:** it carries `stage`, and `then` and `now` are that stage's
+  hashes. The whole part's hash moves when another stage is taken out,
+  which stales nothing, and would have undone the entry. A chained
+  exam's entry is of the whole part.
+- **`then` or `now` may be absent:** a part that was not there (a hook
+  added), or is gone.
+- **`publish` stops over the configurations the exam names that are
+  not retired,** not every one with tries: one made once by `--value`
+  cannot be retired, and would have blocked publishing for good.
+- **`list`, `grade` and `report` keep their own lines** for stale tries
+  and do not print the stop's blocks; `list` adds one line when `run`
+  will stop.
+- **A lost try is not counted either way:** a configuration whose only
+  matching try was lost still stops.
+- **`keep --value`** narrows as `--configuration` does.
+- The stop is `AuspexStop`, an exception `Program` turns into exit 3;
+  the message goes to standard error.
+- Tests are in `StopTests.cs`. The measurement rows of the table wait
+  for 4b. A value changed under its name is in `AxesRunTests`.
+- The viewer shows nothing of `kept` yet.
 
 **Look at:** the next real edit to a fixture that has paid tries.
 **It teaches:** whether the three answers are the ones an author

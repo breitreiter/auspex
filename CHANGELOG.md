@@ -8,6 +8,27 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **`run` and `publish` stop when no try of a configuration matches,
+  and ask which it is (exit 3).** Until now a try that no longer
+  matched was left out and `run` made another without a word, except a
+  value whose content changed under its name, which was refused by a
+  rule of its own. Both are one rule now: when a configuration asked
+  for has tries that no longer match what the exam is and none that
+  does, nothing is made or written, the parts that moved are named
+  with the tries by configuration, and three answers are offered. A new
+  thing: give it a new name. The same thing: `auspex keep <exam> --part
+  <part> --reason "..."`, a new verb, which writes
+  `exams/<exam>/kept.json` (`kept/1`, committed with the exam, in no
+  hash) so the tries stale by that part count again, on the author's
+  word; `list`, the report (`stats.json` `kept`, a section of
+  `summary.md`) and every comparison that reads them carry the reason
+  and the date. Start over: `auspex run <exam> --start-over`. A script
+  that ran `auspex run` after editing an exam now gets exit 3 where it
+  got new tries: pass `--start-over`. `run --look` never stops; `list`,
+  `grade` and `report` say what no longer matches and go on. A stage
+  added also stops, and cannot be kept, since the tries have no attempt
+  of it. `keep --json` answers as `keep/1`. `auspex build` writing
+  entries by measurement is not built yet.
 - **A stage taken out no longer stales a try; a stage added says which
   one the tries lack.** Where an exam is not chained, the attempts of a
   stage removed (or narrowed away from a configuration by its `when`)

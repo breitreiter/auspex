@@ -103,7 +103,7 @@ public class StagesTests
         Assert.Empty(selection.Orphaned);
         Assert.Equal(4, selection.Stale.Count);
         Assert.All(selection.Stale, s => Assert.Equal(("lacks stage loops as it is now", "loops"), (s.Why, Assert.Single(s.Lacks!))));
-        Assert.Contains(Bank.Describe(selection.Stale, "left out"), l => l.Contains("`auspex run` makes whole tries in their place"));
+        Assert.Contains(Bank.Describe(selection.Stale, "left out"), l => l.Contains("`auspex run --start-over` makes whole tries in their place"));
 
         var exam = repo.LoadExam("smoke");
         Assert.Equal(["loops", "plain", "uses-bash", "writes-a-file"], Bank.Missing(exam, Bank.All(repo.Root, exam)).Select(m => { Assert.Equal(2, m.TryNumber); return m.Stage.Id!; }).Order(StringComparer.Ordinal));
@@ -120,7 +120,9 @@ public class StagesTests
         Assert.Empty(selection.Current);
         Assert.All(selection.Stale, s => Assert.Equal("lacks stage another", s.Why));
 
-        var (_, log) = repo.Run("smoke");
+        // No try matches now, so a plain run stops and asks (slice 4); told to start over, it makes a whole one.
+        Assert.Throws<AuspexStop>(() => repo.Run("smoke"));
+        var (_, log) = repo.Run("smoke", startOver: true);
         Assert.Contains($"  {A}  0 of 1 try   making 1\n", log);
         selection = Selection(repo);
         Assert.Equal([$"{A}/2/another", $"{A}/2/loops", $"{A}/2/plain", $"{A}/2/uses-bash", $"{A}/2/writes-a-file"], selection.Current.Select(a => a.Label).Order(StringComparer.Ordinal));

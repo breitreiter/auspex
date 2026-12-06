@@ -142,13 +142,15 @@ public class RunnerTests
     }
 
     [Fact]
-    public void Run_AfterAStageChanged_EveryTryIsStale_AndIsMadeAgain()
+    public void Run_AfterAStageChanged_EveryTryIsStale_AndIsMadeAgain_OnceToldToStartOver()
     {
         using var repo = new TestRepo();
         var id = StartSmoke(repo, One);
         repo.EditStage("smoke", "plain", c => c["prompt"] = "MOCK:response=hello again");
 
-        var (again, log) = RunAgain(repo);
+        // No try matches, so a plain run stops and asks (StopTests); told to start over, it makes the try again.
+        Assert.Throws<AuspexStop>(() => RunAgain(repo));
+        var (again, log) = repo.Run("smoke", startOver: true);
 
         Assert.NotEqual(id, again);
         Assert.Contains($"  {A}  0 of 1 try   making 1\n", log);

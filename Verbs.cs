@@ -53,7 +53,7 @@ static class Verbs
     }
 
     /// <summary>Make what the exam lacks: the configurations it names, or with --configuration or --value the one asked for.</summary>
-    public static int Run(string root, string examId, string? nbPath, string? runner, string? configFile = null, bool uncommitted = false, bool look = false)
+    public static int Run(string root, string examId, string? nbPath, string? runner, string? configFile = null, bool uncommitted = false, bool look = false, bool startOver = false)
     {
         var problems = new List<Problem>();
         var config = Exam.LoadConfig(root, problems, configFile);
@@ -64,6 +64,8 @@ static class Verbs
             return 1;
         }
         (exam, var keys) = ForRun(root, exam, config.Judges ?? [], ValueFilters, ConfigurationName);
+        // The stop comes before anything is written, a prediction's pin included (Runner.Run holds the same rule for its other callers).
+        if (!look && !startOver && Stop.Of(root, exam, keys) is { } stop) throw new AuspexStop(stop);
         // A prediction whose configuration is about to be run is pinned first: the standard it was made under is on record before the tries.
         foreach (var prediction in PredictionsOf(root, exam).Where(c => keys.Contains(c.Configuration.Key)))
             if (Predictions.Stamp(exam, prediction)) Console.WriteLine($"prediction {prediction.Name}: its standard pinned now, before its tries are made");
@@ -71,7 +73,7 @@ static class Verbs
         // nothing is refused: --uncommitted is accepted and does nothing, for one version.
         var files = Uncommitted.Files(root, exam);
         if (files.Count > 0) Console.WriteLine(Uncommitted.Said(files));
-        Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files, look);
+        Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files, look, startOver);
         return 0;
     }
 
@@ -219,10 +221,67 @@ static class Verbs
         if (dir is null) throw new AuspexException($"say where: auspex publish {examId} --dir <directory>");
         var problems = new List<Problem>();
         var config = Exam.LoadConfig(root, problems, configFile);
-        var (answer, said) = Auspex.Publish.Make(root, LoadExam(root, examId), dir, config.Publish, PublishMachine.This(root), looks);
+        var exam = LoadExam(root, examId);
+        // The stop, as `run` has it: over the configurations the exam names that are not retired.
+        var retired = Retired.Load(exam);
+        if (Stop.Of(root, exam, exam.Axes.Named.Where(c => !retired.ContainsKey(c.Name!)).Select(c => c.Key).ToList()) is { } stop) throw new AuspexStop(stop);
+        var (answer, said) = Auspex.Publish.Make(root, exam, dir, config.Publish, PublishMachine.This(root), looks);
         if (json) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(answer, AnswerJson));
         else foreach (var line in said) Console.WriteLine(line);
         return answer.Did == "published" ? 0 : 1;
+    }
+
+    /// <summary>
+    /// `auspex keep <exam> --part <part> --reason "..."`: an answer to the stop. For each value that part has in a try
+    /// that no longer matches, an entry in kept.json saying it is the same thing as what the exam holds now, on the
+    /// author's word. Exit 0 when it wrote; 1 (a refusal) with no reason, or when no try is stale by that part.
+    /// </summary>
+    public static int Keep(string root, string examId, string? part, string? reason, bool json = false)
+    {
+        var (answer, said) = Keeping(root, examId, part, reason);
+        if (json) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(answer, AnswerJson));
+        else foreach (var line in said) Console.WriteLine(line);
+        return 0;
+    }
+
+    internal static (KeepAnswer Answer, List<string> Said) Keeping(string root, string examId, string? part, string? reason)
+    {
+        var exam = LoadExam(root, examId);
+        var keys = Narrowed(exam);
+        var stale = Bank.Of(root, exam).Where(a => !a.Lost && a.Met is not null && (keys is null || keys.Contains(a.Configuration)) && exam.Assistants.Any(v => v.Id == a.Configuration))
+            .DistinctBy(a => a.Try).Select(a => (Attempt: a, Now: exam.MetOf(a.Configuration))).Select(x => (x.Attempt, x.Now, Moved: Parts.Moved(x.Attempt.Met!, x.Now, exam.Kept)))
+            .Where(x => x.Moved.Count > 0).ToList();
+        var parts = stale.SelectMany(x => x.Moved.Select(m => m.Part)).Distinct().Order(StringComparer.Ordinal).ToList();
+        var moved = parts.Count == 0 ? "no try is stale by any part" : $"the parts its tries are stale by: {string.Join(", ", parts)}";
+        if (part is null) throw new AuspexException($"say which part: auspex keep {exam.Id} --part <part> --reason \"...\" ({moved})");
+        if (!parts.Contains(part)) throw new AuspexException($"no try of {exam.Id} is stale by {part}, so there is nothing to keep ({moved})");
+        if (string.IsNullOrWhiteSpace(reason)) throw new AuspexException($"keeping {part} needs the reason it is the same thing, which travels with the tries: --reason \"...\"");
+
+        var date = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var (wrote, absent) = (new List<KeptEntry>(), new List<string>());
+        foreach (var (a, now, parts_) in stale)
+            foreach (var m in parts_.Where(m => m.Part == part))
+            {
+                // A try with no attempt of a stage asked now cannot be said to be the same thing: there is nothing of that stage to count.
+                var missing = part == Parts.Stages ? now.Stages.Where(s => !a.Met!.Stages.Any(t => t.Id == s.Id)).Select(s => s.Id).ToList() : [];
+                if (missing.Count > 0) absent.AddRange(missing);
+                else if (part == Parts.Stages && Parts.Apart(a.Met!, now))
+                    wrote.AddRange(Parts.Lacking(a.Met!, now, exam.Kept).Select(s => new KeptEntry(part, a.Met!.Stages.First(t => t.Id == s.Id).Hash, s.Hash, Kept.Word, reason.Trim(), date, s.Id)));
+                else wrote.Add(new KeptEntry(part, m.Then, m.Now, Kept.Word, reason.Trim(), date));
+            }
+        if (absent.Count > 0)
+            throw new AuspexException($"{(absent.Distinct().Count() == 1 ? "stage" : "stages")} {string.Join(", ", absent.Distinct())}: the tries have no attempt of {(absent.Distinct().Count() == 1 ? "it" : "them")}, so they cannot be kept as the same thing. "
+                + $"Take the stage out, or put it back as it was (id, prompt, answer sheet), and the tries count as they are; or `auspex run {exam.Id} --start-over`");
+        wrote = wrote.Distinct().ToList();
+        Kept.Save(exam, [.. exam.Kept, .. wrote]);
+
+        var after = LoadExam(root, examId);
+        var again = stale.Count(x => x.Moved.Any(m => m.Part == part) && Parts.Moved(x.Attempt.Met!, after.MetOf(x.Attempt.Configuration), after.Kept).Count == 0);
+        var still = stale.Count(x => x.Moved.Any(m => m.Part == part)) - again;
+        var file = Path.GetRelativePath(root, Kept.FileOf(exam)).Replace('\\', '/');
+        var said = new List<string> { $"{file}: {part} kept as the same thing, on your word ({Count(wrote.Count, "entry").Replace("entrys", "entries")}). {TryCount(again)} {(again == 1 ? "counts" : "count")} again; every report and comparison that reads {(again == 1 ? "it" : "them")} says so. Commit the file" };
+        if (still > 0) said.Add($"  {TryCount(still)} {(still == 1 ? "is" : "are")} still stale by another part: `auspex list {exam.Id}`");
+        return (new KeepAnswer(KeepAnswer.SchemaName, exam.Id, file, part, wrote, again, still), said);
     }
 
     /// <summary>What `retire` did, and what it says of it to a person.</summary>
@@ -518,7 +577,11 @@ static class Verbs
         if (Looked(exam, Bank.Looks(root, exam), ids: true) is { } looked) Console.WriteLine($"  {looked}: made to be read, graded, and never counted");
         // Counted in tries, one line for each thing that moved, since a try is matched whole.
         foreach (var why in bank.Select(a => (a.Try, Why: Bank.Stale(exam, a), Lacks: Bank.Lacks(exam, a) is not null)).Where(x => x.Why is not null).Distinct().GroupBy(x => (x.Why, x.Lacks)))
-            Console.WriteLine($"  {TryCount(why.Count())} no longer {(why.Count() == 1 ? "matches" : "match")}, not counted: {why.Key.Why}{(why.Key.Lacks ? $"  (nothing else moved; `auspex run {exam.Id}` makes whole tries in their place)" : "")}");
+            Console.WriteLine($"  {TryCount(why.Count())} no longer {(why.Count() == 1 ? "matches" : "match")}, not counted: {why.Key.Why}{(why.Key.Lacks ? $"  (nothing else moved; `auspex run {exam.Id} --start-over` makes whole tries in their place)" : "")}");
+        if (Stop.Of(root, exam, axes.Named.Where(c => !retired.ContainsKey(c.Name!)).Select(c => c.Key).ToList()) is not null)
+            Console.WriteLine($"  `auspex run {exam.Id}` will stop and ask which it is: a configuration it names has tries, and none that matches what the exam is now");
+        foreach (var k in Kept.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {k.Sentence}");
+        foreach (var k in Kept.Idle(exam)) Console.WriteLine($"  {Layout.KeptFile}: an entry no longer applies, since the exam has moved on: {Kept.Said(k)}");
         if (Bank.DescribeOrphaned(Bank.Select(root, exam).Orphaned) is { } orphaned) Console.WriteLine(orphaned);
         // A try from before parts were recorded is given its record by the next run or grade; list writes nothing.
         if (Parts.Waiting(bank.Where(a => a.Met?.Adopted is not null && !File.Exists(Path.Combine(Layout.Try(root, exam.Id, a.Try), Layout.MetFile))).DistinctBy(a => a.Try).Select(a => a.Met!).ToList(),
@@ -574,6 +637,7 @@ static class Verbs
             foreach (var label in c.Labels) Console.WriteLine($"    {label}");
         }
         foreach (var u in stats.Uncommitted ?? []) Console.WriteLine($"  {u.Sentence}");
+        foreach (var k in stats.Kept ?? []) Console.WriteLine($"  {k.Sentence}");
         foreach (var (key, mixed) in built.Mixed ?? []) Console.WriteLine($"warning: the tries of {key} were made under mixed conditions: {string.Join("; ", mixed)}");
         foreach (var line in Bank.Describe(selection.Stale, "left out")) Console.WriteLine(line);
         if (Bank.DescribeOrphaned(selection.Orphaned) is { } orphaned) Console.WriteLine(orphaned);

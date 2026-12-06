@@ -142,14 +142,17 @@ public class AxesRunTests
     }
 
     [Fact]
-    public void AValueWhoseContentChanged_UnderTheNameItMadeAttemptsBy_IsRefused()
+    public void AValueWhoseContentChanged_UnderTheNameItMadeAttemptsBy_Stops()
     {
         using var repo = Smoke();
         Run(repo);
         repo.Write("smoke/values/docs/rewritten/README.md", "rewritten again\n");
-        var refused = Assert.Throws<AuspexException>(() => Run(repo));
-        Assert.Contains("axes.docs.values.rewritten: this is not the docs=rewritten that made attempts", refused.Message);
-        Assert.Contains("give it a new name", refused.Message);
+        // Once a refusal of its own; since slice 4 of whole-configurations-build.md the stop, by the part that moved.
+        var stopped = Assert.Throws<AuspexStop>(() => Run(repo));
+        Assert.Contains("lays changed (", stopped.Message);
+        Assert.Contains("docs=rewritten,tone=plain,assistant=mock", stopped.Message);
+        Assert.DoesNotContain("docs=shipped", stopped.Message);
+        Assert.Contains("give it a new name", stopped.Message);
 
         // Under a new name it is a new value: asked for alone it is made, and the others stand.
         repo.Write("smoke/values/docs/rewritten/README.md", "rewritten\n");
@@ -232,7 +235,7 @@ public class AxesRunTests
         // Another subset of the same revision is another value, which the name that made tries may not become.
         Paths("""["README.md"]""");
         Assert.NotEqual(whole, repo.LoadExam("smoke").Axes.ValueHashes[("docs", "rewritten")]);
-        Assert.Contains("this is not the docs=rewritten that made attempts", Assert.Throws<AuspexException>(() => Run(repo, configuration: "rewritten")).Message);
+        Assert.Contains("lays changed (", Assert.Throws<AuspexStop>(() => Run(repo, configuration: "rewritten")).Message);
 
         Paths("""["docs/", "README.md"]""");
 

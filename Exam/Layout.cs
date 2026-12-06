@@ -32,6 +32,8 @@ static class Layout
     public const string PredictionsDir = "predictions";
     /// <summary>Beside exam.json: the named configurations retired, each with its reason and date (`auspex retire`).</summary>
     public const string RetiredFile = "retired.json";
+    /// <summary>What was said to be the same thing after a part moved (`auspex keep`), beside the exam.</summary>
+    public const string KeptFile = "kept.json";
     public const string FixtureFile = "fixture.json";
 
     public const string LogEntryFile = "entry.json";

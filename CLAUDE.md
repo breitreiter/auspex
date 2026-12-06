@@ -118,7 +118,7 @@ in the order the verbs run them. Every file is one concern:
 | file | holds |
 |---|---|
 | `Program.cs` | flag parsing and verb dispatch; `AuspexException` is a user-facing failure; what proctor 0.3 had and this has not (`--arm`, `--tasks`, `--live`, `baseline`, `resume`) refused with what replaces each |
-| `Verbs.cs` | one method per verb: `list`, `run`, `build`, `grade`, `friction`, `report`, `compare`, `coverage`, `predict`, `retire`, `publish`; which configurations a `--value` or `--configuration` selects (`Verbs.ForRun`); the earlier report moved aside |
+| `Verbs.cs` | one method per verb: `list`, `run`, `build`, `grade`, `friction`, `report`, `compare`, `coverage`, `predict`, `retire`, `keep`, `publish`; which configurations a `--value` or `--configuration` selects (`Verbs.ForRun`); the earlier report moved aside |
 | `Exam/Layout.cs` | paths and file names, nothing else |
 | `Exam/Exam.cs` | `auspex.json` (the host binary and its config, `HarborConfig`), `exam.json` (attempts, stages, the `nb` block with the runner and mounts, hooks, grading), the program template: records, loading, validation (`Problem` = file, field, message); the earlier shape refused with what each part becomes; the merged check set and expect block per stage; the stages that apply in a configuration (`StagesOf`); the exam's hash, each stage's own hash, and the earlier job hash (`EarlierJobHash`), kept only to give tries made before parts were recorded a record |
 | `Exam/Parts.cs` | a try's record of parts (`met.json`, `met/1`): each part of what it met by name (`who`, `sets`, `lays`, `fixture.*`, `program`, the hooks, `chained`, `limits`, `oracle`, `nb.*`, `stages`), today's for a configuration (`Parts.Of`, cached as `Exam.MetOf`), what moved between two (`Parts.Moved`) said by name (`Parts.Describe`), and a record given to a try made before (`Parts.AdoptOne`, written by `run` and `grade` through `Parts.Adopt`) |
@@ -130,6 +130,8 @@ in the order the verbs run them. Every file is one concern:
 | `Exam/Axes.cs` | an exam's `axes` in `exam.json` (`project/plans/axes.md`): axes, values and each value's hash, the live value or reference of each axis, the configurations the exam carries (named, asked for, or with tries in the bank; never the cross product), `exclude`, parameters (`Axes.Params`) and the files a configuration lays over the checkout (`Axes.Overlays`), who does the work in a configuration (`Axes.AssistantOf`) |
 | `Exam/Combinations.cs` | `exams/<exam>/combinations.json`, written by `build` and nothing else: which several-valued configurations are their values put together, more (a script reads several axes), or cannot be told; what holds today (`Combinations.Stand`). Whether anyone read what a value changes is recorded nowhere, on purpose |
 | `Exam/Predictions.cs` | `exams/<exam>/predictions/<name>.json`: one configuration the exam names, what it is compared with (`against`, or what is live), and the changes expected, each a check or a metric (`held`, `flagged_steps`, `tool_calls`, `tokens`, `duration`) with `more` or `less`; validation; when it was made (`written`, its author's, required: a date or a time in UTC); the pin (`Predictions.Stamp`: each stage's standard when Auspex first saw it, set once). Committed with the exam and in no hash |
+| `Exam/Kept.cs` | `exams/<exam>/kept.json` (`kept/1`), written by `auspex keep`: for a part of what a try met, a record that holds `then` matches an exam that holds `now`, by the author's word with a reason and a date; entries chain (`Kept.Through`); the current tries matched only so, with the sentence that travels with them (`Kept.Of`); entries that no longer apply (`Kept.Idle`). Committed with the exam and in no hash |
+| `Run/Stop.cs` | the stop: what `run` and `publish` say, and exit 3 (`AuspexStop`), when a configuration asked for has tries and none matches what the exam is now (`Stop.Of`): the parts that moved with the tries by configuration, and the three answers |
 | `Exam/Retired.cs` | `exams/<exam>/retired.json`: the named configurations retired, each with its reason and date (`auspex retire`, `--bring-back`). Committed with the exam and in no hash. Nothing is deleted: `run` makes no new tries of one (`Verbs.ForRun`) and the main lists leave it out; the live configuration cannot be retired; `retire --json` answers as `retire/1` (`RetireAnswer`) |
 | `Run/Runner.cs` | `run`: where each configuration stands (`Standing`), then the tries it lacks made, each whole: every applicable stage in one workspace, restored between stages unless chained; a lost try made again under the next number, never continued; the log entry (`log/<id>/entry.json`), `exams-seen/` and each stage's manifest, hooks, nb as a subprocess, a try through Harbor; a changed value under a name that made tries refused (`RefuseChangedValues`) |
 | `Run/Starts.cs` | where a try started (`start/1`): a checkout's committed files (`Starts.OfCheckout`) or a task's compiled `environment/` as one hash (`Starts.OfContext`, the relay's host directory read as a fixed word), each start's files kept once in `bank/<exam>/starts/`, the configurations whose current tries began from several (`Starts.Spread`), what differs between two (`Starts.Between`); `build` lists files through it too |
@@ -632,8 +634,8 @@ The directories are for reading, not for namespaces: everything is
 - **A value is declared data, and its hash is its identity.** A value's hash
   covers what it sets and carries, its files by content, and not its `note`
   or `why` (`Axes.ValueHash`); a configuration's is its values' together.
-  `run` refuses a value whose name made tries under another content, saying
-  which configuration's (`Runner.RefuseChangedValues`). Each stage's
+  A value whose content changed under the name that made tries stops `run`
+  like any part that moved (`Stop`; `RefuseChangedValues` is gone). Each stage's
   manifest records the exam, the configuration's key and hash
   (`configuration`), the stage with its own hash (`stage`: its id, prompt
   and answer sheet, `Parts.StageHash`), the try and `log`; the log entry
@@ -665,7 +667,7 @@ The directories are for reading, not for namespaces: everything is
   mark is: `list`, `grade`, `stats.json` `started_differently`, a comparison's caution and its cells'
   `start_differs`. A bare start is never compared with one through Harbor.
 - **A look is read, never counted** (slice 2 of `whole-configurations-build.md`, 2026-12-05). `run --look` makes
-  one try of each configuration asked for (`Bank.Missing(look: true)`), skips `RefuseChangedValues`, and marks its
+  one try of each configuration asked for (`Bank.Missing(look: true)`), is never stopped (`Stop`), and marks its
   log entry `look: true` (`BankAttempt.Look`). `Bank.Of` is the bank without looks, so every reader of it (gaps,
   stale, the report, `compare`, `coverage`, predictions, adoption) never sees one; `Bank.All` has them and numbers
   new tries after them; `Bank.Looks` and `BankSelection.Looks` are them, and `BankSelection.Read` (current and looks)
@@ -681,6 +683,20 @@ The directories are for reading, not for namespaces: everything is
   left out by `Bank.Of` as looks are, in `BankSelection.Orphaned`, and handed to nothing that grades or counts. A
   look is never stale, so its attempt is orphaned only when no stage of that id applies. `Bank.Missing` makes whole
   tries, numbered after every try of the configuration.
+- **`run` and `publish` stop when no try of a configuration matches** (slice 4a of `whole-configurations-build.md`,
+  2026-12-06). `Stop.Of` is the rule: a configuration asked for (for `publish`, each one named and not retired) with
+  tries that are not lost, every one of them stale. It throws `AuspexStop`, which `Program` prints and turns into exit
+  3; nothing is made, no log entry written. `run --start-over` passes it; `--look` never meets it; `list` says when
+  `run` will stop. `auspex keep <exam> --part <part> --reason` (`Verbs.Keeping`, `keep/1`) writes
+  `exams/<exam>/kept.json` (`Exam/Kept.cs`, `kept/1`, in no hash, not asked to be committed, never outdating a compiled
+  check): for a part, a record holding `then` matches an exam holding `now`, on the author's word. `Parts.Moved` and
+  `Parts.Lacking` take the entries (`exam.Kept`), which chain (`Kept.Through`); on an exam that is not chained a
+  `stages` entry is about one stage (`KeptEntry.Stage`, its two hashes), so a stage taken out later does not undo it.
+  A try with no attempt of a stage asked now cannot be kept. Tries matched only through entries are `Kept.Of`: a line
+  in `list`, `stats.json` `kept`, a section of `summary.md`, a caution on every comparison that reads them. An entry
+  that leads to nothing the exam holds is `Kept.Idle`, said by `list`. So an attempt of a current try may hold a stage
+  hash that is not today's, and `Bank.IsOrphaned` goes by the stage's id. `build` writing entries by measurement
+  (4b) is not built. The viewer shows none of this yet.
 - **An exam's tries are its bank; `run` makes what is lacking.** The bank is
   every try every run of the exam set out to make (`Bank.Of`, which reads the
   log entries' lists, so a directory no entry lists is not seen). A try is

@@ -55,7 +55,10 @@ are still evidence after it.
   failing all along, and the report now says so.
 - **A change to what the agent meets is every try made again.** A new
   stage, a reworded prompt that is not a value, a changed hook: the
-  stages are one job with one hash, so the tries made before are stale.
+  tries made before are stale, and `auspex run` stops and asks which it
+  is before it makes any (exit 3; "When no try matches" in
+  [cli.md](cli.md)). Where the change made no difference, `auspex keep`
+  says so with a reason and the tries count again.
 - **A change to the world is a new exam.** An API the stages' code calls
   now rate-limits; the fixture's environment gains a tool; builds run on
   a smaller machine. The tries already made are about a world that is
@@ -335,12 +338,23 @@ names a `provider` (an entry in nb's config) and a `model`. See
 
 **A value's name stands for its content.** Its identity is a hash of
 what it sets and carries, its files by content. Edit a value that has
-made tries and `auspex run` refuses:
+made tries and `auspex run` stops (exit 3), as it does for any part of
+what a try met that moved, and asks which it is:
 
 ```
-exams/tern-docs/exam.json: axes.docs.values.restructure: this is not the docs=restructure that made attempts (docs=restructure,assistant=sonnet).
-  A changed value is a new value: give it a new name, and keep the old one as it was.
+exams/tern-docs: 4 tries no longer match what the exam is now.
+
+  lays changed (3f9a1c20 then, 81bb02e7 now)
+    docs=restructure,assistant=sonnet  4 tries
+
+Which is it?
+  a new thing      give it a new name and leave the old one as it was
+  the same thing   auspex keep tern-docs --part lays --reason "…"
+  start over       auspex run tern-docs --start-over
 ```
+
+A changed value is nearly always a new thing: give it a new name, and
+keep the old one as it was.
 
 **Live.** `"live": "<value>"` on an axis marks the value in use now:
 what is shipped. Every other value of that axis is compared with it,

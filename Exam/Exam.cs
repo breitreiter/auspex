@@ -238,6 +238,9 @@ sealed class Exam
     {
         lock (met) return met.TryGetValue(key, out var m) ? m : met[key] = Parts.Of(this, key);
     }
+    List<KeptEntry>? kept;
+    /// <summary>What was said to be the same thing after a part moved (kept.json), read once.</summary>
+    public List<KeptEntry> Kept => kept ??= Auspex.Kept.Load(this);
     /// <summary>The exam's axes (plans/axes.md): what is under test, declared in exam.json.</summary>
     public required Axes Axes { get; init; }
     /// <summary>
