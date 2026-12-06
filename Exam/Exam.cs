@@ -241,6 +241,10 @@ sealed class Exam
     List<KeptEntry>? kept;
     /// <summary>What was said to be the same thing after a part moved (kept.json), read once.</summary>
     public List<KeptEntry> Kept => kept ??= Auspex.Kept.Load(this);
+
+    /// <summary>The kept entries that speak of this configuration's tries: those about it, and those about every configuration.</summary>
+    public List<KeptEntry> KeptFor(string key) => keptFor.TryGetValue(key, out var of) ? of : keptFor[key] = Kept.Where(k => k.Configuration is null || k.Configuration == key).ToList();
+    readonly Dictionary<string, List<KeptEntry>> keptFor = [];
     /// <summary>The exam's axes (plans/axes.md): what is under test, declared in exam.json.</summary>
     public required Axes Axes { get; init; }
     /// <summary>

@@ -120,6 +120,7 @@ static class Verbs
         }
         if (changed) combinations.Save(exam);
         if (only is null) Console.WriteLine($"`auspex build {exam.Id} --value <axis=value>` shows one value's change with its text, to read against what the value says");
+        if (only is null) foreach (var line in Measuring(root, exam, config, nbPath, runner)) Console.WriteLine(line);
         return 0;
     }
 
@@ -244,12 +245,38 @@ static class Verbs
         return 0;
     }
 
+    /// <summary>
+    /// The same thing, by measurement: `build` holds the starting workspace of each configuration whose tries no longer
+    /// match against the start those tries recorded, writes kept.json where it is the same, and says why where it is not.
+    /// </summary>
+    internal static List<string> Measuring(string root, Exam exam, AuspexConfig config, string? nbPath = null, string? runner = null)
+    {
+        var measured = Auspex.Build.Measure(root, exam, config, nbPath, runner);
+        if (measured.Count == 0) return [];
+        var said = new List<string> { "", "Tries that no longer match what the exam is now, held against the starting workspace as it builds now:" };
+        var wrote = measured.SelectMany(m => m.Wrote).Distinct().Where(k => !exam.Kept.Contains(k)).ToList();
+        foreach (var m in measured)
+            said.Add(m.Why is null
+                ? $"  {m.Configuration}: {TryCount(m.Tries)}, the same thing by measurement: {string.Join(", ", m.Wrote.Select(k => k.Part).Distinct())} kept"
+                : $"  {m.Configuration}: {TryCount(m.Tries)}, nothing kept: {m.Why}");
+        if (wrote.Count > 0)
+        {
+            Kept.Save(exam, [.. exam.Kept, .. wrote]);
+            var after = LoadExam(root, exam.Id);
+            var still = Bank.Of(root, after).Where(a => !a.Lost && measured.Any(m => m.Why is null && m.Configuration == a.Configuration)).DistinctBy(a => a.Try).Count(a => Bank.Stale(after, a) is not null);
+            said.Add($"{Path.GetRelativePath(root, Kept.FileOf(exam)).Replace('\\', '/')}: {Count(wrote.Count, "entry").Replace("entrys", "entries")} written, by measurement. Every report and comparison that reads those tries says so. Commit the file");
+            if (still > 0) said.Add($"  {TryCount(still)} of them {(still == 1 ? "is" : "are")} still stale: `auspex list {exam.Id}`");
+        }
+        if (measured.Any(m => m.Why is not null)) said.Add($"Where nothing was kept, the answer is yours: `auspex run {exam.Id}` says what each is");
+        return said;
+    }
+
     internal static (KeepAnswer Answer, List<string> Said) Keeping(string root, string examId, string? part, string? reason)
     {
         var exam = LoadExam(root, examId);
         var keys = Narrowed(exam);
         var stale = Bank.Of(root, exam).Where(a => !a.Lost && a.Met is not null && (keys is null || keys.Contains(a.Configuration)) && exam.Assistants.Any(v => v.Id == a.Configuration))
-            .DistinctBy(a => a.Try).Select(a => (Attempt: a, Now: exam.MetOf(a.Configuration))).Select(x => (x.Attempt, x.Now, Moved: Parts.Moved(x.Attempt.Met!, x.Now, exam.Kept)))
+            .DistinctBy(a => a.Try).Select(a => (Attempt: a, Now: exam.MetOf(a.Configuration))).Select(x => (x.Attempt, x.Now, Moved: Parts.Moved(x.Attempt.Met!, x.Now, exam.KeptFor(x.Attempt.Configuration))))
             .Where(x => x.Moved.Count > 0).ToList();
         var parts = stale.SelectMany(x => x.Moved.Select(m => m.Part)).Distinct().Order(StringComparer.Ordinal).ToList();
         var moved = parts.Count == 0 ? "no try is stale by any part" : $"the parts its tries are stale by: {string.Join(", ", parts)}";
@@ -259,6 +286,8 @@ static class Verbs
 
         var date = DateTime.UtcNow.ToString("yyyy-MM-dd");
         var (wrote, absent) = (new List<KeptEntry>(), new List<string>());
+        // Narrowed by --configuration or --value, the word is about those configurations' tries and no other's.
+        string? only(BankAttempt a) => keys is null ? null : a.Configuration;
         foreach (var (a, now, parts_) in stale)
             foreach (var m in parts_.Where(m => m.Part == part))
             {
@@ -266,8 +295,8 @@ static class Verbs
                 var missing = part == Parts.Stages ? now.Stages.Where(s => !a.Met!.Stages.Any(t => t.Id == s.Id)).Select(s => s.Id).ToList() : [];
                 if (missing.Count > 0) absent.AddRange(missing);
                 else if (part == Parts.Stages && Parts.Apart(a.Met!, now))
-                    wrote.AddRange(Parts.Lacking(a.Met!, now, exam.Kept).Select(s => new KeptEntry(part, a.Met!.Stages.First(t => t.Id == s.Id).Hash, s.Hash, Kept.Word, reason.Trim(), date, s.Id)));
-                else wrote.Add(new KeptEntry(part, m.Then, m.Now, Kept.Word, reason.Trim(), date));
+                    wrote.AddRange(Parts.Lacking(a.Met!, now, exam.KeptFor(a.Configuration)).Select(s => new KeptEntry(part, a.Met!.Stages.First(t => t.Id == s.Id).Hash, s.Hash, Kept.Word, reason.Trim(), date, s.Id, only(a))));
+                else wrote.Add(new KeptEntry(part, m.Then, m.Now, Kept.Word, reason.Trim(), date, Configuration: only(a)));
             }
         if (absent.Count > 0)
             throw new AuspexException($"{(absent.Distinct().Count() == 1 ? "stage" : "stages")} {string.Join(", ", absent.Distinct())}: the tries have no attempt of {(absent.Distinct().Count() == 1 ? "it" : "them")}, so they cannot be kept as the same thing. "
@@ -276,7 +305,7 @@ static class Verbs
         Kept.Save(exam, [.. exam.Kept, .. wrote]);
 
         var after = LoadExam(root, examId);
-        var again = stale.Count(x => x.Moved.Any(m => m.Part == part) && Parts.Moved(x.Attempt.Met!, after.MetOf(x.Attempt.Configuration), after.Kept).Count == 0);
+        var again = stale.Count(x => x.Moved.Any(m => m.Part == part) && Parts.Moved(x.Attempt.Met!, after.MetOf(x.Attempt.Configuration), after.KeptFor(x.Attempt.Configuration)).Count == 0);
         var still = stale.Count(x => x.Moved.Any(m => m.Part == part)) - again;
         var file = Path.GetRelativePath(root, Kept.FileOf(exam)).Replace('\\', '/');
         var said = new List<string> { $"{file}: {part} kept as the same thing, on your word ({Count(wrote.Count, "entry").Replace("entrys", "entries")}). {TryCount(again)} {(again == 1 ? "counts" : "count")} again; every report and comparison that reads {(again == 1 ? "it" : "them")} says so. Commit the file" };

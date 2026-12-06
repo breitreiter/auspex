@@ -6,9 +6,11 @@ namespace Auspex;
 /// One answer to the stop (slice 4 of plans/whole-configurations-build.md): for this part, a record that holds Then
 /// matches an exam that holds Now. By is `word` (the author's, with the reason) or `measurement` (`auspex build`). A
 /// part that was not there has no Then, one that is gone no Now. Stage is set for the `stages` part of an exam whose
-/// stages are not chained: the entry is about that one stage, and Then and Now are its hashes.
+/// stages are not chained: the entry is about that one stage, and Then and Now are its hashes. Configuration is set when
+/// the entry is about one configuration's tries only (its key): a measurement always is, since the start built was that
+/// configuration's, and so is a word given with --configuration or --value. With none, it is about every configuration.
 /// </summary>
-record KeptEntry(string Part, string? Then, string? Now, string By, string Reason, string Date, string? Stage = null);
+record KeptEntry(string Part, string? Then, string? Now, string By, string Reason, string Date, string? Stage = null, string? Configuration = null);
 
 /// <summary>The file: its schema name and number, and the entries in the order they were written.</summary>
 record KeptFile(string Schema, List<KeptEntry> Kept);
@@ -89,18 +91,18 @@ static class Kept
 
     /// <summary>The entries that do nothing now: no configuration of the exam holds, for the entry's part, a value its Now leads to.</summary>
     public static List<KeptEntry> Idle(Exam exam) =>
-        exam.Kept.Where(k => !exam.Assistants.Select(a => exam.MetOf(a.Id!)).Any(now =>
-            k.Stage is not null ? now.Stages.FirstOrDefault(s => s.Id == k.Stage) is { } s && Through(exam.Kept, k.Part, k.Stage, k.Now, s.Hash) is not null
-                : Through(exam.Kept, k.Part, null, k.Now, now.Parts.GetValueOrDefault(k.Part)) is not null)).ToList();
+        exam.Kept.Where(k => !exam.Assistants.Where(a => k.Configuration is null || k.Configuration == a.Id).Select(a => (Kept: exam.KeptFor(a.Id!), Now: exam.MetOf(a.Id!))).Any(x =>
+            k.Stage is not null ? x.Now.Stages.FirstOrDefault(s => s.Id == k.Stage) is { } s && Through(x.Kept, k.Part, k.Stage, k.Now, s.Hash) is not null
+                : Through(x.Kept, k.Part, null, k.Now, x.Now.Parts.GetValueOrDefault(k.Part)) is not null)).ToList();
 
     /// <summary>An entry as a line says it: the part (and the stage), who said so, when and why.</summary>
     public static string Said(KeptEntry k) =>
-        $"{k.Part}{(k.Stage is null ? "" : $" ({k.Stage})")}, {(k.By == Word ? $"on the author's word, {k.Date}: \"{k.Reason}\"" : $"by measurement, {k.Date}: {k.Reason}")}";
+        $"{k.Part}{(k.Stage is null ? "" : $" ({k.Stage})")}{(k.Configuration is null ? "" : $" of {k.Configuration}")}, {(k.By == Word ? $"on the author's word, {k.Date}: \"{k.Reason}\"" : $"by measurement, {k.Date}: {k.Reason}")}";
 
     /// <summary>The current tries that match only through kept entries, by configuration, in the exam's order.</summary>
     public static List<KeptTries> Of(Exam exam, IEnumerable<BankAttempt> current) =>
         current.Where(a => a.Met is not null && exam.Assistants.Any(v => v.Id == a.Configuration)).DistinctBy(a => a.Try)
-            .Select(a => (a, Entries: Parts.Through(a.Met!, exam.MetOf(a.Configuration), exam.Kept))).Where(x => x.Entries.Count > 0)
+            .Select(a => (a, Entries: Parts.Through(a.Met!, exam.MetOf(a.Configuration), exam.KeptFor(a.Configuration)))).Where(x => x.Entries.Count > 0)
             .GroupBy(x => x.a.Configuration).OrderBy(g => exam.Assistants.FindIndex(v => v.Id == g.Key)).Select(g =>
             {
                 var tries = g.Select(x => x.a.TryNumber).Distinct().Order().ToList();

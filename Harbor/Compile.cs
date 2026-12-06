@@ -466,7 +466,10 @@ static class HarborCompile
     {
         var image = fixture.Def.Image!;
         var sb = new StringBuilder();
-        sb.Append($"# Compiled by auspex from fixture {fixture.Id} ({fixture.Hash}) for agent {assistant.Agent} {(assistant.IsVendor ? assistant.AgentVersion : nbImage)}.\n");
+        // The fixture by its id only, here and in the commit below: its hash made every edit to repo/ a change to the Dockerfile and to
+        // the commit the agent finds, so a start through Harbor could never be found the same after files moved between a value and the
+        // fixture (slice 4b of plans/whole-configurations-build.md). What repo/ holds is in the start by content.
+        sb.Append($"# Compiled by auspex from fixture {fixture.Id} for agent {assistant.Agent} {(assistant.IsVendor ? assistant.AgentVersion : nbImage)}.\n");
         sb.Append($"FROM {image.From}\n");
         // A configuration's parameters, for the image's own steps to act on. Build arguments, so they are not in the agent's environment:
         // a parameter can say what is planted.
@@ -476,7 +479,7 @@ static class HarborCompile
         sb.Append('\n');
         sb.Append($"COPY repo {Workdir}\n");
         sb.Append($"WORKDIR {Workdir}\n");
-        sb.Append($"RUN git init -q && git add -A && git -c user.name=auspex -c user.email=auspex@localhost commit -qm {Shell($"fixture {fixture.Id} {fixture.Hash}")}\n");
+        sb.Append($"RUN git init -q && git add -A && git -c user.name=auspex -c user.email=auspex@localhost commit -qm {Shell($"fixture {fixture.Id}")}\n");
         foreach (var command in image.Run ?? []) sb.Append($"RUN {command}\n");
         sb.Append(AgentInstall(assistant, $"--from={nbImage} /opt/nb"));
         return sb.ToString();

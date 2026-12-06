@@ -27,8 +27,25 @@ formats or the vocabulary; a patch bump does not.
   got new tries: pass `--start-over`. `run --look` never stops; `list`,
   `grade` and `report` say what no longer matches and go on. A stage
   added also stops, and cannot be kept, since the tries have no attempt
-  of it. `keep --json` answers as `keep/1`. `auspex build` writing
-  entries by measurement is not built yet.
+  of it. `keep --json` answers as `keep/1`.
+- **`auspex build` keeps tries by measurement.** For each configuration
+  whose tries no longer match, `build` holds the starting workspace as
+  it builds now against the start those tries recorded, and writes
+  `kept.json` entries with `"by": "measurement"` when every part that
+  moved is one the workspace holds entirely (`fixture.source`, `lays`;
+  through Harbor `fixture.services` too), the tries began from one
+  workspace, and the one built now is it. Otherwise it says which
+  failed and writes nothing. A `kept.json` entry may name a
+  `configuration`: a measured entry always does, and `keep` given
+  `--configuration` or `--value` does, and it is then about that
+  configuration's tries only. Before this, `keep --configuration` wrote
+  an entry that counted for every configuration holding the same part.
+  The commit a checkout starts from, bare and in a compiled image, and
+  the first line of a compiled Dockerfile no longer carry the fixture's
+  hash, only its id: a try through Harbor made before this has another
+  start than one made after, which `list` and the report say
+  ("started from 2 workspaces", `Dockerfile`), and which stales
+  nothing.
 - **A stage taken out no longer stales a try; a stage added says which
   one the tries lack.** Where an exam is not chained, the attempts of a
   stage removed (or narrowed away from a configuration by its `when`)

@@ -237,7 +237,7 @@ once; an attempt is one stage of it), bank, live, prediction.
   value or its files makes a new value; once the old one has made tries,
   `run` stops on the edit under the same name (exit 3) and asks which it
   is, so give it a new name and keep the old one. Never answer the stop
-  for the user: `auspex keep` and `run --start-over` are their word. Hooks are the exam's: one that branches on an axis to
+  for the user: `auspex keep` and `run --start-over` are their word. `auspex build` is not an answer of yours either, but it is safe to run: it keeps tries only where the starting workspace it builds is the one they began from, and says so in the report. Hooks are the exam's: one that branches on an axis to
   change what the agent sees hides that difference from auspex; put it
   in the value (a value's `files` from git can pick `paths` of a revision).
 - **A stage added, reworded or renamed makes every try stale.** A stage

@@ -33,6 +33,12 @@ record ValueChange(string Axis, string Value, string? Note, string Hash, string 
 /// </summary>
 record CombinationResult(string Configuration, string Label, string? Name, string Hash, List<string> Differs, List<string> Unclear, string? NotBuilt);
 
+/// <summary>
+/// One configuration whose tries no longer match, held against the starting workspace built now: the entries that keep
+/// its moved parts as the same thing, by measurement, or why nothing was written (`Build.Measure`).
+/// </summary>
+record SameStart(string Configuration, int Tries, List<KeptEntry> Wrote, string? Why);
+
 /// <summary>One `auspex build`: the base it was built on, the reference, the paths two builds of the reference disagree on, each value's change and each combination's check.</summary>
 record BuildResult(string Base, string Reference, List<string> Noise, List<ValueChange> Values, List<CombinationResult> Combinations);
 
@@ -42,7 +48,7 @@ static class Build
     const int MaxFile = 64 * 1024, MaxDiff = 40_000;
 
     /// <summary>Harbor is set when what was read is an image build's context and not a checkout on the host.</summary>
-    sealed record Built(Dictionary<string, (long Size, string Hash)> Files, string? Tree, string WorkDir, bool Harbor = false);
+    sealed record Built(Dictionary<string, (long Size, string Hash)> Files, string? Tree, string WorkDir, bool Harbor = false, List<string>? Ignored = null);
 
     const string OfCheckout = "the starting workspace, after the setup hooks";
     const string OfContext = "what the image build is handed (Dockerfile, repo/, params/); the image is not built, so what its steps do with an argument is not shown";
@@ -187,11 +193,12 @@ static class Build
 
         string? tree = null;
         var files = new Dictionary<string, (long, string)>();
+        var ignored = new List<string>();
         if (failure is null && fixture is not null)
         {
             failure = Checkout.CommitSetup(work, Path.Combine(attemptDir, Layout.SetupPatchFile), out tree);
             if (failure is null)
-                try { files = Starts.OfCheckout(work); }
+                try { files = Starts.OfCheckout(work); ignored = IgnoredIn(work); }
                 catch (InvalidOperationException e) { failure = e.Message; }
         }
         // A tree parameter is files the program or a script is handed, outside the checkout: they are part of what the value changes,
@@ -210,7 +217,98 @@ static class Build
         // Teardown runs whenever setup ran, as in a try; what it does is after the starting state and in no change.
         if (trySetupRan) Runner.RunHook(exam, exam.Def.Hooks?.Try?.Teardown, env, Log("try.teardown"));
         Runner.RunHook(exam, exam.Def.Hooks?.Configuration?.Teardown, hookEnv, Log("configuration.teardown"));
-        return failure is null ? (new Built(files, tree, work), null) : (null, failure);
+        return failure is null ? (new Built(files, tree, work, Ignored: ignored), null) : (null, failure);
+    }
+
+    /// <summary>The files in a checkout that git ignores: a start, which is a git tree, holds none of them.</summary>
+    static List<string> IgnoredIn(string work)
+    {
+        var listed = Subprocess.Run("git", ["ls-files", "--others", "--ignored", "--exclude-standard", "-z"], work);
+        return listed is { Started: true, ExitCode: 0 } ? [.. listed.Stdout.Split('\0', StringSplitOptions.RemoveEmptyEntries)] : [];
+    }
+
+    /// <summary>
+    /// The same thing, by measurement (slice 4b of plans/whole-configurations-build.md). For each configuration with
+    /// tries that no longer match, the starting workspace is built as it is now and held against the start those tries
+    /// recorded. When every part that moved is one a start holds entirely, the tries began from one workspace, and the
+    /// workspace built now is that one, the parts are kept as the same thing: the entries are returned for `build` to
+    /// write. Otherwise Why says which of the three failed, and nothing is written for that configuration.
+    /// </summary>
+    public static List<SameStart> Measure(string root, Exam exam, AuspexConfig config, string? nbOverride, string? runnerOverride)
+    {
+        var axes = exam.Axes!;
+        var stale = Bank.Of(root, exam).Where(a => !a.Lost && a.Met is not null && exam.Assistants.Any(v => v.Id == a.Configuration)).GroupBy(a => a.Try)
+            .Select(t => (Attempt: t.First(), Start: t.Select(a => a.Start).FirstOrDefault(s => s is not null), Moved: Parts.Moved(t.First().Met!, exam.MetOf(t.First().Configuration), exam.KeptFor(t.First().Configuration))))
+            .Where(x => x.Moved.Count > 0).GroupBy(x => x.Attempt.Configuration).OrderBy(g => exam.Assistants.FindIndex(v => v.Id == g.Key)).ToList();
+        if (stale.Count == 0) return [];
+        var scratch = Path.Combine(root, Layout.BuildsDir, exam.Id, "same");
+        if (Directory.Exists(scratch)) Directory.Delete(scratch, recursive: true);
+        Directory.CreateDirectory(scratch);
+        var date = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var result = new List<SameStart>();
+        foreach (var g in stale)
+        {
+            var assistant = exam.Assistants.First(v => v.Id == g.Key);
+            var c = axes.Of(g.Key)!;
+            var tries = g.Count();
+            SameStart No(string why) => new(g.Key, tries, [], why);
+            // 1. Every part that moved is one the start holds entirely.
+            var held = assistant.IsAgent ? new[] { Parts.FixtureSource, Parts.Lays, Parts.FixtureServices } : [Parts.FixtureSource, Parts.Lays];
+            var other = g.SelectMany(x => x.Moved.Select(m => m.Part)).Distinct().Except(held).Order(StringComparer.Ordinal).ToList();
+            if (other.Count > 0) { result.Add(No($"{string.Join(", ", other)} changed, and a starting workspace does not say whether {(other.Count == 1 ? "that is" : "those are")} the same thing")); continue; }
+            var stages = exam.StagesOf(g.Key);
+            var fixture = stages.Count > 0 ? exam.FixtureOf(stages[0]) : null;
+            if (!assistant.IsAgent && g.Any(x => x.Moved.Any(m => m.Part == Parts.Lays)) && (exam.Def.Params ?? []).Concat(fixture?.Def.Params ?? []).Any(p => p.Value.Tree == true))
+            { result.Add(No("lays changed, and it holds a tree parameter, which a bare try is handed outside its checkout: the start does not record it")); continue; }
+            // 2. Every such try recorded a start, and they are one.
+            var none = g.Count(x => x.Start is null);
+            if (none > 0) { result.Add(No($"{(none == tries ? "its tries" : $"{none} of its tries")} recorded no start (made before starts were recorded, or with no checkout)")); continue; }
+            var starts = g.Select(x => x.Start!).Distinct().ToList();
+            if (starts.Count > 1) { result.Add(No($"its tries started from {starts.Count} workspaces, so there is no one start to hold the build against")); continue; }
+            // 3. The start built now is that one.
+            string? now = null, why = null;
+            Dictionary<string, (long Size, string Hash)> files = [];
+            List<string> ignored = [];
+            try
+            {
+                var nb = assistant.IsAgent || Hooks(exam).Any() ? Runner.ResolveNb(root, exam, config, nbOverride, runnerOverride) : null;
+                var label = "configuration-" + c.Hash[7..15];
+                if (assistant.IsAgent)
+                {
+                    if (fixture?.Def.Image is null) why = "runs through Harbor, and its fixture declares no image";
+                    else (now, files) = Runner.HarborStart(root, exam, config, nb!, assistant, Path.Combine(scratch, label));
+                }
+                else
+                {
+                    var (built, notBuilt) = One(exam, nb, c, label, scratch);
+                    (now, files, ignored, why) = (built?.Tree, built?.Files ?? [], built?.Ignored ?? [], notBuilt ?? (built?.Tree is null ? "it has no checkout" : null));
+                }
+            }
+            catch (AuspexException e) { why = e.Message.Split('\n')[0]; }
+            if (why is not null) { result.Add(No($"its starting workspace could not be built: {why}")); continue; }
+            if (now != starts[0])
+            {
+                var then = Starts.Read(root, exam.Id, starts[0]);
+                var paths = then is null ? [] : then.Files.Keys.Union(files.Keys).Where(p => then.Files.GetValueOrDefault(p) != (files.TryGetValue(p, out var f) ? f.Hash : null)).Order(StringComparer.Ordinal).ToList();
+                result.Add(No("the starting workspace built now is not the one its tries began from"
+                    + (paths.Count == 0 ? "" : $" ({(paths.Count == 1 ? "1 path differs" : $"{paths.Count} paths differ")}: {string.Join(", ", paths.Take(3))}{(paths.Count > 3 ? ", …" : "")})")));
+                continue;
+            }
+            // A git tree holds no file git ignores. One the fixture or a value supplies could have changed and the start would not show it.
+            var supplied = new HashSet<string>(StringComparer.Ordinal);
+            if (fixture?.SourceDir is not null) supplied.UnionWith(fixture.SourceFiles().Select(f => f.Relative.Replace('\\', '/')));
+            foreach (var (dir, to) in axes.Overlays(c, exam.Dir))
+                supplied.UnionWith(Tree.Files(dir, new HashSet<string> { ".git" }).Select(f => Path.Combine(to ?? "", f.Item1).Replace('\\', '/')));
+            var unseen = ignored.Where(supplied.Contains).Order(StringComparer.Ordinal).ToList();
+            if (unseen.Count > 0) { result.Add(No($"the fixture or a value supplies {(unseen.Count == 1 ? "a file" : "files")} git ignores in the checkout ({string.Join(", ", unseen.Take(3))}{(unseen.Count > 3 ? ", …" : "")}), which a start does not record")); continue; }
+
+            var reason = $"the starting workspace built now is the one the tries began from ({Short(now!)})";
+            result.Add(new SameStart(g.Key, tries, g.SelectMany(x => x.Moved).Select(m => new KeptEntry(m.Part, m.Then, m.Now, Kept.Measurement, reason, date, Configuration: g.Key)).Distinct().ToList(), null));
+        }
+        Directory.Delete(scratch, recursive: true);
+        return result;
+
+        static string Short(string start) => start.Split(':') is [var kind, var hash] ? $"{kind}:{hash[..Math.Min(8, hash.Length)]}" : start;
     }
 
     /// <summary>

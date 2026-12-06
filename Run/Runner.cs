@@ -646,6 +646,27 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         return new AgentRoute(baseUrl, key is null ? null : ResolveEnv($"${{{key}}}", $"{where} {assistant.Provider}.ApiKey"), key, env);
     }
 
+    /// <summary>
+    /// The start a try of this configuration would have through Harbor now: its task compiled as `run` compiles it (the
+    /// route, the tag of nb's layer, the relay's ports), and its environment/ read. Nothing is built or started, so no
+    /// port has to answer and nb's layer need not exist.
+    /// </summary>
+    internal static (string Start, Dictionary<string, (long Size, string Hash)> Files) HarborStart(string root, Exam exam, AuspexConfig config, ResolvedNb nb, Assistant assistant, string dir)
+    {
+        var route = Route(root, config, nb, assistant);
+        string? nbImage = null;
+        if (!assistant.IsVendor)
+        {
+            if (config.Harbor?.Nb is null) throw new AuspexException($"nb runs through Harbor on its self-contained linux-x64 publish: set harbor.nb in {config.Source} to its directory");
+            nbImage = HarborRun.NbTag(NbPublish(root, config), config.HarborOrDefault);
+        }
+        var first = exam.StagesOf(assistant.Id!)[0];
+        var relayDir = HarborCompile.RelayPorts(exam.FixtureOf(first)!, route).Count > 0 ? HostRelay.Dir("build") : null;
+        if (HarborCompile.Plain(exam, assistant.Id!)) HarborCompile.Task(dir, exam, assistant, first, route, nbImage, relayDir);
+        else HarborCompile.Job(dir, exam, assistant, route, nbImage, relayDir);
+        return Starts.OfContext(Path.Combine(dir, "environment"), relayDir);
+    }
+
     /// <summary>nb's layer from auspex.json harbor.nb, which must be the same nb as the host binary that compiles the programs and runs nb bare.</summary>
     static string NbImage(string root, AuspexConfig config, string hostVersion)
     {

@@ -132,7 +132,7 @@ static class Bank
     /// <summary>The stages a stale try lacks, when that is all that moved; null otherwise.</summary>
     public static List<string>? Lacks(Exam exam, BankAttempt a) =>
         a.Met is not null && exam.Assistants.Any(v => v.Id == a.Configuration) && exam.MetOf(a.Configuration) is var now && Parts.Apart(a.Met, now)
-            && Parts.Moved(a.Met, now, exam.Kept) is [{ Part: Parts.Stages }] ? Parts.Lacking(a.Met, now, exam.Kept).Select(s => s.Id).ToList() : null;
+            && Parts.Moved(a.Met, now, exam.KeptFor(a.Configuration)) is [{ Part: Parts.Stages }] ? Parts.Lacking(a.Met, now, exam.KeptFor(a.Configuration)).Select(s => s.Id).ToList() : null;
 
     static List<BankAttempt> Read(string root, Exam exam)
     {
@@ -168,11 +168,11 @@ static class Bank
             return "made before parts were recorded, and " + (assistant.Hash != a.ConfigurationHash ? $"configuration {a.Configuration} changed ({Short(a.ConfigurationHash)} then, {Short(assistant.Hash)} now)"
                 : !exam.StageHashes.ContainsKey(a.Stage) ? $"stage {a.Stage} is no longer in the exam"
                 : $"the stages changed ({Short(a.StageHash)} then, {Short(exam.EarlierJobHash)} now)");
-        var moved = Parts.Moved(a.Met, exam.MetOf(a.Configuration), exam.Kept);
+        var moved = Parts.Moved(a.Met, exam.MetOf(a.Configuration), exam.KeptFor(a.Configuration));
         if (moved.Count == 0) return null;
         var stages = exam.StagesOf(a.Configuration);
         var fixture = stages.Count > 0 ? exam.FixtureOf(stages[0])?.Id : null;
-        return string.Join("; ", moved.Select(m => m.Part == Parts.Stages ? Parts.DescribeStages(a.Met, exam.MetOf(a.Configuration), exam.Kept) : Parts.Describe(m, fixture)));
+        return string.Join("; ", moved.Select(m => m.Part == Parts.Stages ? Parts.DescribeStages(a.Met, exam.MetOf(a.Configuration), exam.KeptFor(a.Configuration)) : Parts.Describe(m, fixture)));
     }
 
     /// <summary>What a verb reads, narrowed to the configurations given, by key, split into current and stale.</summary>

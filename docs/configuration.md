@@ -58,7 +58,9 @@ are still evidence after it.
   tries made before are stale, and `auspex run` stops and asks which it
   is before it makes any (exit 3; "When no try matches" in
   [cli.md](cli.md)). Where the change made no difference, `auspex keep`
-  says so with a reason and the tries count again.
+  says so with a reason and the tries count again; where files only
+  moved, `auspex build` finds that out by building the starting
+  workspace, and writes the entry itself.
 - **A change to the world is a new exam.** An API the stages' code calls
   now rate-limits; the fixture's environment gains a tool; builds run on
   a smaller machine. The tries already made are about a world that is

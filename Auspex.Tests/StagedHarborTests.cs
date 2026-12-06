@@ -167,4 +167,30 @@ public class StagedHarborTests
         repo.EditJson("harbor-unit/exam.json", e => e["stages"]![0]!["oracle"] = "sheet.md");
         Assert.Contains(repo.Problems("harbor-unit"), p => p.Field == "axes" && p.Message.Contains("Harbor's simulated user answers one task, not a step of several"));
     }
+
+    [Fact]
+    public void FilesMovedFromAValueIntoTheFixture_ThroughHarbor_TheCompiledEnvironmentTheSame_BuildKeepsByMeasurement()
+    {
+        // Slice 4b of project/plans/whole-configurations-build.md: through Harbor a start is the compiled environment/, as `run` compiles it.
+        using var repo = Repo(TwoSteps + "\n" + Result(Step("look"), Step("fix-null-deref")));
+        repo.Write("harbor-unit/values/notes/NOTES.md", "what the value brings\n");
+        repo.EditJson("harbor-unit/exam.json", e => e["axes"]!["assistant"]!["values"]!["cc-haiku"]!["files"] = new JsonObject { ["path"] = "values/notes" });
+        Run(repo);
+        var fixture = repo.LoadExam("harbor-unit").Fixtures.Values.Single();
+        File.Move(Path.Combine(repo.Root, "exams", "harbor-unit", "values", "notes", "NOTES.md"), Path.Combine(fixture.SourceDir!, "NOTES.md"));
+        repo.EditJson("harbor-unit/exam.json", e => ((JsonObject)e["axes"]!["assistant"]!["values"]!["cc-haiku"]!).Remove("files"));
+        Assert.Throws<AuspexStop>(() => Run(repo));
+
+        var said = string.Join("\n", Verbs.Measuring(repo.Root, repo.LoadExam("harbor-unit"), Exam.LoadConfig(repo.Root, [])));
+        Assert.True(said.Contains($"  {K}: 1 try, the same thing by measurement: fixture.source, lays kept"), said);
+        var exam = repo.LoadExam("harbor-unit");
+        Assert.All(exam.Kept, k => Assert.Equal(Kept.Measurement, k.By));
+        Assert.Contains("(sha256:", exam.Kept[0].Reason);
+        Assert.Empty(Bank.Select(repo.Root, exam).Stale);
+
+        // A file of the fixture edited is not the same thing, and the path is named.
+        File.AppendAllText(Path.Combine(fixture.SourceDir!, "NOTES.md"), "one more line\n");
+        said = string.Join("\n", Verbs.Measuring(repo.Root, repo.LoadExam("harbor-unit"), Exam.LoadConfig(repo.Root, [])));
+        Assert.Contains("nothing kept: the starting workspace built now is not the one its tries began from (1 path differs: repo/NOTES.md)", said);
+    }
 }

@@ -21,7 +21,7 @@ auspex run <exam> --start-over   # make the tries though every earlier one no lo
 auspex keep <exam> --part <part> --reason "..."   # a part that moved is the same thing: the tries stale by it count again, on your word (exams/<exam>/kept.json; commit it); --json answers as keep/1
 auspex run <exam> --look     # one try of each configuration asked for, to read: graded, never counted ("Looking before measuring")
 auspex run <exam> --config exams/auspex.other.json   # another machine file in place of exams/auspex.json; also list, grade
-auspex build <exam>          # nothing run, no model: what each value changes in the starting workspace, and each configuration against its values alone
+auspex build <exam>          # nothing run, no model: what each value changes in the starting workspace, and each configuration against its values alone; where tries no longer match and the workspace they began from is the one built now, kept.json entries by measurement
 auspex build <exam> --value docs=rewritten   # one value's change, with its text
 auspex grade <exam>          # the checks over every stage of every current try -> checks.json; model verdicts cached in verdicts/; the friction rules too, where friction.json is missing or out of date
 auspex grade <exam> --rejudge   # call the judges again instead of reusing the verdict files
@@ -191,7 +191,8 @@ exams/tern-docs: 12 tries no longer match what the exam is now.
 
 Which is it?
   a new thing      give it a new name and leave the old one as it was
-  the same thing   auspex keep tern-docs --part fixture.source --reason "…"
+  the same thing   auspex build tern-docs     finds out by measurement, where the starting workspace is the same
+                   auspex keep tern-docs --part fixture.source --reason "…"
   start over       auspex run tern-docs --start-over
 ```
 
@@ -223,6 +224,25 @@ Which is it?
   stage out, or put it back as it was, and the tries count as they
   are. A stage whose prompt was reworded can be kept
   (`--part stages`).
+
+  `auspex build <exam>` can find it out in place of your word. For each
+  configuration whose tries no longer match, it builds the starting
+  workspace as it is now (nothing run, no model) and writes entries with
+  `"by": "measurement"` when three things hold: every part that moved
+  is one the starting workspace holds entirely (`fixture.source` and
+  `lays`; through Harbor `fixture.services` too); every such try
+  recorded where it started, and they started from one workspace; and
+  the workspace built now is that one. Otherwise it writes nothing for
+  that configuration and says which of the three failed, with the paths
+  that differ. This is for files that moved and did not change: a
+  value's files moved into the fixture, a directory replaced by the git
+  revision that holds the same tree. A measured entry names its
+  `configuration` and is about that configuration's tries only, since
+  only its workspace was built; so is your word when given with
+  `--configuration` or `--value`. Bare, it cannot be measured when the
+  exam declares a tree parameter (it is handed over outside the
+  checkout) or when the fixture or a value supplies a file git ignores.
+  Tries made before 2026-12-05 recorded no start and cannot be measured.
 - **Start over.** `auspex run <exam> --start-over` makes the tries. The
   earlier ones stay where they are, left out.
 

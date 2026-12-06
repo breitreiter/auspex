@@ -32,12 +32,18 @@ static class Stop
         foreach (var a in stopped.Where(a => a.Met is not null))
         {
             var now = exam.MetOf(a.Configuration);
-            foreach (var m in Parts.Moved(a.Met!, now, exam.Kept))
+            foreach (var m in Parts.Moved(a.Met!, now, exam.KeptFor(a.Configuration)))
                 if (m.Part == Parts.Stages && now.Stages.Any(s => !a.Met!.Stages.Any(t => t.Id == s.Id))) short_ = true;
                 else if (!keepable.Contains(m.Part)) keepable.Add(m.Part);
         }
         lines.AddRange(["", "Which is it?", "  a new thing      give it a new name and leave the old one as it was"]);
         var first = true;
+        // A part a starting workspace holds entirely can be found the same by building it (`Build.Measure`).
+        if (keepable.Any(p => p is Parts.FixtureSource or Parts.Lays or Parts.FixtureServices))
+        {
+            lines.Add($"  the same thing   auspex build {exam.Id}     finds out by measurement, where the starting workspace is the same");
+            first = false;
+        }
         foreach (var part in keepable)
         {
             lines.Add($"  {(first ? "the same thing" : "").PadRight(15)}  auspex keep {exam.Id} --part {part} --reason \"…\"");

@@ -2,7 +2,7 @@
 type: plan
 title: Building whole configurations — slices 0 to 4
 created: 2026-12-05
-status: slices 0 to 3 built (2026-12-05), slice 3 as written again that day; 4a built (2026-12-06), 4b to build. Slices 0 to 4 of `whole-configurations.md`, each built under axes as they are. Slices 5 to 7 get their plan after these have been lived with
+status: slices 0 to 3 built (2026-12-05), slice 3 as written again that day; 4a and 4b built (2026-12-06). Slices 0 to 4 of `whole-configurations.md`, each built under axes as they are. Slices 5 to 7 get their plan after these have been lived with
 ---
 
 # Building whole configurations: slices 0 to 4
@@ -852,6 +852,42 @@ three the user's that day:
 - Tests are in `StopTests.cs`. The measurement rows of the table wait
   for 4b. A value changed under its name is in `AxesRunTests`.
 - The viewer shows nothing of `kept` yet.
+
+**BUILT, 4b (2026-12-06):** `build` writes entries by measurement
+(`Build.Measure`, `Verbs.Measuring`), under the three conditions above,
+when run with no `--value`. What differs from the above:
+
+- **An entry may name a configuration, and a measured one always
+  does.** The first test found the hole: an entry written because b's
+  workspace was the same also un-staled a, which holds the same fixture
+  and whose workspace was not the same. `KeptEntry.Configuration` is
+  the key; `Exam.KeptFor` is what every reader passes. `keep` with
+  `--configuration` or `--value` now writes it too: before, the flag
+  narrowed which tries were looked at, and the entry then counted for
+  every configuration.
+- **The fixture's hash is out of the compiled Dockerfile and out of
+  the commit a checkout starts from** (bare and in the image), which
+  now say the fixture's id only. With it there, every edit to `repo/`
+  changed the Dockerfile, so a start through Harbor could never be the
+  same after files moved, and the agent's `git log` differed too. A try
+  through Harbor made before this has another start than one made
+  after: said ("started from 2 workspaces"), staling nothing.
+- **Bare, two refusals the plan did not have.** `lays` moved on an exam
+  that declares a tree parameter: the tree is handed over outside the
+  checkout, so the start does not hold it. And a file the fixture or a
+  value supplies that git ignores in the checkout: a git tree holds
+  none.
+- **Through Harbor the task is compiled as `run` compiles it**
+  (`Runner.HarborStart`): the route, the tag of nb's layer worked out
+  from the publish without building it (`HarborRun.NbTag`), the relay's
+  ports without asking whether they answer. `build`'s own view of a
+  value's change still compiles with no route and a fixed layer name.
+- The stop offers `auspex build <exam>` when a part that moved is one a
+  start can hold.
+- `build` has no `--json`, so the measurement has none: its answer is
+  `kept.json` and the lines.
+- Tests: three in `StopTests.cs` (the plan's rows), one through Harbor
+  in `StagedHarborTests.cs`.
 
 **Look at:** the next real edit to a fixture that has paid tries.
 **It teaches:** whether the three answers are the ones an author

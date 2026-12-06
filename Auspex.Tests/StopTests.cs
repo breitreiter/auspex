@@ -217,4 +217,81 @@ public class StopTests
         Assert.Equal(("published", 1), (answer.Did, answer.Tries));
         Assert.True(File.Exists(Path.Combine(dest, "exams", "smoke", Layout.KeptFile)));
     }
+
+    /// <summary>The value's README moved into the fixture, at the place the value laid it: what a try of b starts from is the same.</summary>
+    static void MoveTheValuesFilesIntoTheFixture(TestRepo repo)
+    {
+        var into = Path.Combine(repo.Root, "fixtures", "note", "repo", "extra");
+        Directory.CreateDirectory(into);
+        File.Move(Path.Combine(repo.Root, "exams", "smoke", "values", "extra", "smoke", "README.md"), Path.Combine(into, "README.md"));
+        repo.EditJson("smoke/exam.json", e => ((JsonObject)e["axes"]!["extra"]!["values"]!["smoke"]!).Remove("files"));
+    }
+
+    static List<string> Build(TestRepo repo) => Verbs.Measuring(repo.Root, repo.LoadExam("smoke"), Exam.LoadConfig(repo.Root, []));
+
+    [Fact]
+    public void FilesMovedFromAValueIntoTheFixture_TheStartTheSame_BuildKeepsBothPartsByMeasurement()
+    {
+        using var repo = Smoke(both: true);
+        repo.Run("smoke");
+        Assert.Empty(Build(repo));
+        MoveTheValuesFilesIntoTheFixture(repo);
+        Assert.Throws<AuspexStop>(() => repo.Run("smoke"));
+
+        var said = string.Join("\n", Build(repo));
+        // b began from the fixture with the README laid over it, and that is what it would begin from now.
+        Assert.Contains($"  {B}: 1 try, the same thing by measurement: fixture.source, lays kept", said);
+        // a began without the README and would now begin with it: nothing is kept, and the path is named.
+        Assert.Contains($"  {A}: 1 try, nothing kept: the starting workspace built now is not the one its tries began from (1 path differs: extra/README.md)", said);
+        Assert.Contains("exams/smoke/kept.json: 2 entries written, by measurement", said);
+
+        var exam = repo.LoadExam("smoke");
+        Assert.Equal(["fixture.source", "lays"], exam.Kept.Select(k => k.Part).Order());
+        Assert.All(exam.Kept, k => Assert.Equal(Kept.Measurement, k.By));
+        // A measurement is about the configuration whose start was built: a holds the same fixture, and its tries are not kept by b's entry.
+        Assert.All(exam.Kept, k => Assert.Equal(B, k.Configuration));
+        Assert.Null(exam.Kept.Single(k => k.Part == "lays").Now);
+        var selection = Selection(repo);
+        Assert.All(selection.Current, a => Assert.Equal(B, a.Configuration));
+        Assert.Equal(4, selection.Stale.Count);   // a's one try, each of its four stages
+        var kept = Assert.Single(Kept.Of(exam, selection.Current));
+        Assert.Contains("by measurement", kept.Sentence);
+        Assert.Contains("the starting workspace built now is the one the tries began from (git:", kept.Sentence);
+        // Built again, nothing more is written: b matches now, and a is still not the same.
+        Assert.DoesNotContain("written", string.Join("\n", Build(repo)));
+        Assert.Equal(2, repo.LoadExam("smoke").Kept.Count);
+        // b runs; a still stops.
+        Assert.Contains("nothing to make", repo.Run("smoke", configuration: "b").Log);
+        Assert.Throws<AuspexStop>(() => repo.Run("smoke"));
+    }
+
+    [Fact]
+    public void TheSameMove_WithAHookEditedToo_BuildWritesNothing_AndNamesTheHook()
+    {
+        using var repo = Smoke(both: true);
+        repo.OneConfiguration(keep: "b");
+        repo.Run("smoke");
+        MoveTheValuesFilesIntoTheFixture(repo);
+        EditHook(repo);
+        var said = string.Join("\n", Build(repo));
+        Assert.Contains($"  {B}: 1 try, nothing kept: hook.try.setup changed, and a starting workspace does not say whether that is the same thing", said);
+        Assert.DoesNotContain("written", said);
+        Assert.Empty(repo.LoadExam("smoke").Kept);
+        Assert.False(File.Exists(Path.Combine(repo.Root, "exams", "smoke", "kept.json")));
+    }
+
+    [Fact]
+    public void TheSameMove_WithTriesThatStartedFromTwoWorkspaces_BuildWritesNothing_AndSaysSo()
+    {
+        using var repo = Smoke(both: true);
+        repo.OneConfiguration(keep: "b");
+        repo.EditJson("smoke/exam.json", e => e["tries"] = 2);
+        // A setup hook that leaves each try's number in its checkout: no two tries start from the same workspace.
+        File.AppendAllText(Path.Combine(repo.Root, "exams", "smoke", "hooks", "try-setup.sh"), "\necho \"$AUSPEX_TRY_NUMBER\" > \"$AUSPEX_WORK/number.txt\"\n");
+        repo.Run("smoke");
+        MoveTheValuesFilesIntoTheFixture(repo);
+        var said = string.Join("\n", Build(repo));
+        Assert.Contains($"  {B}: 2 tries, nothing kept: its tries started from 2 workspaces, so there is no one start to hold the build against", said);
+        Assert.Empty(repo.LoadExam("smoke").Kept);
+    }
 }

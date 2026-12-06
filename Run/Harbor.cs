@@ -44,7 +44,7 @@ static class HarborRun
         if (!File.Exists(binary)) throw new AuspexException($"no nb binary in {publishDir} (exams/auspex.json harbor.nb): name the nb directory of an auspex release (install.sh prints it), or publish one with `dotnet publish nb.csproj -c Release -r linux-x64 --self-contained -o <dir>` in nb's repository");
         var asked = Subprocess.Run(binary, ["--version"], publishDir, new Dictionary<string, string> { ["NO_COLOR"] = "1" });
         if (!asked.Started || asked.ExitCode != 0) throw new AuspexException($"{binary} --version failed: {(asked.Started ? asked.FirstStderrLine : asked.Stderr)}");
-        var tag = (engine == "podman" ? "localhost/" : "") + "auspex-nb:" + Tree.Hash(publishDir, new HashSet<string>()).Split(':')[1][..16];
+        var tag = NbTag(publishDir, harbor);
         if (Subprocess.Run(engine, ["image", "inspect", tag], publishDir) is not { Started: true, ExitCode: 0 })
         {
             var built = Subprocess.Run(engine, ["build", "-q", "-t", tag, "-f", "-", "."], publishDir, stdin: "FROM scratch\nCOPY . /opt/nb\n");
@@ -52,6 +52,10 @@ static class HarborRun
         }
         return (tag, asked.Stdout.Trim().Split('+')[0]);
     }
+
+    /// <summary>The tag of nb's layer, from the publish's content alone: what a compiled Dockerfile names, with nothing built.</summary>
+    public static string NbTag(string publishDir, HarborConfig harbor) =>
+        (harbor.Engine == "podman" ? "localhost/" : "") + "auspex-nb:" + Tree.Hash(publishDir, new HashSet<string>()).Split(':')[1][..16];
 
     /// <summary>What the engine needs of the machine, checked before the first attempt.</summary>
     public static void Preflight(HarborConfig harbor)

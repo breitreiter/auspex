@@ -62,7 +62,7 @@ static class Checkout
         }
         return Git(workDir, "init", "-q")
             ?? Git(workDir, "add", "-A")
-            ?? Git(workDir, "-c", "user.name=auspex", "-c", "user.email=auspex@localhost", "commit", "-q", "--allow-empty", "-m", $"fixture {fixture.Id} {fixture.Hash}");
+            ?? Git(workDir, "-c", "user.name=auspex", "-c", "user.email=auspex@localhost", "commit", "-q", "--allow-empty", "-m", $"fixture {fixture.Id}");   // by id only: the hash would make the commit the agent finds differ when files only moved (slice 4b)
     }
 
     /// <summary>
