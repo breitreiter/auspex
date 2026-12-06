@@ -453,7 +453,7 @@ public class HarborTests
         Assert.All(grades, g => Assert.Equal(Verdict.Pass, g.Checks!["builds"].Result));
         var firstTry = repo.TryDir("harbor-unit", K, 1);
         Assert.Equal("1 try holds outdated verdicts for tests-pass: through Harbor a script check runs when the try is made, and this check has changed or been added since, so those verdicts are left out of every number. "
-            + $"Make the try again: move its directory out of bank/harbor-unit/ ({Path.GetFileName(firstTry)}) and run `auspex run harbor-unit`, which makes what is missing with the checks as they are now.", Grade.OutdatedSummary(exam.Id, grades));
+            + $"Make the try again: move its directory out of bank/harbor-unit/tries/ ({Path.GetFileName(firstTry)}) and run `auspex run harbor-unit`, which makes what is missing with the checks as they are now.", Grade.OutdatedSummary(exam.Id, grades));
         var rows = Results.Collect(repo.Root, exam, Bank.Select(repo.Root, exam).Current);
         Assert.Equal(["tests-pass: changed since the attempt was made: fixtures/ledger/checks/tests-pass.sh, so the verdict on file may not be this check's as it is now; make the attempt again", null],
             rows.Select(r => r.Outdated));

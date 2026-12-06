@@ -104,8 +104,8 @@ many of its correctness checks held and how many of its steps were flagged
 as friction. Plan at least 4 tries of each configuration (`tries`), or 3
 against 5; fewer can show a gap and never confirm one. More stages make
 each try's number finer; more tries are what confirm a difference. One
-try is a shakedown, for setup problems and plain failures: make it a
-look (`run --look`), so it is never counted.
+try is a shakedown, for setup problems and plain failures: make it
+practice (`run --practice`), so it is never counted.
 
 ## Part 2: build
 
@@ -279,12 +279,13 @@ once; an attempt is one stage of it), bank, live, prediction.
    a hook or a check by hand: only a real run shows that the program
    compiles, the hooks run where auspex runs them, and no try is lost.
 3. `auspex build <id>`: what each value changes, read against its note.
-4. A look: `auspex run <id> --look --configuration <name>` on a free or
-   local model makes one try to read, whatever `tries` says, committed or
-   not, and counts it nowhere. `auspex grade <id>` grades it; read its
-   transcripts and verdicts (the viewer lists it at `/<id>/looks`), and
-   fix what looks wrong. Look as often as you like: a look is never a
-   measurement, and the report never reads one.
+4. Practice: `auspex run <id> --practice --configuration <name>` on a
+   free or local model makes one try to read, whatever `tries` says,
+   committed or not, and counts it nowhere. `auspex grade <id>` grades
+   it; read its transcripts and verdicts (the viewer lists it at
+   `/<id>/practice`), and fix what looks wrong. Practise as often as you
+   like: a practice try is never a measurement, and the report never
+   reads one.
 5. Then the agreed run: `auspex run <id>`, then `auspex grade <id>` and
    `auspex report <id>` (they read every current try of the exam,
    whenever it was made). Walk the user through

@@ -22,7 +22,7 @@ and what each part becomes.
 | a variant's fields | an arm's fields | a value of an axis |
 | a variant's bundle | an arm's bundle | a value's `files`, or a tree parameter it sets |
 | attempt | sample, cell | a try is every stage once; an attempt is one stage of it |
-| the bank | experiment, `runs/<id>/` | the bank, `bank/<exam>/<try id>/` |
+| the bank | experiment, `runs/<id>/` | the bank, `bank/<exam>/tries/<try id>/` |
 | the live variant | baseline | the live value of an axis |
 
 ## The files

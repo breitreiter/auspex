@@ -19,7 +19,7 @@ public static class Bank
     const string ExamFile = "exam.json";
     const string ManifestFile = "manifest.json", StatusFile = "status", TrajectoryFile = "trajectory.json";
     const string ChecksFile = "checks.json", FrictionFile = "friction.json", CoreFile = "core.json";
-    const string StagesDir = "stages";
+    const string StagesDir = "stages", TriesDir = "tries";
 
     /// <summary>The exams that have a bank, by id.</summary>
     public static IReadOnlyList<string> Exams(string root) =>
@@ -37,7 +37,14 @@ public static class Bank
         var attempts = new List<Attempt>();
         foreach (var filedDir in Directory.GetDirectories(bank).Order(StringComparer.Ordinal))
         {
-            // A try sits under its own id, bank/<exam>/<try id>/stages/…, and its manifests say which configuration it ran as. Anything else is of the earlier shape.
+            // A try sits under its own id, bank/<exam>/tries/<try id>/stages/… (directly under the exam until 2026-12-06, and still read there), and
+            // its manifests say which configuration it ran as. Anything else is of the earlier shape.
+            if (Path.GetFileName(filedDir) == TriesDir)
+            {
+                foreach (var tryDir in Directory.GetDirectories(filedDir).Order(StringComparer.Ordinal))
+                    if (Directory.Exists(Path.Combine(tryDir, StagesDir))) attempts.AddRange(TryById(id, tryDir));
+                continue;
+            }
             if (Directory.Exists(Path.Combine(filedDir, StagesDir))) { attempts.AddRange(TryById(id, filedDir)); continue; }
             foreach (var taskDir in Directory.GetDirectories(filedDir).OrderBy(d => Path.GetFileName(d), Natural))
             {
@@ -75,7 +82,9 @@ public static class Bank
 
     /// <summary>The stages of a try, by its id, in the order they ran; none when there is no such try.</summary>
     public static IReadOnlyList<Attempt> FindTryById(string root, string exam, string id) =>
-        SafeName(exam) && SafeName(id) && Path.Combine(root, BankDir, exam, id) is var tryDir && Directory.Exists(Path.Combine(tryDir, StagesDir)) ? TryById(exam, tryDir) : [];
+        !SafeName(exam) || !SafeName(id) ? []
+        : Path.Combine(root, BankDir, exam, TriesDir, id) is var tryDir && Directory.Exists(Path.Combine(tryDir, StagesDir)) ? TryById(exam, tryDir)
+        : Path.Combine(root, BankDir, exam, id) is var before && Directory.Exists(Path.Combine(before, StagesDir)) ? TryById(exam, before) : [];
 
     // The configuration is the key auspex wrote in each stage's manifest; a try whose manifests cannot be read is listed under its id alone.
     static List<Attempt> TryById(string exam, string tryDir)

@@ -136,9 +136,9 @@ sealed class TestRepo : IDisposable
         return Layout.Attempt(Root, examId, stage, entry.Stages!, entry.IdOf(key, n)!);
     }
 
-    /// <summary>Every try's directory in an exam's bank: those that hold stages, so the kept starts beside them are not counted.</summary>
+    /// <summary>Every try's directory in an exam's bank: under tries/, beside the kept starts.</summary>
     public string[] TryDirs(string examId) =>
-        [.. Directory.GetDirectories(Layout.Bank(Root, examId)).Where(d => Directory.Exists(Path.Combine(d, Layout.StagesDir)))];
+        Path.Combine(Layout.Bank(Root, examId), Layout.TriesDir) is var tries && Directory.Exists(tries) ? Directory.GetDirectories(tries) : [];
 
     /// <summary>The directory of a configuration's n-th try, by its number, whatever id it is kept under.</summary>
     public string TryDir(string examId, string key, int n)

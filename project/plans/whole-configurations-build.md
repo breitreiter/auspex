@@ -975,4 +975,31 @@ To review later, each in `project/todo.md`:
 
 Not yet answered: decisions 1, 3 and 9, and the smaller choices listed
 in each slice's BUILT note.
+- **Also confirmed that day,** from the smaller choices in the BUILT
+  notes: a part a Try cannot meet has no key (slice 0); `lays` is
+  taken, for a Try made before, when a tree parameter has a default
+  (slice 0); bare, measurement is refused on an Exam with a tree
+  parameter, or where a supplied file is one git ignores (4b).
+- **Harbor's regrade (1d): `grade` takes it,** after the work on Axes,
+  with its unsteady parts behind one Auspex-facing surface
+  (`whole-configurations.md`, "Harbor's grading").
+- **Confirmed later that day:** new Tries numbered after every Try of
+  the Configuration (slice 3); a Try with no Attempt of a Stage asked
+  now cannot be kept (4a); no version bump in these slices.
+- **Changed by the user that day, to build:**
+  - **Tries go in a directory of their own,** `bank/<exam>/tries/<try
+    id>/`, beside `bank/<exam>/starts/` ("nesting is cheap"). A Try
+    found directly under `bank/<exam>/` is still read where it is, so
+    nothing on disk or published is moved.
+  - **A snapshot git cannot make stops the run when files of the Exam
+    are uncommitted,** before any Try is made, with what git said:
+    nothing can make that copy afterwards. With everything committed it
+    stays a warning, since git has the files.
+  - **"Look" goes as a name** ("a terrible name for this concept"). It
+    becomes a property of a Try, and the user picked the word:
+    **practice**. `run --practice`, `practice: true` in the log entry,
+    `stats.json` `practice`, `/{exam}/practice` in the viewer,
+    `publish --practice`; an entry marked `look: true` is still read.
+    Slice 2 above is written in the earlier word. What it does is unchanged, including that
+    `publish` leaves one out when it was made from uncommitted files.
 

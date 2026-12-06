@@ -24,7 +24,7 @@ formats or the vocabulary; a patch bump does not.
   `summary.md`) and every comparison that reads them carry the reason
   and the date. Start over: `auspex run <exam> --start-over`. A script
   that ran `auspex run` after editing an exam now gets exit 3 where it
-  got new tries: pass `--start-over`. `run --look` never stops; `list`,
+  got new tries: pass `--start-over`. `run --practice` never stops; `list`,
   `grade` and `report` say what no longer matches and go on. A stage
   added also stops, and cannot be kept, since the tries have no attempt
   of it. `keep --json` answers as `keep/1`.
@@ -56,14 +56,28 @@ formats or the vocabulary; a patch bump does not.
   and `run` makes whole tries in their place. A new try is numbered
   after every try of its configuration, whatever stages they had. A
   chained exam is as it was. No file format changed.
-- **`run --look`: a try to read, never counted.** It makes one try of
-  each configuration asked for, whatever the bank holds, and nothing
-  stops it. A look is graded and read for friction; `list` names it,
-  the report says how many there are (`stats.json` `looks`), and the
-  viewer lists them at `/<exam>/looks`. No number, gap, comparison,
-  coverage or prediction reads it, and it is never stale. Its log
-  entry carries `look: true`. `publish` leaves looks out, and
-  `publish --looks` takes them.
+- **`run --practice`: a try to read, never counted.** It makes one
+  practice try of each configuration asked for, whatever the bank
+  holds, and nothing stops it. A practice try is graded and read for
+  friction; `list` names it, the report says how many there are
+  (`stats.json` `practice`), and the viewer lists them at
+  `/<exam>/practice`. No number, gap, comparison, coverage or prediction
+  reads it, and it is never stale. Its log entry carries
+  `practice: true`. `publish` leaves practice tries out, and
+  `publish --practice` takes them. For two days on this branch the flag
+  was `--look` (`publish --looks`, `stats.json` `looks`,
+  `/<exam>/looks`) and the try was called a look; those names are gone,
+  and a log entry marked `look: true` is still read as practice.
+- **A try's directory is `bank/<exam>/tries/<try id>/`,** beside
+  `bank/<exam>/starts/`. It was `bank/<exam>/<try id>/`. A try made
+  before is read where it is and nothing is moved, so a bank and a
+  published root keep working; new tries, and a root published from now
+  on, use `tries/`. A script that walks `bank/<exam>/` for tries must
+  look in both places.
+- **A snapshot git cannot make stops `run` when files are not
+  committed** (exit 1, before anything is made), since nothing can make
+  that copy afterwards. With everything committed it is the warning it
+  was. A practice try is never stopped.
 - **`run` keeps the exam as it is on disk, and no longer stops for
   uncommitted files.** Before it makes anything, in a root that is a
   git repository, `run` commits the exam's directory, its fixtures and

@@ -15,21 +15,21 @@ public static class Pages
 
     /// <summary>
     /// The bank's contents for one exam. With <paramref name="earlier"/>, only what was made before it was stages and
-    /// axes; with <paramref name="looks"/>, only the looks (`auspex run --look`); each reached from the exam's own page.
+    /// axes; with <paramref name="practice"/>, only the practice tries (`auspex run --practice`); each reached from the exam's own page.
     /// </summary>
-    public static string Held(Exam e, bool earlier, IReadOnlyList<Attempt>? looks = null)
+    public static string Held(Exam e, bool earlier, IReadOnlyList<Attempt>? practice = null)
     {
-        var held = looks ?? (earlier ? e.Earlier : e.Attempts);
-        var kind = looks is not null ? "looks" : earlier ? "earlier attempts" : "bank";
-        var page = Open(e.Id, earlier || looks is not null ? [("exams", "/"), (e.Id, $"/{e.Id}"), (kind, null)] : [("exams", "/"), (e.Id, null)], style: "one", share: (earlier || looks is not null) && e.Axes ? ExamJson(e.Id) : null);
+        var held = practice ?? (earlier ? e.Earlier : e.Attempts);
+        var kind = practice is not null ? "practice tries" : earlier ? "earlier attempts" : "bank";
+        var page = Open(e.Id, earlier || practice is not null ? [("exams", "/"), (e.Id, $"/{e.Id}"), (kind, null)] : [("exams", "/"), (e.Id, null)], style: "one", share: (earlier || practice is not null) && e.Axes ? ExamJson(e.Id) : null);
         var tries = held.Select(a => (a.Configuration, a.Staged ? "" : a.Stage, a.N)).Distinct().Count();
         page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">{kind}</span>")
             .Append($"<h1 class=\"title\">{E(e.Id)}</h1>").Append(e.Description is { } d ? $"<p class=\"desc\">{E(d)}</p>" : "")
             .Append("<dl class=\"facts\">").Append(ExamPage.Fact("Filed under", e.Filed(held).Count.ToString())).Append(ExamPage.Fact("Tries", tries.ToString())).Append("</dl></header>");
         if (held.Count == 0) return Close(page.Append("<div class=\"said soft\">Nothing here.</div>"));
 
-        ExamPage.Section(page, looks is not null ? "Looks" : earlier ? "Earlier attempts" : "In the bank", looks is not null
-            ? "Made by `auspex run --look`, to be read: graded and read for friction like any try, and in no number, comparison or prediction. Each is listed under the configuration it ran as."
+        ExamPage.Section(page, practice is not null ? "Practice tries" : earlier ? "Earlier attempts" : "In the bank", practice is not null
+            ? "Made by `auspex run --practice`, to be read: graded and read for friction like any try, and in no number, comparison or prediction. Each is listed under the configuration it ran as."
             : earlier
             ? "Made by an earlier version, whose files this one does not read. They are still in the bank, are no configuration's tries and are in no number. Each is listed as the bank holds it."
             : "Auspex cannot read this exam as it stands, so nothing is counted. Each try is listed as the bank holds it, under the name it is filed by.");

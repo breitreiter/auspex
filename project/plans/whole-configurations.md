@@ -576,6 +576,20 @@ repository, so `publish` goes on carrying the definition.
 
 ## Harbor's grading (the user, 2026-12-05: worth investigating)
 
+**Decided (the user, 2026-12-06): `grade` takes Harbor's regrade,**
+after the work on Axes, as a slice of its own, on what the spike found
+(`project/learnings/harbor.md`, "Harbor's regrade"). With one piece of
+advice, which is a condition of the build: **the unsteady parts are
+kept behind one Auspex-facing surface.** `grade` asks that surface to
+grade a Try's Stages again under the Checks as they are, and is handed
+verdicts as it is from any other Check. Harbor's command and its flags,
+the layout it writes, which pins it works at, what it needs to have
+been collected, and what it does when a file is missing are all behind
+it and nowhere else, so a Harbor release that changes regrade is a
+change in one file, held by the gate. The same goes for the diff's
+`[[artifacts]]` entry, which the compile declares so that regrade does
+not rest on Harbor's automatic collection.
+
 Harbor's docs and source at 0.28.0, read by an agent; Auspex pins
 0.26.0.
 

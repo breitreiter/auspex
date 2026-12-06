@@ -45,6 +45,8 @@ static class Layout
     public const string MetFile = "met.json";
     /// <summary>Beside an exam's tries: the files of each workspace a try started from, kept once (start/1).</summary>
     public const string StartsDir = "starts";
+    /// <summary>bank/&lt;exam&gt;/tries/: the tries, each under its id, beside starts/ (the user, 2026-12-06).</summary>
+    public const string TriesDir = "tries";
     public const string StatusFile = "status";
     public const string ProgramFile = "program.nb";
     public const string CompiledProgramFile = "program.jsonl";
@@ -84,7 +86,12 @@ static class Layout
     /// <summary>The bank: every try of an exam, each under an id of its own. Its manifests say which configuration it ran as.</summary>
     public static string Bank(string root, string examId) => Path.Combine(root, BankDir, examId);
     /// <summary>One try: every stage that applies in its configuration, once, in one workspace. Holds the stages, the try's hooks' output and what setup left.</summary>
-    public static string Try(string root, string examId, string id) => Path.Combine(Bank(root, examId), id);
+    /// <remarks>
+    /// Under tries/ since 2026-12-06. A try made before sits directly under the exam's bank and is read where it is: nothing
+    /// on disk or published is moved, and a new id is never found there, so it goes under tries/.
+    /// </remarks>
+    public static string Try(string root, string examId, string id) =>
+        Path.Combine(Bank(root, examId), id) is var before && Directory.Exists(before) ? before : Path.Combine(Bank(root, examId), TriesDir, id);
     /// <summary>One stage of a try: under the try by its place among the exam's stages and its id, so the directory lists in the order the stages ran.</summary>
     public static string Attempt(string root, string examId, string stage, IReadOnlyList<string> stages, string id) =>
         Path.Combine(Try(root, examId, id), StagesDir, $"{stages.ToList().IndexOf(stage) + 1}-{stage}");

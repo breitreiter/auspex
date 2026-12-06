@@ -88,4 +88,34 @@ public class SnapshotTests
         Assert.Null(Runner.LoadEntry(repo.Root, id!).Snapshot);
         Assert.DoesNotContain("snapshot", log);
     }
+
+    /// <summary>A file where git needs a directory, so the snapshot's ref cannot be written.</summary>
+    static void BreakTheRef(TestRepo repo) => File.WriteAllText(Path.Combine(repo.Root, ".git", "refs", "auspex"), "in the way\n");
+
+    [Fact]
+    public void ASnapshotGitCannotMake_WithFilesNotCommitted_StopsTheRun_BeforeAnythingIsMade()
+    {
+        // The user, 2026-12-06: nothing can make that copy afterwards, so the run does not go on without it.
+        using var repo = Committed();
+        File.AppendAllText(Path.Combine(repo.Root, "fixtures", "note", "repo", "note.txt"), "edited, not committed\n");
+        BreakTheRef(repo);
+        var said = Assert.Throws<AuspexException>(() => repo.Run("smoke", uncommitted: Uncommitted.Files(repo.Root, repo.LoadExam("smoke")))).Message;
+        Assert.StartsWith("smoke: git could not keep a copy of the exam as it is on disk (", said);
+        Assert.Contains("1 file of it is not committed", said);
+        Assert.Contains("Nothing was made", said);
+        Assert.Empty(Bank.Entries(repo.Root, "smoke"));
+        Assert.Empty(repo.TryDirs("smoke"));
+    }
+
+    [Fact]
+    public void ASnapshotGitCannotMake_WithEverythingCommitted_IsAWarning_AndTheTriesAreMade()
+    {
+        using var repo = Committed();
+        BreakTheRef(repo);
+        var (id, log) = repo.Run("smoke", uncommitted: Uncommitted.Files(repo.Root, repo.LoadExam("smoke")));
+        Assert.Contains("warning: no snapshot of smoke was made (", log);
+        Assert.Contains("the files are committed", log);
+        Assert.Null(Runner.LoadEntry(repo.Root, id!).Snapshot);
+        Assert.NotEmpty(repo.TryDirs("smoke"));
+    }
 }

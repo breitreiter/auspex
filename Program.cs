@@ -67,9 +67,9 @@ static class Program
         --start-over          run: make the tries though every earlier one no longer matches; those stay, left out
         --bring-back          retire: undo it
         --uncommitted         run: accepted and does nothing; run no longer stops for uncommitted files (goes in the next version)
-        --look                run: one try of each configuration asked for, to be read: nothing stops it, and it is never counted
+        --practice            run: a practice try of each configuration asked for, to be read: nothing stops it, and it is never counted
                               (graded and read for friction, listed by list, in no report, comparison or prediction)
-        --looks               publish: take the looks too, marked as such by their log entries
+                              publish: take the practice tries too, marked as such by their log entries
         --anyway              retire: even when a configuration not retired is compared with this one and nothing else
         --json                retire: answer as JSON (retire/1): what was done and what is retired now; publish: as publish/1;
                               keep: as keep/1
@@ -91,7 +91,7 @@ static class Program
     {
         var root = Directory.GetCurrentDirectory();
         string? nbPath = null, runner = null, configFile = null, reader = null, against = null, asOf = null, reason = null, dir = null, part = null;
-        var (bringBack, anyway, uncommitted, look, looks, startOver) = (false, false, false, false, false, false);
+        var (bringBack, anyway, uncommitted, practice, startOver) = (false, false, false, false, false);
         var json = false;
         List<string>? within = null;
         List<string>? labels = null, judges = null;
@@ -123,10 +123,9 @@ static class Program
                 case "--bring-back": bringBack = true; break;
                 case "--anyway": anyway = true; break;
                 case "--uncommitted": uncommitted = true; break;
-                case "--look": look = true; break;
+                case "--practice": practice = true; break;
                 case "--start-over": startOver = true; break;
                 case "--part" when i + 1 < args.Length: part = args[++i]; break;
-                case "--looks": looks = true; break;
                 case "--json": json = true; break;
                 case "--rejudge": rejudge = true; break;
                 case "--reader" when i + 1 < args.Length: reader = args[++i]; break;
@@ -150,7 +149,7 @@ static class Program
             return (positional[0], positional.Skip(1).ToList()) switch
             {
                 ("list", var rest) => Verbs.List(root, rest.FirstOrDefault(), labels, configFile),
-                ("run", [var exam]) => Verbs.Run(root, exam, nbPath, runner, configFile, uncommitted, look, startOver),
+                ("run", [var exam]) => Verbs.Run(root, exam, nbPath, runner, configFile, uncommitted, practice, startOver),
                 ("build", [var exam]) => Verbs.Build(root, exam, nbPath, runner, configFile),
                 ("compare", [var exam, var what]) => Verbs.Compare(root, exam, what, against, within, asOf),
                 ("compare", [var exam]) => Verbs.Compare(root, exam, null, against, within, asOf),
@@ -165,7 +164,7 @@ static class Program
                 ("retire", [var exam]) => Verbs.Retire(root, exam, null, reason, bringBack, json, anyway),
                 ("retire", [var exam, var configuration]) => Verbs.Retire(root, exam, configuration, reason, bringBack, json, anyway),
                 ("keep", [var exam]) => Verbs.Keep(root, exam, part, reason, json),
-                ("publish", [var exam]) => Verbs.Publish(root, exam, dir, json, configFile, looks),
+                ("publish", [var exam]) => Verbs.Publish(root, exam, dir, json, configFile, practice),
                 ("setup", []) => Verbs.Setup(root, check, probe),
                 _ => Fail(Usage),
             };

@@ -41,17 +41,17 @@ public sealed class AxesBank : IDisposable
             Cli("run", Exam, "--configuration", name);
             Tries[name] = Made().Except(before).Single();
         }
-        // A look of one of them: made to be read, in no number.
+        // A practice try of one of them: made to be read, in no number.
         var made = Made();
-        Cli("run", Exam, "--configuration", "shipped", "--look");
-        Look = Made().Except(made).Single();
+        Cli("run", Exam, "--configuration", "shipped", "--practice");
+        Practice = Made().Except(made).Single();
         Cli("grade", Exam);
     }
 
-    /// <summary>The id of the one look (`auspex run --look`), of shipped.</summary>
-    public string Look { get; private set; } = "";
+    /// <summary>The id of the one practice try (`auspex run --practice`), of shipped.</summary>
+    public string Practice { get; private set; } = "";
 
-    HashSet<string> Made() => Directory.Exists(Path.Combine(Root, "bank", Exam)) ? [.. Directory.GetDirectories(Path.Combine(Root, "bank", Exam)).Where(d => Directory.Exists(Path.Combine(d, "stages"))).Select(d => Path.GetFileName(d)!)] : [];
+    HashSet<string> Made() => Directory.Exists(Path.Combine(Root, "bank", Exam, "tries")) ? [.. Directory.GetDirectories(Path.Combine(Root, "bank", Exam, "tries")).Select(d => Path.GetFileName(d)!)] : [];
 
     /// <summary>Run the auspex built in this repository over the root, and give what it printed.</summary>
     public string Cli(params string[] args)

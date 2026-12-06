@@ -24,7 +24,7 @@ The words, which the report and every file use the same way:
 | **configuration** | One value on every axis: what a try ran as. The exam names the ones it wants run. |
 | **try** | One configuration, run once through every stage that applies in it, with the evidence. Several per configuration, because the agent is stochastic. |
 | **attempt** | One stage of one try. |
-| **bank** | Every try of an exam, whenever it was made: `bank/<exam>/<try id>/`. One is current while its configuration's values and the exam's stages are as they were when it was made, and stale after; a stale one stays where it is and is left out. What each `auspex run` did (when, on what machine, at what versions) is an entry under `log/`, a record and not a grouping. |
+| **bank** | Every try of an exam, whenever it was made: `bank/<exam>/tries/<try id>/`. One is current while its configuration's values and the exam's stages are as they were when it was made, and stale after; a stale one stays where it is and is left out. What each `auspex run` did (when, on what machine, at what versions) is an entry under `log/`, a record and not a grouping. |
 | **live** | A mark on one value of an axis: the one in use now, and what the other values of that axis are compared with. |
 | **prediction** | A statement written before the tries are made: run this configuration, and this will change. |
 

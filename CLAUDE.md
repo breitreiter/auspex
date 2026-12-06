@@ -41,7 +41,7 @@ words in code, files, prose and the report, and no others for these things:
 | **value** | One choice on an axis, as declared data: parameters it sets, files it carries, who does the work, or a whole fixture. Its identity is its content. |
 | **configuration** | One value on every axis: what a try ran as. Its key is `axis=value,…` in the exam's axis order. The exam carries the ones it names, is asked for, or has tries of, never the cross product. |
 | **try** | One configuration, run once through every stage that applies in it, with the evidence. Several per configuration, because the agent is stochastic. |
-| **attempt** | One stage of one try (`bank/<exam>/<try id>/stages/<i>-<stage>/`). |
+| **attempt** | One stage of one try (`bank/<exam>/tries/<try id>/stages/<i>-<stage>/`). |
 | **bank** | Every try of an exam, whenever it was made. What one `auspex run` did, when, on what machine and at what versions, is a **log entry** (`log/<id>/`): a record, never a grouping a person reads results by. |
 | **live** | A mark on one value of an axis: the one in use now, and what the other values of that axis are compared with. A configuration is live by its values (the live value on every axis that has one), so several may be; none is marked live itself. An axis with no live value is held at its first value while another is varied (`Axes.HeldAt`); there is no `reference` (the user, 2026-11-29). |
 | **prediction** | One statement written before the tries are made: run this configuration, and this will change. Its lines are **changes**, each a check or a metric and a direction. It replaced "claim" (the user, 2026-11-25); "candidate" and "treatment" are not words here. |
@@ -50,14 +50,14 @@ words in code, files, prose and the report, and no others for these things:
 running text means the Auspex concept, write it with a capital: an Exam, a
 Stage, a Check, a Fixture, an Axis, a Value, a Configuration, a Try, an
 Attempt, the Bank, a Log Entry, Live, a Prediction, and the terms defined
-since the table (a Look, the Stop, a Start, a Snapshot, Orphaned, Stale,
+since the table (Practice, the Stop, a Start, a Snapshot, Orphaned, Stale,
 Kept). The same word in its general English sense stays lowercase: "one
 more try at the build", "a look at the file", "the value of a variable". So
 a capital tells the reader which is meant, and a term nobody has defined
 for them stands out as one to look up. It holds for docs, plans, the report,
 messages to the user and what Claude writes in a conversation. A literal is
 never changed: a command, a flag, a path, a file or field name, an
-identifier, a quoted line of output (`run --look`, `tries` in `exam.json`,
+identifier, a quoted line of output (`run --practice`, `tries` in `exam.json`,
 `bank/<exam>/`). Text written before this is lowercase and is brought over
 when it is next edited, not in one sweep, so a file may be mixed for a
 while; the rest of this file is.
@@ -436,6 +436,11 @@ The directories are for reading, not for namespaces: everything is
   `harbor.engine: modal` is refused with where it went (`HarborConfig.GoneWhere`), the code is at the git tag
   `modal-in-core`, and its plan, guide and example file are in `project/archive/` (`modal-runs.md` lists what it
   touched). The path for a remote engine went with it, having no other user.
+- **What is unsteady in Harbor sits behind one Auspex-facing surface** (the user, 2026-12-06, on taking Harbor's regrade
+  into `grade`). Something of Harbor's that changes between releases (a command and its flags, a layout it writes, a
+  name internal to it) is known to one file, which the rest of Auspex asks in Auspex's own words and is answered in
+  them, as `Run/Ingest.cs` already turns a trial into an Attempt and `Harbor/Compile.cs` alone knows the sidecar's
+  name. A new use of Harbor is built that way from the start, so a pin that breaks it is a change in one place.
 - **A check of the layer costs nothing.** Auspex checks that it drives
   Harbor and reads back what Harbor wrote, never Harbor itself and never a
   model: the unit tests, the gate (nb on Mock) and conformance (each vendor
@@ -682,27 +687,29 @@ The directories are for reading, not for namespaces: everything is
   (written again once known), and no part of the record, so a start never stales a try. It is said, as the uncommitted
   mark is: `list`, `grade`, `stats.json` `started_differently`, a comparison's caution and its cells'
   `start_differs`. A bare start is never compared with one through Harbor.
-- **A look is read, never counted** (slice 2 of `whole-configurations-build.md`, 2026-12-05). `run --look` makes
-  one try of each configuration asked for (`Bank.Missing(look: true)`), is never stopped (`Stop`), and marks its
-  log entry `look: true` (`BankAttempt.Look`). `Bank.Of` is the bank without looks, so every reader of it (gaps,
-  stale, the report, `compare`, `coverage`, predictions, adoption) never sees one; `Bank.All` has them and numbers
-  new tries after them; `Bank.Looks` and `BankSelection.Looks` are them, and `BankSelection.Read` (current and looks)
-  is what `grade` and `friction` read. `list` names them, `stats.json` `looks` counts them, the viewer lists them at
-  `/{exam}/looks` (`Measured.Looks`), and `publish --looks` takes them. Anything new that reads the bank picks
-  `Bank.Of` unless it grades or reads friction.
+- **Practice is read, never counted** (slice 2 of `whole-configurations-build.md`, 2026-12-05; called a look until
+  2026-12-06, when the user had it made a property of a Try under a plainer word). `run --practice` makes one Practice
+  Try of each configuration asked for (`Bank.Missing(practice: true)`), is never stopped (`Stop`, uncommitted files, a
+  snapshot git cannot make), and marks its log entry `practice: true` (`BankAttempt.Practice`, which still reads an
+  entry marked `look: true`). `Bank.Of` is the bank without Practice, so every reader of it (gaps, stale, the report,
+  `compare`, `coverage`, predictions, adoption) never sees one; `Bank.All` has them and numbers new tries after them;
+  `Bank.Practice` and `BankSelection.Practice` are them, and `BankSelection.Read` (current and Practice) is what
+  `grade` and `friction` read. `list` names them, `stats.json` `practice` counts them, the viewer lists them at
+  `/{exam}/practice` (`Measured.Practice`), and `publish --practice` takes them. Anything new that reads the bank
+  picks `Bank.Of` unless it grades or reads friction.
 - **A try is whole or it is not counted** (slice 3 of `whole-configurations-build.md`, 2026-12-05; the user, after
   lining stages up across tries was gamed out and dropped). Where the stages are not chained (`Parts.Apart`), the
   `stages` part has moved only when the try lacks a stage as it is now (`Parts.Lacking`): the try is stale, "lacks
   stage E", and `StaleAttempt.Lacks` names the stages when nothing else moved, which is what a back-fill would find
   its tries by. Back-fill is not built (the plan's "Back-fill, later" says what it needs); `run` makes whole tries.
   A stage taken out, or narrowed away by its `when`, stales nothing: its attempts are `BankAttempt.Orphaned`,
-  left out by `Bank.Of` as looks are, in `BankSelection.Orphaned`, and handed to nothing that grades or counts. A
-  look is never stale, so its attempt is orphaned only when no stage of that id applies. `Bank.Missing` makes whole
+  left out by `Bank.Of` as Practice Tries are, in `BankSelection.Orphaned`, and handed to nothing that grades or counts. A
+  Practice Try is never stale, so its attempt is orphaned only when no stage of that id applies. `Bank.Missing` makes whole
   tries, numbered after every try of the configuration.
 - **`run` and `publish` stop when no try of a configuration matches** (slice 4a of `whole-configurations-build.md`,
   2026-12-06). `Stop.Of` is the rule: a configuration asked for (for `publish`, each one named and not retired) with
   tries that are not lost, every one of them stale. It throws `AuspexStop`, which `Program` prints and turns into exit
-  3; nothing is made, no log entry written. `run --start-over` passes it; `--look` never meets it; `list` says when
+  3; nothing is made, no log entry written. `run --start-over` passes it; `--practice` never meets it; `list` says when
   `run` will stop. `auspex keep <exam> --part <part> --reason` (`Verbs.Keeping`, `keep/1`) writes
   `exams/<exam>/kept.json` (`Exam/Kept.cs`, `kept/1`, in no hash, not asked to be committed, never outdating a compiled
   check): for a part, a record holding `then` matches an exam holding `now`, on the author's word. `Parts.Moved` and
@@ -733,7 +740,8 @@ The directories are for reading, not for namespaces: everything is
   named configuration, missing is the exam's `tries` less its current
   tries that were not lost (`Bank.Missing`); a new try is numbered after
   every try of that configuration, and filed under an id of its own,
-  `bank/<exam>/<try id>/`. Nothing is continued: a try whose run died, or
+  `bank/<exam>/tries/<try id>/` (directly under `bank/<exam>/` for one made before 2026-12-06, read where it is:
+  `Layout.Try`). Nothing is continued: a try whose run died, or
   that lost a stage, is made again whole by the next `run`, and its
   directory stays. `grade`, `friction` and `report` read the current tries
   and list the stale ones; a new or changed check is a regrade of every
@@ -741,7 +749,9 @@ The directories are for reading, not for namespaces: everything is
   verdicts go `outdated` (above) until the tries are made again.
 - **What a try meets is kept, and marked when it was not committed** (the user, 2026-12-03; the snapshot, slice 1b of
   `whole-configurations-build.md`, 2026-12-05). `Runner.Start` takes `Snapshot.Take` before anything is made and
-  the log entry records it (`snapshot`); a root that is no repository (the tests' temp roots) gets none and no word.
+  the log entry records it (`snapshot`); a root that is no repository (the tests' temp roots) gets none and no word. A snapshot
+  git cannot make stops the run when files are uncommitted, since nothing can make that copy afterwards (the user,
+  2026-12-06), and is a warning when all is committed.
   `run` no longer refuses: `Verbs.Run` prints `Uncommitted.Said` for the files of the exam's directory or of a
   fixture's not in git's HEAD as they are (`Uncommitted.Files`), and `--uncommitted` does nothing for one version.
   `Runner.Run` records the list it is handed in the log entry (`uncommitted`). The files Auspex writes beside an exam

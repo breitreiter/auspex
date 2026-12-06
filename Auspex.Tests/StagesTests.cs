@@ -197,13 +197,13 @@ public class StagesTests
     }
 
     [Fact]
-    public void ALook_KeepsItsOtherStages_WhenOneIsRemoved()
+    public void APracticeTry_KeepsItsOtherStages_WhenOneIsRemoved()
     {
         using var repo = Smoke();
         var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, null, "a");
-        Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys, null, look: true);
+        Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys, null, practice: true);
         Remove(repo, "loops");
-        Assert.Equal(["plain", "uses-bash", "writes-a-file"], Selection(repo).Looks.Select(a => a.Stage).Order(StringComparer.Ordinal));
+        Assert.Equal(["plain", "uses-bash", "writes-a-file"], Selection(repo).Practice.Select(a => a.Stage).Order(StringComparer.Ordinal));
         Assert.Equal(0, Verbs.Grade(repo.Root, "smoke"));
     }
 }

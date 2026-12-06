@@ -42,9 +42,9 @@ public class StopTests
         Assert.Single(Bank.Entries(repo.Root, "smoke"));
         Assert.Single(repo.TryDirs("smoke"));
 
-        // A look never stops.
+        // A practice try never stops.
         var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, null, "a");
-        Assert.NotNull(Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys, null, look: true));
+        Assert.NotNull(Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys, null, practice: true));
         Assert.Throws<AuspexStop>(() => repo.Run("smoke"));
 
         var (_, log) = repo.Run("smoke", startOver: true);

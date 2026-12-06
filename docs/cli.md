@@ -19,7 +19,7 @@ auspex run <exam> --configuration <name>   # only that named configuration
 auspex run <exam> --value docs=rewritten   # that value, with every other axis at its live value, or its first
 auspex run <exam> --start-over   # make the tries though every earlier one no longer matches ("When no try matches")
 auspex keep <exam> --part <part> --reason "..."   # a part that moved is the same thing: the tries stale by it count again, on your word (exams/<exam>/kept.json; commit it); --json answers as keep/1
-auspex run <exam> --look     # one try of each configuration asked for, to read: graded, never counted ("Looking before measuring")
+auspex run <exam> --practice # a practice try of each configuration asked for, to read: graded, never counted ("Practice before measuring")
 auspex run <exam> --config exams/auspex.other.json   # another machine file in place of exams/auspex.json; also list, grade
 auspex build <exam>          # nothing run, no model: what each value changes in the starting workspace, and each configuration against its values alone; where tries no longer match and the workspace they began from is the one built now, kept.json entries by measurement
 auspex build <exam> --value docs=rewritten   # one value's change, with its text
@@ -176,7 +176,9 @@ Run it again with nothing missing and it ends `nothing to make`.
 
 A try is every stage that applies in its configuration, once, in one
 workspace. It is kept under an id of its own,
-`bank/<exam>/<try id>/stages/<i>-<stage>/`, and its manifests say which
+`bank/<exam>/tries/<try id>/stages/<i>-<stage>/` (directly under
+`bank/<exam>/` for a try made before 2026-12-06, which is read where it
+is), and its manifests say which
 configuration it ran as; its number (`/3/` above) is its place among
 that configuration's tries. A try comes out one of three ways:
 
@@ -269,7 +271,7 @@ Which is it?
   earlier ones stay where they are, left out.
 
 Once a try of the exam as it is now exists, the earlier ones are
-history: nothing stops, and `run` makes what is lacking. `run --look`
+history: nothing stops, and `run` makes what is lacking. `run --practice`
 never stops. `list`, `grade` and `report` never stop either; they say
 what no longer matches and go on, and `list` says when `run` will stop.
 
@@ -303,32 +305,37 @@ or fail for, of those the check applies to:
 grade: a check just added reads all new. `cannot be regraded from what
 was kept` is the outdated script check, above.
 
-## Looking before measuring
+## Practice before measuring
 
-`auspex run <exam> --look` makes one try of each configuration asked for
-(`--configuration`, `--value`, or every one the exam names), to be read.
-Nothing stops it: not uncommitted files, not a value changed under a
-name that made tries. Whatever the bank holds, it makes one try of each.
+A Try can be made as Practice: `auspex run <exam> --practice` makes one
+Practice Try of each Configuration asked for (`--configuration`,
+`--value`, or every one the Exam names), to be read. Nothing stops it:
+not uncommitted files, not a part that moved. Whatever the Bank holds,
+it makes one of each.
 
 ```
-$ auspex run cli-for-agents --look --configuration local
-cli-for-agents: a look, one try of local, to be read and never counted
+$ auspex run cli-for-agents --practice --configuration local
+cli-for-agents: practice, one try of local, to be read and never counted
 ```
 
-A look is graded and read for friction like any try, so its verdicts
-and its friction are there to read. It is never counted: it fills no
-try the exam wants, is never said to be stale, and no report,
-comparison, coverage or prediction reads it. `list` names the looks with
-their ids, the report says how many there are (`stats.json` `looks`),
-and the viewer lists them at `/<exam>/looks`, each opening its stages.
-A look is numbered among its configuration's tries, so a number still
-names one try, and its log entry says it is one (`look: true`).
-`publish` leaves looks out; `publish --looks` takes them, marked by
-their log entries.
+A Practice Try is graded and read for friction like any Try, so its
+verdicts and its friction are there to read. It is never counted: it
+fills no Try the Exam wants, is never Stale, and no report, comparison,
+coverage or Prediction reads it. `list` names the Practice Tries with
+their ids, the report says how many there are (`stats.json`
+`practice`), and the viewer lists them at `/<exam>/practice`, each
+opening its Stages. A Practice Try is numbered among its
+Configuration's Tries, so a number still names one Try, and its log
+entry says it is one (`practice: true`). `publish` leaves Practice
+Tries out; `publish --practice` takes them, marked by their log
+entries, except one made from uncommitted files, which is left out as
+any such Try is.
 
-Look while writing an exam, to see what the agent makes of a stage and
-whether the checks read it as you meant. Measure, with a plain `run`,
-once the exam is committed and what you want to know is a number.
+Practise while writing an Exam, to see what the agent makes of a Stage
+and whether the Checks read it as you meant. Measure, with a plain
+`run`, once the Exam is committed and what you want to know is a
+number. (Until 2026-12-06 this was `--look`, and a Practice Try was
+called a look; a log entry marked `look: true` is still read as one.)
 
 ## Committed, or said not to be
 
@@ -355,6 +362,14 @@ Auspex; `git for-each-ref refs/auspex/` lists them.
   Not the caches a tool leaves (`__pycache__` and the like) or a
   fixture's `source.exclude` directories.
 - **Outside a repository** there is no snapshot and nothing is said of it.
+- **When git cannot make it** (a stale lock, a full disk, a ref it
+  cannot write), what happens depends on whether anything would be
+  lost. With files of the Exam not committed, the snapshot would be the
+  only copy of what the Tries meet, and nothing can make it afterwards:
+  `run` stops before anything is made (exit 1) and says what git said.
+  Fix that, or commit the files, and run again. With everything
+  committed, git already has the files: `run` warns and goes on. A
+  Practice Try is never stopped.
 - **Still marked.** A try made while some of those files were not
   committed is counted like any other. The log entry lists the files
   (`uncommitted`), and `list`, the report and every comparison that reads

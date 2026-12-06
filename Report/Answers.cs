@@ -100,7 +100,7 @@ static class Answers
 
     static string Encoded(string s) => Uri.EscapeDataString(s);
     static string ConfigurationAddress(Exam exam, string key) => $"/{exam.Id}/configuration/{Encoded(key)}";
-    static string TryPath(Exam exam, string id) => Path.Combine(Layout.BankDir, exam.Id, id);
+    static string TryPath(string root, Exam exam, string id) => Path.GetRelativePath(root, Layout.Try(root, exam.Id, id)).Replace('\\', '/');
 
     /// <summary>The current tries as of a time, each stage with the id of its try.</summary>
     static List<(BankAttempt Attempt, string Id, DateTime Made)> Timed(List<BankAttempt> current) =>
@@ -175,7 +175,7 @@ static class Answers
             var c = axes.Of(key)!;
             var made = byKey.GetValueOrDefault(key)?.Rows.Where(r => ids.ContainsKey((key, r.N))).Select(r => (Row: r, Id: ids[(key, r.N)])).ToList() ?? [];
             return new SideAnswer(key, c.Name, standing.TryGetValue(key, out var together) ? together.State : null, ConfigurationAddress(exam, key),
-                made.Select(m => new TryAddress(m.Id, Iso(MadeAt(m.Id)!.Value), m.Row.Held, m.Row.Of, m.Row.Flagged, m.Row.Invalid, $"/{exam.Id}/try/{m.Id}", TryPath(exam, m.Id), m.Row.ToolCalls, m.Row.TokensIn, m.Row.DurationMs)).ToList());
+                made.Select(m => new TryAddress(m.Id, Iso(MadeAt(m.Id)!.Value), m.Row.Held, m.Row.Of, m.Row.Flagged, m.Row.Invalid, $"/{exam.Id}/try/{m.Id}", TryPath(root, exam, m.Id), m.Row.ToolCalls, m.Row.TokensIn, m.Row.DurationMs)).ToList());
         }
         // Which check: in how many of each side's counted tries each correctness check held. Counts, so a reader can see where a difference sits.
         List<CheckHeld>? ChecksOf(ComparedCell c)

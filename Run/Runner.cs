@@ -20,7 +20,7 @@ record LogEntry(
     string Id, string Exam, string ExamHash, List<SeenConfiguration> Configurations, List<Ref> StageHashes, List<AttemptRef> Attempts,
     string Created, string CommandLine, string Host,
     Dictionary<string, string> Versions, GitInfo? Repo, ResolvedNb Nb,
-    ResolvedHarbor? Harbor = null, List<string>? Stages = null, List<string>? Uncommitted = null, SnapshotRef? Snapshot = null, bool? Look = null)
+    ResolvedHarbor? Harbor = null, List<string>? Stages = null, List<string>? Uncommitted = null, SnapshotRef? Snapshot = null, bool? Practice = null, bool? Look = null)
 {
     /// <summary>The id a try's directory is named by.</summary>
     public string? IdOf(string key, int attempt) => Attempts.FirstOrDefault(a => a.Configuration == key && a.TryNumber == attempt)?.Id;
@@ -128,19 +128,19 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     /// again, whole, under the next number. Returns the id of the log entry written, or null when there was nothing to make.
     /// </summary>
     public static string? Run(string root, Exam exam, AuspexConfig config, string? nbOverride, string? runnerOverride, string commandLine, TextWriter log,
-        IReadOnlyCollection<string>? keys = null, List<string>? uncommitted = null, bool look = false, bool startOver = false)
+        IReadOnlyCollection<string>? keys = null, List<string>? uncommitted = null, bool practice = false, bool startOver = false)
     {
         if (Parts.Adopt(root, exam) is { } adopted) log.WriteLine(adopted);
-        // A look is made to be read and never counted, so nothing stops it: one try of each configuration asked for, whatever the bank holds.
-        if (!look && !startOver && Stop.Of(root, exam, keys) is { } stop) throw new AuspexStop(stop);
+        // A practice try is made to be read and never counted, so nothing stops it: one try of each configuration asked for, whatever the bank holds.
+        if (!practice && !startOver && Stop.Of(root, exam, keys) is { } stop) throw new AuspexStop(stop);
         var all = Bank.All(root, exam);
-        if (look)
+        if (practice)
         {
             var asked = exam.Assistants.Where(v => keys is null || keys.Contains(v.Id!)).ToList();
-            log.WriteLine($"{exam.Id}: a look, one try of {(asked.Count == 1 ? exam.Axes.Of(asked[0].Id!) is { } c ? c.Name ?? c.Label : asked[0].Id : $"each of {asked.Count} configurations")}, to be read and never counted");
-            return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, Bank.Missing(exam, all, keys, look: true), uncommitted, look: true);
+            log.WriteLine($"{exam.Id}: practice, one try of {(asked.Count == 1 ? exam.Axes.Of(asked[0].Id!) is { } c ? c.Name ?? c.Label : asked[0].Id : $"each of {asked.Count} configurations")}, to be read and never counted");
+            return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, Bank.Missing(exam, all, keys, practice: true), uncommitted, practice: true);
         }
-        Standing(exam, all.Where(a => !a.Look).ToList(), log, keys);
+        Standing(exam, all.Where(a => !a.Practice).ToList(), log, keys);
         var missing = Bank.Missing(exam, all, keys);
         if (missing.Count > 0) return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, missing, uncommitted);
         log.WriteLine("nothing to make");
@@ -169,7 +169,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
 
     /// <summary>A new run that makes the given tries, stage by stage: only what goes through Harbor among them is compiled.</summary>
     static string Start(string root, Exam exam, AuspexConfig config, string? nbOverride, string? runnerOverride, string commandLine, TextWriter log,
-        List<(Assistant Assistant, StageDef Stage, int TryNumber)> attempts, List<string>? uncommitted = null, bool look = false)
+        List<(Assistant Assistant, StageDef Stage, int TryNumber)> attempts, List<string>? uncommitted = null, bool practice = false)
     {
         var assistants = exam.Assistants.Where(v => attempts.Any(a => a.Assistant == v)).ToList();
         var tasks = exam.Stages.Where(t => attempts.Any(a => a.Stage == t)).ToList();
@@ -191,10 +191,16 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             Attempts: attempts.Select(a => new AttemptRef(a.Assistant.Id!, a.Stage.Id!, a.TryNumber, tryIds[(a.Assistant.Id!, a.TryNumber)])).ToList(),
             Created: Now(), CommandLine: commandLine, Host: Environment.MachineName,
             Versions: Versions(nb.Path), Repo: GitInfo(root), Nb: nb,
-            Stages: exam.StageIds, Uncommitted: uncommitted is { Count: > 0 } ? uncommitted : null, Look: look ? true : null);
+            Stages: exam.StageIds, Uncommitted: uncommitted is { Count: > 0 } ? uncommitted : null, Practice: practice ? true : null);
         // The exam, its fixtures and its runner as they are on disk, committed under a ref of the run's own, before anything is made.
         var (snapshot, noSnapshot) = Snapshot.Take(root, exam, id, nb.Runner?.Path);
-        if (noSnapshot is not null) log.WriteLine($"warning: no snapshot of {exam.Id} was made ({noSnapshot}); the tries are made all the same");
+        // With files not committed the snapshot is the only copy of what the tries meet, and nothing can make it afterwards: so the run
+        // stops here, before anything is made or written. With everything committed git has the files, and it is a warning. A practice
+        // try is never counted, so nothing stops it.
+        if (noSnapshot is not null && uncommitted is { Count: > 0 } && !practice)
+            throw new AuspexException($"{exam.Id}: git could not keep a copy of the exam as it is on disk ({noSnapshot}), and {(uncommitted.Count == 1 ? "1 file of it is" : $"{uncommitted.Count} files of it are")} not committed, "
+                + "so tries made now could never be made again as they were. Nothing was made. Fix what git said, or commit the files, and run again");
+        if (noSnapshot is not null) log.WriteLine($"warning: no snapshot of {exam.Id} was made ({noSnapshot}); the files are committed, so the tries are made all the same");
         entry = entry with { Snapshot = snapshot };
         var agents = assistants.Any(v => v.IsAgent);
         ResolvedRelay? relay = null;

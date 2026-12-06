@@ -2136,12 +2136,12 @@ one way and works; the question is whether it is the right way.
   is a part. To weigh: make the runner in effect a part, or keep it a
   condition and say it where the tries are read, as the uncommitted
   mark and a start that differs are said.
-- **What a look can be made of.** `run --look` (one try of each
-  configuration asked for, made to be read: graded, never counted in a
-  report or a comparison) is refused for a configuration the exam does
-  not carry and for a retired one, as a plain run is. To weigh, once
-  looks have been used: whether a look should be allowed of anything,
-  since nothing reads it.
+- **What a Practice Try can be made of.** `run --practice` (one Try of
+  each Configuration asked for, made to be read: graded, never counted
+  in a report or a comparison; called a look until 2026-12-06) is
+  refused for a Configuration the Exam does not carry and for a retired
+  one, as a plain run is. To weigh, once it has been used: whether
+  Practice should be allowed of anything, since nothing reads it.
 
 ## Back-fill the competitive research
 
@@ -2202,4 +2202,18 @@ four small fixes (a git `rev` held to a commit id; a bare checkout of a
 `acceptance.sh` and shakedown; `MinP`) and one decision in two halves
 (whether a Check that broke, or a provider that failed a vendor agent
 in the middle of its work, counts against the agent).
+
+## `grade` takes Harbor's regrade
+
+Decided by the user on 2026-12-06, to build after the work on Axes
+(`project/plans/whole-configurations.md`, "Harbor's grading"; the spike
+is in `project/learnings/harbor.md`, "Harbor's regrade"). A script
+Check changed after a Try was made through Harbor is then graded again
+by Harbor's verifier, with no agent started, in place of the verdict
+going `outdated` and the Try being made again. The user's condition:
+Harbor's unsteady parts sit behind one Auspex-facing surface, so that
+`grade` knows nothing of Harbor's command, layout or pins. In the same
+slice: declare the diff as an `[[artifacts]]` entry in the compiled
+task, collect the trajectory always, and extend the gate to regrade a
+Try and hold the verdicts to what a fresh Try gives.
 

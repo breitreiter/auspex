@@ -27,11 +27,11 @@ record PublishRefusal(string File, string Why);
 /// What `publish` answers (`publish/1`). Did is `published` or `refused`. Tries counts the tries published, NotGraded
 /// those among them with no grade under the checks as they are now. Names are the published files that still name this
 /// machine, said and never refused; Refused the files that stopped it, when it was. LeftOut counts the current tries
-/// made from uncommitted files, which are never published. Looks counts the looks (`run --look`) published with
-/// `--looks`, which their log entries mark (`look: true`) and nothing counts.
+/// made from uncommitted files, which are never published. Practice counts the practice tries (`run --practice`) published with
+/// `--practice`, which their log entries mark (`practice: true`) and nothing counts.
 /// </summary>
 record PublishAnswer(string Schema, string Exam, string Did, string Dir, int Tries, int NotGraded, int LogEntries, List<string> Fixtures, int Files,
-    List<string> Names, List<PublishRefusal> Refused, int LeftOut = 0, int Looks = 0)
+    List<string> Names, List<PublishRefusal> Refused, int LeftOut = 0, int Practice = 0)
 {
     public const string SchemaName = "publish/1";
 }
@@ -56,7 +56,7 @@ static partial class Publish
     /// would read there as lost. Built in a directory of its own inside dest, searched, read back as a bank, and only
     /// then moved into place, so a refusal leaves dest as it was. Dest may already hold other exams.
     /// </summary>
-    public static (PublishAnswer Answer, List<string> Said) Make(string root, Exam exam, string dest, PublishConfig? config, PublishMachine machine, bool withLooks = false)
+    public static (PublishAnswer Answer, List<string> Said) Make(string root, Exam exam, string dest, PublishConfig? config, PublishMachine machine, bool withPractice = false)
     {
         dest = Path.GetFullPath(dest);
         if (Directory.Exists(Layout.Bank(dest, exam.Id))) throw new AuspexException($"{Layout.Bank(dest, exam.Id)} exists: {dest} already holds {exam.Id}. Remove it, or publish to another directory");
@@ -70,10 +70,10 @@ static partial class Publish
         if (tries.Count == 0) throw new AuspexException(left == 0 ? $"{exam.Id} has no current tries to publish: `auspex run {exam.Id}` makes them"
             : $"{exam.Id} has no tries to publish: its {left} current {(left == 1 ? "try was" : "tries were")} made from uncommitted files, which `publish` leaves out. Commit the exam and its fixtures, and `auspex run {exam.Id}` makes tries that can be published");
         var notGraded = tries.Count(t => t.Any(a => a.Status == AttemptStatus.Completed && !Standard.Current(exam, exam.StageOf(a.Stage), a.Dir(root))));
-        // A look goes only when asked for, marked by its log entry, and like any try not when made from uncommitted files.
-        var looks = withLooks ? Bank.Looks(root, exam).Where(a => a.Entry.Uncommitted is not { Count: > 0 }).ToList() : [];
-        var lookTries = looks.Select(a => a.Try).Distinct().Order(StringComparer.Ordinal).ToList();
-        current = [.. current, .. looks];
+        // A practice try goes only when asked for, marked by its log entry, and like any try not when made from uncommitted files.
+        var practice = withPractice ? Bank.Practice(root, exam).Where(a => a.Entry.Uncommitted is not { Count: > 0 }).ToList() : [];
+        var practiceTries = practice.Select(a => a.Try).Distinct().Order(StringComparer.Ordinal).ToList();
+        current = [.. current, .. practice];
 
         var staging = Path.Combine(dest, $".publishing-{exam.Id}");
         if (Directory.Exists(staging)) Directory.Delete(staging, true);
@@ -122,7 +122,7 @@ static partial class Publish
                 said.Add("Nothing was written. A key-shaped string that a file of the exam or a fixture carries, committed and unchanged, is let through wherever it is quoted; any other key in a try's evidence cannot be edited out: move the try out of the bank, or leave the exam unpublished.");
                 return (new(PublishAnswer.SchemaName, exam.Id, "refused", dest, 0, 0, 0, [], 0, [], refused), said);
             }
-            ReadBack(staging, exam.Id, tries.Select(t => t.Key).ToList(), lookTries);
+            ReadBack(staging, exam.Id, tries.Select(t => t.Key).ToList(), practiceTries);
 
             // File by file: dest may hold this exam's directory already, made for a file another published exam borrows from
             // it, and a fixture another exam brought is the same one.
@@ -149,8 +149,8 @@ static partial class Publish
             }
             lines.Add($"{exam.Id}: published {tries.Count} {(tries.Count == 1 ? "try" : "tries")} from {entries.Count} log {(entries.Count == 1 ? "entry" : "entries")}, with {(fixtures.Count == 0 ? "no fixture" : "fixtures " + string.Join(", ", fixtures))}, to {dest}");
             if (notGraded > 0) lines.Add($"{notGraded} of them {(notGraded == 1 ? "is" : "are")} not yet graded under the checks as they are now, and will read so there: `auspex grade {exam.Id}` first brings them in");
-            if (lookTries.Count > 0) lines.Add($"and {lookTries.Count} {(lookTries.Count == 1 ? "look" : "looks")}, marked as such by {(lookTries.Count == 1 ? "its" : "their")} log {(lookTries.Count == 1 ? "entry" : "entries")}: in no number there either");
-            return (new(PublishAnswer.SchemaName, exam.Id, "published", dest, tries.Count, notGraded, entries.Count, fixtures, files.Count, names, [], left, lookTries.Count), lines);
+            if (practiceTries.Count > 0) lines.Add($"and {practiceTries.Count} {(practiceTries.Count == 1 ? "practice try" : "practice tries")}, marked as such by {(practiceTries.Count == 1 ? "its" : "their")} log {(practiceTries.Count == 1 ? "entry" : "entries")}: in no number there either");
+            return (new(PublishAnswer.SchemaName, exam.Id, "published", dest, tries.Count, notGraded, entries.Count, fixtures, files.Count, names, [], left, practiceTries.Count), lines);
         }
         finally
         {
@@ -276,12 +276,12 @@ static partial class Publish
     /// reads stale or lost means the published definition is not the one the tries were made under on this machine, and a
     /// root like that would show an empty report.
     /// </summary>
-    static void ReadBack(string staging, string examId, List<string> tries, List<string> looks)
+    static void ReadBack(string staging, string examId, List<string> tries, List<string> practice)
     {
         var problems = new List<Problem>();
         var exam = Exam.Load(staging, examId, problems) ?? throw new AuspexException($"{examId}: the published copy does not load, so nothing was written:\n" + string.Join("\n", problems));
         var selection = Bank.Select(staging, exam);
-        if (looks.Except(selection.Looks.Select(a => a.Try)).Any()) throw new AuspexException($"{examId}: a look would not read as one from the published copy, so nothing was written");
+        if (practice.Except(selection.Practice.Select(a => a.Try)).Any()) throw new AuspexException($"{examId}: a practice try would not read as one from the published copy, so nothing was written");
         var there = selection.Current.Select(a => a.Try).ToHashSet();
         if (tries.All(there.Contains)) return;
         var why = selection.Stale.Select(s => s.Why).Distinct().Take(3).ToList();

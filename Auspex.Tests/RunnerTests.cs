@@ -70,7 +70,7 @@ public class RunnerTests
 
         // The try, in the bank under an id of its own: its hooks' logs, what setup left, and a directory per stage in order.
         var tryDir = repo.TryDir("smoke", A, 1);
-        Assert.Equal(Path.Combine(repo.Root, "bank", "smoke"), Path.GetDirectoryName(tryDir));
+        Assert.Equal(Path.Combine(repo.Root, "bank", "smoke", "tries"), Path.GetDirectoryName(tryDir));
         Assert.Matches(@"^\d{8}-\d{4}-[a-z0-9]{4}$", Path.GetFileName(tryDir));
         Assert.Equal(["hooks", "met.json", "setup.patch", "stages"], Directory.GetFileSystemEntries(tryDir).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.Equal(["try.setup.log", "try.teardown.log"], Directory.GetFiles(Path.Combine(tryDir, "hooks")).Select(Path.GetFileName).Order(StringComparer.Ordinal));

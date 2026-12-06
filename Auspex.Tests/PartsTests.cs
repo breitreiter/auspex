@@ -264,7 +264,7 @@ public class PartsTests
         var (answer, _) = Auspex.Publish.Make(repo.Root, exam, dest, null, PublishMachine.This(repo.Root));
         Assert.Equal("published", answer.Did);
         var tryId = Path.GetFileName(repo.TryDir("smoke", A, 1));
-        Assert.True(File.Exists(Path.Combine(dest, "bank", "smoke", tryId, Layout.MetFile)));
+        Assert.True(File.Exists(Path.Combine(dest, "bank", "smoke", "tries", tryId, Layout.MetFile)));
         Assert.Equal(4, Bank.Select(dest, Exam.Load(dest, "smoke", [])!).Current.Count);
     }
 

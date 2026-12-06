@@ -45,15 +45,15 @@ static class Verbs
         return exit;
     }
 
-    /// <summary>The looks among some stages, as a phrase: "2 looks (a/3, b/3)", each with its try's id when asked; null when there are none.</summary>
-    internal static string? Looked(Exam exam, IEnumerable<BankAttempt> looks, bool ids = false)
+    /// <summary>The practice tries among some stages, as a phrase: "2 practice tries (a/3, b/3)", each with its try's id when asked; null when there are none.</summary>
+    internal static string? PracticeSaid(Exam exam, IEnumerable<BankAttempt> practice, bool ids = false)
     {
-        var tries = looks.DistinctBy(a => a.Try).Select(a => $"{(exam.Axes.Of(a.Configuration) is { } c ? c.Name ?? c.Label : a.Configuration)}/{a.TryNumber}{(ids ? $" {a.Try}" : "")}").ToList();
-        return tries.Count == 0 ? null : $"{tries.Count} {(tries.Count == 1 ? "look" : "looks")} ({string.Join(", ", tries)})";
+        var tries = practice.DistinctBy(a => a.Try).Select(a => $"{(exam.Axes.Of(a.Configuration) is { } c ? c.Name ?? c.Label : a.Configuration)}/{a.TryNumber}{(ids ? $" {a.Try}" : "")}").ToList();
+        return tries.Count == 0 ? null : $"{tries.Count} {(tries.Count == 1 ? "practice try" : "practice tries")} ({string.Join(", ", tries)})";
     }
 
     /// <summary>Make what the exam lacks: the configurations it names, or with --configuration or --value the one asked for.</summary>
-    public static int Run(string root, string examId, string? nbPath, string? runner, string? configFile = null, bool uncommitted = false, bool look = false, bool startOver = false)
+    public static int Run(string root, string examId, string? nbPath, string? runner, string? configFile = null, bool uncommitted = false, bool practice = false, bool startOver = false)
     {
         var problems = new List<Problem>();
         var config = Exam.LoadConfig(root, problems, configFile);
@@ -65,7 +65,7 @@ static class Verbs
         }
         (exam, var keys) = ForRun(root, exam, config.Judges ?? [], ValueFilters, ConfigurationName);
         // The stop comes before anything is written, a prediction's pin included (Runner.Run holds the same rule for its other callers).
-        if (!look && !startOver && Stop.Of(root, exam, keys) is { } stop) throw new AuspexStop(stop);
+        if (!practice && !startOver && Stop.Of(root, exam, keys) is { } stop) throw new AuspexStop(stop);
         // A prediction whose configuration is about to be run is pinned first: the standard it was made under is on record before the tries.
         foreach (var prediction in PredictionsOf(root, exam).Where(c => keys.Contains(c.Configuration.Key)))
             if (Predictions.Stamp(exam, prediction)) Console.WriteLine($"prediction {prediction.Name}: its standard pinned now, before its tries are made");
@@ -73,7 +73,7 @@ static class Verbs
         // nothing is refused: --uncommitted is accepted and does nothing, for one version.
         var files = Uncommitted.Files(root, exam);
         if (files.Count > 0) Console.WriteLine(Uncommitted.Said(files));
-        Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files, look, startOver);
+        Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files, practice, startOver);
         return 0;
     }
 
@@ -217,7 +217,7 @@ static class Verbs
     /// taken out of the records (Publish.Make). Exit 0 when published, 1 when refused or when there is nothing to publish.
     /// With `--json` the answer is `publish/1` in place of the lines.
     /// </summary>
-    public static int Publish(string root, string examId, string? dir, bool json, string? configFile, bool looks = false)
+    public static int Publish(string root, string examId, string? dir, bool json, string? configFile, bool practice = false)
     {
         if (dir is null) throw new AuspexException($"say where: auspex publish {examId} --dir <directory>");
         var problems = new List<Problem>();
@@ -226,7 +226,7 @@ static class Verbs
         // The stop, as `run` has it: over the configurations the exam names that are not retired.
         var retired = Retired.Load(exam);
         if (Stop.Of(root, exam, exam.Axes.Named.Where(c => !retired.ContainsKey(c.Name!)).Select(c => c.Key).ToList()) is { } stop) throw new AuspexStop(stop);
-        var (answer, said) = Auspex.Publish.Make(root, exam, dir, config.Publish, PublishMachine.This(root), looks);
+        var (answer, said) = Auspex.Publish.Make(root, exam, dir, config.Publish, PublishMachine.This(root), practice);
         if (json) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(answer, AnswerJson));
         else foreach (var line in said) Console.WriteLine(line);
         return answer.Did == "published" ? 0 : 1;
@@ -402,7 +402,7 @@ static class Verbs
         if (Auspex.Grade.OutdatedSummary(exam.Id, grades) is { } summary) Console.WriteLine(summary);
         foreach (var move in Standard.Moves(root, exam, selection.Current)) Console.WriteLine($"  the standard moved: {move.Sentence}");
         foreach (var spread in Starts.Spread(root, exam, selection.Current.Where(a => a.Counts))) Console.WriteLine($"  {spread.Sentence}");
-        if (Looked(exam, selection.Looks) is { } looked) Console.WriteLine($"  {looked}, graded with the rest and in no number");
+        if (PracticeSaid(exam, selection.Practice) is { } practised) Console.WriteLine($"  {practised}, graded with the rest and in no number");
         if (untouched == 0 && Configurations.NotGraded(root, exam, Bank.Select(root, exam).Current) is { Count: > 0 } left)
             Console.WriteLine($"  {left.Count} {(left.Count == 1 ? "try" : "tries")} not yet graded under the checks as they are now");
         else if (untouched > 0 && Configurations.NotGraded(root, exam, Bank.Select(root, exam).Current) is { Count: > 0 } rest)
@@ -603,7 +603,7 @@ static class Verbs
         if (unchecked_.Count > 0) Console.WriteLine($"  not checked against its values alone: {string.Join("; ", unchecked_)}  (`auspex build {exam.Id}`)");
         foreach (var u in Uncommitted.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
         foreach (var u in Starts.Spread(root, exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
-        if (Looked(exam, Bank.Looks(root, exam), ids: true) is { } looked) Console.WriteLine($"  {looked}: made to be read, graded, and never counted");
+        if (PracticeSaid(exam, Bank.Practice(root, exam), ids: true) is { } practised) Console.WriteLine($"  {practised}: made to be read, graded, and never counted");
         // Counted in tries, one line for each thing that moved, since a try is matched whole.
         foreach (var why in bank.Select(a => (a.Try, Why: Bank.Stale(exam, a), Lacks: Bank.Lacks(exam, a) is not null)).Where(x => x.Why is not null).Distinct().GroupBy(x => (x.Why, x.Lacks)))
             Console.WriteLine($"  {TryCount(why.Count())} no longer {(why.Count() == 1 ? "matches" : "match")}, not counted: {why.Key.Why}{(why.Key.Lacks ? $"  (nothing else moved; `auspex run {exam.Id} --start-over` makes whole tries in their place)" : "")}");
@@ -640,7 +640,7 @@ static class Verbs
         var selection = Bank.Select(root, exam, keys);
         if (selection.Current.Count == 0)
             throw new AuspexException($"exam '{exam.Id}' has no current tries{(keys is null ? "" : " within --value and --configuration")} to report; `auspex run {exam.Id}` makes them"
-                + (Looked(exam, selection.Looks) is { } looked ? $". It has {looked}, which a report never reads" : ""));
+                + (PracticeSaid(exam, selection.Practice) is { } practised ? $". It has {practised}, which a report never reads" : ""));
         var rows = Results.Collect(root, exam, selection.Current);
         var narrowed = string.Join(" ", (ValueFilters ?? []).Select(v => $"--value {v}").Append(ConfigurationName is null ? null : $"--configuration {ConfigurationName}").OfType<string>());
         var built = Stamp.Of(exam, selection, narrowed.Length > 0 ? narrowed : null, DateTime.UtcNow);
