@@ -116,8 +116,8 @@ public class ConformanceTests
         {
             var agent = exam.Axes.Value("assistant", assistant).Agent!;
             void Miss(string script, string what) => misses.Add($"{assistant}/{script}: {what}");
-            // A try is one script's stage alone, in the configuration of that script and this assistant.
-            string Attempt(string script) => bank.Single(a => a.Configuration == $"script={script},assistant={assistant}" && a.Stage == script).Dir(root);
+            // A try is one script's stage alone: this assistant in that script's scenario.
+            string Attempt(string script) => bank.Single(a => a.Configuration == Scenarios.Unit($"assistant={assistant}", script) && a.Stage == script).Dir(root);
             string Reason(string script) => Runner.ReadManifest(Path.Combine(Attempt(script), Layout.ManifestFile)).StatusReason ?? "";
             CountedCore? Core(string script) => File.Exists(Path.Combine(Attempt(script), Layout.CoreFile)) ? Runner.ReadJson<CountedCore>(Path.Combine(Attempt(script), Layout.CoreFile)) : null;
 
