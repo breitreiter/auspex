@@ -2115,33 +2115,14 @@ Not decided:
 
 Found on the way: adding an axis stales every try in the bank (issue 21).
 
-## Review three calls made while building whole configurations
+## Review three calls made while building whole configurations (**done** 2026-12-06)
 
-Left open by the user on 2026-12-06, when the plan's unconfirmed
-decisions were gone through (`project/plans/whole-configurations-build.md`,
-"Decided while writing this" and each slice's BUILT note). Each is built
-one way and works; the question is whether it is the right way.
-
-- **What `publish` stops for.** It stops (exit 3) only over the
-  configurations the exam names that are not retired. The plan said
-  every configuration with tries. Built narrower because a
-  configuration made once with `--value` cannot be retired, so stale
-  tries of it would block publishing for good. To weigh: whether such a
-  configuration should be retirable, or its stale tries said and left
-  out, and then whether the stop should cover it.
-- **`--runner` on the command line is a condition of a run, not a
-  part.** A try made with `--runner none` (a host shakedown) matches
-  like one made in the container the exam's runner names, and nothing
-  says the two were counted together. Only the runner the exam declares
-  is a part. To weigh: make the runner in effect a part, or keep it a
-  condition and say it where the tries are read, as the uncommitted
-  mark and a start that differs are said.
-- **What a Practice Try can be made of.** `run --practice` (one Try of
-  each Configuration asked for, made to be read: graded, never counted
-  in a report or a comparison; called a look until 2026-12-06) is
-  refused for a Configuration the Exam does not carry and for a retired
-  one, as a plain run is. To weigh, once it has been used: whether
-  Practice should be allowed of anything, since nothing reads it.
+Answered by the user: `publish` stops as built; `--runner` stays a
+condition and is said where the Tries are read (built,
+`Run/OtherRunner.cs`); Practice stays refused for a Configuration the
+Exam does not carry and for a retired one. Recorded in
+`project/plans/whole-configurations-build.md`, "Gone through with the
+user, 2026-12-06".
 
 ## Back-fill the competitive research
 

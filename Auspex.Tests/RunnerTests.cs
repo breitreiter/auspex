@@ -356,6 +356,30 @@ public class RunnerTests
     }
 
     [Fact]
+    public void ATryMadeWithAnotherRunnerThanTheExamNames_Matches_IsCounted_AndIsSaidWhereItIsRead()
+    {
+        using var repo = new TestRepo();
+        repo.WriteScript("runners/passthrough.sh", Passthrough);
+        StartSmoke(repo, One, runner: "runners/passthrough.sh");
+        var exam = repo.LoadExam("smoke");
+        Assert.Empty(OtherRunner.Of(exam, Bank.Select(repo.Root, exam).Current));
+
+        // A second try on the host, the runner the exam names set aside for the run: it matches, since the runner in effect is no part.
+        StartSmoke(repo, e => e["tries"] = 2, runner: "runners/passthrough.sh", runnerOverride: "none");
+        exam = repo.LoadExam("smoke");
+        var selection = Bank.Select(repo.Root, exam);
+        Assert.Empty(selection.Stale);
+        var said = Assert.Single(OtherRunner.Of(exam, selection.Current));
+        Assert.Equal((A, "Try 2 of a was made with no runner, not in the one the exam names (`--runner`): it is counted with the rest."), (said.Configuration, said.Sentence));
+
+        Grade.Attempts(repo.Root, exam, selection.Current, TextWriter.Null);
+        var (stats, _) = Configurations.Compute(repo.Root, exam, selection.Current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, selection.Current), null);
+        Assert.Equal(2, stats.Configurations.Single(c => c.Key == A).Tries!.Tries);
+        Assert.Equal(said.Sentence, Assert.Single(stats.OtherRunner!).Sentence);
+        Assert.Contains("## Made with another runner", Configurations.Markdown(stats, new FrictionRollup("", "smoke", [], null)));
+    }
+
+    [Fact]
     public void Checkout_OfAGitFixture_HasTheFilesAtTheRevision_AndNothingOfTheUpstream()
     {
         using var repo = new TestRepo();

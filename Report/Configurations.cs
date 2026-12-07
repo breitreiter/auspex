@@ -43,7 +43,7 @@ record AxisComparison(string Axis, string Value, string Live, List<ComparedCell>
 /// together. Judges are the endpoints whose verdicts the tries hold, each with the checks it graded, when any check asks a model.
 /// </summary>
 record ConfigurationsFile(string Schema, string Exam, bool Chained, List<AxisInfo> Axes, List<StageInfo> Stages, List<ConfigurationRow> Configurations, List<Dictionary<string, string>> Excluded,
-    List<AxisComparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null, List<UncommittedTries>? Uncommitted = null, List<StartedDifferently>? StartedDifferently = null, PracticeMade? Practice = null, List<KeptTries>? Kept = null);
+    List<AxisComparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null, List<UncommittedTries>? Uncommitted = null, List<StartedDifferently>? StartedDifferently = null, PracticeMade? Practice = null, List<KeptTries>? Kept = null, List<OtherRunnerTries>? OtherRunner = null);
 
 /// <summary>The practice tries (`run --practice`) the exam has: how many tries, and of which configurations. In no number; said so that nobody wonders where they went.</summary>
 record PracticeMade(int Tries, List<string> Configurations);
@@ -64,6 +64,7 @@ static class Configurations
         var moves = Standard.Moves(root, exam, current);
         var uncommitted = Auspex.Uncommitted.Of(exam, current);
         var kept = Auspex.Kept.Of(exam, current);
+        var otherRunner = Auspex.OtherRunner.Of(exam, current);
         var starts = Starts.Read(root, exam, current);
         var (tries, friction) = Tries.Compute(root, exam, current, bank, rows, built);
         var byKey = tries.Configurations.ToDictionary(v => v.Id);
@@ -88,7 +89,7 @@ static class Configurations
         var comparisons = new List<AxisComparison>();
         foreach (var (axis, def) in axes.Def.Where(a => a.Value.Live is not null))
             foreach (var value in def.Values!.Keys.Where(v => v != def.Live))
-                comparisons.Add(Compare(exam, byKey, standing, axis, value, def.Live!, moves: moves, uncommitted: uncommitted, starts: starts, kept: kept));
+                comparisons.Add(Compare(exam, byKey, standing, axis, value, def.Live!, moves: moves, uncommitted: uncommitted, starts: starts, kept: kept, otherRunner: otherRunner));
 
         var methods = "A configuration is one value on every axis. A try is every stage that applies in its configuration, once, in one workspace, and gives two numbers: "
             + "the correctness checks it held, and its flagged steps (the steps inside any friction point). "
@@ -105,7 +106,7 @@ static class Configurations
                 predictions is { Count: > 0 } ? PredictionOutcomes.Compute(exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null,
                 uncommitted.Count > 0 ? uncommitted : null, starts.Spread.Count > 0 ? starts.Spread : null,
                 Bank.Practice(root, exam) is { Count: > 0 } practice ? new PracticeMade(practice.Select(a => a.Try).Distinct().Count(), practice.Select(a => a.Configuration).Distinct().ToList()) : null,
-                kept.Count > 0 ? kept : null), friction);
+                kept.Count > 0 ? kept : null, otherRunner.Count > 0 ? otherRunner : null), friction);
     }
 
     /// <summary>
@@ -115,8 +116,8 @@ static class Configurations
     /// is "better here, worse there", and they are not read as one: opposite differences would cancel into "the same".
     /// </summary>
     public static AxisComparison Compare(Exam exam, IReadOnlyDictionary<string, ConfigurationTries> byKey, Dictionary<string, (string State, List<string> Paths)> standing,
-        string axis, string value, string against, IReadOnlyDictionary<string, string>? within = null, IReadOnlyList<StandardMove>? moves = null, IReadOnlyList<UncommittedTries>? uncommitted = null, StartsRead? starts = null, IReadOnlyList<KeptTries>? kept = null) =>
-        Compare(exam, byKey, standing, new Dictionary<string, string> { [axis] = value }, new Dictionary<string, string> { [axis] = against }, within, moves, uncommitted, starts, kept);
+        string axis, string value, string against, IReadOnlyDictionary<string, string>? within = null, IReadOnlyList<StandardMove>? moves = null, IReadOnlyList<UncommittedTries>? uncommitted = null, StartsRead? starts = null, IReadOnlyList<KeptTries>? kept = null, IReadOnlyList<OtherRunnerTries>? otherRunner = null) =>
+        Compare(exam, byKey, standing, new Dictionary<string, string> { [axis] = value }, new Dictionary<string, string> { [axis] = against }, within, moves, uncommitted, starts, kept, otherRunner);
 
     /// <summary>The tries, by configuration and number, with a completed stage that holds no grade under the standard as it is now.</summary>
     public static HashSet<(string Configuration, int TryNumber)> NotGraded(string root, Exam exam, IEnumerable<BankAttempt> current) =>
@@ -128,7 +129,7 @@ static class Configurations
     /// </summary>
     public static AxisComparison Compare(Exam exam, IReadOnlyDictionary<string, ConfigurationTries> byKey, Dictionary<string, (string State, List<string> Paths)> standing,
         IReadOnlyDictionary<string, string> change, IReadOnlyDictionary<string, string> instead, IReadOnlyDictionary<string, string>? within = null, IReadOnlyList<StandardMove>? moves = null,
-        IReadOnlyList<UncommittedTries>? uncommitted = null, StartsRead? starts = null, IReadOnlyList<KeptTries>? kept = null)
+        IReadOnlyList<UncommittedTries>? uncommitted = null, StartsRead? starts = null, IReadOnlyList<KeptTries>? kept = null, IReadOnlyList<OtherRunnerTries>? otherRunner = null)
     {
         var axes = exam.Axes!;
         // In the order the exam declares its axes, so a change reads the same however it was asked for.
@@ -184,6 +185,9 @@ static class Configurations
         // Where a side's tries match only because a part that moved was said to be the same thing.
         foreach (var same in (kept ?? []).Where(k => inIt.Any(c => c.Key == k.Configuration)))
             cautions.Add(same.Sentence);
+        // Where a side's tries had nb run another way than the exam names (a host shakedown beside tries made in the runner's container).
+        foreach (var other in (otherRunner ?? []).Where(o => inIt.Any(c => c.Key == o.Configuration)))
+            cautions.Add(other.Sentence);
         // Where a side's tries did not all begin from the same workspace: a difference may come from where they started.
         foreach (var spread in (starts?.Spread ?? []).Where(u => inIt.Any(c => c.Key == u.Configuration)))
             cautions.Add($"Not all from one start: {spread.Sentence}.");
@@ -353,6 +357,12 @@ static class Configurations
             md.AppendLine().AppendLine("## Kept as the same thing").AppendLine();
             md.AppendLine("A part of what these tries met changed after they were made, and the change was said to make no difference (`auspex keep`, in the exam's `kept.json`). They are counted here like any other try.").AppendLine();
             foreach (var k in same) md.AppendLine($"- {k.Sentence}");
+        }
+        if (stats.OtherRunner is { Count: > 0 } others)
+        {
+            md.AppendLine().AppendLine("## Made with another runner").AppendLine();
+            md.AppendLine("For these tries nb was not run the way the exam names (`--runner` on the command line; `none` runs it on the host). That is a condition of the run and no part of what a try is matched by, so they are counted here like any other try.").AppendLine();
+            foreach (var o in others) md.AppendLine($"- {o.Sentence}");
         }
         if (stats.Practice is { } practised)
             md.AppendLine().AppendLine($"{practised.Tries} {(practised.Tries == 1 ? "practice try" : "practice tries")} (`auspex run --practice`) of {string.Join(", ", practised.Configurations)} {(practised.Tries == 1 ? "is" : "are")} in the bank too, made to be read and in no number here.");

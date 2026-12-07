@@ -123,7 +123,12 @@ without putting the old words back, that is `auspex keep <exam>
 The checks, their scripts and the expected values are no part of it:
 they are the standard, and a change there is a regrade. Nor is what a
 reader sees (`about`, `note`, `labels`) or what the run was made under
-(versions, `--runner`, `auspex.json`), which the log entry keeps. Two
+(versions, `--runner`, `auspex.json`), which the log entry keeps. A Try
+made with `--runner` on the command line (`--runner none` runs nb on the
+host, a shakedown) is therefore counted with the Tries made the way the
+Exam names, and said to be wherever it is read: `list`, the report and
+every comparison carry "Try 2 of terse was made with no runner, not in
+the one the exam names (`--runner`): it is counted with the rest." Two
 things are not covered: a file a hook reads that is not the hook, and
 what an image step or a service does with what it is handed.
 

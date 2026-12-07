@@ -1002,4 +1002,15 @@ in each slice's BUILT note.
     `publish --practice`; an entry marked `look: true` is still read.
     Slice 2 above is written in the earlier word. What it does is unchanged, including that
     `publish` leaves one out when it was made from uncommitted files.
-
+- **The three calls left for review, answered by the user that evening:**
+  - **What `publish` stops for stays as built:** only the
+    Configurations the Exam names that are not retired.
+  - **`--runner` on the command line stays a condition and is said**
+    where the Tries are read (`Run/OtherRunner.cs`): a Try whose run had
+    another runner in effect than the Exam named, `--runner none`
+    included, is counted, and a sentence travels with it in `list`, the
+    report (`stats.json` `other_runner`, a section of `summary.md`) and
+    every comparison's cautions. Built the same day.
+  - **Practice stays refused** for a Configuration the Exam does not
+    carry and for a retired one: no use for it was seen, and it would
+    add special cases.

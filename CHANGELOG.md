@@ -8,6 +8,15 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A try made with another runner than the exam names is said to
+  be.** `--runner` on the command line (`none` runs nb on the host) is
+  a condition of a run and no part of what a try is matched by, so a
+  host shakedown was counted with tries made in the runner's container
+  and nothing said so. Such a try is still counted, and a sentence
+  travels with it: in `list`, in the report (`stats.json`
+  `other_runner`, a new optional field of `configurations/1`, and a
+  section of `summary.md`) and in the cautions of every comparison that
+  reads it.
 - **`code-change`'s `acceptance` no longer passes where it has nothing
   to check.** The script exited 0 for a stage with no acceptance tests,
   so `fix-null-deref` held a correctness check that checked nothing. It

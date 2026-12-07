@@ -602,6 +602,7 @@ static class Verbs
         var unchecked_ = axes.Configurations.Where(c => standing.GetValueOrDefault(c.Key).State == Combinations.NotChecked).Select(c => c.Name ?? c.Label).ToList();
         if (unchecked_.Count > 0) Console.WriteLine($"  not checked against its values alone: {string.Join("; ", unchecked_)}  (`auspex build {exam.Id}`)");
         foreach (var u in Uncommitted.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
+        foreach (var o in OtherRunner.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {o.Sentence}");
         foreach (var u in Starts.Spread(root, exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
         if (PracticeSaid(exam, Bank.Practice(root, exam), ids: true) is { } practised) Console.WriteLine($"  {practised}: made to be read, graded, and never counted");
         // Counted in tries, one line for each thing that moved, since a try is matched whole.
@@ -667,6 +668,7 @@ static class Verbs
         }
         foreach (var u in stats.Uncommitted ?? []) Console.WriteLine($"  {u.Sentence}");
         foreach (var k in stats.Kept ?? []) Console.WriteLine($"  {k.Sentence}");
+        foreach (var o in stats.OtherRunner ?? []) Console.WriteLine($"  {o.Sentence}");
         foreach (var (key, mixed) in built.Mixed ?? []) Console.WriteLine($"warning: the tries of {key} were made under mixed conditions: {string.Join("; ", mixed)}");
         foreach (var line in Bank.Describe(selection.Stale, "left out")) Console.WriteLine(line);
         if (Bank.DescribeOrphaned(selection.Orphaned) is { } orphaned) Console.WriteLine(orphaned);
