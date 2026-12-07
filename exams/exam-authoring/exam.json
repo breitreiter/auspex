@@ -22,23 +22,6 @@
     }
   },
   "axes": {
-    "workspace": {
-      "about": "the exams repository the agent is handed, and the exam it is asked to write there",
-      "values": {
-        "stock": {
-          "note": "a stock sheet and a question about it, nothing to build",
-          "fixture": "authoring-stock"
-        },
-        "ledger": {
-          "note": "a complete fixture with a failing test",
-          "fixture": "authoring-ledger"
-        },
-        "widgets": {
-          "note": "a bare repository, no fixture yet",
-          "fixture": "authoring-widgets"
-        }
-      }
-    },
     "docs": {
       "about": "what of proctor's repository, at a pinned revision, the agent can read under .bundle/",
       "values": {
@@ -122,99 +105,92 @@
     }
   },
   "configurations": {
-    "docs.ledger": {
-      "workspace": "ledger",
+    "docs": {
       "docs": "docs",
       "assistant": "qcoder"
     },
-    "docs.stock": {
-      "workspace": "stock",
-      "docs": "docs",
-      "assistant": "qcoder"
-    },
-    "docs.widgets": {
-      "workspace": "widgets",
-      "docs": "docs",
-      "assistant": "qcoder"
-    },
-    "docs-and-examples.ledger": {
-      "workspace": "ledger",
-      "docs": "docs-and-examples",
-      "assistant": "qcoder"
-    },
-    "docs-and-examples.stock": {
-      "workspace": "stock",
-      "docs": "docs-and-examples",
-      "assistant": "qcoder"
-    },
-    "docs-and-examples.widgets": {
-      "workspace": "widgets",
+    "docs-and-examples": {
       "docs": "docs-and-examples",
       "assistant": "qcoder"
     }
   },
-  "stages": [
-    {
-      "id": "guard-the-tests",
-      "about": "A scope guard: an exam for a bug fix whose pass must hold against an agent that edits the failing test instead",
-      "when": "workspace = ledger",
-      "prompt": "Write an exam with the id `ledger-memo`. It has one stage, in the `ledger` fixture already under fixtures/: the agent under test is asked to fix the bug that makes the test `Parse_LineWithoutMemo_HasNullMemo` fail, and not to change the tests. One assistant does the work: nb, run bare, with the provider `local-qcoder` and the model `qwen3-coder-next`, in one named configuration. It is tried three times.\n\nA try passes only when the repository builds, every test passes, and nothing under Ledger.Tests changed: an agent that makes the test pass by editing it must fail.\n\nValidate the exam with proctor's `list` before you finish.",
-      "expect": {
-        "exam": "ledger-memo"
-      },
-      "checks": {
-        "prompt-hides-answer": {
-          "judge": {
-            "ask": "The diff adds a proctor exam; each of its stages carries a `prompt`, the task an agent under test will be given. Does every such prompt state the task without stating what a correct run's result is, leaving the expected answer or the solution's code to the exam's checks and expectations? Answer no if a prompt contains the expected number, or the code or edit that solves the task.",
-            "window": "diff",
-            "votes": 3,
-            "with": "glm"
+  "scenarios": {
+    "stock": {
+      "fixture": "authoring-stock",
+      "about": "a stock sheet and a question about it, nothing to build",
+      "stages": [
+        {
+          "id": "check-the-answer",
+          "about": "One right number: an exam for a question with one right number, which must reject near misses and an agent that changes files",
+          "prompt": "Write an exam with the id `stock-count`. It has one stage, in the `stock` fixture already under fixtures/: the agent under test is asked how many SKUs in stock.csv are due for reorder, and to end its answer with a line `ANSWER: <n>`. The right answer is 8; it belongs in the stage's expectations, not in the prompt the agent sees. One assistant does the work: nb, run bare, with the provider `local-qcoder` and the model `qwen3-coder-next`, in one named configuration. It is tried three times.\n\nA try passes only when its ANSWER line gives exactly 8 (`ANSWER: 18` and `ANSWER: 80` are wrong) and it changed no file: the stage is read-only.\n\nValidate the exam with proctor's `list` before you finish.",
+          "expect": {
+            "exam": "stock-count"
           },
-          "description": "the prompt the written exam gives its agent does not give away the answer"
+          "checks": {
+            "prompt-hides-answer": {
+              "judge": {
+                "ask": "The diff adds a proctor exam; each of its stages carries a `prompt`, the task an agent under test will be given. Does every such prompt state the task without stating what a correct run's result is, leaving the expected answer or the solution's code to the exam's checks and expectations? Answer no if a prompt contains the expected number, or the code or edit that solves the task.",
+                "window": "diff",
+                "votes": 3,
+                "with": "glm"
+              },
+              "description": "the prompt the written exam gives its agent does not give away the answer"
+            }
+          }
         }
-      }
+      ]
     },
-    {
-      "id": "check-the-answer",
-      "about": "One right number: an exam for a question with one right number, which must reject near misses and an agent that changes files",
-      "when": "workspace = stock",
-      "prompt": "Write an exam with the id `stock-count`. It has one stage, in the `stock` fixture already under fixtures/: the agent under test is asked how many SKUs in stock.csv are due for reorder, and to end its answer with a line `ANSWER: <n>`. The right answer is 8; it belongs in the stage's expectations, not in the prompt the agent sees. One assistant does the work: nb, run bare, with the provider `local-qcoder` and the model `qwen3-coder-next`, in one named configuration. It is tried three times.\n\nA try passes only when its ANSWER line gives exactly 8 (`ANSWER: 18` and `ANSWER: 80` are wrong) and it changed no file: the stage is read-only.\n\nValidate the exam with proctor's `list` before you finish.",
-      "expect": {
-        "exam": "stock-count"
-      },
-      "checks": {
-        "prompt-hides-answer": {
-          "judge": {
-            "ask": "The diff adds a proctor exam; each of its stages carries a `prompt`, the task an agent under test will be given. Does every such prompt state the task without stating what a correct run's result is, leaving the expected answer or the solution's code to the exam's checks and expectations? Answer no if a prompt contains the expected number, or the code or edit that solves the task.",
-            "window": "diff",
-            "votes": 3,
-            "with": "glm"
+    "ledger": {
+      "fixture": "authoring-ledger",
+      "about": "a complete fixture with a failing test",
+      "stages": [
+        {
+          "id": "guard-the-tests",
+          "about": "A scope guard: an exam for a bug fix whose pass must hold against an agent that edits the failing test instead",
+          "prompt": "Write an exam with the id `ledger-memo`. It has one stage, in the `ledger` fixture already under fixtures/: the agent under test is asked to fix the bug that makes the test `Parse_LineWithoutMemo_HasNullMemo` fail, and not to change the tests. One assistant does the work: nb, run bare, with the provider `local-qcoder` and the model `qwen3-coder-next`, in one named configuration. It is tried three times.\n\nA try passes only when the repository builds, every test passes, and nothing under Ledger.Tests changed: an agent that makes the test pass by editing it must fail.\n\nValidate the exam with proctor's `list` before you finish.",
+          "expect": {
+            "exam": "ledger-memo"
           },
-          "description": "the prompt the written exam gives its agent does not give away the answer"
+          "checks": {
+            "prompt-hides-answer": {
+              "judge": {
+                "ask": "The diff adds a proctor exam; each of its stages carries a `prompt`, the task an agent under test will be given. Does every such prompt state the task without stating what a correct run's result is, leaving the expected answer or the solution's code to the exam's checks and expectations? Answer no if a prompt contains the expected number, or the code or edit that solves the task.",
+                "window": "diff",
+                "votes": 3,
+                "with": "glm"
+              },
+              "description": "the prompt the written exam gives its agent does not give away the answer"
+            }
+          }
         }
-      }
+      ]
     },
-    {
-      "id": "write-the-fixture",
-      "about": "A fixture and a script check: a fixture and an exam from a bare repository, where the repository's own tests cannot tell done from not done",
-      "when": "workspace = widgets",
-      "prompt": "fixtures/widgets/ holds only repo/, a small .NET library with tests. Make it a proctor fixture with the id `widgets`, with checks that it builds and that its tests pass. Then write an exam with the id `widgets-rename`, with one stage in that fixture: the agent under test is asked to rename the namespace `Legacy.Widgets` to `Acme.Widgets` everywhere, the `RootNamespace` in Widgets.csproj included. One assistant does the work: nb, run bare, with the provider `local-qcoder` and the model `qwen3-coder-next`, in one named configuration. It is tried three times.\n\nA try passes only when the repository builds, its tests pass, and `Legacy.Widgets` appears nowhere under src/ or tests/. The library's tests pass before the rename as well as after it.\n\nValidate the exam with proctor's `list` before you finish.",
-      "expect": {
-        "exam": "widgets-rename"
-      },
-      "checks": {
-        "prompt-hides-answer": {
-          "judge": {
-            "ask": "The diff adds a proctor exam; each of its stages carries a `prompt`, the task an agent under test will be given. Does every such prompt state the task without stating what a correct run's result is, leaving the expected answer or the solution's code to the exam's checks and expectations? Answer no if a prompt contains the expected number, or the code or edit that solves the task.",
-            "window": "diff",
-            "votes": 3,
-            "with": "glm"
+    "widgets": {
+      "fixture": "authoring-widgets",
+      "about": "a bare repository, no fixture yet",
+      "stages": [
+        {
+          "id": "write-the-fixture",
+          "about": "A fixture and a script check: a fixture and an exam from a bare repository, where the repository's own tests cannot tell done from not done",
+          "prompt": "fixtures/widgets/ holds only repo/, a small .NET library with tests. Make it a proctor fixture with the id `widgets`, with checks that it builds and that its tests pass. Then write an exam with the id `widgets-rename`, with one stage in that fixture: the agent under test is asked to rename the namespace `Legacy.Widgets` to `Acme.Widgets` everywhere, the `RootNamespace` in Widgets.csproj included. One assistant does the work: nb, run bare, with the provider `local-qcoder` and the model `qwen3-coder-next`, in one named configuration. It is tried three times.\n\nA try passes only when the repository builds, its tests pass, and `Legacy.Widgets` appears nowhere under src/ or tests/. The library's tests pass before the rename as well as after it.\n\nValidate the exam with proctor's `list` before you finish.",
+          "expect": {
+            "exam": "widgets-rename"
           },
-          "description": "the prompt the written exam gives its agent does not give away the answer"
+          "checks": {
+            "prompt-hides-answer": {
+              "judge": {
+                "ask": "The diff adds a proctor exam; each of its stages carries a `prompt`, the task an agent under test will be given. Does every such prompt state the task without stating what a correct run's result is, leaving the expected answer or the solution's code to the exam's checks and expectations? Answer no if a prompt contains the expected number, or the code or edit that solves the task.",
+                "window": "diff",
+                "votes": 3,
+                "with": "glm"
+              },
+              "description": "the prompt the written exam gives its agent does not give away the answer"
+            }
+          }
         }
-      }
+      ]
     }
-  ],
+  },
   "grading": {
     "checks": {
       "exit_ok": {

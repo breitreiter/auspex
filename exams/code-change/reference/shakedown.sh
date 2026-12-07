@@ -9,10 +9,10 @@ root="$(cd "$here/../.." && pwd)"
 solve=1; [ "${1:-}" = "--unsolved" ] && solve=0
 tmp=$(mktemp -d)
 bad=0
-# A stage belongs to the fixture its condition names: `when` is `<axis> = <value>`, and that value's `fixture`.
-for c in $(jq -r '.stages[].id' "$here/exam.json"); do
-  stage=$(jq -c --arg c "$c" '.stages[] | select(.id == $c)' "$here/exam.json")
-  f=$(jq -r --arg c "$c" '. as $e | .stages[] | select(.id == $c) | .when | capture("^(?<a>[a-z_-]+) = (?<v>.+)$") | $e.axes[.a].values[.v].fixture' "$here/exam.json")
+# A stage belongs to the fixture of the scenario it is listed in.
+for c in $(jq -r '.scenarios[].stages[].id' "$here/exam.json"); do
+  stage=$(jq -c --arg c "$c" '.scenarios[].stages[] | select(.id == $c)' "$here/exam.json")
+  f=$(jq -r --arg c "$c" '.scenarios[] | select(any(.stages[]; .id == $c)) | .fixture' "$here/exam.json")
   export AUSPEX_EXAM_DIR="$here" AUSPEX_FIXTURE="$root/fixtures/$f" AUSPEX_EXAM="$(basename "$here")" AUSPEX_CONFIGURATION=ref AUSPEX_STAGE="$c" AUSPEX_TRY_NUMBER=1
   export AUSPEX_ATTEMPT_DIR="$tmp/$c/attempt" AUSPEX_WORK="$tmp/$c/work"
   export AUSPEX_STAGE_JSON="$stage" AUSPEX_EXPECT="$(jq -c .expect <<<"$stage")"

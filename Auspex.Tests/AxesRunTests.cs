@@ -102,24 +102,20 @@ public class AxesRunTests
     }
 
     [Fact]
-    public void AStage_RunsOnlyWhereItsConditionHolds_AndATryIsTheStagesThatApply()
+    public void TheReport_HasEveryConfigurationARow_AndEachValueAgainstItsAxissLiveOne()
     {
-        using var repo = Smoke(e => e["stages"]![1]!["when"] = "tone = terse");
+        using var repo = Smoke();
         Run(repo);
-        var tries = Tries(repo);
-        Assert.False(Directory.Exists(Path.Combine(tries["docs=shipped,tone=plain,assistant=mock"], "stages", "2-write")));
-        Assert.True(Directory.Exists(Path.Combine(tries["docs=shipped,tone=terse,assistant=mock"], "stages", "2-write")));
-        // A try of one stage fills its configuration as a try of two fills another's.
         Assert.Contains("nothing to make", Run(repo));
 
-        // The report: every configuration a row, each value against its axis's live one, a try's checks counted of the stages it has.
+        // The report: every configuration a row, each value against its axis's live one, a try's checks counted of its stages.
         var exam = repo.LoadExam("smoke");
         var current = Bank.Select(repo.Root, exam).Current;
         Grade.Attempts(repo.Root, exam, current, TextWriter.Null);
         var (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
         Assert.Equal(Configurations.Schema, stats.Schema);
         Assert.All(stats.Configurations, c => Assert.Equal("made", c.State));
-        Assert.Equal([1, 2, 1, 2], stats.Configurations.Select(c => c.CorrectnessChecks));
+        Assert.Equal([2, 2, 2, 2], stats.Configurations.Select(c => c.CorrectnessChecks));
         Assert.Equal([true, true, false, false], stats.Configurations.Select(c => c.Live));
         var docs = Assert.Single(stats.Comparisons);
         Assert.Equal(("docs", "rewritten", "shipped"), (docs.Axis, docs.Value, docs.Live));

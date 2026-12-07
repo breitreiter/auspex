@@ -126,7 +126,8 @@ record OracleDef(string? Judge = null, int? Turns = null)
 /// and `arms` what axes replaced; both are here so a leftover is a problem rather than silently ignored.
 /// </summary>
 record ExamDef(string? Id, JsonNode? Arms, Hooks? Hooks, Grading? Grading, ExamNb? Nb = null, Dictionary<string, JsonNode?>? Labels = null, JsonNode? Tags = null, string? Description = null, HarborDef? Harbor = null, Limits? Limits = null, OracleDef? Oracle = null, SurfaceDef? Surface = null, int? Tries = null, string? Fixture = null, List<StageDef>? Stages = null, bool? Chained = null,
-    Dictionary<string, AxisDef>? Axes = null, Dictionary<string, Dictionary<string, string?>?>? Configurations = null, List<Dictionary<string, string?>?>? Exclude = null, Dictionary<string, ParamDef>? Params = null);
+    Dictionary<string, AxisDef>? Axes = null, Dictionary<string, Dictionary<string, string?>?>? Configurations = null, List<Dictionary<string, string?>?>? Exclude = null, Dictionary<string, ParamDef>? Params = null,
+    Dictionary<string, ScenarioDef?>? Scenarios = null);
 
 /// <summary>
 /// What the exam is testing, inside a fixture that holds much else: the tools, commands, docs and hosts that are the
@@ -209,12 +210,14 @@ record Problem(string File, string Field, string Message)
 sealed class Exam
 {
     /// <summary>Placeholders a program template may use; resolved per attempt by the runner.</summary>
-    public static readonly string[] Placeholders = ["prompt", "stage", "work", "provider", "model", "harness", "configuration", "try_number"];
+    public static readonly string[] Placeholders = ["prompt", "stage", "work", "provider", "model", "harness", "configuration", "scenario", "try_number"];
 
     public required string Id { get; init; }
     public required string Dir { get; init; }
     public required ExamDef Def { get; init; }
     public required List<StageDef> Stages { get; init; }
+    /// <summary>The scenarios the stages are grouped into, in declared order; none when the exam has `fixture` and `stages` at the top, and so one that has no name.</summary>
+    public List<Scenario> Scenarios { get; init; } = [];
     /// <summary>The fixtures the stages name, by id.</summary>
     public required Dictionary<string, Fixture> Fixtures { get; init; }
     public required string ProgramTemplate { get; init; }
@@ -401,6 +404,8 @@ sealed class Exam
         var def = ReadJson<ExamDef>(examFile, problems);
         if (def is null) return null;
         var before = problems.Count;
+        // `scenarios` as the stages and the axis the rest of this reads (Scenarios): from here on a scenario is a value of a reserved axis.
+        def = Auspex.Scenarios.Expand(def, (field, message) => problems.Add(new Problem(rel(examFile), field, message)), out var scenarios);
 
         // The earlier shape, said once and plainly: an exam is stages and axes in exam.json (plans/axes-build.md, slice 7).
         if (def.Stages is null || def.Axes is null)
@@ -474,7 +479,7 @@ sealed class Exam
         {
             template = File.ReadAllText(templateFile);
             foreach (Match m in Regex.Matches(template, @"\{\{\s*([^}]*?)\s*\}\}"))
-                if (m.Groups[1].Value is var name && name.StartsWith("axis.") && def.Axes.ContainsKey(name[5..])) continue;
+                if (m.Groups[1].Value is var name && name.StartsWith("axis.") && name[5..] != Auspex.Scenarios.Axis && def.Axes.ContainsKey(name[5..])) continue;
                 else if (name.StartsWith("param.") && (def.Params?.ContainsKey(name[6..]) == true || fixtures.Values.Any(f => f.Def.Params?.ContainsKey(name[6..]) == true))) continue;
                 else if (name == "task")
                     problems.Add(new Problem(rel(templateFile), m.Value, "renamed: {{stage}}, the stage's id"));
@@ -499,6 +504,7 @@ sealed class Exam
             Dir = dir,
             Def = def,
             Stages = tasks,
+            Scenarios = scenarios,
             Fixtures = fixtures,
             ProgramTemplate = template,
             Hash = HashDefinition(root, dir, def, tasks, fixtures.Values),
@@ -563,8 +569,8 @@ sealed class Exam
         if (def.Stages!.Count == 0) Add("stages", "at least one stage is required");
         foreach (var (stage, i) in def.Stages.Select((s, i) => (s, i)))
         {
-            var at = $"stages[{i}].";
             if (stage is null) { Add($"stages[{i}]", "a stage is an object, not null"); continue; }
+            var at = stage.At.Length > 0 ? stage.At : $"stages[{i}].";
             if (string.IsNullOrWhiteSpace(stage.Id)) Add(at + "id", "required");
             else if (!Regex.IsMatch(stage.Id, "^[a-z0-9][a-z0-9-]*$")) Add(at + "id", "stage ids are path segments: lowercase letters, digits and hyphens");
             else if (stages.Any(s => s.Id == stage.Id)) Add(at + "id", $"'{stage.Id}' is already a stage of this exam");
@@ -824,7 +830,7 @@ sealed class Exam
         }
         if (assistants.FirstOrDefault(a => a.IsAgent && StagesOf(a) is { Count: > 1 } several && several.Any(s => s.Oracle is not null)) is { } staged)
             add("axes", $"not yet: '{staged.Id}' runs through Harbor a try of {StagesOf(staged).Count} stages, and one of them names an answer sheet; Harbor's simulated user answers one task, not a step of several. "
-                + "Give it a try of one stage (a stage's `when`), or run it bare, where nb's own oracle answers");
+                + "Give the stage with the sheet a scenario of one stage, or run it bare, where nb's own oracle answers");
         foreach (var assistant in assistants.Where(a => a.IsVendor && StagesOf(a).Any(s => s.Oracle is not null)))
             add("axes", $"not yet: '{assistant.Id}' is {assistant.Agent}, and stage {StagesOf(assistant).First(s => s.Oracle is not null).Id} names an answer sheet, and an oracle runs on nb only. Through Harbor's simulated user, {assistant.Agent} would leave no ATIF trajectory to grade (plans/oracle-in-proctor.md)");
     }

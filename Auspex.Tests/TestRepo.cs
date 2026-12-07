@@ -40,8 +40,8 @@ sealed class TestRepo : IDisposable
         CopyDirectory(source, Path.Combine(Root, "exams", examId));
         var exam = JsonNode.Parse(File.ReadAllText(Path.Combine(Root, "exams", examId, "exam.json")))!;
         if (exam["fixture"]?.GetValue<string>() is { } examFixture) CopyFixture(examFixture);
-        // A world axis names a fixture per value.
-        foreach (var fixture in (exam["axes"] as JsonObject ?? []).SelectMany(a => (a.Value?["values"] as JsonObject ?? []).Select(v => v.Value?["fixture"]?.GetValue<string>())).OfType<string>())
+        // Each scenario names its own.
+        foreach (var fixture in (exam["scenarios"] as JsonObject ?? []).Select(s => s.Value?["fixture"]?.GetValue<string>()).OfType<string>().Distinct())
             CopyFixture(fixture);
         WriteAuspexConfig();
         return Path.Combine(Root, "exams", examId);
@@ -148,8 +148,8 @@ sealed class TestRepo : IDisposable
     }
 
     /// <summary>
-    /// The gate exam as two stages, each on one value of an `ending` axis, so a try is one stage: plain names an answer
-    /// sheet, writes does not. Each is named bare and through Harbor, where the one with the sheet is a plain task.
+    /// The gate exam as two scenarios of one stage each, so a try is one stage: plain names an answer sheet, writes does
+    /// not. The configurations are bare and harbor, where the try with the sheet is a plain task.
     /// </summary>
     public static TestRepo GateWithOracle(string sheet = "# Answers\n\n## deploy-target\nStaging only.\n", string path = "oracle/plain.md")
     {
@@ -159,16 +159,12 @@ sealed class TestRepo : IDisposable
         repo.EditJson("gate/exam.json", e =>
         {
             var stages = e["stages"]!.AsArray().Select(s => s!.AsObject()).Where(s => s["id"]!.GetValue<string>() is "plain" or "writes").Select(s => s.DeepClone().AsObject()).ToList();
-            foreach (var stage in stages) stage["when"] = $"ending = {stage["id"]!.GetValue<string>()}";
             stages.Single(s => s["id"]!.GetValue<string>() == "plain")["oracle"] = path;
-            e["stages"] = new JsonArray(stages.ToArray<JsonNode?>());
-            var axes = new JsonObject { ["ending"] = JsonNode.Parse("""{ "about": "which stage a try is", "values": { "plain": { "note": "the stage with the sheet" }, "writes": { "note": "the stage that writes" } } }""") };
-            foreach (var (name, axis) in e["axes"]!.AsObject().ToList()) { e["axes"]!.AsObject().Remove(name); axes[name] = axis; }
-            e["axes"] = axes;
-            e["configurations"] = JsonNode.Parse("""
-                { "plain-bare": { "ending": "plain", "route": "bare" }, "plain-harbor": { "ending": "plain", "route": "harbor" },
-                  "writes-bare": { "ending": "writes", "route": "bare" }, "writes-harbor": { "ending": "writes", "route": "harbor" } }
-                """);
+            var fixture = e["fixture"]!.GetValue<string>();
+            e.Remove("stages");
+            e.Remove("fixture");
+            e["scenarios"] = new JsonObject(stages.Select(s => KeyValuePair.Create(s["id"]!.GetValue<string>(), (JsonNode?)new JsonObject { ["fixture"] = fixture, ["stages"] = new JsonArray(s) })));
+            e["configurations"] = JsonNode.Parse("""{ "bare": { "route": "bare" }, "harbor": { "route": "harbor" } }""");
         });
         return repo;
     }

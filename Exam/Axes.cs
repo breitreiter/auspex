@@ -295,8 +295,9 @@ sealed class Axes
             if (!Regex.IsMatch(name, ValueName)) Add(at, "a configuration is named in lowercase letters, digits, dots, hyphens and underscores");
             if (values is null) { Add(at, "a configuration is one value per axis: {axis: value, …}"); continue; }
             foreach (var (axis, value) in values)
-                if (value is null || Undeclared(axis, value) is not null) Add($"{at}.{axis}", value is null ? "a value's name" : Undeclared(axis, value)!);
-            foreach (var missing in axes.Keys.Where(a => !values.ContainsKey(a)))
+                if (axis == Scenarios.Axis) Add($"{at}.{axis}", "a configuration names no scenario: it runs in every one");
+                else if (value is null || Undeclared(axis, value) is not null) Add($"{at}.{axis}", value is null ? "a value's name" : Undeclared(axis, value)!);
+            foreach (var missing in axes.Keys.Where(a => a != Scenarios.Axis && !values.ContainsKey(a)))
                 Add(at, $"names no value for axis '{missing}'; a configuration is one value on every axis");
         }
         foreach (var (entry, i) in (def.Exclude ?? []).Select((e, i) => (e, i)))
@@ -304,7 +305,8 @@ sealed class Axes
             var at = $"exclude[{i}]";
             if (entry is null or { Count: 0 }) { Add(at, "an exclusion names the values that cannot go together: {axis: value, …}"); continue; }
             foreach (var (axis, value) in entry)
-                if (value is null || Undeclared(axis, value) is not null) Add($"{at}.{axis}", value is null ? "a value's name" : Undeclared(axis, value)!);
+                if (axis == Scenarios.Axis) Add($"{at}.{axis}", "every configuration runs in every scenario: an exam with a pair that cannot run is two exams");
+                else if (value is null || Undeclared(axis, value) is not null) Add($"{at}.{axis}", value is null ? "a value's name" : Undeclared(axis, value)!);
         }
         if (problems > 0) return null;
 
@@ -334,18 +336,21 @@ sealed class Axes
             }
 
         var excluded = (def.Exclude ?? []).Select(e => (IReadOnlyDictionary<string, string>)e!.ToDictionary(k => k.Key, k => k.Value!)).ToList();
-        var named = (def.Configurations ?? []).ToDictionary(k => k.Key, k => string.Join(",", axes.Keys.Select(a => $"{a}={k.Value![a]}")));
-        foreach (var group in named.GroupBy(k => k.Value).Where(g => g.Count() > 1))
+        // A name is a configuration's, and with scenarios it runs in every one: one key a scenario, all under the one name.
+        var places = axes.TryGetValue(Scenarios.Axis, out var scenarioAxis) ? scenarioAxis!.Values!.Keys.Select(s => (string?)s).ToList() : [null];
+        var own = (def.Configurations ?? []).ToDictionary(k => k.Key, k => string.Join(",", axes.Keys.Where(a => a != Scenarios.Axis).Select(a => $"{a}={k.Value![a]}")));
+        foreach (var group in own.GroupBy(k => k.Value).Where(g => g.Count() > 1))
             Add($"configurations.{group.Last().Key}", $"the same values as '{group.First().Key}'; a configuration has one name");
         if (problems > 0) return null;
-        var loaded = new Axes { Def = axes!, Excludes = excluded, Names = named.ToDictionary(k => k.Value, k => k.Key), ValueHashes = hashes, Conditions = conditions, WorldAxis = world };
+        var named = own.SelectMany(k => places.Select(s => (Name: k.Key, Key: Scenarios.Unit(k.Value, s)))).ToList();
+        var loaded = new Axes { Def = axes!, Excludes = excluded, Names = named.ToDictionary(k => k.Key, k => k.Name), ValueHashes = hashes, Conditions = conditions, WorldAxis = world };
         foreach (var (name, key) in named)
         {
             var c = loaded.Of(key)!;
             if (c.Excluded) Add($"configurations.{name}", "is excluded by exclude; a named configuration is one that can be made");
             else if (!stages.Any(s => loaded.Applies(s, c))) Add($"configurations.{name}", $"no stage applies in {c.Label}; give it one, or do not name it");
         }
-        loaded.Carry(named.Values);
+        loaded.Carry(named.Select(k => k.Key));
         // Asked for or already made, and not named: carried when it can be made today, and otherwise left out, for whoever asked to say so.
         loaded.Carry((also ?? []).Where(key => loaded.Of(key) is { } c && stages.Any(s => loaded.Applies(s, c))));
 

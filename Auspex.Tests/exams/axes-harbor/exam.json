@@ -1,13 +1,13 @@
 {
   "id": "axes-harbor",
-  "description": "A scripted control for axes through Harbor: nb on Mock as the agent in the fixture's image, with a toolchain set as a build argument, a README laid into the image's repository, and a stage that applies on one toolchain only. No model.",
+  "description": "A scripted control for axes through Harbor: nb on Mock as the agent in the fixture's image, with a toolchain set as a build argument and a README laid into the image's repository. No model.",
   "tries": 1,
   "fixture": "toolchain",
   "harbor": { "version": "0.24.0" },
   "limits": { "wall_ms": 120000 },
   "stages": [
     { "id": "read", "about": "read the README and the toolchain the image was built with", "prompt": "MOCK:tool=bash cat README.md /etc/toolchain" },
-    { "id": "modern-only", "about": "a stage that only makes sense on the newer toolchain", "when": "toolchain != 1.20", "prompt": "MOCK:tool=bash cat /etc/toolchain" }
+    { "id": "again", "about": "read the toolchain once more, so a try has two steps", "prompt": "MOCK:tool=bash cat /etc/toolchain" }
   ],
   "axes": {
     "toolchain": { "about": "the toolchain version the image is built with; the customer's, not ours", "values": {

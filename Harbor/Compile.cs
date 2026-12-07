@@ -551,7 +551,7 @@ static class HarborCompile
         // Declared axes and text parameters, as a hook or a check has them on the bare path. A tree is files and a secret is kept out of files.
         if (exam.Axes.Of(key) is { } configuration)
         {
-            foreach (var (axis, value) in configuration.Values) values["AUSPEX_AXIS_" + axis.ToUpperInvariant().Replace('-', '_')] = value;
+            Scenarios.Tell(values, key, configuration.Values.Select(v => KeyValuePair.Create(v.Axis, v.Value)));
             var fixture = exam.FixtureOf(task);
             var given = exam.Axes.Params(configuration, exam.Def, fixture, exam.Dir);
             foreach (var (name, declared) in (exam.Def.Params ?? []).Concat(fixture?.Def.Params ?? []))

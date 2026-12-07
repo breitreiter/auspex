@@ -89,21 +89,34 @@ today by one string, `Assistant.Id`, the key. About 240 places in 33
 files group by it. Slice 6 takes Axes out and rewrites what that string
 is made from.
 
-So in slice 5 **the unit stays one string and is made of two names.**
-An Exam's `Assistants` are one for every Configuration it carries in
-every Scenario; each has `Configuration` (the key of its Axes),
-`Scenario` (the id, or null) and `Id`, which is the key alone with one
-Scenario and `<key>@<scenario>` otherwise. `Id` is what the code groups
-by, and it is written to no file a person or a program reads: the edges
-below split it.
+So in slice 5 **the unit stays one string, and inside the code the
+Scenario is carried as a reserved Axis.** `Exam.Load` reads `scenarios`
+and hands the rest of the code what it already understands: an Axis
+named `scenario`, first, whose Values are the Scenarios (each naming
+its Fixture), and each Stage applying where `scenario = <its own>`. A
+unit's `Id` is then the key it has today, `scenario=fetchcli,assistant=qwen`,
+and it is written to no file a person or a program reads: the edges
+below split it into a Configuration (`assistant=qwen`) and a Scenario
+(`fetchcli`), and join them again on reading. An Exam with one Scenario
+has no such Axis and is untouched. (Written first as `<key>@<scenario>`
+with the Configurations kept apart from the units; that left every
+place that walks `Axes.Configurations` and looks a unit up by `c.Key`
+to be found by hand, some of them failing quietly.)
 
 - **Why not a second field everywhere.** A place left grouping by
   Configuration alone would add two Scenarios' Tries together and say
   nothing. With the unit kept whole, a place not yet converted shows a
   clumsy name and counts right.
-- **What this is not.** The Scenario is in no key, is no Axis, is held
-  at nothing and is compared with nothing. `Configurations.Compare`
-  never varies it.
+- **What a Scenario is held to, so that it is no Axis to an author:**
+  `scenario` is refused as an Axis's name; a named Configuration, an
+  `exclude` entry, `--value` and `compare` may not name it;
+  `AUSPEX_AXIS_SCENARIO` and `{{axis.scenario}}` do not exist; it is
+  in no list of Axes that is printed, reported or shown; nothing is
+  compared along it. `Axes.ScenarioAxis` is the one name, and
+  `Exam.Split` and `Exam.Unit` the two functions, that know.
+- **Slice 6 takes Axes out,** this reserved one with them. What stays
+  from slice 5 is the files, which already say Configuration and
+  Scenario apart.
 
 **The edges, each converted and tested:**
 
@@ -187,8 +200,8 @@ six.
 
 - One Scenario has no name anywhere, not even `default`.
 - `tries` is one number for the Exam, not one a Scenario.
-- The unit's `Id` is `<key>@<scenario>` and the compiled task's
-  directory carries it.
+- Inside, the Scenario is a reserved Axis until slice 6; the compiled
+  task's directory is `harbor/tasks/<key>@<scenario>/<exam>/`.
 - No `answer/2` yet.
 - `--configuration <name>` selects the Configuration in every
   Scenario, and `--scenario` narrows it.

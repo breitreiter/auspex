@@ -145,19 +145,6 @@ public class StagesTests
     }
 
     [Fact]
-    public void AStageNarrowedAwayFromOneConfiguration_OrphansItsAttemptThere_AndTouchesNoOther()
-    {
-        using var repo = Smoke(both: true);
-        repo.Run("smoke");
-        repo.EditStage("smoke", "loops", s => s["when"] = "extra = smoke");
-        var selection = Selection(repo);
-        Assert.Empty(selection.Stale);
-        Assert.Equal($"{A}/1/loops", Assert.Single(selection.Orphaned).Label);
-        Assert.Equal(3, selection.Current.Count(a => a.Configuration == A));
-        Assert.Equal(4, selection.Current.Count(a => a.Configuration == B));
-    }
-
-    [Fact]
     public void AStageAdded_AndAnotherPartMoved_IsStaleForBoth_AndLacksNothingAFillCouldGive()
     {
         using var repo = Smoke();

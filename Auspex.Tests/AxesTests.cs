@@ -89,11 +89,10 @@ public class AxesTests
     }
 
     [Fact]
-    public void AStagesCondition_SaysWhereItApplies_AndAnExclusionRemovesAConfiguration()
+    public void AnExclusionRemovesAConfiguration_AndOnlyWhatIsNamedIsCarried()
     {
         using var repo = Smoke(e =>
         {
-            e["stages"]![0]!["when"] = "docs = rewritten and assistant != b";
             e["exclude"] = JsonNode.Parse("""[ { "docs": "rewritten", "assistant": "b" } ]""");
             e["configurations"] = JsonNode.Parse("""{ "shipped": { "docs": "as-shipped", "assistant": "a" } }""");
         });
@@ -101,7 +100,6 @@ public class AxesTests
         var axes = exam.Axes!;
 
         string[] every = ["docs=as-shipped,assistant=a", "docs=as-shipped,assistant=b", "docs=rewritten,assistant=a", "docs=rewritten,assistant=b"];
-        Assert.Equal([2, 2, 3, 2], every.Select(key => exam.Stages.Count(s => axes.Applies(s, axes.Of(key)!))));
         Assert.Equal([false, false, false, true], every.Select(key => axes.Of(key)!.Excluded));
         Assert.Equal("shipped", axes.Of(every[0])!.Name);
         // Only what is named is carried.
@@ -112,26 +110,84 @@ public class AxesTests
         Assert.Contains(repo.Problems("smoke"), p => p.Field == "configurations.never" && p.Message.Contains("is excluded"));
     }
 
+    /// <summary>Smoke with its stages in two scenarios, each naming its fixture: the first stage in `note`, the rest in `empty`.</summary>
+    static void TwoScenarios(JsonObject e)
+    {
+        var stages = e["stages"]!.AsArray().Select(s => s!.DeepClone()).ToList();
+        e.Remove("fixture");
+        e.Remove("stages");
+        e["configurations"] = JsonNode.Parse("""{ "shipped": { "docs": "as-shipped", "assistant": "a" }, "other": { "docs": "rewritten", "assistant": "b" } }""");
+        e["scenarios"] = new JsonObject
+        {
+            ["note"] = new JsonObject { ["fixture"] = "note", ["about"] = "a repository with a note", ["stages"] = new JsonArray(stages[0]) },
+            ["empty"] = new JsonObject { ["fixture"] = "empty", ["stages"] = new JsonArray([.. stages.Skip(1)]) },
+        };
+    }
+
     [Fact]
-    public void AWorldAxis_NamesTheFixturePerValue_AndAStageBelongsToTheWorldItsConditionNames()
+    public void AScenario_NamesItsFixtureAndItsStages_AndEveryConfigurationRunsInEveryOne()
+    {
+        using var repo = Smoke(TwoScenarios);
+        repo.CopyFixture("empty");
+        var exam = repo.LoadExam("smoke");
+
+        Assert.Equal(["note", "empty"], exam.Scenarios.Select(s => s.Id));
+        Assert.Equal("a repository with a note", exam.Scenarios[0].About);
+        Assert.Equal(["empty", "note"], exam.Fixtures.Keys.Order());
+        Assert.Equal(exam.Stages.Count - 1, exam.Scenarios[1].Stages.Count);
+        Assert.All(exam.Stages.Skip(1), s => Assert.Equal("empty", s.Fixture));
+
+        // A try is a configuration in a scenario: each named configuration, once in each, and only that scenario's stages.
+        Assert.Equal(4, exam.Assistants.Count);
+        Assert.All(exam.Assistants, a =>
+        {
+            var (configuration, scenario) = Scenarios.Split(a.Id!);
+            Assert.DoesNotContain("scenario", configuration);
+            Assert.Equal(exam.Scenarios.Single(s => s.Id == scenario).Stages, exam.StagesOf(a.Id!).Select(s => s.Id!));
+            Assert.Equal(a.Id, Scenarios.Unit(configuration, scenario));
+        });
+        // The name is the configuration's, the same in both.
+        Assert.All(exam.Assistants.GroupBy(a => Scenarios.Split(a.Id!).Configuration), g => Assert.Single(g.Select(a => exam.Axes!.Of(a.Id!)!.Name).Distinct()));
+
+        // An exam with `fixture` and `stages` at the top has one scenario, which has no name.
+        using var one = Smoke();
+        var plain = one.LoadExam("smoke");
+        Assert.Empty(plain.Scenarios);
+        Assert.All(plain.Assistants, a => Assert.Null(Scenarios.Split(a.Id!).Scenario));
+    }
+
+    [Fact]
+    public void AScenario_IsNoAxisToAnAuthor()
+    {
+        void Refused(Action<JsonObject> edit, string field, string says)
+        {
+            using var repo = Smoke(e => { TwoScenarios(e); edit(e); });
+            repo.CopyFixture("empty");
+            Assert.Contains(repo.Problems("smoke"), p => p.Field == field && p.Message.Contains(says));
+        }
+        Refused(e => e["axes"]!["scenario"] = JsonNode.Parse("""{ "about": "mine", "values": { "x": { "note": "x" } } }"""), "axes.scenario", "auspex's own word");
+        Refused(e => e["configurations"]!["shipped"]!["scenario"] = "note", "configurations.shipped.scenario", "names no scenario");
+        Refused(e => e["exclude"] = JsonNode.Parse("""[ { "scenario": "note", "assistant": "b" } ]"""), "exclude[0].scenario", "every configuration runs in every scenario");
+        Refused(e => e["fixture"] = "note", "fixture", "not both");
+        Refused(e => e["stages"] = JsonNode.Parse("""[ { "id": "more", "prompt": "MOCK:response=x" } ]"""), "stages", "not both");
+        Refused(e => e["scenarios"]!["note"]!["stages"]![0]!["when"] = "scenario = note", "scenarios.note.stages[0].when", "the scenario it is listed in");
+        Refused(e => e["scenarios"]!["empty"]!.AsObject().Remove("fixture"), "scenarios.empty.fixture", "every scenario names its fixture");
+        Refused(e => e["scenarios"]!["empty"]!["stages"] = new JsonArray(), "scenarios.empty.stages", "at least one stage");
+        Refused(e => e["scenarios"]!["empty"]!["stages"]!.AsArray().Add(e["scenarios"]!["note"]!["stages"]![0]!.DeepClone()), "scenarios.empty.stages[2].id", "already a stage of this exam");
+    }
+
+    [Fact]
+    public void TheFormsScenariosReplaced_AreRefused_WithWhatEachBecomes()
     {
         using var repo = Smoke(e =>
         {
             e.Remove("fixture");
-            Axis(e, "docs").Remove("live");
             e["axes"]!["repository"] = JsonNode.Parse("""{ "about": "the repository", "values": { "note": { "note": "a repository with a note", "fixture": "note" }, "empty": { "note": "nothing", "fixture": "empty" } } }""");
             e["stages"]![0]!["when"] = "repository = note";
-            e["stages"]![1]!["when"] = "repository = empty";
-            e["stages"]![2]!["when"] = "repository = empty";
         });
-        repo.CopyFixture("empty");
-        var exam = repo.LoadExam("smoke");
-
-        Assert.Equal("repository", exam.Axes!.WorldAxis);
-        Assert.Equal(["note", "empty", "empty"], exam.Stages.Select(s => s.Fixture));
-        Assert.Equal(["empty", "note"], exam.Fixtures.Keys.Order());
-        var inNote = exam.Axes.Of("docs=as-shipped,assistant=a,repository=note")!;
-        Assert.Equal("note", exam.Axes.FixtureOf(inNote, exam.Def.Fixture));
+        var problems = repo.Problems("smoke");
+        Assert.Contains(problems, p => p.Field == "axes.repository.values.note.fixture" && p.Message.Contains("write `scenarios`") && p.Message.Contains("\"note\": {\"fixture\": \"note\""));
+        Assert.Contains(problems, p => p.Field == "stages[0].when" && p.Message.Contains("grouped under `scenarios`"));
     }
 
     public static TheoryData<string, string, string> Refusals => new()
@@ -146,9 +202,6 @@ public class AxesTests
         { "axes.assistant.values.a.route=sideways", "axes.assistant.values.a.route", "not a route" },
         { "axes.docs.values.rewritten.model=mock", "axes.assistant", "which axis 'docs' also sets" },
         { "axes.docs.values.rewritten.set.UNDECLARED=1", "axes.docs.values.rewritten.set.UNDECLARED", "not a parameter the base declares" },
-        { "stages.0.when=docs = gone", "stages[0].when", "not a value of axis 'docs'" },
-        { "stages.0.when=colour = red", "stages[0].when", "not a declared axis" },
-        { "stages.0.when=docs >= 2", "stages[0].when", "only = and !=" },
         { "axes.assistant.values.a.agent=claude-code", "axes", "agent_version" },
     };
 
@@ -210,15 +263,6 @@ public class AxesTests
 
         repo.Write("smoke/program.nb", "# {{bundle}}\nprovider {{provider}}\nharness {{harness}}\nrun {{prompt}}\n");
         Assert.Contains(repo.Problems("smoke"), p => p.Field == "{{bundle}}" && p.Message.Contains("{{work}}"));
-    }
-
-    [Fact]
-    public void ANamedConfigurationWithNoStage_IsRefused_WhereItIsNamed()
-    {
-        using var repo = Smoke(e => { foreach (var stage in e["stages"]!.AsArray()) stage!["when"] = "assistant = a"; });
-        Assert.Empty(repo.Problems("smoke"));
-        repo.EditJson("smoke/exam.json", e => e["configurations"] = JsonNode.Parse("""{ "other": { "docs": "as-shipped", "assistant": "b" } }"""));
-        Assert.Contains(repo.Problems("smoke"), p => p.Field == "configurations.other" && p.Message.Contains("no stage applies in docs=as-shipped × assistant=b"));
     }
 
     [Fact]

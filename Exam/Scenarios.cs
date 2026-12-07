@@ -1,0 +1,99 @@
+using System.Text.RegularExpressions;
+
+namespace Auspex;
+
+/// <summary>A scenario as exam.json writes it: the fixture the work is done in, a sentence, and its stages in order.</summary>
+record ScenarioDef(string? Fixture = null, string? About = null, List<StageDef?>? Stages = null);
+
+/// <summary>A scenario, loaded: where a try runs and the stages asked there. An exam with one has none by name.</summary>
+record Scenario(string Id, string? About, string? Fixture, List<string> Stages);
+
+/// <summary>
+/// An exam's scenarios (plans/whole-configurations.md, "A scenario"; built per plans/whole-configurations-build-5.md):
+/// its stages grouped by where a try runs. A try is one configuration in one scenario, once through that scenario's
+/// stages; every configuration runs in every scenario, and nothing is compared along them. Until axes go (slice 6) the
+/// rest of the code is handed what it already understands: an axis named <see cref="Axis"/>, first, whose values are the
+/// scenarios, and each stage applying where it holds its own. So a unit's key (Assistant.Id) is
+/// `scenario=&lt;id&gt;,&lt;the configuration's key&gt;`, which no file and no answer carries: <see cref="Split"/> and
+/// <see cref="Unit"/> are the two that know, and every edge that writes or says a key goes through them.
+/// </summary>
+static class Scenarios
+{
+    /// <summary>The reserved axis the scenarios are carried as inside the code. No author may name an axis so.</summary>
+    public const string Axis = "scenario";
+
+    /// <summary>A unit's key as its configuration's key and its scenario; the key itself, and no scenario, in an exam with one.</summary>
+    public static (string Configuration, string? Scenario) Split(string key)
+    {
+        var terms = key.Split(',');
+        var own = terms.FirstOrDefault(t => t.StartsWith(Axis + "=", StringComparison.Ordinal));
+        return own is null ? (key, null) : (string.Join(",", terms.Where(t => t != own)), own[(Axis.Length + 1)..]);
+    }
+
+    /// <summary>The unit of a configuration in a scenario, by its key.</summary>
+    public static string Unit(string configuration, string? scenario) => scenario is null ? configuration : $"{Axis}={scenario},{configuration}";
+
+    /// <summary>A unit as a person reads it: the configuration (its name, or its key spelled out), then the scenario.</summary>
+    public static string Said(string configuration, string? scenario) => scenario is null ? configuration : $"{configuration} in {scenario}";
+
+    /// <summary>
+    /// What a hook, a script check or a compiled verifier is told of a unit: its configuration's key, its scenario (empty
+    /// in an exam with one), and the value on each axis. The scenario is never said as an axis.
+    /// </summary>
+    public static void Tell(IDictionary<string, string> env, string key, IEnumerable<KeyValuePair<string, string>> values)
+    {
+        var (configuration, scenario) = Split(key);
+        env["AUSPEX_CONFIGURATION"] = configuration;
+        env["AUSPEX_SCENARIO"] = scenario ?? "";
+        foreach (var (axis, value) in values.Where(v => v.Key != Axis)) env["AUSPEX_AXIS_" + axis.ToUpperInvariant().Replace('-', '_')] = value;
+    }
+
+    /// <summary>
+    /// exam.json's `scenarios` as the stages and axes the rest of the loader reads, with the scenarios themselves. An exam
+    /// that has `fixture` and `stages` at the top is returned as it is, with no scenario.
+    /// </summary>
+    public static ExamDef Expand(ExamDef def, Action<string, string> add, out List<Scenario> scenarios)
+    {
+        scenarios = [];
+        if (def.Axes?.ContainsKey(Axis) == true)
+            add($"axes.{Axis}", "'scenario' is auspex's own word, for where a try runs (exam.json's `scenarios`); an axis needs another name");
+        // The two forms scenarios replaced, each said with what it becomes.
+        foreach (var (axis, axisDef) in def.Axes ?? [])
+            foreach (var (value, valueDef) in axisDef?.Values ?? [])
+                if (valueDef?.Fixture is not null)
+                    add($"axes.{axis}.values.{value}.fixture", $"a value names no fixture any more: where a try runs is a scenario. Remove axis '{axis}' and write `scenarios`, one for each of its values: "
+                        + $"\"{value}\": {{\"fixture\": \"{valueDef.Fixture}\", \"stages\": [the stages that had `when: {axis} = {value}`]}}. Every configuration then runs in every scenario (docs/configuration.md)");
+        foreach (var (stage, i) in (def.Stages ?? []).Select((s, i) => (s, i)))
+            if (stage?.When is not null)
+                add($"stages[{i}].when", "a stage has no `when` any more: a try goes through every stage of its scenario. Stages that are asked in different places are grouped under `scenarios`, "
+                    + "each with its own `stages` (and `fixture`), in place of `stages` at the top; a stage for some configurations only is an exam of its own (docs/configuration.md)");
+        if (def.Scenarios is null) return def;
+
+        if (def.Fixture is not null) add("fixture", "an exam has `fixture` and `stages` at the top, or `scenarios`, each naming its own fixture; not both");
+        if (def.Stages is not null) add("stages", "an exam has `fixture` and `stages` at the top, or `scenarios`, each holding its own stages; not both");
+        if (def.Scenarios.Count == 0) add("scenarios", "at least one scenario is required; an exam with one may write `fixture` and `stages` at the top instead");
+        var stages = new List<StageDef>();
+        var values = new Dictionary<string, ValueDef?>();
+        foreach (var (id, scenario) in def.Scenarios)
+        {
+            var at = $"scenarios.{id}";
+            if (!Regex.IsMatch(id, "^[a-z0-9][a-z0-9._-]*$")) add(at, "a scenario is named in lowercase letters, digits, dots, hyphens and underscores");
+            if (scenario is null) { add(at, "a scenario is an object: {fixture, about, stages}"); continue; }
+            if (scenario.About is not null && string.IsNullOrWhiteSpace(scenario.About)) add($"{at}.about", "a sentence saying where this scenario's work is done, not an empty string");
+            if (scenario.Fixture is null && def.Scenarios.Values.Any(s => s?.Fixture is not null)) add($"{at}.fixture", "required: every scenario names its fixture, since some do");
+            if (scenario.Stages is null or { Count: 0 }) add($"{at}.stages", "at least one stage is required: a try in this scenario goes through them in order");
+            foreach (var (stage, i) in (scenario.Stages ?? []).Select((s, i) => (s, i)))
+            {
+                if (stage is null) { add($"{at}.stages[{i}]", "a stage is an object, not null"); continue; }
+                if (stage.When is not null) add($"{at}.stages[{i}].when", "a stage has no `when`: where it applies is the scenario it is listed in");
+                stages.Add(stage with { When = $"{Axis} = {id}", At = $"{at}.stages[{i}]." });
+            }
+            values[id] = new ValueDef(Note: scenario.About ?? $"the scenario {id}", Fixture: scenario.Fixture);
+            scenarios.Add(new Scenario(id, scenario.About, scenario.Fixture, (scenario.Stages ?? []).Select(s => s?.Id).OfType<string>().ToList()));
+        }
+        var axes = def.Axes is null ? null
+            : new[] { KeyValuePair.Create(Axis, (AxisDef?)new AxisDef("where a try runs: the fixture and the stages asked there", Values: values)) }
+                .Concat(def.Axes.Where(a => a.Key != Axis).Select(a => KeyValuePair.Create(a.Key, (AxisDef?)a.Value))).ToDictionary(a => a.Key, a => a.Value!);
+        return def with { Stages = stages, Axes = axes };
+    }
+}

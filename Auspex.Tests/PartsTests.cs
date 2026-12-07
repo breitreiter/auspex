@@ -31,41 +31,58 @@ public class PartsTests
     }
 
     [Fact]
-    public void TheSourceOfAFixtureAValueNames_StalesThatConfigurationsTries_AndNoOthers()
+    public void TheSourceOfAFixtureAScenarioNames_StalesTheTriesMadeThere_AndNoOthers()
     {
-        // Issue 22: a fixture named by an axis value was in no hash.
+        // Issue 22: a fixture named by an axis value, as a scenario's was then, was in no hash.
         using var repo = new TestRepo();
         repo.CopyExam("code-change");
         var exam = repo.LoadExam("code-change");
         var moved = Across(repo, "code-change", () => File.AppendAllText(Path.Combine(repo.Root, "fixtures", "ledger", "repo", "README.md"), "\none more line\n"));
         foreach (var a in exam.Assistants)
-            Assert.Equal(a.Id!.Contains("repository=ledger") ? [Parts.FixtureSource] : [], moved[a.Id!]);
+            Assert.Equal(Scenarios.Split(a.Id!).Scenario == "ledger" ? [Parts.FixtureSource] : [], moved[a.Id!]);
     }
 
     [Fact]
-    public void AStagesConditionNarrowed_StalesNoConfiguration_UnlessTheExamIsChained()
+    public void AStageTakenOut_StalesNoConfiguration_UnlessTheExamIsChained()
     {
-        // The configuration that lost the stage keeps its tries: the stage's attempts there are orphaned (slice 3).
+        // A try that has a stage no longer asked keeps counting: the stage's attempts are orphaned (slice 3).
         using var repo = Smoke();
-        var moved = Across(repo, "smoke", () => repo.EditStage("smoke", "loops", s => s["when"] = "extra = smoke"));
+        var moved = Across(repo, "smoke", () => TakeOut(repo, "loops"));
         Assert.Empty(moved[A]);
         Assert.Empty(moved[B]);
 
         using var chained = Smoke();
         chained.EditJson("smoke/exam.json", e => e["chained"] = true);
-        moved = Across(chained, "smoke", () => chained.EditStage("smoke", "loops", s => s["when"] = "extra = smoke"));
+        moved = Across(chained, "smoke", () => TakeOut(chained, "loops"));
         Assert.Equal([Parts.Stages], moved[A]);
-        Assert.Empty(moved[B]);
+        Assert.Equal([Parts.Stages], moved[B]);
     }
 
+    static void TakeOut(TestRepo repo, string stage) => repo.EditJson("smoke/exam.json", e =>
+    {
+        var stages = e["stages"]!.AsArray();
+        stages.Remove(stages.Single(s => s!["id"]!.GetValue<string>() == stage));
+    });
+
     [Fact]
-    public void AStageAddedThatAppliesElsewhere_LeavesThisConfigurationCurrent()
+    public void AStageAddedToAnotherScenario_LeavesThisOnesTriesCurrent()
     {
         // Before parts were recorded, every try of the exam went stale here.
         using var repo = Smoke();
-        var moved = Across(repo, "smoke", () => repo.EditJson("smoke/exam.json", e => e["stages"]!.AsArray().Add(JsonNode.Parse("""{"id": "only-b", "prompt": "MOCK:response=b", "when": "extra = smoke"}"""))));
-        Assert.Empty(moved[A]);
-        Assert.Equal([Parts.Stages], moved[B]);
+        repo.EditJson("smoke/exam.json", e =>
+        {
+            var stages = e["stages"]!.AsArray().Select(s => s!.DeepClone()).ToList();
+            e.Remove("stages");
+            e.Remove("fixture");
+            e["scenarios"] = new JsonObject
+            {
+                ["here"] = new JsonObject { ["fixture"] = "note", ["stages"] = new JsonArray([.. stages.Skip(1)]) },
+                ["there"] = new JsonObject { ["fixture"] = "note", ["stages"] = new JsonArray(stages[0]) },
+            };
+        });
+        var moved = Across(repo, "smoke", () => repo.EditJson("smoke/exam.json", e => e["scenarios"]!["there"]!["stages"]!.AsArray().Add(JsonNode.Parse("""{"id": "only-there", "prompt": "MOCK:response=b"}"""))));
+        Assert.Equal(4, moved.Count);
+        Assert.All(moved, m => Assert.Equal(Scenarios.Split(m.Key).Scenario == "there" ? [Parts.Stages] : [], m.Value));
     }
 
     [Theory]
@@ -172,7 +189,7 @@ public class PartsTests
     {
         void Edit(TestRepo repo)
         {
-            repo.EditStage("smoke", "loops", s => s["when"] = "extra = smoke");
+            TakeOut(repo, "loops");
             repo.EditStage("smoke", "plain", s => s["prompt"] = "MOCK:response=hello again");
             repo.EditJson("smoke/exam.json", e => e["stages"]!.AsArray().Add(JsonNode.Parse("""{"id": "another", "prompt": "MOCK:response=x"}""")));
         }

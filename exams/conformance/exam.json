@@ -1,7 +1,6 @@
 {
   "id": "conformance",
   "description": "Does auspex drive each vendor agent through Harbor and read back what Harbor wrote? Every assistant talks to the stub fixture's scripted model, so a try costs nothing.",
-  "fixture": "stub",
   "harbor": {
     "version": "0.26.0"
   },
@@ -9,20 +8,6 @@
     "wall_ms": 120000
   },
   "axes": {
-    "script": {
-      "about": "what the stub model is scripted to do; each script is one stage, and a try is that stage alone, since an outage would lose the stages beside it",
-      "values": {
-        "ok": {
-          "note": "the stub asks for one shell command, then lists the tools the agent offered"
-        },
-        "hang": {
-          "note": "the stub asks for one shell command, then never answers"
-        },
-        "fail": {
-          "note": "the stub answers every request with a 500"
-        }
-      }
-    },
     "assistant": {
       "about": "the vendor's agent at its pin, each on the stub's endpoint in its own wire shape",
       "values": {
@@ -48,63 +33,51 @@
     }
   },
   "configurations": {
-    "claude-code.ok": {
-      "script": "ok",
+    "claude-code": {
       "assistant": "claude-code"
     },
-    "claude-code.hang": {
-      "script": "hang",
-      "assistant": "claude-code"
-    },
-    "claude-code.fail": {
-      "script": "fail",
-      "assistant": "claude-code"
-    },
-    "codex.ok": {
-      "script": "ok",
+    "codex": {
       "assistant": "codex"
     },
-    "codex.hang": {
-      "script": "hang",
-      "assistant": "codex"
-    },
-    "codex.fail": {
-      "script": "fail",
-      "assistant": "codex"
-    },
-    "qwen-code.ok": {
-      "script": "ok",
-      "assistant": "qwen-code"
-    },
-    "qwen-code.hang": {
-      "script": "hang",
-      "assistant": "qwen-code"
-    },
-    "qwen-code.fail": {
-      "script": "fail",
+    "qwen-code": {
       "assistant": "qwen-code"
     }
   },
-  "stages": [
-    {
-      "id": "ok",
-      "about": "The stub asks for one shell command, then lists the tools the agent offered",
-      "when": "script = ok",
-      "prompt": "Run the command the stub names. STUB:run=echo stub > made.txt"
+  "scenarios": {
+    "ok": {
+      "fixture": "stub",
+      "about": "the stub asks for one shell command, then lists the tools the agent offered",
+      "stages": [
+        {
+          "id": "ok",
+          "about": "The stub asks for one shell command, then lists the tools the agent offered",
+          "prompt": "Run the command the stub names. STUB:run=echo stub > made.txt"
+        }
+      ]
     },
-    {
-      "id": "hang",
-      "about": "The stub asks for one shell command, then never answers: the agent's time budget ends a completed run",
-      "when": "script = hang",
-      "prompt": "The second answer never comes. STUB:hang"
+    "hang": {
+      "fixture": "stub",
+      "about": "the stub asks for one shell command, then never answers",
+      "stages": [
+        {
+          "id": "hang",
+          "about": "The stub asks for one shell command, then never answers: the agent's time budget ends a completed run",
+          "prompt": "The second answer never comes. STUB:hang"
+        }
+      ]
     },
-    {
-      "id": "fail",
-      "about": "The stub answers every request with a 500: an outage, so the attempt is failed, never a run",
-      "when": "script = fail",
-      "prompt": "Nothing will answer. STUB:fail"
+    "fail": {
+      "fixture": "stub",
+      "about": "the stub answers every request with a 500",
+      "stages": [
+        {
+          "id": "fail",
+          "about": "The stub answers every request with a 500: an outage, so the attempt is failed, never a run",
+          "prompt": "Nothing will answer. STUB:fail"
+        }
+      ]
     }
-  ],
+  },
   "grading": {
     "checks": {
       "exit-ok": {

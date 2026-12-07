@@ -14,13 +14,13 @@ case "$mode" in ""|--naive|--unsolved) ;; *) echo "usage: $0 [--naive|--unsolved
 tmp=$(mktemp -d)
 def="$here/exam.json"
 unexpected=0
-for c in $(jq -r '.stages[].id' "$def"); do
-  stage=$(jq -c --arg c "$c" '.stages[] | select(.id == $c)' "$def")
-  workspace=$(jq -r '.when | sub("^workspace = "; "")' <<<"$stage")
-  f=$(jq -r --arg w "$workspace" '.axes.workspace.values[$w].fixture' "$def")
+for c in $(jq -r '.scenarios[].stages[].id' "$def"); do
+  stage=$(jq -c --arg c "$c" '.scenarios[].stages[] | select(.id == $c)' "$def")
+  workspace=$(jq -r --arg c "$c" '.scenarios | to_entries[] | select(any(.value.stages[]; .id == $c)) | .key' "$def")
+  f=$(jq -r --arg w "$workspace" '.scenarios[$w].fixture' "$def")
   id=$(jq -r .expect.exam <<<"$stage")
   export AUSPEX_EXAM_DIR="$here" AUSPEX_FIXTURE="$root/fixtures/$f" AUSPEX_EXAM="$(basename "$here")" AUSPEX_STAGE="$c" AUSPEX_TRY_NUMBER=1
-  export AUSPEX_CONFIGURATION="workspace=$workspace,docs=ref,assistant=ref" AUSPEX_AXIS_WORKSPACE="$workspace"
+  export AUSPEX_CONFIGURATION="docs=ref,assistant=ref" AUSPEX_SCENARIO="$workspace"
   export AUSPEX_ATTEMPT_DIR="$tmp/$c/attempt" AUSPEX_WORK="$tmp/$c/work"
   export AUSPEX_STAGE_JSON="$stage" AUSPEX_EXPECT="$(jq -c .expect <<<"$stage")"
   mkdir -p "$AUSPEX_ATTEMPT_DIR" "$AUSPEX_WORK"

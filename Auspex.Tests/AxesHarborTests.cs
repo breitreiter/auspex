@@ -42,10 +42,10 @@ public class AxesHarborTests
         Assert.DoesNotContain("ENV TOOLCHAIN", dockerfile);
         Assert.Contains("audit --json", File.ReadAllText(Path.Combine(old, "environment", "repo", "README.md")));
 
-        // The steps are the stages that apply in this configuration; the other toolchain has both.
-        Assert.Equal(["read"], Directory.GetDirectories(Path.Combine(old, "steps")).Select(Path.GetFileName));
+        // The steps are the exam's stages, in every configuration.
+        Assert.Equal(["again", "read"], Directory.GetDirectories(Path.Combine(old, "steps")).Select(Path.GetFileName).Order());
         var current = Compile(repo, exam, "toolchain=1.23,docs=shipped,assistant=nb-mock");
-        Assert.Equal(["modern-only", "read"], Directory.GetDirectories(Path.Combine(current, "steps")).Select(Path.GetFileName).Order());
+        Assert.Equal(["again", "read"], Directory.GetDirectories(Path.Combine(current, "steps")).Select(Path.GetFileName).Order());
         Assert.Contains("ARG TOOLCHAIN=\"1.23\"\n", File.ReadAllText(Path.Combine(current, "environment", "Dockerfile")));
         Assert.DoesNotContain("audit --json", File.ReadAllText(Path.Combine(current, "environment", "repo", "README.md")));
 
@@ -108,15 +108,15 @@ public class AxesHarborTests
         // The simulated user answers a task, never a step: the try is a task, with its instruction and its verifier at the top.
         var entry = Path.Combine(repo.Root, "entry");
         HarborCompile.Tasks(entry, exam, _ => new AgentRoute(null, null), nbImage: "auspex-nb:test", pairs: harbor.Select(v => (v, exam.StagesOf(v.Id!)[0])).ToList());
-        var task = Layout.HarborJobTask(entry, "ending=ok,route=harbor", exam.Id);
+        var task = Layout.HarborJobTask(entry, "scenario=ok,route=harbor", exam.Id);
         Assert.Contains("MOCK:oracle=deploy-target", File.ReadAllText(Path.Combine(task, "instruction.md")));
         Assert.True(File.Exists(Path.Combine(task, "tests", "test.sh")));
         Assert.False(Directory.Exists(Path.Combine(task, "steps")));
         Assert.True(File.Exists(Path.Combine(HarborCompile.AgentsDir(entry), "oracle_user.py")));
 
-        // A stage with no condition would join every try, making each two stages with an answer sheet among them: that is refused, and says what to do.
-        repo.EditJson("gate-oracle/exam.json", e => e["stages"]!.AsArray().Add(JsonNode.Parse("""{ "id": "after", "prompt": "MOCK:response=done" }""")));
-        Assert.Contains(repo.Problems("gate-oracle"), p => p.Field == "axes" && p.Message.Contains("runs through Harbor a try of 2 stages") && p.Message.Contains("Give it a try of one stage"));
+        // A second stage in a scenario makes its try two stages with an answer sheet among them: that is refused, and says what to do.
+        repo.EditJson("gate-oracle/exam.json", e => e["scenarios"]!["ok"]!["stages"]!.AsArray().Add(JsonNode.Parse("""{ "id": "after", "prompt": "MOCK:response=done" }""")));
+        Assert.Contains(repo.Problems("gate-oracle"), p => p.Field == "axes" && p.Message.Contains("runs through Harbor a try of 2 stages") && p.Message.Contains("a scenario of one stage"));
     }
 
     [Fact]

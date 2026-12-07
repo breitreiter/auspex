@@ -243,21 +243,17 @@ if absent).
   ones made. Then the workspace is kept from stage to stage, and a stage
   that was stopped ends the try: the stages after it are `skipped`, and
   the try still counts.
-- A stage has an `id`, a `prompt`, and optionally `about`, `expect`,
-  `checks`, `oracle` and `when`. It has no `fixture` or `labels`: those
-  are the exam's.
+- A Stage has an `id`, a `prompt`, and optionally `about`, `expect`,
+  `checks` and `oracle`. It has no `fixture` or `labels`: those are the
+  Exam's (or its Scenario's, below). It has no `when`: a Try goes
+  through every Stage of its Scenario.
 - The `id` is the stage's label on screen. Keep it to two or three
   words, about 20 characters, naming what the stage asks (`clear-wait`,
   not `stage-12`); `about` is the one-sentence version. `auspex list`
   names the ids that will not read as a label.
-- `"when": "<axis> = <value>"` says where a stage applies (`!=`, and
-  several terms joined by `and`). A try is the stages that apply in its
-  configuration. A stage with no condition applies everywhere.
-- **When an axis's values each name a `fixture`, every stage must have a
-  `when` naming one value of that axis** (`"when": "project = billing"`):
-  a stage's checks and expected values come from one fixture, so a stage
-  belongs to one. A stage without it is a problem `auspex list` reports.
-  See "An axis of worlds" below.
+- **Stages asked in different places are grouped into Scenarios**
+  ("Scenarios" below): each names its Fixture and holds its own Stages,
+  in place of `fixture` and `stages` at the top.
 - A stage that did not run (a provider error, a rate limit, a cancelled
   or crashed nb) loses the try: nothing more of it is launched, none of
   it counts, and `auspex run` makes another, whole.
@@ -281,7 +277,6 @@ holds any of:
 | `set` | parameters the base declares, by name | the base's own scripts: the fixture's image and services, the program template, the hooks |
 | `files` | a tree laid over the checkout before the first stage: `{"path": "values/docs/x"}` in the exam, or `{"git": url, "rev": sha, "paths": [...]}`; `to` puts it in a subdirectory | Auspex |
 | `agent`, `agent_version`, `route`, `model`, `provider`, `harness` | who does the work | Auspex |
-| `fixture` | a whole fixture, for an axis of worlds (below) | Auspex |
 
 A value with only a note sets nothing: the base as it is.
 
@@ -388,25 +383,39 @@ not; a configuration with tries in the bank is carried from then on.
 `exclude` lists values that cannot go together
 (`[{"auditor": "v2", "go": "1.20"}]`).
 
-**An axis of worlds.** When one question is asked in several
-repositories, the repository is an axis whose values each name a
-`fixture`, and each stage says which it belongs to:
+**Scenarios.** When one question is asked in several places (three
+repositories, three projects), each place is a Scenario: its Fixture and
+the Stages asked there, written in place of `fixture` and `stages` at
+the top.
 
 ```json
-"axes": {
-  "repository": { "about": "the repository the change is made in",
-    "values": { "fetchcli": { "note": "a small fetcher", "fixture": "fetchcli" }, "ledger": { "note": "a statement parser", "fixture": "ledger" } } }
-},
-"stages": [
-  { "id": "add-retry-flag", "when": "repository = fetchcli", "prompt": "…" },
-  { "id": "fix-null-deref", "when": "repository = ledger", "prompt": "…" }
-]
+"scenarios": {
+  "fetchcli": { "fixture": "fetchcli", "about": "a small fetcher",
+    "stages": [ { "id": "add-retry-flag", "prompt": "…" } ] },
+  "ledger":   { "fixture": "ledger", "about": "a statement parser",
+    "stages": [ { "id": "fix-null-deref", "prompt": "…" } ] }
+}
 ```
 
-The exam then names no `fixture` of its own. A comparison along another
-axis is made in each repository and read across them, each try ranked
-only against tries in the same one. `exams/code-change` is written this
-way.
+- **A Try is one Configuration in one Scenario,** once through that
+  Scenario's Stages. Every Configuration runs in every Scenario, and
+  `tries` is how many are wanted of each in each. A Configuration names
+  a Value on every Axis and no Scenario.
+- **A Scenario is no Axis.** Nothing is compared along it; a comparison
+  along an Axis is made in each Scenario and read across them, each Try
+  ranked only against Tries in the same one. `scenario` is not a name an
+  Axis may have.
+- Two Scenarios may name the same Fixture (`exams/gate-oracle`: one
+  Stage each, since a Try with an answer sheet through Harbor is one
+  Stage). A Stage's id is unique in the Exam.
+- An Exam with `fixture` and `stages` at the top has one Scenario, which
+  has no name and appears nowhere.
+- A hook, a script Check and the program template are told the Scenario
+  (`AUSPEX_SCENARIO`, `{{scenario}}`; empty with one), and a Check's
+  `when` may name it (`"when": "scenario != ledger"`).
+- **The forms this replaced are refused, each with what it becomes:** a
+  Value that names a `fixture` (an Axis of worlds), and a Stage's
+  `when`. `exams/code-change` is written with Scenarios.
 
 **What a value changes** can be seen without running anything:
 `auspex build <exam>` builds the starting workspace of the reference
@@ -477,7 +486,7 @@ any other exam must have one.
 `program.nb` is the nb program a value that runs nb is given, with
 `{{prompt}}`, `{{stage}}` (the stage's id), `{{work}}` (the
 checkout), `{{provider}}`, `{{model}}`, `{{harness}}`,
-`{{configuration}}`, `{{try_number}}`, `{{axis.<name>}}` and
+`{{configuration}}`, `{{scenario}}`, `{{try_number}}`, `{{axis.<name>}}` and
 `{{param.NAME}}`. A vendor's agent takes the stage's prompt as its
 instruction and never sees the template.
 
@@ -620,8 +629,9 @@ names it, and a check is in one list at most:
   } }
 ```
 
-A check may carry `"when": "<axis> = <value>"`, as a stage does: where
-it does not hold the check does not apply, no script runs, no judge is
+A Check may carry `"when": "<axis> = <value>"` (`!=`, and several terms
+joined by `and`; `scenario` beside the Axes): where
+it does not hold the Check does not apply, no script runs, no judge is
 asked, and it counts toward nothing.
 
 **A grade names its standard.** `grade` writes `checks.json` (the
@@ -677,6 +687,7 @@ Hooks and script checks get the stage in the environment:
 `AUSPEX_EXAM_DIR`, `AUSPEX_FIXTURE` (the fixture's directory, so a
 script can read its `fixture.json`), `AUSPEX_EXAM` (its id),
 `AUSPEX_CONFIGURATION` (the configuration's key, `axis=value,…`),
+`AUSPEX_SCENARIO` (the Scenario's id, empty in an Exam with one),
 `AUSPEX_AXIS_<NAME>` and `AUSPEX_PARAM_<NAME>`, `AUSPEX_STAGE` (the
 stage's id), `AUSPEX_TRY_NUMBER` (the try's number), `AUSPEX_ATTEMPT_DIR`,
 `AUSPEX_WORK`, `AUSPEX_STAGE_JSON`, `AUSPEX_EXPECT`,
@@ -685,8 +696,8 @@ stage's id), `AUSPEX_TRY_NUMBER` (the try's number), `AUSPEX_ATTEMPT_DIR`,
 script check through Harbor also gets `AUSPEX_EVIDENCE_<SERVICE>` for
 each service the fixture collects from (`image.collect`). A
 configuration hook, which runs once and not per try, gets `AUSPEX_EXAM`,
-`AUSPEX_CONFIGURATION`, `AUSPEX_AXIS_<NAME>`, `AUSPEX_EXAM_DIR` and
-`AUSPEX_RUNNER`. A script exits 0, 1 or 2 for pass, fail or
+`AUSPEX_CONFIGURATION`, `AUSPEX_SCENARIO`, `AUSPEX_AXIS_<NAME>`,
+`AUSPEX_EXAM_DIR` and `AUSPEX_RUNNER`, once for each Scenario. A script exits 0, 1 or 2 for pass, fail or
 needs-judge, and its first line of output is the reason; any other exit
 is `error`, never a fail.
 
@@ -808,7 +819,7 @@ Harbor's ACP bridge and judges with the host's nb, so the sheet never
 enters the container; the program must then end in exactly
 `run {{prompt}}`, and the try must be that one stage, since the
 simulated user answers a task and never one step of several: give the
-stage a `when` that makes it a try of its own (`exams/gate-oracle`). A
+stage a Scenario of its own (`exams/gate-oracle`). A
 vendor's agent beside a stage with a sheet is refused, because Harbor
 leaves a bridged vendor agent no trajectory to grade.
 
@@ -1061,8 +1072,8 @@ starts a container of that image itself.
 Mock provider, no model and no key. `exams/smoke/` with `fixtures/note/`
 uses most of what is described here, also on Mock. `exams/readme-answers/`
 and `exams/tern-docs/` are the two real ones to read: a tree parameter
-the program reads, and one a service serves. `exams/code-change/` has an
-axis of worlds. `exams/gate/` and `exams/conformance/` are Auspex's own
+the program reads, and one a service serves. `exams/code-change/` has
+three Scenarios. `exams/gate/` and `exams/conformance/` are Auspex's own
 checks of its Harbor path: nb on Mock, bare and through Harbor, must
 agree, and each vendor agent on the stub must come back as scripted. The
 check vocabulary and the shape of every file are in

@@ -9,8 +9,8 @@ public class OracleExamTests
     const string Sheet = "# Answers\n\n## deploy-target\nStaging only.\n";
 
     /// <summary>
-    /// The gate exam as two stages, each on one value of an `ending` axis, so a try is one stage: plain names a sheet,
-    /// writes does not. Each is named bare and through Harbor.
+    /// The gate exam as two scenarios of one stage each, so a try is one stage: plain names a sheet, writes does not.
+    /// The configurations are bare and harbor.
     /// </summary>
     static TestRepo GateWithOracle(string sheet = Sheet, string path = "oracle/plain.md") => TestRepo.GateWithOracle(sheet, path);
 
@@ -52,14 +52,14 @@ public class OracleExamTests
     public void TheSheet_MustBeInsideTheExam_AndExist(string path, string message)
     {
         using var repo = GateWithOracle(path: path);
-        Assert.Contains(repo.Problems("gate"), p => p.File.EndsWith("exam.json") && p.Field == "stages[0].oracle" && p.Message.Contains(message));
+        Assert.Contains(repo.Problems("gate"), p => p.File.EndsWith("exam.json") && p.Field == "scenarios.plain.stages[0].oracle" && p.Message.Contains(message));
     }
 
     [Fact]
     public void ASheetWithNoHeadedEntry_IsAProblem()
     {
         using var repo = GateWithOracle(sheet: "Staging only.\n");
-        Assert.Contains(repo.Problems("gate"), p => p.Field == "stages[0].oracle" && p.Message.Contains("no headed entries"));
+        Assert.Contains(repo.Problems("gate"), p => p.Field == "scenarios.plain.stages[0].oracle" && p.Message.Contains("no headed entries"));
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class OracleExamTests
         repo.EditJson("gate/exam.json", e =>
         {
             e["axes"]!["route"]!["values"]!["cc"] = JsonNode.Parse("""{"note": "Claude Code", "agent": "claude-code", "model": "claude-haiku-5-5", "agent_version": "2.1.290"}""");
-            e["configurations"]!["plain-cc"] = JsonNode.Parse("""{"ending": "plain", "route": "cc"}""");
+            e["configurations"]!["cc"] = JsonNode.Parse("""{"route": "cc"}""");
         });
         var problem = Assert.Single(repo.Problems("gate"));
 
@@ -122,7 +122,7 @@ public class OracleExamTests
         bare.EditJson("gate/exam.json", s =>
         {
             s["axes"]!["route"]!["values"]!.AsObject().Remove("harbor");
-            foreach (var name in new[] { "plain-harbor", "writes-harbor" }) s["configurations"]!.AsObject().Remove(name);
+            s["configurations"]!.AsObject().Remove("harbor");
             s.Remove("harbor");
             s.Remove("limits");
         });

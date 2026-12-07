@@ -1,6 +1,7 @@
 {
-  "configuration": "sonnet-revised.toolshed",
-  "against": "sonnet.toolshed",
+  "configuration": "sonnet-revised",
+  "scenario": "toolshed",
+  "against": "sonnet",
   "note": "The revised skill, on the toolshed project.",
   "changes": [
     {

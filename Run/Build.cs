@@ -184,7 +184,7 @@ static class Build
         if (fixture is not null && Checkout.Materialise(fixture, work, context.Overlays) is { } checkoutError) return (null, $"fixture checkout failed: {checkoutError}");
 
         var hookEnv = new Dictionary<string, string> { ["AUSPEX_EXAM"] = exam.Id, ["AUSPEX_CONFIGURATION"] = c.Key, ["AUSPEX_EXAM_DIR"] = exam.Dir, ["AUSPEX_RUNNER"] = nb?.Runner?.Script ?? "" };
-        foreach (var (axis, value) in c.Values) hookEnv["AUSPEX_AXIS_" + axis.ToUpperInvariant().Replace('-', '_')] = value;
+        Scenarios.Tell(hookEnv, c.Key, c.Values.Select(v => KeyValuePair.Create(v.Axis, v.Value)));
         string Log(string name) => Path.Combine(attemptDir, name + ".log");
         var failure = Runner.RunHook(exam, exam.Def.Hooks?.Configuration?.Setup, hookEnv, Log("configuration.setup")) is { } setupFailed ? $"configuration setup hook failed: {setupFailed}" : null;
         var env = context.Environment();

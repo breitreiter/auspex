@@ -84,7 +84,7 @@ record AttemptContext(string ExamDir, string AttemptDir, string WorkDir, string 
     {
         var env = Coordinates();
         // Declared axes and parameters only: what a hook or a check reads here is in the configuration's identity.
-        foreach (var (axis, value) in Axis) env["AUSPEX_AXIS_" + axis.ToUpperInvariant().Replace('-', '_')] = value;
+        Scenarios.Tell(env, Configuration, Axis);
         foreach (var (name, value) in Params) env["AUSPEX_PARAM_" + name] = value;
         return env;
     }

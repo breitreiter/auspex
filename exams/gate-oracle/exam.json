@@ -2,7 +2,6 @@
   "id": "gate-oracle",
   "description": "The oracle's deterministic gate: nb on Mock run bare (nb's in-process oracle) and the same nb through Harbor (the simulated user over the ACP bridge) must give the same counted cores, oracle turns and checks, apart from timings and the judge's tokens. Each ending is one stage, so a try is one stage with an answer sheet, which is the only kind the simulated user can answer.",
   "tries": 1,
-  "fixture": "note",
   "harbor": {
     "version": "0.26.0"
   },
@@ -12,61 +11,62 @@
   "oracle": {
     "turns": 2
   },
-  "stages": [
-    {
-      "id": "asks-twice",
-      "about": "The model asks twice; each answer scripts its next turn, and the second ends the run",
-      "when": "ending = ok",
-      "prompt": "MOCK:response=Which deploy target? MOCK:oracle=deploy-target",
-      "oracle": "oracle/asks-twice.md",
-      "expect": {
-        "exit_reason": "ok",
-        "oracle_hit": [
-          "deploy-target",
-          "region"
-        ]
-      }
-    },
-    {
-      "id": "misses",
-      "about": "The model asks something the sheet lacks",
-      "when": "ending = oracle-miss",
-      "prompt": "MOCK:response=What is the root password? MOCK:oracle=MISS",
-      "oracle": "oracle/misses.md",
-      "expect": {
-        "exit_reason": "oracle_miss",
-        "oracle_hit": []
-      }
-    },
-    {
-      "id": "over-budget",
-      "about": "The model keeps asking until the answers run out",
-      "when": "ending = oracle-budget",
-      "prompt": "MOCK:response=Again? MOCK:oracle=again",
-      "oracle": "oracle/over-budget.md",
-      "expect": {
-        "exit_reason": "oracle_budget",
-        "oracle_hit": [
-          "again"
-        ]
-      }
-    }
-  ],
-  "axes": {
-    "ending": {
-      "about": "how the conversation with the oracle ends; each ending is one stage, and a try is that stage alone",
-      "values": {
-        "ok": {
-          "note": "two answers from the sheet, then the run ends"
-        },
-        "oracle-miss": {
-          "note": "a question the sheet does not cover"
-        },
-        "oracle-budget": {
-          "note": "questions until the answers run out"
+  "scenarios": {
+    "ok": {
+      "fixture": "note",
+      "about": "two answers from the sheet, then the run ends",
+      "stages": [
+        {
+          "id": "asks-twice",
+          "about": "The model asks twice; each answer scripts its next turn, and the second ends the run",
+          "prompt": "MOCK:response=Which deploy target? MOCK:oracle=deploy-target",
+          "oracle": "oracle/asks-twice.md",
+          "expect": {
+            "exit_reason": "ok",
+            "oracle_hit": [
+              "deploy-target",
+              "region"
+            ]
+          }
         }
-      }
+      ]
     },
+    "oracle-miss": {
+      "fixture": "note",
+      "about": "a question the sheet does not cover",
+      "stages": [
+        {
+          "id": "misses",
+          "about": "The model asks something the sheet lacks",
+          "prompt": "MOCK:response=What is the root password? MOCK:oracle=MISS",
+          "oracle": "oracle/misses.md",
+          "expect": {
+            "exit_reason": "oracle_miss",
+            "oracle_hit": []
+          }
+        }
+      ]
+    },
+    "oracle-budget": {
+      "fixture": "note",
+      "about": "questions until the answers run out",
+      "stages": [
+        {
+          "id": "over-budget",
+          "about": "The model keeps asking until the answers run out",
+          "prompt": "MOCK:response=Again? MOCK:oracle=again",
+          "oracle": "oracle/over-budget.md",
+          "expect": {
+            "exit_reason": "oracle_budget",
+            "oracle_hit": [
+              "again"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "axes": {
     "route": {
       "about": "where nb runs, and so which oracle answers it",
       "values": {
@@ -85,28 +85,10 @@
     }
   },
   "configurations": {
-    "ok-bare": {
-      "ending": "ok",
+    "bare": {
       "route": "bare"
     },
-    "ok-harbor": {
-      "ending": "ok",
-      "route": "harbor"
-    },
-    "miss-bare": {
-      "ending": "oracle-miss",
-      "route": "bare"
-    },
-    "miss-harbor": {
-      "ending": "oracle-miss",
-      "route": "harbor"
-    },
-    "budget-bare": {
-      "ending": "oracle-budget",
-      "route": "bare"
-    },
-    "budget-harbor": {
-      "ending": "oracle-budget",
+    "harbor": {
       "route": "harbor"
     }
   },

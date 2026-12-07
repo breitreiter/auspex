@@ -1,6 +1,7 @@
 {
-  "configuration": "sonnet-revised.bikekitchen",
-  "against": "sonnet.bikekitchen",
+  "configuration": "sonnet-revised",
+  "scenario": "bikekitchen",
+  "against": "sonnet",
   "note": "The revised skill, on the bikekitchen project.",
   "changes": [
     {

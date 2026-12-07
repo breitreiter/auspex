@@ -288,7 +288,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             var hooksDir = Path.Combine(entryDir, Layout.HooksDir);
             Directory.CreateDirectory(hooksDir);
             var hookEnv = new Dictionary<string, string> { ["AUSPEX_EXAM"] = exam.Id, ["AUSPEX_CONFIGURATION"] = assistant.Id!, ["AUSPEX_EXAM_DIR"] = exam.Dir, ["AUSPEX_RUNNER"] = entry.Nb.Runner?.Script ?? "" };
-            foreach (var (axis, value) in exam.Axes.Of(assistant.Id!)!.Values) hookEnv["AUSPEX_AXIS_" + axis.ToUpperInvariant().Replace('-', '_')] = value;
+            Scenarios.Tell(hookEnv, assistant.Id!, exam.Axes.Of(assistant.Id!)!.Values.Select(v => KeyValuePair.Create(v.Axis, v.Value)));
             var setup = RunHook(exam.Def.Hooks?.Configuration?.Setup, hookEnv, Path.Combine(hooksDir, $"{assistant.Id}.setup.log"));
             if (setup is not null)
             {
@@ -799,12 +799,13 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             ["provider"] = assistant.Provider ?? "",
             ["model"] = assistant.Model ?? "",
             ["harness"] = assistant.Harness ?? "",
-            ["configuration"] = assistant.Id!,
+            ["configuration"] = Scenarios.Split(assistant.Id!).Configuration,
+            ["scenario"] = Scenarios.Split(assistant.Id!).Scenario ?? "",
             ["try_number"] = n.ToString(),
         };
         return System.Text.RegularExpressions.Regex.Replace(template, @"\{\{\s*([^}]*?)\s*\}\}", m => m.Groups[1].Value switch
         {
-            var name when name.StartsWith("axis.") => attempt?.Axis.GetValueOrDefault(name[5..]) ?? "",
+            var name when name.StartsWith("axis.") => name[5..] == Scenarios.Axis ? "" : attempt?.Axis.GetValueOrDefault(name[5..]) ?? "",
             var name when name.StartsWith("param.") => attempt?.Params.GetValueOrDefault(name[6..]) ?? "",
             var name => values[name],
         });

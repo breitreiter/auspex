@@ -842,7 +842,7 @@ public class HarborTests
         repo.CopyExam("conformance");
         var entryDir = Path.Combine(repo.Root, "log", "exp");
         HarborCompile.Tasks(entryDir, repo.LoadExam("conformance"), _ => new AgentRoute("http://localhost:8765/v1", "stub"));
-        var task = TaskDir(entryDir, "script=ok,assistant=codex", "conformance");
+        var task = TaskDir(entryDir, "scenario=ok,assistant=codex", "conformance");
         var environment = Path.Combine(task, "environment");
 
         var written = File.ReadAllText(Path.Combine(TestRepo.SourceRoot, "fixtures", "stub", "services", "docker-compose.yaml"));

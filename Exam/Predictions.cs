@@ -18,10 +18,11 @@ record ChangeDef(string? Check = null, string? Metric = null, string? Direction 
 /// A prediction as its file holds it. Configuration and Against name configurations the exam names; without Against it
 /// is what is live for the same user (the live value on every axis that has one, the rest as the prediction has them).
 /// Changes are what it expects. Written is its author's and required: when the prediction was made, a date or a time in UTC.
-/// Standard is auspex's pin, set once: each stage's standard when auspex first saw the prediction.
+/// Standard is auspex's pin, set once: each stage's standard when auspex first saw the prediction. Scenario is where both
+/// are run, in an exam that has several: a prediction is about one configuration in one scenario.
 /// </summary>
 record PredictionDef(string? Configuration = null, string? Against = null, List<ChangeDef>? Changes = null, string? Note = null,
-    string? Written = null, Dictionary<string, string>? Standard = null);
+    string? Written = null, Dictionary<string, string>? Standard = null, string? Scenario = null);
 
 sealed record Prediction(string Name, PredictionDef Def, Configuration Configuration, Configuration Against, string File);
 
@@ -57,10 +58,15 @@ static class Predictions
             if (def is null) { Add("", "a prediction is an object: {configuration, changes}"); continue; }
 
             // One full configuration, by the name the exam gives it: never a value with the other axes however they fall.
+            var scenarios = axes.Def.TryGetValue(Scenarios.Axis, out var places) ? places.Values!.Keys.ToList() : null;
+            if (scenarios is null && def.Scenario is not null) Add("scenario", "this exam has one scenario, which has no name");
+            else if (scenarios is not null && def.Scenario is null) Add("scenario", $"required: the scenario the prediction is about, one of {string.Join(", ", scenarios)}; what is expected is said for one place");
+            else if (scenarios is not null && !scenarios.Contains(def.Scenario!)) Add("scenario", $"'{def.Scenario}' is not a scenario of this exam; declared: {string.Join(", ", scenarios)}");
             Configuration? Named(string field, string? given)
             {
-                var found = given is null ? null : axes.Named.FirstOrDefault(c => c.Name == given);
-                if (given is not null && found is null) Add(field, $"'{given}' is not a configuration this exam names ({string.Join(", ", axes.Named.Select(c => c.Name!).DefaultIfEmpty("none"))}); a prediction is about one full configuration, named under \"configurations\" in exam.json");
+                var found = given is null ? null : axes.Named.FirstOrDefault(c => c.Name == given && Scenarios.Split(c.Key).Scenario == (scenarios is null ? null : def.Scenario ?? scenarios[0]));
+                if (given is not null && found is null && axes.Named.All(c => c.Name != given))
+                    Add(field, $"'{given}' is not a configuration this exam names ({string.Join(", ", axes.Named.Select(c => c.Name!).Distinct().DefaultIfEmpty("none"))}); a prediction is about one full configuration, named under \"configurations\" in exam.json");
                 return found;
             }
             if (def.Configuration is null) Add("configuration", "required: the configuration this prediction is about, by the name the exam gives it");
