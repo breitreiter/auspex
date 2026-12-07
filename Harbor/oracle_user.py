@@ -14,6 +14,10 @@ The record is oracle-user.json in the user agent's logs: the ending, each prompt
 its sheet keys) with how it ended, and each judgement as nb printed it, its usage included. A prompt goes in the record
 before it is sent, so one still in flight when the trial was killed shows, with no stop_reason. Ingest reads it
 (project/plans/oracle-in-proctor.md).
+
+Harbor's ACP bridge installs Node and acpx from the network in the container on every trial, whatever the image holds.
+Auspex's image already has acpx at Harbor's pin, and the container has no network outside the model's host, so
+importing this module replaces that install with a check that the image's `acpx --version` is the pin.
 """
 
 import asyncio
@@ -21,6 +25,7 @@ import json
 import os
 import shlex
 
+import harbor.bridges.acp as acp_bridge
 from harbor.agents.base import BaseAgent
 from harbor.environments.base import BaseEnvironment
 from harbor.models.agent.context import AgentContext
@@ -29,6 +34,20 @@ from harbor.models.agent.context import AgentContext
 # playing the user and say nothing this user needs.
 SENTINEL = "<<<AUSPEX-BRIDGE>>>"
 LOG = "oracle-user.json"
+
+
+async def acpx_in_image(environment: BaseEnvironment) -> None:
+    """In place of Harbor's install_acpx: the image holds acpx at Harbor's pin, or setup fails."""
+    result = await environment.exec("acpx --version")
+    found = (result.stdout or "").strip().splitlines()[-1:] if result.return_code == 0 else []
+    if found != [acp_bridge.ACPX_NPM_VERSION]:
+        raise RuntimeError(f"the image has acpx {found[0] if found else 'not installed'}, Harbor's bridge pins {acp_bridge.ACPX_NPM_VERSION}")
+
+
+# The name is Harbor's own and known here only: a Harbor pin that renames it must fail here, never install quietly.
+if not hasattr(acp_bridge, "install_acpx"):
+    raise ImportError("Harbor's ACP bridge has no install_acpx to replace: oracle_user.py was written for another Harbor")
+acp_bridge.install_acpx = acpx_in_image
 
 
 def task_text(instruction: str) -> str:

@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
 using Auspex;
 
@@ -27,6 +28,14 @@ public class OracleHarborTests
         // The bridge's acpx config lands in the work directory; the diff of a try with a sheet leaves it out, and no other's does.
         Assert.Contains("git add -A -- . ':(exclude).acpxrc.json' && git diff", File.ReadAllText(Path.Combine(Layout.HarborJobTask(entryDir, "ending=plain,route=harbor", "gate"), "task.toml")));
         Assert.Contains("git add -A && git diff", File.ReadAllText(Path.Combine(Layout.HarborJobTask(entryDir, "ending=writes,route=harbor", "gate"), "task.toml")));
+
+        // The bridge is in the image of a try with a sheet and of no other, so its container needs no network to set up (issue 14).
+        var sheet = Layout.HarborJobTask(entryDir, "ending=plain,route=harbor", "gate");
+        Assert.Contains("npm install -g acpx@0.11.2", File.ReadAllText(Path.Combine(sheet, "environment", "Dockerfile")));
+        Assert.DoesNotContain("public", File.ReadAllText(Path.Combine(sheet, "task.toml")));
+        Assert.Equal(3, Regex.Matches(File.ReadAllText(Path.Combine(sheet, "task.toml")), "network_mode = \"no-network\"").Count);
+        Assert.DoesNotContain("acpx", File.ReadAllText(Path.Combine(Layout.HarborJobTask(entryDir, "ending=writes,route=harbor", "gate"), "environment", "Dockerfile")));
+        Assert.Contains("acp_bridge.install_acpx = acpx_in_image", File.ReadAllText(Path.Combine(agents, "oracle_user.py")));
     }
 
     [Fact]

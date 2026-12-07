@@ -96,6 +96,21 @@ class Parsing(unittest.TestCase):
             next_step({"verdict": "maybe"}, 0, 8)
 
 
+class Bridge(unittest.TestCase):
+    def test_harbors_install_is_replaced_by_a_check_of_the_images_acpx(self):
+        import harbor.bridges.acp as acp
+        self.assertIs(acp.install_acpx, oracle_user.acpx_in_image)
+        environment = FakeEnvironment(["0.11.2\n"])
+        asyncio.run(acp.install_acpx(environment))
+        self.assertEqual(["acpx --version"], environment.commands)
+
+    def test_another_acpx_or_none_fails_setup(self):
+        with self.assertRaisesRegex(RuntimeError, "the image has acpx 0.10.0, Harbor's bridge pins 0.11.2"):
+            asyncio.run(oracle_user.acpx_in_image(FakeEnvironment(["0.10.0\n"])))
+        with self.assertRaisesRegex(RuntimeError, "the image has acpx not installed"):
+            asyncio.run(oracle_user.acpx_in_image(FakeEnvironment([""])))
+
+
 class Loop(unittest.TestCase):
     def test_a_hit_sends_the_sheets_answer_and_done_ends_ok(self):
         record, environment, context = run_user([

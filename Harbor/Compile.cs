@@ -128,7 +128,7 @@ static class HarborCompile
         CopyRepo(fixture, Path.Combine(dir, "environment", "repo"));
         foreach (var (from, to) in exam.Axes.Overlays(configuration, exam.Dir))
             CopyTree(from, Path.Combine(dir, "environment", "repo", to ?? ""), [Path.Combine(from, ".git")]);
-        File.WriteAllText(Path.Combine(dir, "environment", "Dockerfile"), Dockerfile(fixture, assistant, nbImage, BuildArgs(exam, fixture, configuration)));
+        File.WriteAllText(Path.Combine(dir, "environment", "Dockerfile"), Dockerfile(fixture, assistant, nbImage, BuildArgs(exam, fixture, configuration), bridged: task.Oracle is not null));
         if (fixture.Def.Image!.Services is { } services) CopyTree(Path.Combine(fixture.Dir, services), Path.Combine(dir, "environment"), []);
         var compose = Path.Combine(dir, "environment", "docker-compose.yaml");
         if (relayed.Count > 0)
@@ -400,11 +400,10 @@ static class HarborCompile
     /// agent's phase: Harbor applies a phase's policy only while the phase runs and the environment's the rest of the
     /// time, so under a public environment a process the agent left running had the internet once its phase ended, and
     /// between the stages of a try (seen 2026-11-25, project/learnings/harbor.md). The image still builds with network,
-    /// which is the engine's and not the policy's; the verifier has none, so the image restores packages. The exception
-    /// is a bridged task, whose environment stays public: Harbor installs its ACP bridge (Node by nvm, then acpx from
-    /// npm) in the container before the agent's phase, on every trial and whatever the image holds, so without network
-    /// there the try fails at setup. Such a task's agent is still held to its policy during its phase. A bridged task's diff leaves out the bridge's acpx config, which Harbor
-    /// writes into the work directory (its exec's default cwd, the image's WORKDIR).
+    /// which is the engine's and not the policy's; the verifier has none, so the image restores packages. A bridged
+    /// task is held to the same: its image holds the ACP bridge (BridgeInstall), so nothing is installed in the
+    /// container (issue 14). A bridged task's diff leaves out the bridge's acpx config, which Harbor writes into the
+    /// work directory (its exec's default cwd, the image's WORKDIR).
     /// </summary>
     static string Network(AgentRoute route, Fixture fixture) =>
         Hosts(route, fixture) is { Count: > 0 } hosts ? $"network_mode = \"allowlist\"\nallowed_hosts = [{string.Join(", ", hosts.Select(Toml))}]" : "network_mode = \"no-network\"";
@@ -428,7 +427,7 @@ static class HarborCompile
 
         [environment]
         build_timeout_sec = 1800.0
-        {(bridged ? "network_mode = \"public\"" : network)}
+        {network}
 
         [verifier]
         timeout_sec = 900.0
@@ -462,7 +461,7 @@ static class HarborCompile
     /// The fixture as a commit in the work directory, so the diff after the agent is the change; the fixture's own
     /// setup after it; then the agent, pinned, so a trial installs nothing and needs no network to start.
     /// </summary>
-    static string Dockerfile(Fixture fixture, Assistant assistant, string? nbImage, List<(string Name, string Value)>? args = null)
+    static string Dockerfile(Fixture fixture, Assistant assistant, string? nbImage, List<(string Name, string Value)>? args = null, bool bridged = false)
     {
         var image = fixture.Def.Image!;
         var sb = new StringBuilder();
@@ -482,6 +481,7 @@ static class HarborCompile
         sb.Append($"RUN git init -q && git add -A && git -c user.name=auspex -c user.email=auspex@localhost commit -qm {Shell($"fixture {fixture.Id}")}\n");
         foreach (var command in image.Run ?? []) sb.Append($"RUN {command}\n");
         sb.Append(AgentInstall(assistant, $"--from={nbImage} /opt/nb"));
+        if (bridged) sb.Append(BridgeInstall);
         return sb.ToString();
     }
 
@@ -717,6 +717,20 @@ static class HarborCompile
 
     /// <summary>Node 22 by nvm, as Harbor's own installs do it. NVM_DIR is explicit: under RUN's /bin/sh, nvm.sh cannot find its own directory and installs Node elsewhere.</summary>
     const string NodeInstall = """export NVM_DIR="$HOME/.nvm" && curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash >/dev/null && . "$NVM_DIR/nvm.sh" && nvm install 22 >/dev/null && nvm alias default 22 >/dev/null""";
+
+    /// <summary>The acpx Harbor's ACP bridge installs at the Harbor pin (bridges/acp.py, ACPX_NPM_VERSION); oracle_user.py holds the image to Harbor's own number.</summary>
+    const string AcpxVersion = "0.11.2";
+
+    /// <summary>
+    /// Harbor's ACP bridge in the image, as Harbor installs it in a container on every trial (bridges/acp.py,
+    /// install_acpx): Node 22 by nvm unless the image's Node is 20 or later, acpx at the pin, a wrapper at
+    /// /usr/local/bin/acpx that keeps acpx on that Node, and Node itself there only when the image had none, since a
+    /// repository may depend on an older one. oracle_user.py replaces Harbor's install with a check of the version.
+    /// </summary>
+    static readonly string BridgeInstall = $$"""
+        RUN _node="$(command -v node || true)"; export NVM_DIR="$HOME/.nvm"          && if [ "$(node --version 2>/dev/null | sed 's/^v//' | cut -d. -f1)" -ge 20 ] 2>/dev/null; then :; else {{NodeInstall}}; fi          && npm install -g acpx@{{AcpxVersion}} >/dev/null          && if [ "$(readlink -f "$(command -v acpx)")" != "$(readlink -f /usr/local/bin/acpx)" ]; then rm -f /usr/local/bin/acpx && printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "$(command -v node)" "$(command -v acpx)" > /usr/local/bin/acpx && chmod 755 /usr/local/bin/acpx; fi          && if [ -z "$_node" ]; then ln -sf "$(readlink -f "$(command -v node)")" /usr/local/bin/node; fi          && /usr/local/bin/acpx --version
+
+        """;
 
     static readonly JsonSerializerOptions TomlString = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 

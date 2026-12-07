@@ -353,8 +353,13 @@ The directories are for reading, not for namespaces: everything is
   phase's policy only during the phase, so under a public environment a
   process the agent left running had the internet once its phase ended
   and between stages (`HarborCompile.Network`). A bridged task (an
-  answer sheet) is the exception and stays `public`: Harbor installs
-  acpx from npm in the container on every trial. A vendor agent reaches the
+  answer sheet) is held to the same (issue 14, 2026-12-06): Harbor's bridge
+  would install Node and acpx from npm in the container on every trial, so
+  the compiled image holds them (`HarborCompile.BridgeInstall`, acpx at
+  Harbor's pin) and `oracle_user.py`, on import, replaces Harbor's
+  `install_acpx` with a check of the image's version. That name is
+  Harbor's internal one and is in `oracle_user.py` only; a pin that
+  renames it, or moves acpx's version, fails the Try at setup. A vendor agent reaches the
   host of `auspex.json` `agents.<agent>.base_url`, exactly as spelled, its
   key in Harbor's process as `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`; nb
   reaches the host of its provider's `Endpoint` in nb's config, or nothing

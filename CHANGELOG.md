@@ -8,6 +8,16 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A try with an answer sheet through Harbor no longer has a public
+  network** (issue 14). Its task was compiled with the environment
+  `public`, because Harbor installs its ACP bridge (Node, then acpx
+  from npm) in the container on every trial; after the agent's phase
+  anything it left running had the internet. The bridge is now in the
+  compiled image, Harbor's install is replaced by a check that the
+  image's acpx is Harbor's pin, and the task carries the agent's policy
+  like any other. Such a try made before this began from another
+  image than one made now, which is said where starts are and stales
+  nothing.
 - **`run` and `publish` stop when no try of a configuration matches,
   and ask which it is (exit 3).** Until now a try that no longer
   matched was left out and `run` made another without a word, except a
