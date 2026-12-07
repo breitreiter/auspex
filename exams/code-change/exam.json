@@ -199,7 +199,8 @@
       },
       "acceptance": {
         "script": "checks/acceptance.sh",
-        "description": "the task's acceptance tests pass against the changed repository"
+        "when": "repository != ledger",
+        "description": "the stage's acceptance tests pass against the changed repository; not asked in ledger, whose stage is decided by the repository's own failing test"
       },
       "diff-in-scope": {
         "files_touched": "@expect"

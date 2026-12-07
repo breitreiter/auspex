@@ -8,6 +8,13 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **`code-change`'s `acceptance` no longer passes where it has nothing
+  to check.** The script exited 0 for a stage with no acceptance tests,
+  so `fix-null-deref` held a correctness check that checked nothing. It
+  now applies only outside `ledger` (`when`), exits 3 (`error`) where it
+  finds no tests, and `reference/shakedown.sh` exits 1 when a stage
+  comes out other than expected. A try of `code-change` made through
+  Harbor before this has its script checks `outdated` and is made again.
 - **A git `rev` must be a full commit id.** A value's `files`, a tree
   parameter and a fixture's `source` are identified by `git:<rev>`, and
   a branch, a tag or a short id was accepted: the content could move

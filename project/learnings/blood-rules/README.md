@@ -70,10 +70,11 @@ how little work. It is a first sort for the user to argue with.
 
 ### A number can be wrong today, and the fix is small
 
-Built on 2026-12-06: 1, 2 and 4. Not built: 3, since any change under
-`exams/code-change/` outdates the script Checks of every Try of it made
-through Harbor, wherever such Tries are banked; and 5, which is a
-decision.
+Built on 2026-12-06: 1 to 4. For 3, `acceptance` no longer applies in
+`ledger` (its `when`), the script exits 3 where it finds no tests, and
+the shakedown exits 1 when a Stage comes out other than expected; the
+change outdates the script Checks of any Try of `code-change` made
+through Harbor before it. Not built: 5, which is a decision.
 
 1. **A git `rev` that is a branch or a tag is accepted as a pin**
    (invalidation 3). The content moves under the same identity and

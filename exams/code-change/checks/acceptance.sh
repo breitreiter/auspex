@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Do the task's acceptance tests pass, dropped into the fixture's test project? A task without any passes trivially.
+# Do the stage's acceptance tests pass, dropped into the fixture's test project? A stage without any is an error (exit 3),
+# never a pass: a check with nothing to check should not apply there (its `when` in exam.json).
 set -uo pipefail
 acceptance="$AUSPEX_EXAM_DIR/acceptance/$AUSPEX_STAGE"
-[ -d "$acceptance" ] || { echo "no acceptance tests for this task"; exit 0; }
+ls "$acceptance"/*.cs >/dev/null 2>&1 || { echo "no acceptance tests for stage $AUSPEX_STAGE: narrow this check with when, or add acceptance/$AUSPEX_STAGE/"; exit 3; }
 proj=$(find "$AUSPEX_WORK" -name '*.Tests.csproj' | head -1)
 # Removed again on exit: left in place, the fixture's own tests-pass would run them too.
 copied=()
