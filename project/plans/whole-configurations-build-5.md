@@ -1,0 +1,194 @@
+---
+type: plan
+title: Building whole configurations — slice 5, Scenarios
+created: 2026-12-06
+status: written 2026-12-06, not built. The user chose the depth (a real address) and how Tries already banked are carried (mapped automatically) that day; everything else here is mine to confirm.
+---
+
+# Building whole configurations: slice 5, Scenarios
+
+The model is [`whole-configurations.md`](whole-configurations.md), "A
+scenario" and "A matrix of two". Slices 0 to 4 are
+[`whole-configurations-build.md`](whole-configurations-build.md), whose
+rules for every slice hold here. This is how slice 5 is built: the Axis
+whose Values each name a Fixture goes, a Stage's `when` goes, an Exam's
+Stages are grouped into Scenarios, and a Try's address becomes a
+Configuration, a Scenario and a number.
+
+## What the user decided (2026-12-06)
+
+- **A real address.** In every file and every answer a Try names its
+  Configuration and its Scenario apart. The other choice, `scenarios`
+  as a way of writing an Axis that stays in the key, was turned down.
+- **Tries already banked are mapped automatically.** An old key such as
+  `repository=fetchcli,assistant=qwen` is read as Configuration
+  `assistant=qwen` in Scenario `fetchcli` when the ported Exam has a
+  Scenario of the old Value's name. Nothing is written by the author.
+  What does not line up by name is read as nothing declared now, and
+  said so, as a Configuration no longer declared is today.
+
+## What changes for an author
+
+```json
+"scenarios": {
+  "fetchcli": { "fixture": "fetchcli", "about": "…", "stages": [ { "id": "add-retry-flag", "…": "…" } ] },
+  "ledger":   { "fixture": "ledger",   "stages": [ "…" ] }
+}
+```
+
+- **An Exam has `fixture` and `stages` at the top, or `scenarios`,
+  never both.** With them at the top it has one Scenario, which has no
+  name and appears in no file: seven of thirteen Exams never meet the
+  word.
+- **A Scenario is an id, an optional `fixture` and its `stages`,** with
+  an optional `about`. Two Scenarios may name the same Fixture
+  (`conformance`, `gate-oracle`). A Stage id is unique in the Exam, as
+  now.
+- **An Axis Value that names a `fixture` is refused,** and so is a
+  Stage's `when`, each with what it becomes. Both existed on `master`
+  after the merge, so both get a refusal written for someone who has
+  one.
+- **Every Configuration runs in every Scenario.** A named Configuration
+  names a Value on every Axis, as now, and no Scenario. `tries` is how
+  many are wanted of each in each Scenario. A pair that cannot run (a
+  vendor's agent beside a Stage with an answer sheet) is refused at
+  load, as it is today for one key.
+- **`run`, `grade`, `friction`, `build`, `list` and `publish` take
+  `--scenario <id>`** to narrow. `--configuration` and `--value` select
+  Configurations, in every Scenario.
+- **A Check's `when` may say `scenario = <id>`** (and `!=`), beside
+  Axes. `scenario` is therefore no name for an Axis.
+- **A hook, a script Check and the program template get the Scenario:**
+  `AUSPEX_SCENARIO` and `{{scenario}}`, empty in an Exam with one.
+  `AUSPEX_AXIS_<WORLD>` and `{{axis.<world>}}` go with the Axis.
+
+## The address
+
+| where | before | after |
+|---|---|---|
+| a manifest | `configuration.id`: the key, the world Axis in it | `configuration.id`: the key of the Axes left; `scenario`: the id (absent with one) |
+| `values` in a manifest, a log entry's configuration | every Axis | the Axes left |
+| a log entry's `configurations[]` and `attempts[]` | `configuration` | `configuration` and `scenario` |
+| `try_number` | among the key's Tries | among the Tries of the Configuration in the Scenario: the same count as before, so no number moves |
+| `results.jsonl`, `stats.json` rows, a comparison's cells | `configuration`; the world in `holding` | `configuration`, `scenario`; `holding` is Axes only |
+| `kept.json` entry | `configuration` | `configuration`, and `scenario` when it is about one |
+| a Try's directory | `bank/<exam>/tries/<try id>/` | the same: it never held the key |
+| a compiled task | `harbor/tasks/<key>/<exam>/` | `harbor/tasks/<key>@<scenario>/<exam>/` |
+
+`manifest`, `entry.json`, `results.jsonl` and `kept/1` gain a field and
+lose nothing, so their names stay; `configurations/1` and `answer/1`
+gain `scenario` on a row and a cell. A reader that ignores the new
+field reads two Scenarios' rows as one Configuration's, so the minor
+version goes up (0.6.0) and the CHANGELOG says so. `answer/2` is slice
+6's, where a comparison becomes two Configurations.
+
+## How it is built inside, and why
+
+Everything that makes, matches, counts and compares Tries is keyed
+today by one string, `Assistant.Id`, the key. About 240 places in 33
+files group by it. Slice 6 takes Axes out and rewrites what that string
+is made from.
+
+So in slice 5 **the unit stays one string and is made of two names.**
+An Exam's `Assistants` are one for every Configuration it carries in
+every Scenario; each has `Configuration` (the key of its Axes),
+`Scenario` (the id, or null) and `Id`, which is the key alone with one
+Scenario and `<key>@<scenario>` otherwise. `Id` is what the code groups
+by, and it is written to no file a person or a program reads: the edges
+below split it.
+
+- **Why not a second field everywhere.** A place left grouping by
+  Configuration alone would add two Scenarios' Tries together and say
+  nothing. With the unit kept whole, a place not yet converted shows a
+  clumsy name and counts right.
+- **What this is not.** The Scenario is in no key, is no Axis, is held
+  at nothing and is compared with nothing. `Configurations.Compare`
+  never varies it.
+
+**The edges, each converted and tested:**
+
+1. **Load** (`Exam/Exam.cs`, a new `Exam/Scenarios.cs`): `scenarios`
+   into `Exam.Scenarios` and each Stage's Scenario and Fixture; the
+   refusals; `StagesOf(unit)`; `Assistants` as the product; the
+   always-full refusal.
+2. **Write** (`Run/Runner.cs`, `Exam/Parts.cs`): manifests, the log
+   entry, `met.json` unchanged in form; the environment and template.
+3. **Read** (`Run/Bank.cs`, `Runner.LoadEntry`): an entry's
+   `configuration` and `scenario` into the unit; an entry from before,
+   by the mapping below.
+4. **Say** (`Verbs.cs`, `Run/Stop.cs`, `Run/Uncommitted.cs`,
+   `Run/OtherRunner.cs`, `Run/Starts.cs`, `Exam/Kept.cs`): "Try 2 of
+   terse in fetchcli"; `list` grouped by Scenario.
+5. **Select** (`Verbs.ForRun`, `Bank.Select`, `Program.cs`):
+   `--scenario`; a name is every unit of its Configuration.
+6. **Report** (`Report/*.cs`): `scenario` on rows and cells; a
+   comparison's cells are the settings of the other Axes in each
+   Scenario, read as one across them as now; a Prediction's outcome
+   for each Scenario and across.
+7. **Harbor** (`Harbor/Compile.cs`, `Run/Runner.cs`, `Run/Build.cs`):
+   the task's directory; `env.sh`.
+8. **The viewer** (`View/`): the names it shows. No new page in this
+   slice; the table by Scenario is slice 7's.
+
+## Tries made before
+
+`Runner.LoadEntry` gives every reader the unit. For an entry with no
+`scenario` on its attempts, in an Exam that now has Scenarios: a key
+with exactly one term whose Axis is not declared today and whose Value
+is a Scenario's id is that Scenario, and the other terms are the
+Configuration. The same reading is given to `kept.json` entries and to
+`combinations.json`. Anything else is left as it is, which no
+Configuration declared now answers to.
+
+- **The record of parts does not move by this.** A world Value gave a
+  Try only its Fixture, which is `fixture.*` in the record, and those
+  parts are the same.
+- **A hook or a script that read `AUSPEX_AXIS_<WORLD>` is edited** to
+  read `AUSPEX_SCENARIO`, so its part moves and its Tries stop `run`:
+  the author keeps them (`auspex keep --part hook.… --reason`), which
+  is what `keep` is for. Listed per Exam when ported.
+- **A file under an Exam that a compiled script Check could read**
+  (a shakedown that reads `when` from `exam.json`) outdates the script
+  Checks of that Exam's Tries through Harbor when it is edited. For an
+  Exam with paid Tries (`agent-onboarding`) this is put to the user
+  before the file is touched.
+
+## Sub-slices
+
+Each ends with both suites green and a commit.
+
+- **5a. Load.** `scenarios`, the refusals, the unit, `StagesOf`; the
+  test Exams and `exams/` ported in the same change, since the old
+  form is refused. Edges 1 and 7's directory.
+- **5b. Write and read.** Edges 2 and 3, with the mapping of Tries
+  made before, tested on a bank written by the code before 5a.
+- **5c. Say and select.** Edges 4 and 5.
+- **5d. Report.** Edge 6, and the viewer's names (edge 8).
+- **5e. Docs.** `docs/configuration.md`, `docs/cli.md`,
+  `docs/porting-from-suites.md`, both skills, `CLAUDE.md`, the
+  CHANGELOG and the version.
+
+The gates (`GateTests`, `OracleGateTests`, `ConformanceTests`) are run
+after 5b and at the end: `gate-oracle` and `conformance` are two of the
+six.
+
+## What would count against it
+
+1. A Try made before, of an Exam ported faithfully, comes out Stale by
+   a part other than a hook or runner that had to be edited.
+2. A place is found where the unit's `Id` reaches a file or an answer
+   and cannot be split without a change of form not listed above.
+3. `build`'s "a Value alone" has no sensible meaning across Scenarios
+   (it holds every other Axis; with Scenarios it would build in each).
+   If so it builds in the first Scenario, says which, and the question
+   goes to slice 6, where `build` is against `from`.
+
+## Mine to confirm
+
+- One Scenario has no name anywhere, not even `default`.
+- `tries` is one number for the Exam, not one a Scenario.
+- The unit's `Id` is `<key>@<scenario>` and the compiled task's
+  directory carries it.
+- No `answer/2` yet.
+- `--configuration <name>` selects the Configuration in every
+  Scenario, and `--scenario` narrows it.
