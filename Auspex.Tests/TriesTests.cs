@@ -25,6 +25,25 @@ public class TriesTests
         Assert.True(Tries.MinP(2, 5) >= 0.05);
     }
 
+    [Fact]
+    public void TheSmallestPTriesCanGive_IsOfTheirValuesAsTheyAre_TiesIncluded()
+    {
+        // No two alike: what the counts allow.
+        Assert.Equal(Tries.MinP(4, 4), Tries.MinP([5, 6, 7, 8], [1, 2, 3, 4]), 6);
+        Assert.Equal(Tries.MinP(4, 4), Tries.MinP([1, 8, 3, 6], [5, 4, 7, 2]), 6);
+        // Near the ceiling: six tries held 10 checks and two held 9. The most one-sided deal puts both 9s on one side.
+        Assert.Equal(Tries.MannWhitneyP([9, 9, 10, 10], [10, 10, 10, 10]), Tries.MinP([10, 9, 10, 10], [10, 10, 9, 10]), 6);
+        Assert.Equal(0.4286, Tries.MinP([10, 9, 10, 10], [10, 10, 9, 10]), 4);
+        // All alike can show nothing; neither can an empty side.
+        Assert.Equal(1, Tries.MinP([3, 3, 3, 3], [3, 3, 3, 3]));
+        Assert.Equal(1, Tries.MinP([], [1, 2]));
+        // A comparison carries it, and a pooled one multiplies its settings' halves.
+        Assert.Equal(0.4286, Tries.Compare([10, 9, 10, 10], [10, 10, 9, 10], higherIsBetter: true).Floor, 4);
+        Assert.Equal(Configurations.MinP([(3, 3), (3, 3)]), Configurations.Stratified([([4, 5, 6], [1, 2, 3]), ([1, 2, 3], [4, 5, 6])], higherIsBetter: true).Floor, 9);
+        Assert.Equal(Tries.MinP(3, 3), Configurations.Stratified([([3, 3, 3], [3, 3, 3]), ([1, 2, 3], [4, 5, 6])], higherIsBetter: true).Floor, 9);
+        Assert.Equal(1, Configurations.Stratified([([3, 3, 3], [3, 3, 3]), ([2, 2], [2, 2])], higherIsBetter: true).Floor);
+    }
+
     const string A = "assistant=a", B = "assistant=b";
 
     /// <summary>The smoke exam as two stages and one axis whose two values are the same Mock under two names, a live: four tries each, run, graded and read for friction.</summary>

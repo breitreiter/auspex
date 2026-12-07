@@ -52,9 +52,11 @@ static class Checkout
         {
             if (Git(workDir, "clone", "-q", url, ".") is { } cloneError) return $"git clone {url}: {cloneError}";
             if (Git(workDir, "checkout", "-q", fixture.Source.Rev!) is { } checkoutError) return $"git checkout {fixture.Source.Rev}: {checkoutError}";
-            return null;
+            // The files at the revision and nothing of the upstream: its history and its remote can hold the answer (a later
+            // commit that fixes what is planted), and a try through Harbor has neither.
+            Directory.Delete(Path.Combine(workDir, ".git"), recursive: true);
         }
-        foreach (var (relative, full) in fixture.SourceFiles())
+        else foreach (var (relative, full) in fixture.SourceFiles())
         {
             var dest = Path.Combine(workDir, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);

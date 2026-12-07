@@ -70,6 +70,11 @@ how little work. It is a first sort for the user to argue with.
 
 ### A number can be wrong today, and the fix is small
 
+Built on 2026-12-06: 1, 2 and 4. Not built: 3, since any change under
+`exams/code-change/` outdates the script Checks of every Try of it made
+through Harbor, wherever such Tries are banked; and 5, which is a
+decision.
+
 1. **A git `rev` that is a branch or a tag is accepted as a pin**
    (invalidation 3). The content moves under the same identity and
    nothing goes Stale. Refuse a `rev` that is not a full commit id.

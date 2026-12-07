@@ -295,6 +295,15 @@ public class ExamTests
 
         repo.EditJson("../fixtures/note/fixture.json", f => { f.Remove("checks"); f["source"] = System.Text.Json.Nodes.JsonNode.Parse("{\"git\": \"https://example.invalid/x\"}"); });
         Assert.Contains(repo.Problems("smoke"), p => p.File == Path.Combine("fixtures", "note", "fixture.json") && p.Field == "source.rev");
+
+        // A branch, a tag or a short id is no pin: the content can move under it.
+        foreach (var rev in new[] { "main", "v1.2", "0e11b21", "0E11B218F1A3DA09F71417F9E9E1B63B6D4D6286" })
+        {
+            repo.EditJson("../fixtures/note/fixture.json", f => f["source"]!["rev"] = rev);
+            Assert.Contains(repo.Problems("smoke"), p => p.Field == "source.rev" && p.Message.StartsWith($"a full commit id (40 hexadecimal characters), not {rev}"));
+        }
+        repo.EditJson("../fixtures/note/fixture.json", f => f["source"]!["rev"] = "0e11b218f1a3da09f71417f9e9e1b63b6d4d6286");
+        Assert.DoesNotContain(repo.Problems("smoke"), p => p.Field == "source.rev");
     }
 
     [Theory]

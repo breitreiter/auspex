@@ -293,7 +293,8 @@ The directories are for reading, not for namespaces: everything is
   (`Axes.Overlays`), runs the try's setup hook and commits; before each stage
   it restores that commit unless the exam is chained, and after each it
   collects `diff.patch`. A value's `files` and a tree parameter are a
-  directory in the exam or a git revision (`GitFiles`), and are part of the
+  directory in the exam or a git revision (`GitFiles`; the `rev` a full
+  commit id, as a fixture's `source.rev` is, anything else refused), and are part of the
   value's hash by content or by `git:<rev>[:<paths>]`; Auspex never reads
   what is inside. A parameter must be declared (`params` on the fixture, or
   on the exam for what the program reads) before a value may set it.
@@ -489,7 +490,12 @@ The directories are for reading, not for namespaces: everything is
   across them by van Elteren, "better here, worse there" when settings
   disagree. The report, `compare` and the viewer read that; nothing else
   compares. Fewer than 4 tries a side (or 3 against 5) can never confirm
-  (`Tries.MinP`), and `run` says so.
+  (`Tries.MinP` of two counts), and `run` says so. Once there are tries, what
+  they could confirm is read from their values, ties as they are (`Tries.MinP`
+  of two lists, carried as `Measure.Floor`, which is in no file): near the
+  ceiling most tries hold the same checks, and four against four may be able
+  to reach no p under 0.05 however they fall. "Cannot confirm" in the report,
+  a prediction's outcome and `compare`'s `power` and cells go by that.
 - **Every id in the report carries a sentence.** `description` is the one
   key in a check spec that is not a check (`Checks.Description`); a script
   check must declare one, a built-in derives one from its fields

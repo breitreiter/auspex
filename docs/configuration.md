@@ -297,7 +297,10 @@ A value with only a note sets nothing: the base as it is.
 ```
 
 A parameter is text, or with `tree` a directory of files (`{"path"}` or
-`{"git", "rev", "paths"}`, as `files`). `secret` names an environment
+`{"git", "rev", "paths"}`, as `files`). A `rev` is a full commit id,
+here, in `files` and in a fixture's `source`: a branch, a tag or a short
+id is refused, since the content can move under one while its name, which
+is its identity, stays. `secret` names an environment
 variable, whose value reaches hooks and the program on the bare path and
 is kept out of the bank; it does not reach an image or the verifier yet.
 Where each reaches:

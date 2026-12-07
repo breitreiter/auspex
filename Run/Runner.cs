@@ -157,7 +157,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         log.WriteLine($"{exam.Id}: one job of {exam.Stages.Count} stage{(exam.Stages.Count == 1 ? "" : "s")}, {TryCount(exam.Tries)} wanted");
         // Two configurations are compared try against try, and under 4 tries a side nothing can be confirmed (3 against 5 can).
         if (exam.Assistants.Count > 1 && Tries.MinP(exam.Tries, exam.Tries) >= 0.05)
-            log.WriteLine($"  note: {TryCount(exam.Tries)} a configuration can show a difference between two and never confirm one; 4 a configuration can");
+            log.WriteLine($"  note: {TryCount(exam.Tries)} a configuration can show a difference between two and never confirm one; 4 a configuration can, unless they come out alike");
         foreach (var assistant in exam.Assistants)
         {
             var (per, wanted) = (Per(assistant), exam.Tries);

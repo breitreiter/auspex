@@ -26,7 +26,11 @@ record Spread(double Min, double Median, double Max);
 /// Median and OtherMedian are each side's middle try, and Change the first as a fraction above or below the second (0.8 is 80% more;
 /// null when the other's median is zero). They say how far, never whether: the direction and the p are the pairings'. Null on a measure pooled over several settings.
 /// </summary>
-record Measure(string Direction, int Higher, int Lower, int Tied, int Pairings, double P, bool Confirmed, double? Median = null, double? OtherMedian = null, double? Change = null);
+record Measure(string Direction, int Higher, int Lower, int Tied, int Pairings, double P, bool Confirmed, double? Median = null, double? OtherMedian = null, double? Change = null)
+{
+    /// <summary>The smallest p these same values could have given, however they fell between the two sides (Tries.MinP). In no file: what is said from it is.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public double Floor { get; init; } = 1;
+}
 
 /// <summary>A correctness check that did not hold in a stage: in how many counted tries, and the reason the first of them gave, with that try's id.</summary>
 record NotHeld(string Check, int Tries, string? Reason, string? Try = null);
@@ -207,11 +211,27 @@ static class Tries
         var direction = higher == lower ? "same" : (higher > lower) == higherIsBetter ? "better" : "worse";
         var (median, other) = (SpreadOf(mine)?.Median, SpreadOf(theirs)?.Median);
         return new Measure(direction, higher, lower, mine.Count * theirs.Count - higher - lower, mine.Count * theirs.Count, Math.Round(p, 4), direction != "same" && p < Alpha,
-            median, other, median is { } m && other is { } o && o != 0 ? Math.Round((m - o) / o, 4) : null);
+            median, other, median is { } m && other is { } o && o != 0 ? Math.Round((m - o) / o, 4) : null) { Floor = MinP(mine, theirs) };
     }
 
-    /// <summary>The smallest two-sided p two samples of these sizes can reach: every value of one above every value of the other.</summary>
+    /// <summary>
+    /// The smallest two-sided p two samples of these sizes can reach: every value of one above every value of the other.
+    /// It assumes no two values alike, so it is what to say before the tries are made, and too hopeful after: near the
+    /// ceiling most tries hold the same checks.
+    /// </summary>
     public static double MinP(int n, int m) => n == 0 || m == 0 ? 1 : Math.Min(1, 2 / Choose(n + m, n));
+
+    /// <summary>
+    /// The smallest two-sided p these values could give, ties as they are: the p of the most one-sided deal of the same
+    /// values between two sides of these sizes. Four tries against four where six hold 10 checks and two hold 9 can
+    /// reach 0.43 at best, though four against four untied can reach 0.029.
+    /// </summary>
+    public static double MinP(List<double> mine, List<double> theirs)
+    {
+        if (mine.Count == 0 || theirs.Count == 0) return 1;
+        var all = mine.Concat(theirs).Order().ToList();
+        return Math.Min(MannWhitneyP(all[..mine.Count], all[mine.Count..]), MannWhitneyP(all[^mine.Count..], all[..^mine.Count]));
+    }
 
     static double Choose(int n, int k)
     {

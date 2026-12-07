@@ -60,11 +60,16 @@ public class AnswersTests
         Assert.All(cell.Value.Tries, t => Assert.Equal(1, t.ToolCalls));
         Assert.StartsWith("/axes-answers/compare?change=prompt%3Drewritten&against=prompt%3Dshipped&as_of=", answer.Address);
 
-        // Held to one assistant it is one setting, read alone, and says what four tries a side could have shown.
+        // Held to one assistant it is one setting, read alone, and says what its tries could have shown.
         var onMock = Answers.Compare(repo.Root, exam, "prompt", "rewritten", null, new Dictionary<string, string> { ["assistant"] = "mock" }, null);
         Assert.Equal("better", onMock.Verdict);
         Assert.Single(onMock.Cells, c => c.State == "compared");
-        Assert.True(onMock.Power!.CouldConfirm);
+        // Four against four could confirm were no two alike. These held 4, 4, 2, 3 against 1, 1, 2, 2: three 2s, so the most one-sided deal
+        // of the same values is one of three alike on each end, 6 of 70.
+        Assert.False(onMock.Power!.CouldConfirm);
+        Assert.Equal(6 / 70.0, onMock.Power.SmallestP, 6);
+        Assert.StartsWith("These tries cannot confirm any difference: too many of them held the same number of correctness checks", onMock.Power.Note);
+        Assert.Contains("which tries this much alike cannot confirm (p = 0.086)", onMock.Sentence);
         Assert.Contains("&within=assistant%3Dmock", onMock.Address);
     }
 

@@ -16,7 +16,7 @@ record SideAnswer(string Configuration, string? Name, string? Together, string A
 
 /// <summary>
 /// One setting of the other axes: the value's side and the other's, compared when both have tries. CouldConfirm is
-/// whether this many tries a side could confirm any difference at all; SmallestP the smallest p they could give.
+/// whether these tries could confirm any difference at all; SmallestP the smallest p the correctness checks they held could give, ties as they are.
 /// </summary>
 record CellAnswer(Dictionary<string, string> Holding, string State, SideAnswer Value, SideAnswer Against, Measure? Held, Measure? Flagged, bool CouldConfirm, double SmallestP, List<CheckHeld>? Checks = null,
     Measure? ToolCalls = null, Measure? Tokens = null, Measure? Duration = null,
@@ -213,7 +213,7 @@ static class Answers
                 .OrderByDescending(l => Math.Max(l.PerTry, l.OtherPerTry)).ToList();
         }
         var cells = comparison.Cells.Select(c => new CellAnswer(c.Holding, c.State, Side(c.Key), Side(c.LiveKey), c.Held, c.Flagged,
-            Tries.MinP(c.Tries, c.LiveTries) < Alpha, Tries.MinP(c.Tries, c.LiveTries), ChecksOf(c), c.ToolCalls, c.Tokens, c.Duration,
+            (c.Held?.Floor ?? Tries.MinP(c.Tries, c.LiveTries)) < Alpha, c.Held?.Floor ?? Tries.MinP(c.Tries, c.LiveTries), ChecksOf(c), c.ToolCalls, c.Tokens, c.Duration,
             ByCheck(c), ByStage(c), ByLabel(c), c.State == "compared" ? rollup.Configurations.FirstOrDefault(v => v.Id == c.Key)?.PerTry : null, c.State == "compared" ? rollup.Configurations.FirstOrDefault(v => v.Id == c.LiveKey)?.PerTry : null, c.StartDiffers, c.StartNotCompared)).ToList();
 
         // What these counts of tries could have shown at best. A difference not confirmed is not a difference shown to be absent.
@@ -221,9 +221,13 @@ static class Answers
         Power? power = null;
         if (compared.Count > 0)
         {
-            var smallest = comparison.Pooled is not null ? Configurations.MinP(compared.Select(c => (c.Value.Tries.Count(t => t.Invalid is null), c.Against.Tries.Count(t => t.Invalid is null))).ToList()) : compared.Min(c => c.SmallestP);
+            var counts = compared.Select(c => (c.Value.Tries.Count(t => t.Invalid is null), c.Against.Tries.Count(t => t.Invalid is null))).ToList();
+            var smallest = comparison.Pooled is not null ? comparison.Pooled.Held.Floor : compared.Min(c => c.SmallestP);
+            // Enough tries, and still no difference could be confirmed: then it is because they came out alike.
+            var alike = smallest >= Alpha && (comparison.Pooled is not null ? Configurations.MinP(counts) : counts.Min(c => Tries.MinP(c.Item1, c.Item2))) < Alpha;
             power = new Power(smallest < Alpha, smallest, smallest < Alpha
-                ? $"{(comparison.Pooled is not null ? "Read as one, these" : "These")} counts of tries could confirm a difference only if nearly every try on one side beat nearly every try on the other (the smallest p they can give is {P(smallest)}). A smaller difference would not be confirmed, and is not shown to be absent."
+                ? $"{(comparison.Pooled is not null ? "Read as one, these" : "These")} counts of tries could confirm a difference only if nearly every try on one side beat nearly every try on the other (the smallest p their correctness checks held can give is {P(smallest)}). A smaller difference would not be confirmed, and is not shown to be absent."
+                : alike ? $"These tries cannot confirm any difference: too many of them held the same number of correctness checks, so the smallest p they can give, however they fell between the two sides, is {P(smallest)}. \"The same\" or \"not confirmed\" here says nothing about whether there is a difference"
                 : $"These counts of tries cannot confirm any difference, however large: the smallest p they can give is {P(smallest)}. \"The same\" or \"not confirmed\" here says nothing about whether there is a difference.");
         }
         var verdict = comparison.Verdict ?? "nothing_to_compare";

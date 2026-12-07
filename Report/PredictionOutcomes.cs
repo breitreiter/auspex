@@ -47,14 +47,15 @@ static class PredictionOutcomes
                     return new ChangeOutcome(p.Check, p.Metric, p.Direction!, p.Because, NotRun, a?.Count ?? 0, b?.Count ?? 0, null, false,
                         $"Predicted {said}: not run yet ({(a is null or { Count: 0 } ? name : other)} has no graded try{(p.Metric == "flagged_steps" && (a is null || b is null) ? ", or friction has not been run on every stage" : "")}).");
                 var measure = Tries.Compare(a, b, higherIsBetter: true);   // "better" here only means higher
-                var could = Tries.MinP(a.Count, b.Count) < Alpha;
+                var could = measure.Floor < Alpha;
+                var enough = Tries.MinP(a.Count, b.Count) < Alpha;   // the counts could; when the values cannot, it is because they are alike
                 var went = measure.Direction == "same" ? null : measure.Direction == "better" ? Predictions.More : Predictions.Less;
                 var outcome = went is null ? NoEffect : !measure.Confirmed ? Inconclusive : went == p.Direction ? Supported : Contradicted;
                 var tries = $"{a.Count} against {b.Count} {(a.Count + b.Count == 2 ? "try" : "tries")}";
-                var strength = measure.Confirmed ? $"confirmed (p = {P(measure.P)})" : could ? $"not confirmed (p = {P(measure.P)})" : $"which {tries} cannot confirm (p = {P(measure.P)})";
+                var strength = measure.Confirmed ? $"confirmed (p = {P(measure.P)})" : could ? $"not confirmed (p = {P(measure.P)})" : $"which {tries} {(enough ? "this much alike " : "")}cannot confirm (p = {P(measure.P)})";
                 var sentence = outcome switch
                 {
-                    NoEffect => $"Predicted {said}: it did not happen. No difference in {tries}{(could ? "" : ", which are too few to show one")}.",
+                    NoEffect => $"Predicted {said}: it did not happen. No difference in {tries}{(could || enough ? "" : ", which are too few to show one")}.",
                     _ when went == p.Direction => $"Predicted {said}: it went that way, {strength}.",
                     _ => $"Predicted {said}: it went the other way, {strength}.",
                 };

@@ -21,6 +21,14 @@ record ParamDef(JsonNode? Default = null, bool? Tree = null, bool? Secret = null
 record FilesSource(string? Path = null, string? Git = null, string? Rev = null, List<string>? Paths = null, string? To = null)
 {
     /// <summary>A git source's identity, which its revision and paths fix: git:&lt;rev&gt;, then :&lt;paths, sorted, comma-separated&gt; for a subset. A directory's is its content hash.</summary>
+    /// <summary>
+    /// A full commit id, the only revision that is a pin: under a branch, a tag or an abbreviation the content can move
+    /// while the identity (git:&lt;rev&gt;) stays, and nothing goes stale.
+    /// </summary>
+    public static bool IsCommitId(string rev) => rev.Length is 40 or 64 && rev.All(c => c is >= '0' and <= '9' or >= 'a' and <= 'f');
+
+    public static string NotACommitId(string rev) => $"a full commit id (40 hexadecimal characters), not {rev}: a branch, a tag or a short id can come to mean other content under the same name. `git rev-parse {rev}^{{commit}}` in the repository gives it";
+
     public string GitIdentity() => $"git:{Rev}{(Paths is null ? "" : ":" + string.Join(",", Paths.Order(StringComparer.Ordinal)))}";
 }
 
@@ -360,6 +368,7 @@ sealed class Axes
             case { Path: { } p } when !Directory.Exists(Path.Combine(dir, p)): add($"{at}.path", $"no such directory in the exam: {p}"); break;
             case { Path: not null, Paths: not null }: add($"{at}.paths", "goes with git: a directory names the directory it means"); break;
             case { Git: not null, Rev: null or "" }: add($"{at}.rev", "required with git: a value's files are pinned to a revision"); break;
+            case { Git: not null, Rev: { } rev } when !FilesSource.IsCommitId(rev): add($"{at}.rev", FilesSource.NotACommitId(rev)); break;
             case { Path: null, Git: null }: add(at, "expects {path} or {git, rev}"); break;
             case { Paths: { } paths }:
                 if (paths.Count == 0) add($"{at}.paths", "a non-empty list, or absent for the whole revision");

@@ -8,6 +8,32 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A git `rev` must be a full commit id.** A value's `files`, a tree
+  parameter and a fixture's `source` are identified by `git:<rev>`, and
+  a branch, a tag or a short id was accepted: the content could move
+  under the same identity and nothing went stale. `Exam.Load` now
+  refuses one and says how to get the commit. An exam that names a
+  branch or a tag must name the commit.
+- **A bare try of a fixture from git has the files at the revision and
+  nothing of the upstream.** The checkout kept the whole clone, so the
+  agent could read the upstream's later history and fetch from its
+  remote, where the answer to a planted defect may be. It now starts
+  from a fresh repository of one commit, as a fixture from a directory
+  does and as a try through Harbor always did. A bare try of such a
+  fixture made before this began from another commit, which stales
+  nothing.
+- **What tries could confirm is read from their values, ties
+  included.** "Could confirm" and "cannot confirm" went by the counts
+  of tries alone, which assumes no two tries alike; near the ceiling
+  most are, and four tries against four of which six held 10 checks and
+  two held 9 can reach p = 0.43 at best. The report's sentences, a
+  prediction's outcome, and `compare`'s `power` and each cell's
+  `could_confirm` and `smallest_p` now give the smallest p the tries'
+  correctness checks held could reach however they fell between the two
+  sides, and say when the reason is that the tries are alike, not that
+  they are few. No field was added to `answer/1` or `configurations/1`;
+  those two values can now be larger than before for the same tries.
+  Before any try is made, `run` still goes by the counts.
 - **A try with an answer sheet through Harbor no longer has a public
   network** (issue 14). Its task was compiled with the environment
   `public`, because Harbor installs its ACP bridge (Node, then acpx

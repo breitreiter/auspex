@@ -141,5 +141,8 @@ auspex predict <exam>          # pin the checks each prediction was made under, 
 - Good where run, with settings in `live_span` that have no tries: the
   users in those settings would be the first to try it.
 - Nothing confirmed and `power.could_confirm` false: the exam cannot
-  answer yet. Say how many tries a side there are, and that more are
-  needed before anything can be said.
+  answer yet. Read `power.note` for why. Too few tries a side: say how
+  many there are, and that more are needed before anything can be said.
+  Enough tries, but too many of them held the same number of checks
+  (near the ceiling this is usual): say that, since more tries of the
+  same stages may not help.

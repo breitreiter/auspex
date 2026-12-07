@@ -137,7 +137,7 @@ public class RunnerTests
         // Nothing is missing, so the same command makes nothing.
         var (again, log) = RunAgain(repo);
         Assert.Null(again);
-        Assert.Equal($"smoke: one job of 4 stages, 2 tries wanted\n  note: 2 tries a configuration can show a difference between two and never confirm one; 4 a configuration can\n  {A}     2 of 2 tries\n  {B}  2 of 2 tries\nnothing to make\n", log);
+        Assert.Equal($"smoke: one job of 4 stages, 2 tries wanted\n  note: 2 tries a configuration can show a difference between two and never confirm one; 4 a configuration can, unless they come out alike\n  {A}     2 of 2 tries\n  {B}  2 of 2 tries\nnothing to make\n", log);
         Assert.Single(Directory.GetDirectories(Path.Combine(repo.Root, "log")));
     }
 
@@ -353,6 +353,32 @@ public class RunnerTests
         Assert.Equal("added", File.ReadAllText(Path.Combine(work, "new.txt")).Trim());
         // A second restore over a populated directory is a no-op.
         Assert.Null(Checkout.Restore(fixture, work, attempt));
+    }
+
+    [Fact]
+    public void Checkout_OfAGitFixture_HasTheFilesAtTheRevision_AndNothingOfTheUpstream()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        var upstream = Directory.CreateDirectory(Path.Combine(repo.Root, "upstream")).FullName;
+        void Commit(string text, string message)
+        {
+            File.WriteAllText(Path.Combine(upstream, "note.txt"), text);
+            foreach (var args in new[] { new[] { "init", "-q" }, ["add", "-A"], ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "-m", message] })
+                Assert.Equal(0, Subprocess.Run("git", args, upstream).ExitCode);
+        }
+        Commit("planted\n", "one");
+        var rev = Subprocess.Run("git", ["rev-parse", "HEAD"], upstream).Stdout.Trim();
+        Commit("the fix\n", "the answer, a commit later");
+        repo.EditJson("../fixtures/note/fixture.json", f => f["source"] = new System.Text.Json.Nodes.JsonObject { ["git"] = upstream, ["rev"] = rev });
+        var work = Path.Combine(repo.Root, ".auspex/work/g");
+
+        Assert.Null(Checkout.Materialise(repo.LoadExam("smoke").Fixtures["note"], work));
+
+        Assert.Equal("planted", File.ReadAllText(Path.Combine(work, "note.txt")).Trim());
+        Assert.Equal("fixture note", Subprocess.Run("git", ["log", "--all", "--format=%s"], work).Stdout.Trim());
+        Assert.Equal("", Subprocess.Run("git", ["remote"], work).Stdout.Trim());
+        Assert.Equal("", Subprocess.Run("git", ["status", "--porcelain"], work).Stdout.Trim());
     }
 
     [Fact]

@@ -160,9 +160,9 @@ static class Configurations
             var strata = compared.Select(c => (Mine: byKey[c.Key], Theirs: byKey[c.LiveKey])).ToList();
             var flagged = strata.All(s => Flagged(s.Mine) is not null && Flagged(s.Theirs) is not null)
                 ? Stratified(strata.Select(s => (Flagged(s.Mine)!, Flagged(s.Theirs)!)).ToList(), higherIsBetter: false) : null;
+            var held = Stratified(strata.Select(s => (Held(s.Mine), Held(s.Theirs))).ToList(), higherIsBetter: true);
             pooled = new Pooled(axes.Def.Keys.Where(a => !change.ContainsKey(a) && compared.Select(c => c.Holding[a]).Distinct().Count() > 1).ToList(), compared.Count, cells.Count,
-                MinP(strata.Select(s => (s.Mine.Tries, s.Theirs.Tries)).ToList()) < Alpha,
-                Stratified(strata.Select(s => (Held(s.Mine), Held(s.Theirs))).ToList(), higherIsBetter: true), flagged,
+                held.Floor < Alpha, held, flagged,
                 FewerAcross(r => r.ToolCalls), FewerAcross(r => r.TokensIn), FewerAcross(r => r.DurationMs));
             Measure? FewerAcross(Func<TryRow, double?> of) => strata.All(s => Numbers(s.Mine, of) is not null && Numbers(s.Theirs, of) is not null)
                 ? Stratified(strata.Select(s => (Numbers(s.Mine, of)!, Numbers(s.Theirs, of)!)).ToList(), higherIsBetter: false) : null;
@@ -215,7 +215,7 @@ static class Configurations
         if (pooled is null)
         {
             var only = compared[0];
-            return $"{name}{(only.Holding.Count > 0 ? $", in {Holding(only.Holding)}" : "")}: {Said(only.Held!, "correctness checks held", only.Tries, only.LiveTries, Tries.MinP(only.Tries, only.LiveTries) < Alpha)}.{gaps}";
+            return $"{name}{(only.Holding.Count > 0 ? $", in {Holding(only.Holding)}" : "")}: {Said(only.Held!, "correctness checks held", only.Tries, only.LiveTries, only.Held!.Floor < Alpha)}.{gaps}";
         }
         var directions = compared.GroupBy(c => c.Held!.Direction).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} in {g.Count()}").ToList();
         return $"{name}, over {compared.Count} of {cells.Count} configurations of the other axes ({string.Join(", ", directions)}): read as one"
@@ -225,11 +225,11 @@ static class Configurations
 
     static string Said(Measure m, string name, int n, int k, bool canConfirm) =>
         m.Direction == "same" ? $"the same on {name}"
-        : $"{m.Direction} on {name}, " + (m.Confirmed ? $"confirmed (p = {P(m.P)})" : canConfirm ? $"not confirmed (p = {P(m.P)})" : $"which this many tries cannot confirm (p = {P(m.P)})");
+        : $"{m.Direction} on {name}, " + (m.Confirmed ? $"confirmed (p = {P(m.P)})" : canConfirm ? $"not confirmed (p = {P(m.P)})" : $"which {(Tries.MinP(n, k) < Alpha ? "tries this much alike" : "this many tries")} cannot confirm (p = {P(m.P)})");
 
     static string P(double p) => p < 0.001 ? "<0.001" : p.ToString("0.###", CultureInfo.InvariantCulture);
 
-    /// <summary>The smallest two-sided p these strata could give: every stratum at its extreme, in one direction.</summary>
+    /// <summary>The smallest two-sided p strata of these sizes could give, no two values alike: every stratum at its extreme, in one direction.</summary>
     public static double MinP(List<(int N, int M)> strata) => Math.Min(1, 2 * strata.Aggregate(1.0, (p, s) => p * Tries.MinP(s.N, s.M) / 2));
 
     /// <summary>
@@ -240,7 +240,7 @@ static class Configurations
     public static Measure Stratified(List<(List<double> Mine, List<double> Theirs)> strata, bool higherIsBetter)
     {
         int higher = 0, lower = 0, tied = 0;
-        double observed = 0, expected = 0, variance = 0, arrangements = 1;
+        double observed = 0, expected = 0, variance = 0, arrangements = 1, floor = 1;
         var exact = new Dictionary<long, double> { [0] = 1 };
         foreach (var (mine, theirs) in strata)
         {
@@ -248,6 +248,8 @@ static class Configurations
             var w = 1.0 / (n + m + 1);
             foreach (var a in mine) foreach (var b in theirs) { if (a > b) higher++; else if (a < b) lower++; else tied++; }
             observed += w * U(mine, theirs);
+            // Every stratum at its extreme, in one direction; one whose values are all alike has no extreme and adds nothing.
+            floor *= Tries.MinP(mine, theirs) is < 1 and var least ? least / 2 : 1;
             expected += w * n * m / 2.0;
             var all = mine.Concat(theirs).ToList();
             var ways = Choose(n + m, n);
@@ -280,7 +282,7 @@ static class Configurations
         var up = observed > expected + 1e-9;
         var down = observed < expected - 1e-9;
         var direction = !up && !down ? "same" : up == higherIsBetter ? "better" : "worse";
-        return new Measure(direction, higher, lower, tied, higher + lower + tied, p, direction != "same" && p < Alpha);
+        return new Measure(direction, higher, lower, tied, higher + lower + tied, p, direction != "same" && p < Alpha) { Floor = Math.Min(1, 2 * floor) };
     }
 
     static double U(List<double> a, List<double> b) => a.Sum(x => b.Sum(y => x > y ? 1.0 : x == y ? 0.5 : 0));

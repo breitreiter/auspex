@@ -89,6 +89,7 @@ sealed record Fixture
             case { Path: not null, Git: not null }: Add("source", "path or git, not both"); break;
             case { Path: { } p } when !Directory.Exists(System.IO.Path.Combine(dir, p)): Add("source.path", $"no such directory: {p}"); break;
             case { Git: not null, Rev: null or "" }: Add("source.rev", "required with git: a fixture is pinned to a revision"); break;
+            case { Git: not null, Rev: { } rev } when !FilesSource.IsCommitId(rev): Add("source.rev", FilesSource.NotACommitId(rev)); break;
             case { Path: null, Git: null }: Add("source", "required: {path} or {git, rev}"); break;
         }
         Labels.Validate(def.Labels, Add);
