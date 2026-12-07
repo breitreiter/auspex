@@ -537,7 +537,7 @@ static class HarborCompile
             ["AUSPEX_ATTEMPT_DIR"] = "",
             ["AUSPEX_WORK"] = Workdir,
             ["AUSPEX_WORK_MOUNT"] = Workdir,
-            ["AUSPEX_STAGE_JSON"] = JsonSerializer.Serialize(task, Exam.JsonOptions),
+            ["AUSPEX_STAGE_JSON"] = JsonSerializer.Serialize(task with { When = null }, Exam.JsonOptions),
             ["AUSPEX_EXPECT"] = exam.ExpectFor(task)?.ToJsonString() ?? "{}",
             ["AUSPEX_TRANSCRIPT"] = "",
             ["AUSPEX_DIFF"] = DiffInContainer,

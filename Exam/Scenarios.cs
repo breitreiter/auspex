@@ -48,12 +48,20 @@ static class Scenarios
     /// </summary>
     public static Func<string, string?, string> Reader(Exam exam) => Reader(Path.GetDirectoryName(Path.GetDirectoryName(exam.Dir))!, exam.Id);
 
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<(string File, DateTime Written), Func<string, string?, string>> Readers = new();
+
     public static Func<string, string?, string> Reader(string root, string examId)
+    {
+        var file = Layout.ExamFileIn(Layout.Exam(root, examId));
+        return Readers.GetOrAdd((file, File.Exists(file) ? File.GetLastWriteTimeUtc(file) : default), _ => ReaderOf(file));
+    }
+
+    static Func<string, string?, string> ReaderOf(string file)
     {
         HashSet<string> scenarios = [], axes = [];
         try
         {
-            var def = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Layout.ExamFileIn(Layout.Exam(root, examId))));
+            var def = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file));
             scenarios = [.. (def?["scenarios"] as System.Text.Json.Nodes.JsonObject ?? []).Select(s => s.Key)];
             axes = [.. (def?["axes"] as System.Text.Json.Nodes.JsonObject ?? []).Select(a => a.Key)];
         }
@@ -71,6 +79,56 @@ static class Scenarios
 
     /// <summary>A unit as a person reads it: the configuration (its name, or its key spelled out), then the scenario.</summary>
     public static string Said(string configuration, string? scenario) => scenario is null ? configuration : $"{configuration} in {scenario}";
+
+    /// <summary>
+    /// A report or an answer as its file or its reader holds it. The records auspex computes with carry a unit's key as
+    /// one string; here every object that names a unit names the configuration's own key and, beside it, `scenario`.
+    /// A unit's key that is a property's name, or one of a list of names, becomes `&lt;configuration&gt;@&lt;scenario&gt;`; a
+    /// dictionary of values (`values`, `holding`) loses its scenario to the object that holds it. Nothing is changed
+    /// in an exam with one scenario, since no key there has one.
+    /// </summary>
+    public static string Json(object value, System.Text.Json.JsonSerializerOptions options)
+    {
+        var node = System.Text.Json.JsonSerializer.SerializeToNode(value, value.GetType(), options);
+        return (node is null ? null : InFile(node))?.ToJsonString(options) ?? "null";
+    }
+
+    static bool IsUnit(string text) => text.StartsWith(Axis + "=", StringComparison.Ordinal) && text.Contains(',');
+
+    static System.Text.Json.Nodes.JsonNode InFile(System.Text.Json.Nodes.JsonNode node)
+    {
+        if (node is System.Text.Json.Nodes.JsonArray array)
+        {
+            for (var i = 0; i < array.Count; i++)
+                if (array[i] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<string>(out var text) && IsUnit(text)) array[i] = FileName(text);
+                else if (array[i] is { } child) InFile(child);
+            return node;
+        }
+        if (node is not System.Text.Json.Nodes.JsonObject o) return node;
+        string? scenario = null;
+        foreach (var (name, child) in o.ToList())
+        {
+            if (child is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<string>(out var text) && IsUnit(text))
+            {
+                var (configuration, its) = Split(text);
+                o[name] = configuration;
+                scenario ??= its;
+            }
+            else if (child is System.Text.Json.Nodes.JsonObject values && values[Axis] is System.Text.Json.Nodes.JsonValue place && place.TryGetValue<string>(out var held) && values.All(p => p.Value is System.Text.Json.Nodes.JsonValue))
+            {
+                values.Remove(Axis);
+                scenario ??= held;
+            }
+            else if (child is not null) InFile(child);
+        }
+        foreach (var (name, child) in o.Where(p => IsUnit(p.Key)).ToList())
+        {
+            o.Remove(name);
+            o[FileName(name)] = child;
+        }
+        if (scenario is not null && !o.ContainsKey(Axis)) o[Axis] = scenario;
+        return node;
+    }
 
     /// <summary>
     /// What a hook, a script check or a compiled verifier is told of a unit: its configuration's key, its scenario (empty

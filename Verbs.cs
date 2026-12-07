@@ -135,6 +135,8 @@ static class Verbs
         if ((what is null) == (ConfigurationName is null))
             throw new AuspexException($"compare takes one thing to ask about: `auspex compare {exam.Id} <axis>=<value>` for a value, or `auspex compare {exam.Id} --configuration <name>` for a configuration");
         var (holding, at) = (within is null ? null : ValuesGiven(exam, within), asOf is null ? (DateTime?)null : Answers.ParseAsOf(asOf));
+        // --scenario holds the comparison to one scenario; without it, it is made in each and read across them.
+        if (ScenarioGiven(exam, ScenarioName) is { } place) (holding ??= [])[Scenarios.Axis] = place;
         ComparisonAnswer answer;
         if (what is not null)
         {
@@ -147,10 +149,10 @@ static class Verbs
         {
             // A configuration by the name the exam gives it, or spelled out as axis=value,…
             Configuration Named(string flag, string given) => axes.Named.FirstOrDefault(c => c.Name == given) ?? axes.Of(given)
-                ?? throw new AuspexException($"{flag} {given}: not a configuration exam '{exam.Id}' names ({string.Join(", ", axes.Named.Select(c => c.Name!).DefaultIfEmpty("none"))}), nor one spelled as axis=value for every axis");
+                ?? throw new AuspexException($"{flag} {given}: not a configuration exam '{exam.Id}' names ({string.Join(", ", axes.Named.Select(c => c.Name!).Distinct().DefaultIfEmpty("none"))}), nor one spelled as axis=value for every axis");
             answer = Answers.Compare(root, exam, Named("--configuration", ConfigurationName!), against is null ? null : Named("--against", against), holding, at);
         }
-        Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(answer, AnswerJson));
+        Console.WriteLine(Scenarios.Json(answer, AnswerJson));
         return 0;
     }
 
@@ -161,7 +163,7 @@ static class Verbs
     public static int Coverage(string root, string examId, string? asOf)
     {
         var exam = LoadExam(root, examId);
-        Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(Answers.Coverage(root, exam, asOf is null ? null : Answers.ParseAsOf(asOf)), AnswerJson));
+        Console.WriteLine(Scenarios.Json(Answers.Coverage(root, exam, asOf is null ? null : Answers.ParseAsOf(asOf)), AnswerJson));
         return 0;
     }
 
@@ -207,7 +209,7 @@ static class Verbs
     public static int Retire(string root, string examId, string? name, string? reason, bool bringBack, bool json = false, bool anyway = false)
     {
         var (answer, said) = Retiring(root, examId, name, reason, bringBack, anyway);
-        if (json) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(answer, AnswerJson));
+        if (json) Console.WriteLine(Scenarios.Json(answer, AnswerJson));
         else foreach (var line in said) Console.WriteLine(line);
         return 0;
     }
@@ -227,7 +229,7 @@ static class Verbs
         var retired = Retired.Load(exam);
         if (Stop.Of(root, exam, exam.Axes.Named.Where(c => !retired.ContainsKey(c.Name!)).Select(c => c.Key).ToList()) is { } stop) throw new AuspexStop(stop);
         var (answer, said) = Auspex.Publish.Make(root, exam, dir, config.Publish, PublishMachine.This(root), practice);
-        if (json) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(answer, AnswerJson));
+        if (json) Console.WriteLine(Scenarios.Json(answer, AnswerJson));
         else foreach (var line in said) Console.WriteLine(line);
         return answer.Did == "published" ? 0 : 1;
     }
@@ -240,7 +242,7 @@ static class Verbs
     public static int Keep(string root, string examId, string? part, string? reason, bool json = false)
     {
         var (answer, said) = Keeping(root, examId, part, reason);
-        if (json) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(answer, AnswerJson));
+        if (json) Console.WriteLine(Scenarios.Json(answer, AnswerJson));
         else foreach (var line in said) Console.WriteLine(line);
         return 0;
     }
@@ -680,8 +682,8 @@ static class Verbs
         KeepEarlier(outDir);
         Directory.CreateDirectory(outDir);
         Results.Write(Path.Combine(outDir, Layout.ResultsFile), rows);
-        Runner.WriteJson(Path.Combine(outDir, Layout.StatsFile), stats);
-        Runner.WriteJson(Path.Combine(outDir, Layout.FrictionFile), friction);
+        File.WriteAllText(Path.Combine(outDir, Layout.StatsFile), Scenarios.Json(stats, Exam.JsonOptions) + "\n");
+        File.WriteAllText(Path.Combine(outDir, Layout.FrictionFile), Scenarios.Json(friction, Exam.JsonOptions) + "\n");
         File.WriteAllText(Path.Combine(outDir, Layout.SummaryFile), Configurations.Markdown(stats, friction));
         Console.WriteLine($"{Path.GetRelativePath(root, Path.Combine(outDir, Layout.SummaryFile))}");
         var notRun = stats.Configurations.Where(c => c.State == "not_run").ToList();

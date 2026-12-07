@@ -100,7 +100,7 @@ record AttemptContext(string ExamDir, string AttemptDir, string WorkDir, string 
         ["AUSPEX_ATTEMPT_DIR"] = AttemptDir,
         ["AUSPEX_WORK"] = WorkDir,
         ["AUSPEX_WORK_MOUNT"] = WorkMount,
-        ["AUSPEX_STAGE_JSON"] = JsonSerializer.Serialize(Stage, Exam.JsonOptions),
+        ["AUSPEX_STAGE_JSON"] = JsonSerializer.Serialize(Stage with { When = null }, Exam.JsonOptions),
         ["AUSPEX_EXPECT"] = Expect?.ToJsonString() ?? "{}",
         ["AUSPEX_TRANSCRIPT"] = Path.Combine(AttemptDir, Layout.TranscriptFile),
         ["AUSPEX_DIFF"] = Path.Combine(AttemptDir, Layout.DiffFile),

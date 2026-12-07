@@ -65,8 +65,12 @@ static class Results
     static readonly JsonSerializerOptions RowOptions = new(Exam.JsonOptions) { WriteIndented = false };
 
     public static void Write(string file, IEnumerable<ResultRow> rows) =>
-        File.WriteAllLines(file, rows.Select(r => JsonSerializer.Serialize(r, RowOptions)));
+        File.WriteAllLines(file, rows.Select(r => Scenarios.Json(r, RowOptions)));
 
-    public static List<ResultRow> Read(string file) =>
-        File.ReadAllLines(file).Where(l => l.Length > 0).Select(l => JsonSerializer.Deserialize<ResultRow>(l, RowOptions)!).ToList();
+    /// <summary>The rows as they were written; a row's configuration and scenario are one key again (<see cref="Scenarios"/>).</summary>
+    public static List<ResultRow> Read(string file) => File.ReadAllLines(file).Where(l => l.Length > 0).Select(l =>
+    {
+        var row = JsonSerializer.Deserialize<ResultRow>(l, RowOptions)!;
+        return System.Text.Json.Nodes.JsonNode.Parse(l)?["scenario"]?.GetValue<string>() is { } scenario ? row with { Configuration = Scenarios.Unit(row.Configuration, scenario) } : row;
+    }).ToList();
 }

@@ -61,7 +61,7 @@ static class IndexPage
         if (ExamPage.NothingLive(stats) is { } nothing && named.Any(c => c.Tries is { Tries: > 0 })) row.Append($"<span class=\"small dim\">{E(nothing)}</span>");
         if (named.Count(c => c.Retired is not null) is > 0 and var retired) row.Append($"<a class=\"small\" href=\"{U($"/{e.Id}")}#retired\">{retired} retired</a>");
         row.Append("</span><span class=\"list\">");
-        string Name(string key) => named.FirstOrDefault(c => c.Key == key)?.Name ?? key;
+        string Name(string key) => Named(named.FirstOrDefault(c => c.Key == key)?.Name, key);
         foreach (var p in stats.Predictions ?? [])
         {
             var (mine, other) = (Name(p.Configuration), Name(p.Against));

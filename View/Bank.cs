@@ -42,10 +42,10 @@ public static class Bank
             if (Path.GetFileName(filedDir) == TriesDir)
             {
                 foreach (var tryDir in Directory.GetDirectories(filedDir).Order(StringComparer.Ordinal))
-                    if (Directory.Exists(Path.Combine(tryDir, StagesDir))) attempts.AddRange(TryById(id, tryDir));
+                    if (Directory.Exists(Path.Combine(tryDir, StagesDir))) attempts.AddRange(TryById(root, id, tryDir));
                 continue;
             }
-            if (Directory.Exists(Path.Combine(filedDir, StagesDir))) { attempts.AddRange(TryById(id, filedDir)); continue; }
+            if (Directory.Exists(Path.Combine(filedDir, StagesDir))) { attempts.AddRange(TryById(root, id, filedDir)); continue; }
             foreach (var taskDir in Directory.GetDirectories(filedDir).OrderBy(d => Path.GetFileName(d), Natural))
             {
                 if (Directory.Exists(Path.Combine(taskDir, StagesDir)))
@@ -83,15 +83,17 @@ public static class Bank
     /// <summary>The stages of a try, by its id, in the order they ran; none when there is no such try.</summary>
     public static IReadOnlyList<Attempt> FindTryById(string root, string exam, string id) =>
         !SafeName(exam) || !SafeName(id) ? []
-        : Path.Combine(root, BankDir, exam, TriesDir, id) is var tryDir && Directory.Exists(Path.Combine(tryDir, StagesDir)) ? TryById(exam, tryDir)
-        : Path.Combine(root, BankDir, exam, id) is var before && Directory.Exists(Path.Combine(before, StagesDir)) ? TryById(exam, before) : [];
+        : Path.Combine(root, BankDir, exam, TriesDir, id) is var tryDir && Directory.Exists(Path.Combine(tryDir, StagesDir)) ? TryById(root, exam, tryDir)
+        : Path.Combine(root, BankDir, exam, id) is var before && Directory.Exists(Path.Combine(before, StagesDir)) ? TryById(root, exam, before) : [];
 
     // The configuration is the key auspex wrote in each stage's manifest; a try whose manifests cannot be read is listed under its id alone.
-    static List<Attempt> TryById(string exam, string tryDir)
+    // In an exam with scenarios the manifest names the scenario beside it, and the two are one key here, as they are in auspex (Scenarios).
+    static List<Attempt> TryById(string root, string exam, string tryDir)
     {
         var id = Path.GetFileName(tryDir)!;
         var stages = Stages(exam, "", id, tryDir);
-        var configuration = stages.Select(s => Text(s.Manifest?["configuration"]?["id"])).FirstOrDefault(k => k is not null);
+        var configuration = stages.Where(s => Text(s.Manifest?["configuration"]?["id"]) is not null)
+            .Select(s => Auspex.Scenarios.Reader(root, exam)(Text(s.Manifest!["configuration"]!["id"])!, Text(s.Manifest["scenario"]))).FirstOrDefault();
         // Before 2026-11-28 a manifest filed the key as "variant". Auspex reads no such try; it is listed with the earlier attempts, under that name.
         var before = configuration is null ? stages.Select(s => Text(s.Manifest?["variant"]?["id"])).FirstOrDefault(k => k is not null) : null;
         return [.. stages.Select(s => s with { Configuration = configuration ?? before ?? "", ById = true, Before = before is not null })];

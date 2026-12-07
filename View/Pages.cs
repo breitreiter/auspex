@@ -11,6 +11,9 @@ namespace Auspex.View;
 /// each opens the stage page (TryStagePage.cs). The helpers every page shares are here too.</summary>
 public static class Pages
 {
+    /// <summary>A configuration as a page names it: by the exam's name for it, or its key, and in an exam with scenarios the one it is run in.</summary>
+    internal static string Named(string? name, string key) => Auspex.Scenarios.Split(key) is var (configuration, scenario) ? Auspex.Scenarios.Said(name ?? configuration, scenario) : name ?? key;
+
     const int ShownChars = 200_000;
 
     /// <summary>

@@ -27,7 +27,7 @@ static class ComparePage
         var cell = compared.Count == 1 ? compared[0] : compared.FirstOrDefault(c => answer.Configuration is { } asked && (c.Value.Name == asked || c.Value.Configuration == asked));
         if (cell?.Held is not { } held) return null;
         var others = compared.Count - 1;
-        var (mine, other) = (cell.Value.Name ?? cell.Value.Configuration, cell.Against.Name ?? cell.Against.Configuration);
+        var (mine, other) = (Named(cell.Value.Name, cell.Value.Configuration), Named(cell.Against.Name, cell.Against.Configuration));
         var page = Open($"{mine} vs {other} · {e.Id}", [("exams", "/"), (e.Id, e.Path), ($"{mine} vs {other}", null)], style: "one", share: ThisPage("this comparison"));
 
         // The reading is this setting's own, on checks held: with other settings in the answer, auspex's pooled verdict is about more than X and Y.
@@ -54,7 +54,7 @@ static class ComparePage
         if (others > 0 || answer.NotRun.Count > 0)
         {
             var axes = string.Join(" and ", answer.Change.Keys);
-            var pairs = compared.Where(c => c != cell).Select(c => $"<span class=\"mono\">{E(c.Value.Name ?? c.Value.Configuration)}</span> vs <span class=\"mono\">{E(c.Against.Name ?? c.Against.Configuration)}</span>").ToList();
+            var pairs = compared.Where(c => c != cell).Select(c => $"<span class=\"mono\">{E(Named(c.Value.Name, c.Value.Configuration))}</span> vs <span class=\"mono\">{E(Named(c.Against.Name, c.Against.Configuration))}</span>").ToList();
             var also = others > 0 ? $"The same difference in {E(axes)} was also measured in {others} other {(others == 1 ? "pair" : "pairs")}, with the other axes set differently: {string.Join(", ", pairs)}." : "";
             var unrun = answer.NotRun.Count > 0 ? $" {answer.NotRun.Count} more {(answer.NotRun.Count == 1 ? "pair has" : "pairs have")} no tries on one side." : "";
             page.Append($"<div class=\"said soft\">{also}{unrun} <a href=\"{AxesPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", other), ("as_of", query("as_of")), ("settings", "all"))}\">Every pair side by side</a></div>");
@@ -69,7 +69,7 @@ static class ComparePage
                 P.Combinations.NotChecked => "auspex build has not yet checked that its starting workspace is just its values' changes laid together.",
                 _ => null,
             };
-            if (said is not null) page.Append($"<div class=\"said soft\"><span class=\"mono\">{E(side.Name ?? side.Configuration)}</span>: {E(said)}</div>");
+            if (said is not null) page.Append($"<div class=\"said soft\"><span class=\"mono\">{E(Named(side.Name, side.Configuration))}</span>: {E(said)}</div>");
         }
         foreach (var caution in answer.Cautions.Where(c => c.StartsWith("The standard moved", StringComparison.Ordinal)))
             page.Append($"<div class=\"said\"><span class=\"soft\">{E(caution)}</span></div>");

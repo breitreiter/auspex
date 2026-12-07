@@ -141,6 +141,50 @@ public class ScenariosTests
     }
 
     [Fact]
+    public void TheReport_NamesAConfigurationAndItsScenarioApart_AndComparesInEachScenario()
+    {
+        using var repo = Two();
+        repo.EditJson("smoke/exam.json", e => e.Remove("hooks"));
+        AxesRunTests.Run(repo);
+        var exam = repo.LoadExam("smoke");
+        var current = Bank.Select(repo.Root, exam).Current;
+        Grade.Attempts(repo.Root, exam, current, TextWriter.Null);
+        var rows = Results.Collect(repo.Root, exam, current);
+        var (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), rows, null);
+
+        // As computed, a row is a configuration in a scenario; the one comparison is along docs, in each scenario, read across them.
+        Assert.Equal(4, stats.Configurations.Count);
+        Assert.Equal(["docs", "tone", "assistant"], stats.Axes.Select(a => a.Name));
+        var docs = Assert.Single(stats.Comparisons);
+        Assert.Equal(("docs", "rewritten", "shipped"), (docs.Axis, docs.Value, docs.Live));
+        Assert.Equal(2, docs.Cells.Count);
+        Assert.Contains("in here", docs.Sentence + string.Join(" ", docs.Cells.Select(c => exam.Axes!.Of(c.Key)!.Label)));
+
+        // As written: the configuration's own key, the scenario beside it, and no scenario among values or what is held.
+        var file = JsonNode.Parse(Scenarios.Json(stats, Exam.JsonOptions))!;
+        Assert.DoesNotContain("scenario=", file.ToJsonString());
+        Assert.All(file["configurations"]!.AsArray(), c =>
+        {
+            Assert.Matches("^docs=(shipped|rewritten),tone=plain,assistant=mock$", c!["key"]!.GetValue<string>());
+            Assert.Contains(c["scenario"]!.GetValue<string>(), new[] { "here", "there" });
+            Assert.False(c["values"]!.AsObject().ContainsKey("scenario"));
+        });
+        Assert.Equal(["here", "there"], file["comparisons"]![0]!["cells"]!.AsArray().Select(c => c!["scenario"]!.GetValue<string>()));
+        Assert.All(file["comparisons"]![0]!["cells"]!.AsArray(), c => Assert.False(c!["holding"]!.AsObject().ContainsKey("scenario")));
+
+        // results.jsonl the same, and read back as it was.
+        var results = Path.Combine(repo.Root, "results.jsonl");
+        Results.Write(results, rows);
+        Assert.All(File.ReadAllLines(results), l => { Assert.DoesNotContain("scenario=", l); Assert.NotNull(JsonNode.Parse(l)!["scenario"]); });
+        Assert.Equal(rows.Select(r => r.Configuration), Results.Read(results).Select(r => r.Configuration));
+
+        // An answer: one configuration against another is asked in every scenario, or in the one named.
+        var answer = JsonNode.Parse(Scenarios.Json(Answers.Compare(repo.Root, exam, exam.Axes!.Named.First(c => c.Name == "rewritten"), null, null, null), Verbs.AnswerJson))!;
+        Assert.Equal(["here", "there"], answer["cells"]!.AsArray().Select(c => c!["scenario"]!.GetValue<string>()));
+        Assert.DoesNotContain("scenario=", answer.ToJsonString());
+    }
+
+    [Fact]
     public void AKey_IsSplitIntoItsConfigurationAndItsScenario_AndJoinedAgain()
     {
         Assert.Equal(("assistant=qwen", "fetchcli"), Scenarios.Split("scenario=fetchcli,assistant=qwen"));

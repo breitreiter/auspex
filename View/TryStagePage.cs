@@ -24,7 +24,7 @@ static class TryStagePage
         var (exam, _) = Measured.Load(root, a.Exam);
         var report = exam?.Axes is null ? null : Measured.Report(root, exam).Report;
         var configuration = exam?.Axes?.Of(a.Configuration);
-        var name = configuration?.Name ?? a.Configuration;
+        var name = Named(configuration?.Name, a.Configuration);
         // Auspex's word for each stage of this try: right, wrong, or why it is neither.
         var number = report?.TryIds.FirstOrDefault(t => t.Key.Configuration == a.Configuration && t.Value == a.N).Key.Try;
         var row = report?.Stats.Configurations.FirstOrDefault(c => c.Key == a.Configuration)?.Tries?.Rows.FirstOrDefault(r => r.N == number);

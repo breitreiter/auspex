@@ -272,7 +272,7 @@ public static class Server
 
     /// <summary>Auspex's answer as the CLI prints it, or, when Auspex could not answer, its words as plain text.</summary>
     static IResult Json<T>((T? Answer, string? Problem) asked) where T : class => asked.Answer is { } answer
-        ? Results.Content(System.Text.Json.JsonSerializer.Serialize(answer, Verbs.AnswerJson), JsonType + "; charset=utf-8")
+        ? Results.Content(Auspex.Scenarios.Json(answer, Verbs.AnswerJson), JsonType + "; charset=utf-8")
         : Unanswerable(StatusCodes.Status422UnprocessableEntity, asked.Problem ?? "Auspex did not answer this.");
 
     /// <summary>The exam as Auspex loads it, then the question; or why it could not be loaded.</summary>

@@ -101,7 +101,7 @@ static class Configurations
             + "A comparison looks only where the exam names or has tries of the value; in the other settings of the other axes nobody asked for it. "
             + "A try in which a stage did not run is lost and is in no number; a try with a stage that failed a validity check is listed and not counted.";
         return (new ConfigurationsFile(Schema, exam.Id, exam.Chained,
-                axes.Def.Select(a => new AxisInfo(a.Key, a.Value.About, a.Value.Live, a.Value.Values!.Select(v => new ValueInfo(v.Key, v.Value!.Note, axes.ValueHashes[(a.Key, v.Key)], v.Value.Why)).ToList())).ToList(),
+                axes.Def.Where(a => a.Key != Auspex.Scenarios.Axis).Select(a => new AxisInfo(a.Key, a.Value.About, a.Value.Live, a.Value.Values!.Select(v => new ValueInfo(v.Key, v.Value!.Note, axes.ValueHashes[(a.Key, v.Key)], v.Value.Why)).ToList())).ToList(),
                 tries.Stages, configurations, axes.Excludes.Select(e => new Dictionary<string, string>(e)).ToList(), comparisons, tries.Lost, methods, built, moves.Count > 0 ? moves : null,
                 predictions is { Count: > 0 } ? PredictionOutcomes.Compute(exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null,
                 uncommitted.Count > 0 ? uncommitted : null, starts.Spread.Count > 0 ? starts.Spread : null,
@@ -205,7 +205,8 @@ static class Configurations
         static List<double>? Flagged(ConfigurationTries v) => v.Rows.Where(r => r.Invalid is null).ToList() is var counted && counted.All(r => r.Flagged is not null) ? counted.Select(r => (double)r.Flagged!.Value).ToList() : null;
     }
 
-    static string Holding(Dictionary<string, string> holding) => holding.Count == 0 ? "the one configuration" : string.Join(" × ", holding.Select(h => $"{h.Key}={h.Value}"));
+    static string Holding(Dictionary<string, string> holding) => holding.Count == 0 ? "the one configuration"
+        : Auspex.Scenarios.Said(holding.Where(h => h.Key != Auspex.Scenarios.Axis).ToList() is { Count: > 0 } own ? string.Join(" × ", own.Select(h => $"{h.Key}={h.Value}")) : "the one configuration", holding.GetValueOrDefault(Auspex.Scenarios.Axis));
 
     /// <summary>The comparison in a sentence that says its scope: what was found, in which cells, and which were not run.</summary>
     static string Sentence(string name, List<ComparedCell> cells, List<ComparedCell> compared, Pooled? pooled, List<string> notRun, bool disagree = false)

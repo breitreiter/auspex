@@ -73,7 +73,7 @@ static class ExamPage
         page.Append("<section class=\"sec sec-plain\" aria-label=\"How this is counted\"><div class=\"sec-head\"><span class=\"label\">How this is counted</span></div>")
             .Append($"<div class=\"sec-body note\" style=\"display:flex;flex-direction:column;gap:6px;max-width:900px\"><div>{E(stats.Methods)}</div>");
         foreach (var l in stats.Lost)
-            page.Append($"<div>Try {l.N} of {E(named.FirstOrDefault(c => c.Key == l.Configuration)?.Name ?? l.Configuration)} is lost and counted nowhere, at {E(l.At)}: {E(l.Why)}</div>");
+            page.Append($"<div>Try {l.N} of {E(Named(named.FirstOrDefault(c => c.Key == l.Configuration)?.Name, l.Configuration))} is lost and counted nowhere, at {E(l.At)}: {E(l.Why)}</div>");
         page.Append("<div>Every number here is auspex's. Nothing on this page recommends anything.</div></div></section>");
         return Close(page);
     }
@@ -228,7 +228,7 @@ static class ExamPage
         Section(page, "Predictions", note, "display:flex;flex-direction:column;gap:22px");
         if (predictions.Count == 0)
             page.Append($"<div class=\"said soft\">{E(none)}</div>");
-        string Name(string key) => named.FirstOrDefault(c => c.Key == key)?.Name ?? key;
+        string Name(string key) => Named(named.FirstOrDefault(c => c.Key == key)?.Name, key);
         foreach (var p in predictions)
         {
             var (mine, other) = (Name(p.Configuration), Name(p.Against));

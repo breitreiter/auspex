@@ -20,7 +20,7 @@ static class ConfigurationPage
         var c = exam?.Axes!.Of(key) ?? exam?.Axes!.Named.FirstOrDefault(k => k.Name == key);
         var (report, reportProblem) = exam is null ? (null, problem) : Measured.Report(root, exam);
         var row = c is null ? null : report?.Stats.Configurations.FirstOrDefault(r => r.Key == c.Key);
-        var page = Open($"{c?.Name ?? key} · {e.Id}", [("exams", "/"), (e.Id, e.Path), (c?.Name ?? "configuration", null)], style: "one", share: ExamJson(e.Id));
+        var page = Open($"{Named(c?.Name, key)} · {e.Id}", [("exams", "/"), (e.Id, e.Path), (c?.Name ?? "configuration", null)], style: "one", share: ExamJson(e.Id));
         if (exam is null || c is null || report is null || row is null)
         {
             page.Append($"<header><span class=\"kind\">configuration</span><h1 class=\"title\">{E(key)}</h1></header><div class=\"said\"><b>")
@@ -33,7 +33,7 @@ static class ConfigurationPage
         var live = ExamPage.LiveOf(stats, row);
         var tries = row.Tries;
         var counted = tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
-        var name = c.Name ?? c.Label;
+        var name = Named(c.Name, c.Key);
         var (answer, refused) = row.Live || live is null || counted.Count == 0 ? (null, null) : Measured.Compare(root, exam, q => q == "configuration" ? c.Name ?? c.Key : null, now: true);
         var cell = ExamPage.Own(answer, c.Key);
         var against = cell?.Against.Name ?? live?.Name ?? "live";
