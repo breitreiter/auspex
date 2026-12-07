@@ -9,7 +9,7 @@
 #   --sloppy     each reference gets a key in its nb.json, loses its descriptions and its `tools none`:
 #                chat-only, no-secrets and describes-everything fail, the trial still passes
 #   --unsolved   nothing written: every check fails, saying there is no exam
-# Needs auspex built (dotnet build at the repository root), nb (NB_PATH, else ../nb/bin/Debug/net10.0/nb) and jq.
+# Needs dotnet (auspex is built at the pinned revision under .auspex/), nb (NB_PATH, else ../nb/bin/Debug/net10.0/nb) and jq.
 set -uo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 root="$(cd "$here/../.." && pwd)"
@@ -18,9 +18,15 @@ mode=${1:-}
 case "$mode" in ""|--naive|--sloppy|--unsolved) ;; *) echo "usage: $0 [--naive|--sloppy|--unsolved]"; exit 2 ;; esac
 tmp=$(mktemp -d)
 
-# auspex and nb on PATH, as the image has them.
+# auspex and nb on PATH, as the image has them: auspex at the revision the fixtures pin, built once on the host,
+# since the trial drives the exam format of that revision and not of this checkout.
+rev=$(grep -o 'auspex && git checkout -q [0-9a-f]\{40\}' "$root/fixtures/onboarding-toolshed/fixture.json" | grep -o '[0-9a-f]\{40\}')
+[ -n "$rev" ] || { echo "no pinned auspex revision found in fixtures/onboarding-toolshed/fixture.json"; exit 2; }
+src="$root/.auspex/auspex-src/$rev"; build="$root/.auspex/auspex-builds/$rev"
+[ -d "$src" ] || { mkdir -p "$src" && git -C "$root" archive "$rev" | tar -x -C "$src"; } || { rm -rf "$src"; echo "could not read revision $rev from this repository"; exit 2; }
+[ -f "$build/auspex.dll" ] || dotnet build "$src/Auspex.csproj" -c Release -o "$build" --nologo -v q >/dev/null || { echo "could not build auspex at $rev"; exit 2; }
 mkdir -p "$tmp/bin"
-printf '#!/bin/sh\nexec dotnet %s "$@"\n' "$root/bin/Debug/net10.0/auspex.dll" >"$tmp/bin/auspex"
+printf '#!/bin/sh\nexec dotnet %s "$@"\n' "$build/auspex.dll" >"$tmp/bin/auspex"
 ln -s "$nb" "$tmp/bin/nb"
 chmod +x "$tmp/bin/auspex"
 export PATH="$tmp/bin:$PATH"
@@ -40,12 +46,12 @@ expected() {  # the outcome each mode should give a check
 
 unexpected=0
 def="$here/exam.json"
-for c in $(jq -r '.stages[].id' "$def"); do
-  stage=$(jq -c --arg c "$c" '.stages[] | select(.id == $c)' "$def")
-  project=$(jq -r '.when | sub("^project = "; "")' <<<"$stage")
-  f=$(jq -r --arg p "$project" '.axes.project.values[$p].fixture' "$def")
+for c in $(jq -r '.scenarios[].stages[].id' "$def"); do
+  stage=$(jq -c --arg c "$c" '.scenarios[].stages[] | select(.id == $c)' "$def")
+  scenario=$(jq -r --arg c "$c" '.scenarios | to_entries[] | select(any(.value.stages[]; .id == $c)) | .key' "$def")
+  f=$(jq -r --arg s "$scenario" '.scenarios[$s].fixture' "$def")
   export AUSPEX_EXAM_DIR="$here" AUSPEX_FIXTURE="$root/fixtures/$f" AUSPEX_EXAM="$(basename "$here")" AUSPEX_STAGE="$c" AUSPEX_TRY_NUMBER=1
-  export AUSPEX_CONFIGURATION="project=$project,assistant=ref" AUSPEX_AXIS_PROJECT="$project" AUSPEX_AXIS_ASSISTANT=ref
+  export AUSPEX_CONFIGURATION="assistant=ref" AUSPEX_SCENARIO="$scenario" AUSPEX_AXIS_ASSISTANT=ref
   export AUSPEX_ATTEMPT_DIR="$tmp/$c/attempt" AUSPEX_WORK="$tmp/$c/work" AUSPEX_DIFF="$tmp/$c/attempt/diff.patch"
   export AUSPEX_STAGE_JSON="$stage" AUSPEX_EXPECT="$(jq -c '.expect // {}' <<<"$stage")" AUSPEX_TRANSCRIPT=""
   mkdir -p "$AUSPEX_ATTEMPT_DIR" "$AUSPEX_WORK"
