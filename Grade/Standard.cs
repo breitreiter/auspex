@@ -123,7 +123,7 @@ static class Standard
         {
             var (n, passed, failed) = (g.Count(), g.Count(f => f.Passed), g.Count(f => !f.Passed));
             var configurations = g.Select(f => f.Configuration).Distinct().ToList();
-            var where = $" in {string.Join("; ", configurations.Select(key => exam.Axes.Of(key) is { } c ? c.Name ?? c.Label : key))}";
+            var where = $" in {string.Join("; ", configurations.Select(key => exam.Axes.Of(key) is { } c ? c.Said : key))}";
             var stages = $"{n} stage{(n == 1 ? "" : "s")}";
             var sentence = g.Key.Kind switch
             {

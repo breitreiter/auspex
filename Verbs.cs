@@ -48,7 +48,7 @@ static class Verbs
     /// <summary>The practice tries among some stages, as a phrase: "2 practice tries (a/3, b/3)", each with its try's id when asked; null when there are none.</summary>
     internal static string? PracticeSaid(Exam exam, IEnumerable<BankAttempt> practice, bool ids = false)
     {
-        var tries = practice.DistinctBy(a => a.Try).Select(a => $"{(exam.Axes.Of(a.Configuration) is { } c ? c.Name ?? c.Label : a.Configuration)}/{a.TryNumber}{(ids ? $" {a.Try}" : "")}").ToList();
+        var tries = practice.DistinctBy(a => a.Try).Select(a => $"{(exam.Axes.Of(a.Configuration) is { } c ? c.Said : a.Configuration)}/{a.TryNumber}{(ids ? $" {a.Try}" : "")}").ToList();
         return tries.Count == 0 ? null : $"{tries.Count} {(tries.Count == 1 ? "practice try" : "practice tries")} ({string.Join(", ", tries)})";
     }
 
@@ -63,7 +63,7 @@ static class Verbs
             foreach (var p in problems) Console.Error.WriteLine(p);
             return 1;
         }
-        (exam, var keys) = ForRun(root, exam, config.Judges ?? [], ValueFilters, ConfigurationName);
+        (exam, var keys) = ForRun(root, exam, config.Judges ?? [], ValueFilters, ConfigurationName, ScenarioName);
         // The stop comes before anything is written, a prediction's pin included (Runner.Run holds the same rule for its other callers).
         if (!practice && !startOver && Stop.Of(root, exam, keys) is { } stop) throw new AuspexStop(stop);
         // A prediction whose configuration is about to be run is pinned first: the standard it was made under is on record before the tries.
@@ -191,7 +191,7 @@ static class Verbs
             var written = Predictions.WrittenAt(c.Def.Written!);
             var made = bank.Where(a => a.Configuration == c.Configuration.Key).Select(a => (a.TryNumber, Made: Answers.MadeAt(a.Entry.IdOf(a.Configuration, a.TryNumber)))).Distinct().Count(a => a.Made < written);
             var pinned = Predictions.Stamp(exam, c);
-            Console.WriteLine($"{c.Name}: {c.Configuration.Name} against {c.Against.Name ?? c.Against.Label}; written {c.Def.Written}"
+            Console.WriteLine($"{c.Name}: {c.Configuration.Name} against {c.Against.Said}; written {c.Def.Written}"
                 + (pinned ? ", its standard pinned now" : "")
                 + (made > 0 ? $". {made} {(made == 1 ? "try" : "tries")} of its configuration had been made before then, so this prediction is post hoc, and the report says so" : ""));
             foreach (var p in c.Def.Changes!) Console.WriteLine($"  predicts {Predictions.Said(p, c)}{(p.Because is null ? "" : $": {p.Because}")}");
@@ -257,8 +257,8 @@ static class Verbs
         var wrote = measured.SelectMany(m => m.Wrote).Distinct().Where(k => !exam.Kept.Contains(k)).ToList();
         foreach (var m in measured)
             said.Add(m.Why is null
-                ? $"  {m.Configuration}: {TryCount(m.Tries)}, the same thing by measurement: {string.Join(", ", m.Wrote.Select(k => k.Part).Distinct())} kept"
-                : $"  {m.Configuration}: {TryCount(m.Tries)}, nothing kept: {m.Why}");
+                ? $"  {Scenarios.Said(m.Configuration)}: {TryCount(m.Tries)}, the same thing by measurement: {string.Join(", ", m.Wrote.Select(k => k.Part).Distinct())} kept"
+                : $"  {Scenarios.Said(m.Configuration)}: {TryCount(m.Tries)}, nothing kept: {m.Why}");
         if (wrote.Count > 0)
         {
             Kept.Save(exam, [.. exam.Kept, .. wrote]);
@@ -453,7 +453,7 @@ static class Verbs
             Console.WriteLine($"reader {reader}: {asked.Count(r => r.Problem is null)} asked, {readings.Count(r => !r.Asked)} reused, {readings.Count(r => r.Problem is not null)} without an answer; "
                 + $"{readings.Sum(r => r.Kept)} of {readings.Sum(r => r.Labelled)} labelled calls kept; {asked.Sum(r => r.InputTokens ?? 0):N0} tokens in, {asked.Sum(r => r.OutputTokens ?? 0):N0} out");
             foreach (var c in read.Where(c => c.Reading!.Dropped.Count > 0))
-                foreach (var drop in c.Reading!.Dropped) Console.WriteLine($"  dropped {c.Configuration}/{c.TryNumber}/{c.Stage} {drop}");
+                foreach (var drop in c.Reading!.Dropped) Console.WriteLine($"  dropped {Scenarios.FileName(c.Configuration)}/{c.TryNumber}/{c.Stage} {drop}");
         }
         return 0;
     }
@@ -469,21 +469,35 @@ static class Verbs
     /// <summary>--value axis=value (repeatable) and --configuration name, set by the command line: which configurations a verb reads.</summary>
     public static List<string>? ValueFilters;
     public static string? ConfigurationName;
+    /// <summary>--scenario: the one scenario a verb is narrowed to.</summary>
+    public static string? ScenarioName;
+
+    /// <summary>The scenario --scenario names, checked against the exam's; null when none was given.</summary>
+    static string? ScenarioGiven(Exam exam, string? name)
+    {
+        if (name is null) return null;
+        if (exam.Scenarios.Count == 0) throw new AuspexException($"--scenario {name}: exam '{exam.Id}' has one scenario, which has no name");
+        return exam.Scenarios.Any(s => s.Id == name) ? name
+            : throw new AuspexException($"--scenario {name}: exam '{exam.Id}' has no such scenario ({string.Join(", ", exam.Scenarios.Select(s => s.Id))})");
+    }
+
+    /// <summary>Whether a configuration is one --scenario leaves in.</summary>
+    static bool InScenario(Exam exam, Configuration c, string? name) => ScenarioGiven(exam, name) is not { } scenario || c[Scenarios.Axis] == scenario;
 
     /// <summary>
     /// The configurations `run` makes, by key (plans/axes-build.md, 3a): the ones the exam names;
     /// with --configuration, the one of that name; with --value, those values with every other axis held (`Axes.HeldAt`),
     /// which is a value alone. Never the cross product.
     /// </summary>
-    internal static (Exam Exam, List<string> Keys) ForRun(string root, Exam exam, Dictionary<string, JudgeDef>? judges, List<string>? values, string? name)
+    internal static (Exam Exam, List<string> Keys) ForRun(string root, Exam exam, Dictionary<string, JudgeDef>? judges, List<string>? values, string? name, string? scenario = null)
     {
-        var asked = Asked(exam, values, name);
+        var asked = Asked(exam, values, name, scenario);
         // A retired configuration gets no new tries: left out of a plain run, and refused when asked for by name or by its values.
         var retired = Retired.Load(exam);
         string? RetiredName(string key) => exam.Axes!.Of(key)?.Name is { } n && retired.ContainsKey(n) ? n : null;
         if (values is not null || name is not null)
         {
-            if (RetiredName(asked[0]) is { } n)
+            if (asked.Select(RetiredName).FirstOrDefault(r => r is not null) is { } n)
                 throw new AuspexException($"{n} is retired ({retired[n].Since}: {retired[n].Reason}), so no new tries are made of it; `auspex retire {exam.Id} {n} --bring-back` first");
         }
         else
@@ -492,29 +506,32 @@ static class Verbs
             if (asked.Count == 0) throw new AuspexException($"every configuration exam '{exam.Id}' names is retired, so there is nothing to run; `auspex retire {exam.Id}` lists them");
         }
         // One asked for by its values may be one the exam does not carry yet: load again, carrying it, so it is validated as the others were.
-        if (exam.Axes!.Configurations.All(c => c.Key != asked[0]))
+        if (asked.Any(k => exam.Axes!.Configurations.All(c => c.Key != k)))
         {
             var problems = new List<Problem>();
             exam = Exam.Load(root, exam.Id, problems, judges, asked) ?? throw new AuspexException(string.Join("\n", problems));
-            if (exam.Axes!.Configurations.All(c => c.Key != asked[0]))
-                throw new AuspexException($"{exam.Axes.Of(asked[0])!.Label}: no stage applies in it, so there is nothing to run");
+            if (asked.FirstOrDefault(k => exam.Axes!.Configurations.All(c => c.Key != k)) is { } none)
+                throw new AuspexException($"{exam.Axes!.Of(none)!.Label}: no stage applies in it, so there is nothing to run");
         }
         return (exam, asked);
     }
 
-    static List<string> Asked(Exam exam, List<string>? values, string? name)
+    static List<string> Asked(Exam exam, List<string>? values, string? name, string? scenario)
     {
         var axes = exam.Axes!;
         if (values is not null && name is not null)
             throw new AuspexException("--value and --configuration: one or the other. --configuration is one the exam names; --value is those values with every other axis at its live value, or its first when none is live");
-        if (name is not null) return [NamedConfiguration(exam, name).Key];
+        // A configuration is run in every scenario, unless --scenario names one.
+        if (name is not null) return NamedConfigurations(exam, name).Where(c => InScenario(exam, c, scenario)).Select(c => c.Key).ToList();
         if (values is not null)
         {
-            var alone = axes.Alone(ValuesGiven(exam, values))!;
-            if (alone.Excluded) throw new AuspexException($"{alone.Label} is excluded by exclude in exam.json: it cannot be made");
-            return [alone.Key];
+            var given = ValuesGiven(exam, values);
+            var places = exam.Scenarios.Count == 0 ? [null] : exam.Scenarios.Select(s => (string?)s.Id).Where(s => ScenarioGiven(exam, scenario) is not { } only || s == only).ToList();
+            var alone = places.Select(s => axes.Alone(s is null ? given : new Dictionary<string, string>(given) { [Scenarios.Axis] = s })!).ToList();
+            if (alone.FirstOrDefault(c => c.Excluded) is { } excluded) throw new AuspexException($"{excluded.Label} is excluded by exclude in exam.json: it cannot be made");
+            return alone.Select(c => c.Key).ToList();
         }
-        var named = axes.Named.Select(c => c.Key).ToList();
+        var named = axes.Named.Where(c => InScenario(exam, c, scenario)).Select(c => c.Key).ToList();
         if (named.Count == 0)
             throw new AuspexException($"exam '{exam.Id}' names no configuration, and `run` makes only what is named: name one under \"configurations\" in exam.json (one value per axis), "
                 + "or say --value axis=value for that value with every other axis at its live value, or its first when none is live");
@@ -529,15 +546,19 @@ static class Verbs
         foreach (var filter in values ?? [])
         {
             var (axis, value) = filter.Split('=', 2) is [var a, var v] ? (a, v) : throw new AuspexException($"--value {filter}: expects axis=value");
-            if (!axes.Def.TryGetValue(axis, out var def)) throw new AuspexException($"--value {filter}: '{axis}' is not an axis of exam '{exam.Id}' ({string.Join(", ", axes.Def.Keys)})");
+            if (axis == Scenarios.Axis) throw new AuspexException($"--value {filter}: a scenario is no axis; say --scenario {value}");
+            if (!axes.Def.TryGetValue(axis, out var def)) throw new AuspexException($"--value {filter}: '{axis}' is not an axis of exam '{exam.Id}' ({string.Join(", ", axes.Def.Keys.Where(k => k != Scenarios.Axis))})");
             if (!def.Values!.ContainsKey(value)) throw new AuspexException($"--value {filter}: '{value}' is not a value of axis '{axis}' ({string.Join(", ", def.Values.Keys)})");
             given[axis] = value;
         }
         return given;
     }
 
-    static Configuration NamedConfiguration(Exam exam, string name) => exam.Axes!.Named.FirstOrDefault(c => c.Name == name)
-        ?? throw new AuspexException($"--configuration {name}: exam '{exam.Id}' names no such configuration ({string.Join(", ", exam.Axes.Named.Select(c => c.Name!).DefaultIfEmpty("none"))})");
+    /// <summary>The configuration of that name, as it is in each scenario.</summary>
+    static List<Configuration> NamedConfigurations(Exam exam, string name) => exam.Axes!.Named.Where(c => c.Name == name).ToList() is { Count: > 0 } found ? found
+        : throw new AuspexException($"--configuration {name}: exam '{exam.Id}' names no such configuration ({string.Join(", ", exam.Axes.Named.Select(c => c.Name!).Distinct().DefaultIfEmpty("none"))})");
+
+
 
     /// <summary>
     /// What --value and --configuration narrow a verb that reads the bank to, as the keys of the configurations the
@@ -545,10 +566,10 @@ static class Verbs
     /// </summary>
     static List<string>? Narrowed(Exam exam)
     {
-        if (ValueFilters is null && ConfigurationName is null) return null;
+        if (ValueFilters is null && ConfigurationName is null && ScenarioGiven(exam, ScenarioName) is null) return null;
         var wanted = ValuesGiven(exam, ValueFilters);
-        var named = ConfigurationName is null ? null : NamedConfiguration(exam, ConfigurationName);
-        var keys = exam.Axes.Configurations.Where(c => c.Has(wanted) && (named is null || c.Key == named.Key)).Select(c => c.Key).ToList();
+        var named = ConfigurationName is null ? null : NamedConfigurations(exam, ConfigurationName).Select(c => c.Key).ToHashSet();
+        var keys = exam.Axes.Configurations.Where(c => c.Has(wanted) && InScenario(exam, c, ScenarioName) && (named is null || named.Contains(c.Key))).Select(c => c.Key).ToList();
         if (keys.Count == 0) throw new AuspexException("no configuration the exam names or has tries of holds those values");
         return keys;
     }
@@ -562,17 +583,25 @@ static class Verbs
         var bank = Bank.Of(root, exam);
         // Tries made: a configuration's current stages that count, over the stages a try of it has.
         int Made(Configuration c) => bank.Count(a => a.Configuration == c.Key && a.Counts && Bank.Stale(exam, a) is null) / Math.Max(1, exam.StagesOf(c.Key).Count);
-        var name = axes.Def.Keys.Max(k => k.Length);
-        var values = axes.Def.ToDictionary(a => a.Key, a => string.Join(", ", a.Value.Values!.Keys.Select(v =>
+        var own = axes.Def.Where(a => a.Key != Scenarios.Axis).ToList();
+        if (exam.Scenarios.Count > 0)
+        {
+            Console.WriteLine("  scenarios:");
+            var id = exam.Scenarios.Max(s => s.Id.Length);
+            foreach (var s in exam.Scenarios)
+                Console.WriteLine($"    {s.Id.PadRight(id)}  {(s.Fixture is null ? "" : $"in {s.Fixture}; ")}{string.Join(", ", s.Stages)}{(s.About is null ? "" : $"  {s.About}")}");
+        }
+        var name = own.Max(k => k.Key.Length);
+        var values = own.ToDictionary(a => a.Key, a => string.Join(", ", a.Value.Values!.Keys.Select(v =>
             v == a.Value.Live ? v + " (live)" : v)));
         var wide = values.Values.Max(v => v.Length);
         Console.WriteLine("  axes:");
-        foreach (var (axis, def) in axes.Def)
+        foreach (var (axis, def) in own)
             Console.WriteLine($"    {axis.PadRight(name)}  {values[axis].PadRight(wide)}  {def.About}".TrimEnd());
-        var named = axes.Named.Count();
-        var others = axes.Configurations.Count - named;
-        Console.WriteLine($"  {Count(named, "configuration")} named{(others > 0 ? $", {others} more with tries" : "")}; {TryCount(exam.Tries)} wanted of each"
-            + (axes.Def.All(a => a.Value.Live is null) ? "; no axis has a live value, so no configuration is live and nothing is compared" : ""));
+        var named = axes.Named.Select(c => Scenarios.Split(c.Key).Configuration).Distinct().Count();
+        var others = axes.Configurations.Select(c => Scenarios.Split(c.Key).Configuration).Distinct().Count() - named;
+        Console.WriteLine($"  {Count(named, "configuration")} named{(others > 0 ? $", {others} more with tries" : "")}; {TryCount(exam.Tries)} wanted of each{(exam.Scenarios.Count > 0 ? $" in each of {exam.Scenarios.Count} scenarios" : "")}"
+            + (own.All(a => a.Value.Live is null) ? "; no axis has a live value, so no configuration is live and nothing is compared" : ""));
         bool Live(Configuration c) => axes.IsLive(c);
         var retired = Retired.Load(exam);
         if (axes.Configurations.Count == 0)
@@ -591,15 +620,15 @@ static class Verbs
             Console.WriteLine($"  excluded: {string.Join(" × ", excluded.Select(v => $"{v.Key}={v.Value}"))}");
         var predictionProblems = new List<Problem>();
         foreach (var c in Predictions.Load(root, exam, predictionProblems))
-            Console.WriteLine($"  prediction {c.Name}: {c.Configuration.Name} against {c.Against.Name ?? c.Against.Label}, {Count(c.Def.Changes!.Count, "change")} expected, written {c.Def.Written}");
+            Console.WriteLine($"  prediction {c.Name}: {c.Configuration.Name} against {c.Against.Said}, {Count(c.Def.Changes!.Count, "change")} expected, written {c.Def.Written}");
         foreach (var problem in predictionProblems) Console.WriteLine($"  {problem}");
         // Where what each value does alone does not say what a configuration does (plans/axes-build.md, 3b): measured by `build`.
         var standing = Combinations.Load(exam).Stand(exam);
         foreach (var c in axes.Configurations.Where(c => standing.GetValueOrDefault(c.Key).State == Combinations.More))
-            Console.WriteLine($"  more than its values put together: {c.Name ?? c.Label} ({Count(standing[c.Key].Paths.Count, "path")}); some script reads more than one axis");
+            Console.WriteLine($"  more than its values put together: {c.Said} ({Count(standing[c.Key].Paths.Count, "path")}); some script reads more than one axis");
         foreach (var c in axes.Configurations.Where(c => standing.GetValueOrDefault(c.Key).State == Combinations.Unclear))
-            Console.WriteLine($"  cannot be told from its values alone: {c.Name ?? c.Label}; several of them change the same lines");
-        var unchecked_ = axes.Configurations.Where(c => standing.GetValueOrDefault(c.Key).State == Combinations.NotChecked).Select(c => c.Name ?? c.Label).ToList();
+            Console.WriteLine($"  cannot be told from its values alone: {c.Said}; several of them change the same lines");
+        var unchecked_ = axes.Configurations.Where(c => standing.GetValueOrDefault(c.Key).State == Combinations.NotChecked).Select(c => c.Said).ToList();
         if (unchecked_.Count > 0) Console.WriteLine($"  not checked against its values alone: {string.Join("; ", unchecked_)}  (`auspex build {exam.Id}`)");
         foreach (var u in Uncommitted.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
         foreach (var o in OtherRunner.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {o.Sentence}");
@@ -669,7 +698,7 @@ static class Verbs
         foreach (var u in stats.Uncommitted ?? []) Console.WriteLine($"  {u.Sentence}");
         foreach (var k in stats.Kept ?? []) Console.WriteLine($"  {k.Sentence}");
         foreach (var o in stats.OtherRunner ?? []) Console.WriteLine($"  {o.Sentence}");
-        foreach (var (key, mixed) in built.Mixed ?? []) Console.WriteLine($"warning: the tries of {key} were made under mixed conditions: {string.Join("; ", mixed)}");
+        foreach (var (key, mixed) in built.Mixed ?? []) Console.WriteLine($"warning: the tries of {Scenarios.Said(key)} were made under mixed conditions: {string.Join("; ", mixed)}");
         foreach (var line in Bank.Describe(selection.Stale, "left out")) Console.WriteLine(line);
         if (Bank.DescribeOrphaned(selection.Orphaned) is { } orphaned) Console.WriteLine(orphaned);
         return 0;

@@ -54,6 +54,8 @@ static class Program
                               holding it (repeatable)
         --configuration <name>  only the configuration the exam gives this name; without either, run makes the
                               configurations the exam names
+        --scenario <id>       only this scenario, in an exam that has several; a configuration is otherwise run,
+                              graded and read in every one
         --against <value>     compare: the value to compare with, in place of the axis's live value (required on an
                               axis with none); with
                               --configuration, the configuration to compare with, by name
@@ -112,6 +114,7 @@ static class Program
                 case "--tasks": return Fail(NoTasks);
                 case "--value" when i + 1 < args.Length: (Verbs.ValueFilters ??= []).Add(args[++i]); break;
                 case "--configuration" when i + 1 < args.Length: Verbs.ConfigurationName = args[++i]; break;
+                case "--scenario" when i + 1 < args.Length: Verbs.ScenarioName = args[++i]; break;
                 case "--against" when i + 1 < args.Length: against = args[++i]; break;
                 case "--within" when i + 1 < args.Length: (within ??= []).Add(args[++i]); break;
                 case "--as-of" when i + 1 < args.Length: asOf = args[++i]; break;

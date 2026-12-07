@@ -11,7 +11,7 @@ namespace Auspex;
 /// </summary>
 record BankAttempt(LogEntry Entry, string Configuration, string Stage, int TryNumber, string Status, string ConfigurationHash, string StageHash, Met? Met = null, string? Start = null)
 {
-    public string Label => $"{Configuration}/{TryNumber}/{Stage}";
+    public string Label => $"{Scenarios.FileName(Configuration)}/{TryNumber}/{Stage}";
     /// <summary>The id the try is kept under.</summary>
     public string Try => Entry.IdOf(Configuration, TryNumber)!;
     public string Dir(string root) => Layout.Attempt(root, Entry.Exam, Stage, Entry.Stages!, Try);
@@ -166,9 +166,9 @@ static class Bank
     /// </summary>
     public static string? Stale(Exam exam, BankAttempt a)
     {
-        if (exam.Assistants.FirstOrDefault(v => v.Id == a.Configuration) is not { } assistant) return $"configuration {a.Configuration} is not declared now";
+        if (exam.Assistants.FirstOrDefault(v => v.Id == a.Configuration) is not { } assistant) return $"configuration {Scenarios.Said(a.Configuration)} is not declared now";
         if (a.Met is null)
-            return "made before parts were recorded, and " + (assistant.Hash != a.ConfigurationHash ? $"configuration {a.Configuration} changed ({Short(a.ConfigurationHash)} then, {Short(assistant.Hash)} now)"
+            return "made before parts were recorded, and " + (assistant.Hash != a.ConfigurationHash ? $"configuration {Scenarios.Said(a.Configuration)} changed ({Short(a.ConfigurationHash)} then, {Short(assistant.Hash)} now)"
                 : !exam.StageHashes.ContainsKey(a.Stage) ? $"stage {a.Stage} is no longer in the exam"
                 : $"the stages changed ({Short(a.StageHash)} then, {Short(exam.EarlierJobHash)} now)");
         var moved = Parts.Moved(a.Met, exam.MetOf(a.Configuration), exam.KeptFor(a.Configuration));

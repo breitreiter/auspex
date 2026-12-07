@@ -60,7 +60,9 @@ sealed record Configuration(IReadOnlyList<(string Axis, string Value)> Values, s
     /// <summary>As files and commands spell it: axis=value, comma-separated.</summary>
     public string Key => string.Join(",", Values.Select(v => $"{v.Axis}={v.Value}"));
     /// <summary>As a person reads it.</summary>
-    public string Label => string.Join(" × ", Values.Select(v => $"{v.Axis}={v.Value}"));
+    public string Label => Scenarios.Said(string.Join(" × ", Values.Where(v => v.Axis != Scenarios.Axis).Select(v => $"{v.Axis}={v.Value}")), this[Scenarios.Axis]);
+    /// <summary>As a sentence names it: by its name when it has one, and the scenario it is run in.</summary>
+    public string Said => Name is null ? Label : Scenarios.Said(Name, this[Scenarios.Axis]);
     public string? this[string axis] => Values.FirstOrDefault(v => v.Axis == axis).Value;
     public bool Has(IReadOnlyDictionary<string, string> values) => values.All(v => this[v.Key] == v.Value);
 }

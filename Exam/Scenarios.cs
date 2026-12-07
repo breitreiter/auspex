@@ -33,6 +33,9 @@ static class Scenarios
     /// <summary>The unit of a configuration in a scenario, by its key.</summary>
     public static string Unit(string configuration, string? scenario) => scenario is null ? configuration : $"{Axis}={scenario},{configuration}";
 
+    /// <summary>A unit's key as a sentence says it when nothing declared answers to it: the configuration's key, and the scenario.</summary>
+    public static string Said(string key) => Split(key) is var (configuration, scenario) ? Said(configuration, scenario) : key;
+
     /// <summary>A unit's key as a name in a path: the configuration's key, then `@` and the scenario.</summary>
     public static string FileName(string key) => Split(key) is (var configuration, { } scenario) ? $"{configuration}@{scenario}" : key;
 
@@ -43,6 +46,8 @@ static class Scenarios
     /// left as it is, which nothing declared now answers to. Read from exam.json as written, since this is asked
     /// before the exam is loaded.
     /// </summary>
+    public static Func<string, string?, string> Reader(Exam exam) => Reader(Path.GetDirectoryName(Path.GetDirectoryName(exam.Dir))!, exam.Id);
+
     public static Func<string, string?, string> Reader(string root, string examId)
     {
         HashSet<string> scenarios = [], axes = [];

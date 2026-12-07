@@ -10,7 +10,7 @@ namespace Auspex;
 /// the entry is about one configuration's tries only (its key): a measurement always is, since the start built was that
 /// configuration's, and so is a word given with --configuration or --value. With none, it is about every configuration.
 /// </summary>
-record KeptEntry(string Part, string? Then, string? Now, string By, string Reason, string Date, string? Stage = null, string? Configuration = null);
+record KeptEntry(string Part, string? Then, string? Now, string By, string Reason, string Date, string? Stage = null, string? Configuration = null, string? Scenario = null);
 
 /// <summary>The file: its schema name and number, and the entries in the order they were written.</summary>
 record KeptFile(string Schema, List<KeptEntry> Kept);
@@ -48,7 +48,7 @@ static class Kept
         try
         {
             var read = JsonSerializer.Deserialize<KeptFile>(File.ReadAllText(file), Exam.JsonOptions);
-            return read is { Schema: Schema, Kept: { } kept } && kept.All(k => k is { Part: not null, By: Word or Measurement, Reason: not null, Date: not null }) ? kept
+            return read is { Schema: Schema, Kept: { } kept } && kept.All(k => k is { Part: not null, By: Word or Measurement, Reason: not null, Date: not null }) ? Read(exam, kept)
                 : throw new AuspexException($"{file}: not the file `auspex keep` writes; it holds {{\"schema\": \"{Schema}\", \"kept\": [{{\"part\", \"then\", \"now\", \"by\", \"reason\", \"date\"}}]}}");
         }
         catch (JsonException e)
@@ -61,7 +61,16 @@ static class Kept
     public static void Save(Exam exam, List<KeptEntry> kept)
     {
         if (kept.Count == 0) File.Delete(FileOf(exam));
-        else Runner.WriteJson(FileOf(exam), new KeptFile(Schema, kept));
+        else Runner.WriteJson(FileOf(exam), new KeptFile(Schema, kept.Select(k => k.Configuration is { } key && Scenarios.Split(key) is (var configuration, { } scenario)
+            ? k with { Configuration = configuration, Scenario = scenario } : k).ToList()));
+    }
+
+    /// <summary>An entry about one configuration names its scenario beside it in the file, and holds the two as one key here (<see cref="Scenarios"/>).</summary>
+    static List<KeptEntry> Read(Exam exam, List<KeptEntry> kept)
+    {
+        if (kept.All(k => k.Configuration is null)) return kept;
+        var read = Scenarios.Reader(exam);
+        return kept.Select(k => k.Configuration is null ? k : k with { Configuration = read(k.Configuration, k.Scenario), Scenario = null }).ToList();
     }
 
     /// <summary>
@@ -97,7 +106,7 @@ static class Kept
 
     /// <summary>An entry as a line says it: the part (and the stage), who said so, when and why.</summary>
     public static string Said(KeptEntry k) =>
-        $"{k.Part}{(k.Stage is null ? "" : $" ({k.Stage})")}{(k.Configuration is null ? "" : $" of {k.Configuration}")}, {(k.By == Word ? $"on the author's word, {k.Date}: \"{k.Reason}\"" : $"by measurement, {k.Date}: {k.Reason}")}";
+        $"{k.Part}{(k.Stage is null ? "" : $" ({k.Stage})")}{(k.Configuration is null ? "" : $" of {Scenarios.Said(k.Configuration)}")}, {(k.By == Word ? $"on the author's word, {k.Date}: \"{k.Reason}\"" : $"by measurement, {k.Date}: {k.Reason}")}";
 
     /// <summary>The current tries that match only through kept entries, by configuration, in the exam's order.</summary>
     public static List<KeptTries> Of(Exam exam, IEnumerable<BankAttempt> current) =>
@@ -107,7 +116,7 @@ static class Kept
             {
                 var tries = g.Select(x => x.a.TryNumber).Distinct().Order().ToList();
                 var entries = g.SelectMany(x => x.Entries).Distinct().ToList();
-                var name = exam.Axes.Of(g.Key) is { } c ? c.Name ?? c.Label : g.Key;
+                var name = exam.Axes.Of(g.Key) is { } c ? c.Said : g.Key;
                 return new KeptTries(g.Key, tries, entries,
                     $"{(tries.Count == 1 ? "Try" : "Tries")} {string.Join(", ", tries)} of {name} {(tries.Count == 1 ? "was" : "were")} made before a part of what {(tries.Count == 1 ? "it" : "they")} met changed, "
                     + $"and {(tries.Count == 1 ? "is" : "are")} counted as the same thing: {string.Join("; ", entries.Select(Said))}.");

@@ -48,7 +48,7 @@ static class Uncommitted
             {
                 var tries = g.Select(a => a.TryNumber).Distinct().Order().ToList();
                 var files = g.SelectMany(a => a.Entry.Uncommitted!).Distinct().Order(StringComparer.Ordinal).ToList();
-                var name = exam.Axes.Of(g.Key) is { } c ? c.Name ?? c.Label : g.Key;
+                var name = exam.Axes.Of(g.Key) is { } c ? c.Said : g.Key;
                 // A run's snapshot holds what its tries met; a try from a run with none cannot be made again as it was.
                 var snapshots = g.Select(a => a.Entry.Snapshot?.Ref).Distinct().ToList();
                 var again = snapshots.All(r => r is not null)

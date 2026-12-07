@@ -12,7 +12,7 @@ namespace Auspex;
 /// add up to, which means some script reads more than one axis. Unclear lists the paths several of its values change
 /// in the same lines, where adding up has no meaning. Both empty: it is exactly its values put together.
 /// </summary>
-record CombinationCheck(string Configuration, string Hash, string Base, List<string> Differs, string Checked, List<string>? Unclear = null);
+record CombinationCheck(string Configuration, string Hash, string Base, List<string> Differs, string Checked, List<string>? Unclear = null, string? Scenario = null);
 
 record CombinationsFile(List<CombinationCheck>? Combinations = null);
 
@@ -31,7 +31,9 @@ sealed class Combinations
         if (!File.Exists(file)) return new Combinations();
         try
         {
-            return new Combinations { Checks = JsonSerializer.Deserialize<CombinationsFile>(File.ReadAllText(file), Exam.JsonOptions)?.Combinations ?? [] };
+            var read = Scenarios.Reader(exam);
+            return new Combinations { Checks = (JsonSerializer.Deserialize<CombinationsFile>(File.ReadAllText(file), Exam.JsonOptions)?.Combinations ?? [])
+                .Select(c => c with { Configuration = read(c.Configuration, c.Scenario), Scenario = null }).ToList() };
         }
         catch (JsonException e)
         {
@@ -39,7 +41,8 @@ sealed class Combinations
         }
     }
 
-    public void Save(Exam exam) => Runner.WriteJson(FileOf(exam), new CombinationsFile(Checks));
+    public void Save(Exam exam) => Runner.WriteJson(FileOf(exam), new CombinationsFile(Checks.Select(c =>
+        Scenarios.Split(c.Configuration) is (var configuration, { } scenario) ? c with { Configuration = configuration, Scenario = scenario } : c).ToList()));
 
     /// <summary>Record a check, in place of any earlier one of the same configuration. False when nothing changed, so the file is not rewritten for a date.</summary>
     public bool Add(CombinationCheck check)

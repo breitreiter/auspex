@@ -139,7 +139,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         if (practice)
         {
             var asked = exam.Assistants.Where(v => keys is null || keys.Contains(v.Id!)).ToList();
-            log.WriteLine($"{exam.Id}: practice, one try of {(asked.Count == 1 ? exam.Axes.Of(asked[0].Id!) is { } c ? c.Name ?? c.Label : asked[0].Id : $"each of {asked.Count} configurations")}, to be read and never counted");
+            log.WriteLine($"{exam.Id}: practice, one try of {(asked.Count == 1 ? exam.Axes.Of(asked[0].Id!) is { } c ? c.Said : asked[0].Id : $"each of {asked.Count} configurations")}, to be read and never counted");
             return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, Bank.Missing(exam, all, keys, practice: true), uncommitted, practice: true);
         }
         Standing(exam, all.Where(a => !a.Practice).ToList(), log, keys);
@@ -321,7 +321,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             Directory.CreateDirectory(hooksDir);
             var hookEnv = new Dictionary<string, string> { ["AUSPEX_EXAM"] = exam.Id, ["AUSPEX_CONFIGURATION"] = assistant.Id!, ["AUSPEX_EXAM_DIR"] = exam.Dir, ["AUSPEX_RUNNER"] = entry.Nb.Runner?.Script ?? "" };
             Scenarios.Tell(hookEnv, assistant.Id!, exam.Axes.Of(assistant.Id!)!.Values.Select(v => KeyValuePair.Create(v.Axis, v.Value)));
-            var setup = RunHook(exam.Def.Hooks?.Configuration?.Setup, hookEnv, Path.Combine(hooksDir, $"{assistant.Id}.setup.log"));
+            var setup = RunHook(exam.Def.Hooks?.Configuration?.Setup, hookEnv, Path.Combine(hooksDir, $"{Scenarios.FileName(assistant.Id!)}.setup.log"));
             if (setup is not null)
             {
                 foreach (var (task, n) in pending) Mark(assistant, task, n, AttemptStatus.Failed, $"configuration setup hook failed: {setup}");
@@ -337,8 +337,8 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
                 else RunTry(assistant, n);
             }
 
-            var teardown = RunHook(exam.Def.Hooks?.Configuration?.Teardown, hookEnv, Path.Combine(hooksDir, $"{assistant.Id}.teardown.log"));
-            if (teardown is not null) log.WriteLine($"  {assistant.Id}: configuration teardown hook failed: {teardown}");
+            var teardown = RunHook(exam.Def.Hooks?.Configuration?.Teardown, hookEnv, Path.Combine(hooksDir, $"{Scenarios.FileName(assistant.Id!)}.teardown.log"));
+            if (teardown is not null) log.WriteLine($"  {Scenarios.Said(assistant.Id!)}: configuration teardown hook failed: {teardown}");
         }
         WriteStatusCounts();
         // A try is whole when every stage completed, broke when a chained one stopped part way (it still counts), and lost when a stage did not run.
@@ -420,7 +420,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             }
         }
         WriteStatusCounts();
-        log.WriteLine($"  {assistant.Id}/{n}  {(lostAt is not null ? $"lost at {lostAt}: {lost}" : brokeAt is not null ? $"broke at {brokeAt} ({broke})" : "whole")}  {stopwatch.Elapsed.TotalSeconds:F1}s");
+        log.WriteLine($"  {Scenarios.FileName(assistant.Id!)}/{n}  {(lostAt is not null ? $"lost at {lostAt}: {lost}" : brokeAt is not null ? $"broke at {brokeAt} ({broke})" : "whole")}  {stopwatch.Elapsed.TotalSeconds:F1}s");
     }
 
     /// <summary>
@@ -513,7 +513,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             if (exam.Chained && !StageEnd.DidEnd(exit!)) { brokeAt = stage.Id; broke = exit; }
         }
         WriteStatusCounts();
-        log.WriteLine($"  {assistant.Id}/{n}  {(lostAt is not null ? $"lost at {lostAt}: {lost}" : brokeAt is not null ? $"broke at {brokeAt} ({broke})" : "whole")}  {stopwatch.Elapsed.TotalSeconds:F1}s");
+        log.WriteLine($"  {Scenarios.FileName(assistant.Id!)}/{n}  {(lostAt is not null ? $"lost at {lostAt}: {lost}" : brokeAt is not null ? $"broke at {brokeAt} ({broke})" : "whole")}  {stopwatch.Elapsed.TotalSeconds:F1}s");
     }
 
     /// <summary>One stage of a try: nb on the stage's program, in the try's workspace. Why the try is lost, or else the stage's exit reason.</summary>
@@ -615,7 +615,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         SetStatus(attemptDir, manifest, failure is null ? AttemptStatus.Completed : AttemptStatus.Failed);
         WriteStatusCounts();
         log.WriteLine($"  {assistant.Id}/{n}/{task.Id}  {manifest.Status}  {failure ?? exitReason}");
-        log.WriteLine($"  {assistant.Id}/{n}  {(failure is null ? "whole" : $"lost at {task.Id}: {failure}")}  {stopwatch.Elapsed.TotalSeconds:F1}s");
+        log.WriteLine($"  {Scenarios.FileName(assistant.Id!)}/{n}  {(failure is null ? "whole" : $"lost at {task.Id}: {failure}")}  {stopwatch.Elapsed.TotalSeconds:F1}s");
     }
 
     /// <summary>
@@ -637,7 +637,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     {
         if (!assistant.IsVendor) return NbRoute(nb, assistant);
         var endpoint = config.Agents?.GetValueOrDefault(assistant.Agent!)
-            ?? throw new AuspexException($"{config.Source} has no agents.{assistant.Agent} ({assistant.Id}): add {{\"base_url\", \"api_key\"}} for it, as in auspex.example.json");
+            ?? throw new AuspexException($"{config.Source} has no agents.{assistant.Agent} ({Scenarios.Said(assistant.Id!)}): add {{\"base_url\", \"api_key\"}} for it, as in auspex.example.json");
         var baseUrl = ResolveEnv(endpoint.BaseUrl!, $"{config.Source} agents.{assistant.Agent}.base_url").TrimEnd('/');
         if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out _)) throw new AuspexException($"{config.Source} agents.{assistant.Agent}.base_url: '{baseUrl}' is not a URL");
         var agentConfig = endpoint.Config is null ? null : Path.GetFullPath(Path.Combine(Layout.Exams(root), endpoint.Config));
@@ -674,7 +674,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var where = nb.Config ?? "nb's config";
         var providers = nb.Config is null ? null : JsonNode.Parse(File.ReadAllText(nb.Config), documentOptions: new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })?["ChatProviders"] as JsonArray;
         var entry = providers?.OfType<JsonObject>().FirstOrDefault(p => p["Name"]?.GetValue<string>() == assistant.Provider)
-            ?? throw new AuspexException($"'{assistant.Id}': provider '{assistant.Provider}' is not in {where} ChatProviders; nb through Harbor reads its endpoint from there");
+            ?? throw new AuspexException($"'{Scenarios.Said(assistant.Id!)}': provider '{assistant.Provider}' is not in {where} ChatProviders; nb through Harbor reads its endpoint from there");
         var endpoint = entry["Endpoint"]?.GetValue<string>();
         if (endpoint is null) return new AgentRoute(null, null);
         var env = EnvRef.Matches(endpoint).Select(m => m.Groups[1].Value).Distinct().ToDictionary(v => v, v => ResolveEnv($"${{{v}}}", $"{where} {assistant.Provider}.Endpoint"));

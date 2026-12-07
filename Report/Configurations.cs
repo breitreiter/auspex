@@ -403,7 +403,7 @@ static class Configurations
         if (stats.Lost.Count > 0)
         {
             md.AppendLine("## Lost tries").AppendLine();
-            foreach (var l in stats.Lost) md.AppendLine($"- {l.Configuration}, try {l.N}, at {l.At}: {l.Why}");
+            foreach (var l in stats.Lost) md.AppendLine($"- {Scenarios.Said(l.Configuration)}, try {l.N}, at {l.At}: {l.Why}");
             md.AppendLine();
         }
         if (stats.Judges is { Count: > 0 } judges)

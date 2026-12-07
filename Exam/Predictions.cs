@@ -125,5 +125,5 @@ static class Predictions
     public static string Said(ChangeDef p, Prediction c) =>
         (p.Check is not null ? $"{p.Check} to hold in {(p.Direction == More ? "more" : "fewer")} stages"
             : $"{(p.Direction == More ? "more" : p.Metric == "duration" ? "less" : p.Metric is "held" or "tool_calls" or "tokens" or "flagged_steps" ? "fewer" : "less")} {Metrics[p.Metric!]}")
-        + $" than {c.Against.Name ?? c.Against.Label}";
+        + $" than {c.Against.Said}";
 }

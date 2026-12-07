@@ -112,6 +112,35 @@ public class ScenariosTests
     }
 
     [Fact]
+    public void Run_MakesAConfigurationInEveryScenario_UnlessOneIsNamed()
+    {
+        using var repo = Two();
+        repo.EditJson("smoke/exam.json", e => e.Remove("hooks"));
+        List<string> Made() => Bank.Select(repo.Root, repo.LoadExam("smoke")).Current.Select(a => a.Label).Order().ToList();
+
+        // One scenario, one configuration: one try.
+        var log = AxesRunTests.Run(repo, configuration: "shipped", scenario: "there");
+        Assert.Equal(["docs=shipped,tone=plain,assistant=mock@there/1/write"], Made());
+        Assert.Contains("docs=shipped,tone=plain,assistant=mock@there/1  whole", log);
+
+        // The configuration by name is run wherever it has not been; a value alone, in every scenario too.
+        AxesRunTests.Run(repo, configuration: "shipped");
+        Assert.Equal(["docs=shipped,tone=plain,assistant=mock@here/1/read", "docs=shipped,tone=plain,assistant=mock@there/1/write"], Made());
+        AxesRunTests.Run(repo, values: ["docs=rewritten"]);
+        Assert.Equal(4, Made().Count);
+        Assert.Contains("nothing to make", AxesRunTests.Run(repo));
+
+        // A scenario is no axis, and one that is not the exam's is said.
+        Assert.Contains("a scenario is no axis; say --scenario here", Assert.Throws<AuspexException>(() => AxesRunTests.Run(repo, values: ["scenario=here"])).Message);
+        Assert.Contains("has no such scenario (here, there)", Assert.Throws<AuspexException>(() => AxesRunTests.Run(repo, scenario: "nowhere")).Message);
+
+        // As a person reads it: the configuration, then where.
+        var exam = repo.LoadExam("smoke");
+        Assert.Equal("docs=shipped × tone=plain × assistant=mock in here", exam.Axes!.Of("scenario=here,docs=shipped,tone=plain,assistant=mock")!.Label);
+        Assert.Equal("shipped in here", exam.Axes.Of("scenario=here,docs=shipped,tone=plain,assistant=mock")!.Said);
+    }
+
+    [Fact]
     public void AKey_IsSplitIntoItsConfigurationAndItsScenario_AndJoinedAgain()
     {
         Assert.Equal(("assistant=qwen", "fetchcli"), Scenarios.Split("scenario=fetchcli,assistant=qwen"));

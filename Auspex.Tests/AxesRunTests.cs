@@ -51,10 +51,10 @@ public class AxesRunTests
     }
 
     /// <summary>`auspex run smoke`, with --value and --configuration as given: what the verb would make, made.</summary>
-    internal static string Run(TestRepo repo, List<string>? values = null, string? configuration = null)
+    internal static string Run(TestRepo repo, List<string>? values = null, string? configuration = null, string? scenario = null)
     {
         var log = new StringWriter();
-        var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, values, configuration);
+        var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, values, configuration, scenario);
         Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", log, keys);
         return log.ToString();
     }
