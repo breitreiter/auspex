@@ -19,10 +19,11 @@ The words, which the report and every file use the same way:
 | **stage** | One prompt and one desired outcome, with its own answer key (`expect`) for the checks that apply to it, and any checks of its own. The stages of an exam run in order, in one workspace. |
 | **check** | One yes-or-no question asked of a finished stage, declared on the exam, a fixture or a stage. Where it is listed sets its role: `correctness`, `integrity`, `quality`, or in no list an observation. |
 | **fixture** | The repository the work is done in and what "done" looks like in it; reused across exams. |
+| **scenario** | Where a Try runs: a Fixture and the Stages asked there. An Exam's Stages are grouped into its Scenarios, every Configuration runs in every one, and nothing is compared along them. An Exam with `fixture` and `stages` at the top has one, which has no name. |
 | **axis** | One thing that is varied: the docs an agent is given, the agent and model, the repository. |
 | **value** | One choice on an axis, as declared data: files, parameters, or who does the work. Its identity is its content. |
 | **configuration** | One value on every axis: what a try ran as. The exam names the ones it wants run. |
-| **try** | One configuration, run once through every stage that applies in it, with the evidence. Several per configuration, because the agent is stochastic. |
+| **try** | One Configuration in one Scenario, run once through every Stage of that Scenario, with the evidence. Several per configuration, because the agent is stochastic. |
 | **attempt** | One stage of one try. |
 | **bank** | Every try of an exam, whenever it was made: `bank/<exam>/tries/<try id>/`. One is current while its configuration's values and the exam's stages are as they were when it was made, and stale after; a stale one stays where it is and is left out. What each `auspex run` did (when, on what machine, at what versions) is an entry under `log/`, a record and not a grouping. |
 | **live** | A mark on one value of an axis: the one in use now, and what the other values of that axis are compared with. |

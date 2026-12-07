@@ -2,7 +2,7 @@
 type: plan
 title: Building whole configurations — slice 5, Scenarios
 created: 2026-12-06
-status: written 2026-12-06, not built. The user chose the depth (a real address) and how Tries already banked are carried (mapped automatically) that day; everything else here is mine to confirm.
+status: built 2026-12-07, sub-slices 5a to 5e (what was built and what was not is at the end). The user chose the depth (a real address) and how Tries already banked are carried (mapped automatically) that day; everything else here is mine to confirm.
 ---
 
 # Building whole configurations: slice 5, Scenarios
@@ -205,3 +205,33 @@ six.
 - No `answer/2` yet.
 - `--configuration <name>` selects the Configuration in every
   Scenario, and `--scenario` narrows it.
+
+## Built (2026-12-07)
+
+5a to 5e, each a commit, both suites green at each; the gate and the
+oracle gate after 5b.
+
+- **As planned:** `scenarios`, the two refusals, the address in every
+  file and answer, the mapping of Tries made before, `--scenario` on
+  `run`, `grade`, `friction`, `report`, `keep` and `compare`, the docs,
+  0.6.0.
+- **Differently:** inside, a Scenario is a reserved Axis and not
+  `<key>@<scenario>` (above). Reports and answers are split as they are
+  serialized (`Scenarios.Json`), since the viewer reads the records in
+  memory by the one key.
+- **Found on the way:** a Configuration's hash covers the Axis's name,
+  so a Try from before records would not have been given one after the
+  port; `Axes.Carried` reads the hash under the earlier name.
+  `agent-onboarding`'s 48 such Tries are current after the port, 4 in
+  each Configuration in each Scenario, as before.
+- **A Prediction names its Scenario** and is about one; a Prediction
+  across Scenarios is not built.
+- **A Stage for some Configurations only is gone** with `when`; only
+  the `axes-harbor` control had one.
+- **Not built:** `--scenario` on `list`, `build` and `publish`;
+  `build` on an Exam with Scenarios was not run (count against 3 is
+  open); the viewer names a Configuration with its Scenario and has no
+  table by Scenario.
+- **Waiting for the user:** `exams/agent-onboarding/reference/shakedown.sh`
+  still reads a Stage's `when` and does not work; editing it outdates
+  the script Checks of that Exam's Tries through Harbor.

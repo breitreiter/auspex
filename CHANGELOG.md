@@ -8,6 +8,59 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+## 0.6.0
+
+Breaking: an Exam's form, and a field beside `configuration` in every
+file and answer.
+
+- **Scenarios.** An Exam whose Stages are asked in different places
+  groups them: `"scenarios": {"<id>": {"fixture", "about", "stages"}}`
+  in place of `fixture` and `stages` at the top. A Try is one
+  Configuration in one Scenario, once through that Scenario's Stages;
+  every Configuration runs in every Scenario, `tries` is wanted of each
+  in each, and nothing is compared along Scenarios: a comparison is made
+  in each and read across them. An Exam with `fixture` and `stages` at
+  the top has one Scenario, which has no name, and nothing changes for
+  it.
+- **Refused, each with what it becomes:** an Axis Value that names a
+  `fixture`, and a Stage's `when`. A Stage for some Configurations only
+  can no longer be written. `scenario` is no name for an Axis, a named
+  Configuration and `exclude` name no Scenario, and `--value scenario=…`
+  is `--scenario`. A Check's `when` may say `scenario = <id>`.
+- **What breaks for a reader of the files.** In an Exam with Scenarios,
+  `configuration` (`key` in `stats.json`) is the key of the Axes alone,
+  and `scenario` is beside it: in `manifest.json`, `entry.json`
+  (`configurations[]`, `attempts[]`), `results.jsonl`, `stats.json`
+  (rows, a comparison's cells, Predictions' outcomes), `friction.json`'s
+  rollup, `kept.json`, `combinations.json` and every `answer/1`. A
+  reader that ignores `scenario` reads two Scenarios' rows as one
+  Configuration's. `values` and `holding` hold Axes only; a comparison's
+  `across` may name `scenario`. Where a key is a property's name or one
+  of a list it is `<key>@<scenario>`, which is also a compiled task's
+  directory (`harbor/tasks/<key>@<scenario>/<exam>/`) and a hook log's
+  name. The schema names are unchanged; `answer/2` comes with slice 6.
+- **A hook, a script Check and the program template** get
+  `AUSPEX_SCENARIO` and `{{scenario}}` (empty with one Scenario), and
+  `AUSPEX_CONFIGURATION` no longer holds where the Try runs.
+  `AUSPEX_AXIS_<NAME>` for the Axis that named Fixtures is gone with the
+  Axis, and `AUSPEX_STAGE_JSON` has no `when`.
+- **`--scenario <id>`** narrows `run`, `grade`, `friction`, `report` and
+  `keep`, and holds a `compare` to one Scenario. `--configuration` and
+  `--value` select in every Scenario.
+- **A Prediction says its Scenario** (`"scenario": "<id>"`, required in
+  an Exam that has several).
+- **What still reads the old form.** Tries made before are read where
+  they are: a key such as `repository=fetchcli,assistant=qwen` is
+  Configuration `assistant=qwen` in Scenario `fetchcli` when the Exam,
+  ported, has a Scenario of that Value's name and no Axis of that name.
+  Their numbers do not move, their record of parts does not move, and a
+  Try from before records is still given one. `kept.json` and
+  `combinations.json` are read the same way. A Scenario given another
+  name than the Value had leaves its Tries answering to nothing declared.
+- **The Exams here are ported:** `code-change`, `nb-changes`,
+  `exam-authoring`, `agent-onboarding`, `conformance` and `gate-oracle`.
+  A Configuration's name lost its place (`qwen.fetchcli` is `qwen`).
+
 - **A try made with another runner than the exam names is said to
   be.** `--runner` on the command line (`none` runs nb on the host) is
   a condition of a run and no part of what a try is matched by, so a

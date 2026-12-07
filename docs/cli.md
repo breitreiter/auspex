@@ -46,7 +46,12 @@ the tries made while files of it are not committed ("Committed, or said
 not to be", below). `--uncommitted` is accepted and does nothing.
 
 `--value` and `--configuration` narrow `grade`, `friction` and `report`
-to the configurations the exam carries that hold them. `compare` and
+to the configurations the exam carries that hold them. In an Exam with
+Scenarios a Configuration is run, graded and read in every one;
+`--scenario <id>` narrows `run`, `grade`, `friction`, `report` and
+`keep` to one, and holds a `compare` to it. A Try is then said as
+`terse in fetchcli`, addressed as `<key>@<scenario>/<n>`, and every
+file and answer names `configuration` and `scenario` apart. `compare` and
 `coverage` also take `--as-of <time>`, the answer as it stood then, and
 `compare` takes `--within axis=value`, only the settings of the other
 axes that hold that value.
@@ -81,14 +86,13 @@ A stale try is left out with the part that moved, counted in tries:
 On a chained exam the stage list in order is one part, and any change
 to it stales the tries. Otherwise each stage stands by itself:
 
-- **A stage taken out** (or one whose `when` no longer holds in the
-  configuration) stales nothing. Its attempts are **orphaned**: kept,
+- **A stage taken out** stales nothing. Its attempts are **orphaned**: kept,
   read by nothing, and current again if the stage comes back word for
   word, id included. The stages in another order stale nothing either.
 - **A stage added, or changed,** stales the tries of the configurations
   it applies in, and the line says which stage they lack. A stage is
   its id, its prompt and its answer sheet, so a stage renamed is
-  another stage; its `about`, `expect`, checks and `when` are not part
+  another stage; its `about`, `expect` and checks are not part
   of it. `run --start-over` makes whole tries in their place. Nothing
   gives an earlier try the stage it lacks yet; the tries are kept so
   that something can.
@@ -112,8 +116,8 @@ sheet is at the path the stage's `oracle` names, under the same ref).
 under the entry's `exam_hash`, and is there outside a repository too.
 And the exam's own git history has it when the exam was committed.
 Copy the stage's `id` and `prompt` back character for character, and
-the sheet's file byte for byte; `about`, `expect`, the stage's checks
-and its `when` may differ. Then `auspex list <exam>` shows the
+the sheet's file byte for byte; `about`, `expect` and the stage's checks
+may differ. Then `auspex list <exam>` shows the
 attempts as current, with no orphaned line and nothing lacking. If it
 still says a stage is lacking, the text is not the same: a trailing
 newline in a prompt counts. To keep a reworded stage's attempts

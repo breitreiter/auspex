@@ -52,8 +52,9 @@ read and let the user correct you.
    not a stage yet.
 4. **Do they share one environment?** Usually an exam has one fixture,
    and every stage runs in it. When the same question is asked in several
-   repositories, the repository is an axis whose values each name a
-   fixture, and each stage says which it belongs to (`when`). Then: does a
+   repositories, each is a Scenario: its Fixture and the Stages asked
+   there (`scenarios` in place of `fixture` and `stages`). Every
+   Configuration runs in every Scenario, and a Stage has no `when`. Then: does a
    later stage need what an earlier one made?
    Usually not, and each stage starts from the fixture as it was. If so,
    the exam is `"chained": true`: the workspace carries over, and a stage

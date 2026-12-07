@@ -30,7 +30,7 @@ and what each part becomes.
 | Then | Now |
 |---|---|
 | `tasks/<task>.json`, one per task | `stages: [...]` in `exam.json`, in the order they run |
-| a task's `fixture` | `fixture` on the exam, once; or an axis of worlds (below) |
+| a task's `fixture` | `fixture` on the exam, once; or one Scenario for each Fixture (below) |
 | a task's `description` | the stage's `about` |
 | a task's `labels` | the exam's `labels`; a stage has none |
 | `variants/<id>.json`, one per variant | a value under `axes` in `exam.json`, and a name under `configurations` |
@@ -89,14 +89,16 @@ varied.
 - **Every task named the same fixture:** each task is a stage. A stage
   starts from the workspace as the try began, as a task had a fresh
   checkout.
-- **The tasks named different fixtures:** the fixture is an axis whose
-  values each name one (`"fixture": "ledger"`), and each stage says
-  which it belongs to (`"when": "repository = ledger"`). A try is then
-  one repository's stages, and the configurations to name are each
-  assistant in each repository.
+- **The tasks named different fixtures:** each Fixture is a Scenario
+  (`"scenarios": {"ledger": {"fixture": "ledger", "stages": [...]}}`),
+  which holds the Stages asked there. A Try is then one Scenario's
+  Stages, and every Configuration is run in every Scenario. An Exam
+  written since the merge with an Axis whose Values each name a
+  `fixture`, and a `when` on each Stage, is refused with this same
+  change spelled out; its Tries are read as they were.
 - **A task that fails on purpose** (a scripted outage), or one with an
-  answer sheet that is to run through Harbor, wants a try of its own: an
-  axis whose values each pick one stage (`"when": "script = fail"`), as
+  answer sheet that is to run through Harbor, wants a Try of its own: a
+  Scenario of that one Stage, as
   `exams/conformance` and `exams/gate-oracle` do. A stage that does not
   run loses its whole try, so it would take the stages beside it with it.
 - **A hook that set up one task** has no place: a `try` hook runs once
