@@ -32,10 +32,10 @@ record LogEntry(
 record Ref(string Id, string Hash);
 
 /// <summary>One stage of one try a run set out to make: the configuration's key, the stage, the try's number among the configuration's, and the id the try is kept under.</summary>
-record AttemptRef(string Configuration, string Stage, int TryNumber, string? Id = null);
+record AttemptRef(string Configuration, string Stage, int TryNumber, string? Id = null, string? Scenario = null);
 
 /// <summary>A configuration as a log entry keeps it: its key, its hash, each axis's value by name and hash, and its record of parts, which a try the run never began is matched by (none in an entry from before parts were recorded).</summary>
-record SeenConfiguration(string Id, string Hash, JsonObject Def, Met? Met = null);
+record SeenConfiguration(string Id, string Hash, JsonObject Def, Met? Met = null, string? Scenario = null);
 
 /// <summary>exams-seen/sha256-&lt;hash&gt;.json: the exam's own definition as it stood at that hash.</summary>
 record ExamSeen(string Exam, string Hash, JsonObject Def);
@@ -57,6 +57,8 @@ record Manifest
     public required string Log { get; init; }
     /// <summary>The configuration, by its key and the hash that is its identity.</summary>
     public required Ref Configuration { get; init; }
+    /// <summary>The scenario the try ran in, in a file; absent in an exam with one. In memory it is in the configuration's key (<see cref="Scenarios"/>).</summary>
+    public string? Scenario { get; init; }
     public required Ref Stage { get; init; }
     public required int TryNumber { get; init; }
     /// <summary>The stage's place in its try, from 1. Stage names the stage, Configuration the configuration by its key, and TryNumber the try by its number among the configuration's.</summary>
@@ -227,7 +229,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             };
         }
         KeepExam(root, exam);
-        WriteJson(Path.Combine(dir, Layout.LogEntryFile), entry);
+        WriteJson(Path.Combine(dir, Layout.LogEntryFile), InFile(entry));
         log.WriteLine($"run {id}: {TryCount(attempts.Select(a => (a.Assistant, a.TryNumber)).Distinct().Count())} to make{(snapshot is null ? "" : $"; what they meet is at {snapshot.Ref}")}");
         new Runner(root, entry, exam, config, log).Make(attempts);
         return id;
@@ -250,7 +252,37 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     {
         var file = Layout.LogEntryFileIn(root, entryId);
         if (!File.Exists(file)) throw new AuspexException($"no log entry {entryId} under {Path.Combine(root, Layout.LogDir)}");
-        return ReadJson<LogEntry>(file)!;
+        var entry = ReadJson<LogEntry>(file)!;
+        var read = Scenarios.Reader(root, entry.Exam);
+        return entry with
+        {
+            Configurations = entry.Configurations?.Select(c => c with { Id = read(c.Id, c.Scenario), Scenario = null }).ToList()!,
+            Attempts = entry.Attempts?.Select(a => a with { Configuration = read(a.Configuration, a.Scenario), Scenario = null }).ToList()!,
+        };
+    }
+
+    /// <summary>A log entry as its file holds it: each configuration by its own key, with the scenario beside it, and no scenario among its values.</summary>
+    static LogEntry InFile(LogEntry entry) => entry with
+    {
+        Configurations = entry.Configurations.Select(c =>
+        {
+            var (configuration, scenario) = Scenarios.Split(c.Id);
+            var def = c.Def.DeepClone().AsObject();
+            if (scenario is not null) def.Remove(Scenarios.Axis);
+            return c with { Id = configuration, Scenario = scenario, Def = def };
+        }).ToList(),
+        Attempts = entry.Attempts.Select(a => Scenarios.Split(a.Configuration) is var (configuration, scenario) ? a with { Configuration = configuration, Scenario = scenario } : a).ToList(),
+    };
+
+    /// <summary>A manifest as its file holds it, as a log entry is (<see cref="InFile(LogEntry)"/>).</summary>
+    static Manifest InFile(Manifest manifest)
+    {
+        var (configuration, scenario) = Scenarios.Split(manifest.Configuration.Id);
+        return scenario is null ? manifest : manifest with
+        {
+            Configuration = manifest.Configuration with { Id = configuration }, Scenario = scenario,
+            Values = manifest.Values?.Where(v => v.Key != Scenarios.Axis).ToDictionary(v => v.Key, v => v.Value),
+        };
     }
 
     /// <summary>Everything a hook or check needs to know about one stage of a try, for the runner and the grader alike. The log entry says how its run resolved nb and the Harbor tasks.</summary>
@@ -759,7 +791,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     {
         manifest.Status = status;
         File.WriteAllText(Path.Combine(attemptDir, Layout.StatusFile), status + "\n");
-        WriteJson(Path.Combine(attemptDir, Layout.ManifestFile), manifest);
+        WriteJson(Path.Combine(attemptDir, Layout.ManifestFile), InFile(manifest));
     }
 
     void WriteStatusCounts()
@@ -878,7 +910,8 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     public static void WriteJson(string file, object value) =>
         File.WriteAllText(file, JsonSerializer.Serialize(value, value.GetType(), Exam.JsonOptions) + "\n");
 
-    public static Manifest ReadManifest(string file) => ReadJson<Manifest>(file)!;
+    public static Manifest ReadManifest(string file) =>
+        ReadJson<Manifest>(file)! is var m && m.Scenario is { } scenario ? m with { Configuration = m.Configuration with { Id = Scenarios.Unit(m.Configuration.Id, scenario) }, Scenario = null } : m;
 
     public static T? ReadJson<T>(string file) where T : class =>
         JsonSerializer.Deserialize<T>(File.ReadAllText(file), Exam.JsonOptions);

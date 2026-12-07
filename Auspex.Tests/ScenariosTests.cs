@@ -1,0 +1,123 @@
+using System.Text.Json.Nodes;
+using Auspex;
+
+namespace Auspex.Tests;
+
+/// <summary>
+/// A try's address is a configuration, a scenario and a number (plans/whole-configurations-build-5.md): what a run of
+/// an exam with scenarios writes, how it is read back, and how tries made before scenarios are read.
+/// </summary>
+public class ScenariosTests
+{
+    /// <summary>The run tests' smoke with two configurations (shipped, rewritten) and its two stages in two scenarios: read in `here`, write in `there`.</summary>
+    static TestRepo Two() => AxesRunTests.Smoke(e =>
+    {
+        var stages = e["stages"]!.AsArray().Select(s => s!.DeepClone()).ToList();
+        e.Remove("stages");
+        e.Remove("fixture");
+        e["scenarios"] = new JsonObject
+        {
+            ["here"] = new JsonObject { ["fixture"] = "note", ["about"] = "where the README is read", ["stages"] = new JsonArray(stages[0]) },
+            ["there"] = new JsonObject { ["fixture"] = "note", ["stages"] = new JsonArray(stages[1]) },
+        };
+        foreach (var name in new[] { "shipped-terse", "rewritten-terse" }) e["configurations"]!.AsObject().Remove(name);
+        e["hooks"] = JsonNode.Parse("""{ "try": { "setup": "hooks/said.sh" } }""");
+    });
+
+    static (TestRepo Repo, JsonObject Entry, List<JsonObject> Manifests) Made()
+    {
+        var repo = Two();
+        repo.Write("smoke/hooks/said.sh", "#!/bin/sh\necho \"$AUSPEX_CONFIGURATION in $AUSPEX_SCENARIO; axis ${AUSPEX_AXIS_SCENARIO:-none}\" > \"$AUSPEX_WORK/said.txt\"\n");
+        File.SetUnixFileMode(Path.Combine(repo.Root, "exams", "smoke", "hooks", "said.sh"), (UnixFileMode)493);
+        AxesRunTests.Run(repo);
+        var entry = JsonNode.Parse(File.ReadAllText(Directory.GetFiles(Path.Combine(repo.Root, "log"), "entry.json", SearchOption.AllDirectories).Single()))!.AsObject();
+        var manifests = Directory.GetFiles(Path.Combine(repo.Root, "bank"), "manifest.json", SearchOption.AllDirectories).Select(f => JsonNode.Parse(File.ReadAllText(f))!.AsObject()).ToList();
+        return (repo, entry, manifests);
+    }
+
+    [Fact]
+    public void ARun_WritesEachTrysConfigurationAndItsScenarioApart_AndReadsThemBack()
+    {
+        var (repo, entry, manifests) = Made();
+        using var _ = repo;
+
+        // The files: a configuration by its own key, the scenario beside it, and no scenario among the values.
+        Assert.Equal(4, entry["attempts"]!.AsArray().Count);
+        Assert.All(entry["attempts"]!.AsArray(), a =>
+        {
+            Assert.Matches("^docs=(shipped|rewritten),tone=plain,assistant=mock$", a!["configuration"]!.GetValue<string>());
+            Assert.Contains(a["scenario"]!.GetValue<string>(), new[] { "here", "there" });
+            Assert.Equal(1, a["try_number"]!.GetValue<int>());
+        });
+        Assert.All(entry["configurations"]!.AsArray(), c => { Assert.DoesNotContain("scenario", c!["id"]!.GetValue<string>()); Assert.NotNull(c["scenario"]); Assert.False(c["def"]!.AsObject().ContainsKey("scenario")); });
+        Assert.Equal(4, manifests.Count);
+        Assert.All(manifests, m =>
+        {
+            Assert.DoesNotContain("scenario", m["configuration"]!["id"]!.GetValue<string>());
+            Assert.Equal(m["stage"]!["id"]!.GetValue<string>() == "read" ? "here" : "there", m["scenario"]!.GetValue<string>());
+            Assert.False(m["values"]!.AsObject().ContainsKey("scenario"));
+        });
+
+        // Read back: each try is its configuration in its scenario, current, and nothing is left to make.
+        var exam = repo.LoadExam("smoke");
+        var selection = Bank.Select(repo.Root, exam);
+        Assert.Empty(selection.Stale);
+        Assert.Equal(exam.Assistants.Select(a => a.Id).Order(), selection.Current.Select(a => a.Configuration).Order());
+        Assert.Contains("nothing to make", AxesRunTests.Run(repo));
+
+        // A hook is told the two apart, and the scenario is no axis to it.
+        var said = Directory.GetFiles(repo.Root, "said.txt", SearchOption.AllDirectories).Select(f => File.ReadAllText(f).Trim()).Distinct().Order().ToList();
+        Assert.Equal(["docs=rewritten,tone=plain,assistant=mock in here; axis none", "docs=rewritten,tone=plain,assistant=mock in there; axis none",
+            "docs=shipped,tone=plain,assistant=mock in here; axis none", "docs=shipped,tone=plain,assistant=mock in there; axis none"], said);
+    }
+
+    [Fact]
+    public void TriesMadeBeforeScenarios_UnderAnAxisOfTheAuthorsName_AreReadAsTheirConfigurationInThatScenario()
+    {
+        var (repo, _, _) = Made();
+        using var __ = repo;
+        // The files as the version before wrote them: the scenario a value of an axis, `place`, first in the key.
+        foreach (var file in Directory.GetFiles(repo.Root, "*.json", SearchOption.AllDirectories).Where(f => Path.GetFileName(f) is "entry.json" or "manifest.json"))
+        {
+            var node = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+            void Then(JsonObject holder, string key)
+            {
+                var scenario = holder["scenario"]!.GetValue<string>();
+                holder.Remove("scenario");
+                if (holder[key] is JsonObject r) r["id"] = $"place={scenario},{r["id"]!.GetValue<string>()}";
+                else holder[key] = $"place={scenario},{holder[key]!.GetValue<string>()}";
+            }
+            if (Path.GetFileName(file) == "manifest.json") Then(node, "configuration");
+            else
+            {
+                foreach (var a in node["attempts"]!.AsArray()) Then(a!.AsObject(), "configuration");
+                foreach (var c in node["configurations"]!.AsArray()) { c!["def"]!["place"] = new JsonObject { ["id"] = c["scenario"]!.GetValue<string>(), ["hash"] = "sha256:then" }; Then(c.AsObject(), "id"); }
+            }
+            File.WriteAllText(file, node.ToJsonString());
+        }
+
+        var exam = repo.LoadExam("smoke");
+        var selection = Bank.Select(repo.Root, exam);
+        Assert.Empty(selection.Stale);
+        Assert.Equal(exam.Assistants.Select(a => a.Id).Order(), selection.Current.Select(a => a.Configuration).Order());
+        Assert.Contains("nothing to make", AxesRunTests.Run(repo));
+
+        // What does not line up by name is left as it was, and no configuration declared now answers to it.
+        repo.EditJson("smoke/exam.json", e => { var s = e["scenarios"]!.AsObject(); var there = s["there"]!.DeepClone(); s.Remove("there"); s["elsewhere"] = there; });
+        exam = repo.LoadExam("smoke");
+        var stale = Bank.Select(repo.Root, exam).Stale;
+        Assert.Equal(2, stale.Count);
+        Assert.All(stale, s => Assert.Contains("place=there,", s.Why));
+        Assert.All(stale, s => Assert.Contains("is not declared now", s.Why));
+    }
+
+    [Fact]
+    public void AKey_IsSplitIntoItsConfigurationAndItsScenario_AndJoinedAgain()
+    {
+        Assert.Equal(("assistant=qwen", "fetchcli"), Scenarios.Split("scenario=fetchcli,assistant=qwen"));
+        Assert.Equal(("docs=a,assistant=qwen", (string?)null), Scenarios.Split("docs=a,assistant=qwen"));
+        Assert.Equal("scenario=fetchcli,assistant=qwen", Scenarios.Unit("assistant=qwen", "fetchcli"));
+        Assert.Equal("assistant=qwen", Scenarios.Unit("assistant=qwen", null));
+        Assert.Equal("assistant=qwen@fetchcli", Scenarios.FileName("scenario=fetchcli,assistant=qwen"));
+    }
+}

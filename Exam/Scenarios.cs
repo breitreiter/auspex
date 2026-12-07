@@ -33,6 +33,37 @@ static class Scenarios
     /// <summary>The unit of a configuration in a scenario, by its key.</summary>
     public static string Unit(string configuration, string? scenario) => scenario is null ? configuration : $"{Axis}={scenario},{configuration}";
 
+    /// <summary>A unit's key as a name in a path: the configuration's key, then `@` and the scenario.</summary>
+    public static string FileName(string key) => Split(key) is (var configuration, { } scenario) ? $"{configuration}@{scenario}" : key;
+
+    /// <summary>
+    /// How a key in a file of this exam is read into a unit: with the scenario the file names beside it; or, for a file
+    /// from before scenarios in an exam that has them now, by the one term whose axis is not declared today and whose
+    /// value is a scenario's id (`repository=fetchcli,assistant=qwen` is `assistant=qwen` in fetchcli). Anything else is
+    /// left as it is, which nothing declared now answers to. Read from exam.json as written, since this is asked
+    /// before the exam is loaded.
+    /// </summary>
+    public static Func<string, string?, string> Reader(string root, string examId)
+    {
+        HashSet<string> scenarios = [], axes = [];
+        try
+        {
+            var def = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(Layout.ExamFileIn(Layout.Exam(root, examId))));
+            scenarios = [.. (def?["scenarios"] as System.Text.Json.Nodes.JsonObject ?? []).Select(s => s.Key)];
+            axes = [.. (def?["axes"] as System.Text.Json.Nodes.JsonObject ?? []).Select(a => a.Key)];
+        }
+        catch (Exception e) when (e is IOException or System.Text.Json.JsonException) { }
+        return (key, scenario) =>
+        {
+            if (key is null) return key!;
+            if (scenario is not null) return Unit(key, scenario);
+            if (scenarios.Count == 0 || key.StartsWith(Axis + "=", StringComparison.Ordinal)) return key;
+            var terms = key.Split(',').Select(t => t.Split('=', 2)).ToList();
+            var places = terms.Where(t => t.Length == 2 && !axes.Contains(t[0]) && scenarios.Contains(t[1])).ToList();
+            return places.Count == 1 && terms.Count > 1 ? Unit(string.Join(",", terms.Where(t => t != places[0]).Select(t => string.Join("=", t))), places[0][1]) : key;
+        };
+    }
+
     /// <summary>A unit as a person reads it: the configuration (its name, or its key spelled out), then the scenario.</summary>
     public static string Said(string configuration, string? scenario) => scenario is null ? configuration : $"{configuration} in {scenario}";
 

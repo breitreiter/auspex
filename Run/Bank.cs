@@ -94,6 +94,7 @@ static class Bank
         var logDir = Path.Combine(root, Layout.LogDir);
         if (!Directory.Exists(logDir)) return [];
         var keys = new List<string>();
+        Func<string, string?, string>? read = null;
         foreach (var dir in Directory.GetDirectories(logDir).Order(StringComparer.Ordinal))
         {
             var file = Path.Combine(dir, Layout.LogEntryFile);
@@ -102,8 +103,9 @@ static class Bank
             try { entry = JsonNode.Parse(File.ReadAllText(file)); }
             catch (System.Text.Json.JsonException) { continue; }
             if (entry?["exam"]?.GetValue<string>() != examId) continue;
+            read ??= Scenarios.Reader(root, examId);
             foreach (var assistant in entry["configurations"] as JsonArray ?? [])
-                if (assistant?["id"]?.GetValue<string>() is { } id && !keys.Contains(id)) keys.Add(id);
+                if (assistant?["id"]?.GetValue<string>() is { } id && read(id, assistant["scenario"]?.GetValue<string>()) is var key && !keys.Contains(key)) keys.Add(key);
         }
         return keys;
     }
@@ -144,6 +146,7 @@ static class Bank
             var manifest = File.Exists(manifestFile) ? Runner.ReadManifest(manifestFile) : null;
             var seen = entry.Configurations.First(v => v.Id == a.Configuration);
             var (configurationHash, stageHash) = (manifest?.Configuration.Hash ?? seen.Hash, manifest?.Stage.Hash ?? entry.StageHashes.First(t => t.Id == a.Stage).Hash);
+            configurationHash = exam.Axes.Carried(a.Configuration, seen.Def.Select(v => v.Key), configurationHash);
             if (!records.TryGetValue(a.Id!, out var met))
             {
                 var file = Path.Combine(Layout.Try(root, exam.Id, a.Id!), Layout.MetFile);

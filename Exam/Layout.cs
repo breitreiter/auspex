@@ -108,8 +108,18 @@ static class Layout
     public static string ExamSeen(string root, string examHash) =>
         Path.Combine(root, ExamsSeenDir, $"sha256-{(examHash.StartsWith("sha256:") ? examHash[7..] : examHash)[..12]}.json");
     /// <summary>The one Harbor task a configuration's tries run as, compiled once per log entry: every stage that applies a step of it. Named for the exam, which no stage of it can be.</summary>
-    public static string HarborJobTask(string entryDir, string key, string examId) =>
-        Path.Combine(entryDir, HarborDir, "tasks", Scenarios.Split(key) is (var configuration, { } scenario) ? $"{configuration}@{scenario}" : key, examId);
+    public static string HarborJobTask(string entryDir, string key, string examId)
+    {
+        var tasks = Path.Combine(entryDir, HarborDir, "tasks");
+        var now = Path.Combine(tasks, Scenarios.FileName(key), examId);
+        // A run from before scenarios compiled the task under its key then, the scenario a term of it under another axis's name.
+        if (Scenarios.Split(key) is (var configuration, { } scenario) && !Directory.Exists(now) && Directory.Exists(tasks))
+            foreach (var then in Directory.GetDirectories(tasks).Select(Path.GetFileName))
+                if (then!.Split(',') is var terms && terms.Count(t => t.EndsWith("=" + scenario, StringComparison.Ordinal)) == 1
+                    && string.Join(",", terms.Where(t => !t.EndsWith("=" + scenario, StringComparison.Ordinal))) == configuration)
+                    return Path.Combine(tasks, then, examId);
+        return now;
+    }
     /// <summary>nb's programs for one try through Harbor, one per stage by its place, which nb's Harbor agent uploads and runs in order.</summary>
     public const string StageProgramsDir = "programs";
     /// <summary>The exploration report of an exam: the latest here, each earlier one moved into a directory of its own beside it, named by when it was built.</summary>

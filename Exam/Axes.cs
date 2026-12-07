@@ -185,6 +185,19 @@ sealed class Axes
     }
 
     /// <summary>A configuration as a log entry and a manifest keep it: each axis's value by name and by the hash that is its identity.</summary>
+    /// <summary>
+    /// A configuration's hash from before scenarios, when where a try ran was a value of an axis under a name of the
+    /// author's: read as today's when it is today's under that name, so a try made then is matched as one made now is.
+    /// </summary>
+    public string Carried(string key, IEnumerable<string> axesThen, string hashThen)
+    {
+        if (!Def.ContainsKey(Scenarios.Axis) || Of(key) is not { } c || c.Hash == hashThen) return hashThen;
+        if (axesThen.Where(a => !Def.ContainsKey(a)).ToList() is not [var name]) return hashThen;
+        var named = c.Values.Select(v => (Axis: v.Axis == Scenarios.Axis ? name : v.Axis, Hash: ValueHashes[v]));
+        var then = "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", named.OrderBy(v => v.Axis, StringComparer.Ordinal).Select(v => $"{v.Axis}={v.Hash}")))));
+        return then == hashThen ? c.Hash : hashThen;
+    }
+
     public Dictionary<string, Ref> Seen(Configuration c) => c.Values.ToDictionary(v => v.Axis, v => new Ref(v.Value, ValueHashes[v]));
 
     public ValueDef Value(string axis, string value) => Def[axis].Values![value]!;

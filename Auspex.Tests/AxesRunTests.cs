@@ -13,7 +13,7 @@ public class AxesRunTests
     /// smoke as two stages and two axes: docs (a README laid over the checkout; shipped is live) and tone (a parameter
     /// the program reads; plain is its reference). All four configurations are named, since run makes what is named.
     /// </summary>
-    static TestRepo Smoke(Action<JsonObject>? edit = null)
+    internal static TestRepo Smoke(Action<JsonObject>? edit = null)
     {
         var repo = new TestRepo();
         repo.CopyExam("smoke");
@@ -51,7 +51,7 @@ public class AxesRunTests
     }
 
     /// <summary>`auspex run smoke`, with --value and --configuration as given: what the verb would make, made.</summary>
-    static string Run(TestRepo repo, List<string>? values = null, string? configuration = null)
+    internal static string Run(TestRepo repo, List<string>? values = null, string? configuration = null)
     {
         var log = new StringWriter();
         var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, values, configuration);
