@@ -55,9 +55,10 @@ static class IndexPage
 
         var row = new StringBuilder("<div class=\"row ex\" style=\"padding:18px 0\">")
             .Append(Head(e, $"{(stats.Scenarios.Count > 0 ? Counted(stats.Scenarios.Count, "scenario", "scenarios") + " · " : "")}{Counted(stats.Stages.Count, "stage", "stages")}")).Append("<span class=\"list\">");
-        foreach (var c in named.Where(c => c.Retired is null))
-            row.Append($"<span class=\"cfg\"><a href=\"{U($"/{e.Id}/configuration/{c.Key}")}\">{E(Named(c.Name, c.Key))}</a>{Standing(root, exam, stats, c).Mark}</span>");
-        if (named.Count(c => c.Retired is not null) is > 0 and var retired) row.Append($"<a class=\"small\" href=\"{U($"/{e.Id}")}#retired\">{retired} retired</a>");
+        // A configuration once, however many scenarios it runs in; its mark is the exam page's, where the rows are by scenario.
+        foreach (var c in named.Where(c => c.Retired is null).DistinctBy(c => c.Name))
+            row.Append($"<span class=\"cfg\"><a href=\"{ConfigurationAt(e.Id, c.Key)}\">{E(c.Name)}</a>{(named.Where(k => k.Name == c.Name).All(k => k.Tries is not { Tries: > 0 }) ? Standing(root, exam, stats, c).Mark : "")}</span>");
+        if (named.Where(c => c.Retired is not null).Select(c => c.Name).Distinct().Count() is > 0 and var retired) row.Append($"<a class=\"small\" href=\"{U($"/{e.Id}")}#retired\">{retired} retired</a>");
         row.Append("</span><span class=\"list\">");
         foreach (var p in stats.Predictions ?? [])
         {

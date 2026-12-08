@@ -3,8 +3,8 @@
 Runner, grader and reporter of evals around nb (`../nb`). The intent is in
 `project/brief.md`; the data model is `project/plans/whole-configurations.md`,
 built slice by slice per `project/plans/whole-configurations-build.md`
-(slices 0 to 4), `-build-5.md` (Scenarios) and `-build-6.md` (Configurations
-whole; each says what was built); where the project goes next is
+(slices 0 to 4), `-build-5.md` (Scenarios), `-build-6.md` (Configurations
+whole) and `-build-7.md` (how it lands, in rounds; each says what was built); where the project goes next is
 `project/plans/remix.md`. Built and dropped plans are in `project/archive/`,
 written in the earlier words, and so are `project/plans/axes.md` and
 `axes-build.md` (the model before whole Configurations, which the files and

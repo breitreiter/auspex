@@ -120,19 +120,30 @@ holding `bank/` and `exams/`.
   a script.
 - `ExamPage.cs`: the page of an Exam, `/<exam>`, the first of
   the pages designed on the canvas to be built (2026-11-27). Sections are vocabulary words:
-  Configurations (a row for each in each Scenario: its name, what it was
-  made `from`, its labels as tags, what it says as the name's title, and
-  five measures against the one it was made from, a strip centred on
-  that one's median), Predictions, Stages, Checks with their roles. It
+  Configurations (one Scenario at a time, picked by the tabs above the
+  table, `?scenario=<id>`, the first unless asked; a row a Configuration:
+  its name, what it was made `from`, its labels as tags, what it says as
+  the name's title, and five measures against the one it was made from in
+  that Scenario, a strip centred on that one's median), Predictions,
+  Stages under the Scenario they are asked in, Checks with their roles. It
   reads `Measured.Stats` and, per Configuration made from another,
   `Measured.Compare`. No form and no button: the viewer changes nothing
-  in v1. The Axes section went with Axes (slice 6, 2026-12-07) and
-  nothing took its place; a table by Scenario and a label filter are
-  slice 7's.
+  in v1. The label filter (slice 7, round 1; `#labels` in the page,
+  `page.js`) is each label key with its values and how many
+  Configurations carry each, from the report's `labels`: a value pressed
+  keeps the rows that carry it (`data-labels` on a row), values of one key
+  alternatives and keys narrowing each other, as `--label` does; what is
+  pressed is in the address (`#labels=k%3Dv,…`) and the tabs carry it. It
+  is in the script so that a static export has no page per combination.
+  No number is taken over a Configuration's Tries in several Scenarios:
+  the line across Scenarios is a comparison's. What was built in each
+  round and what waits for the user is
+  `project/plans/whole-configurations-build-7.md`.
 - `ConfigurationPage.cs`: one Configuration in one Scenario,
-  `/<exam>/configuration/<key>`, where the key is the unit's key as the
-  core holds it, `<name>@<scenario>`, or the name alone (then the first
-  Scenario); the second designed page (2026-11-27): against the one it
+  `/<exam>/configuration/<name>?scenario=<id>` (`Pages.ConfigurationAt`;
+  the name alone is the first Scenario, and `<name>@<scenario>` in the
+  path, as a file names a unit, is sent there), with the Exam's Scenarios
+  as tabs (`ScenarioTabs`); the second designed page (2026-11-27): against the one it
   was made from on the five measures, its Predictions, each Stage as
   shares of correctness Checks held (average, lowest, highest) and what
   did not hold, each Check's rate beside the other's, friction by kind,

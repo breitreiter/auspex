@@ -35,13 +35,28 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
     {
         var html = await Get($"/{Exam}");
         var page = Text(html);
-        // Each section is a word of the vocabulary, and every configuration is a row in each scenario, run or not.
+        // Each section is a word of the vocabulary, and every configuration is a row, run or not, in one scenario at a time: the first unless asked.
         foreach (var heading in new[] { "Configurations", "Predictions", "Stages", "Checks", "How this is counted" }) Assert.Contains(heading, page);
         Assert.DoesNotContain("Axes", page);
-        foreach (var name in new[] { "shipped in billing", "rewritten in returns", "terse-two in billing" }) Assert.Contains($">{name}</a>", html);
+        foreach (var name in new[] { "shipped", "rewritten", "terse-two" }) Assert.Contains($">{name}</a>", html);
+        Assert.DoesNotContain(" in billing</a>", html);
+        Assert.Contains($"<a class=\"tab tab-on\" href=\"/{Exam}?scenario=billing#configurations\" aria-current=\"page\"", html);
+        Assert.Contains($"href=\"/{Exam}/configuration/rewritten?scenario=billing\"", html);
+        Assert.Contains("Configurations 5", page);
+        // Asked for another scenario, the same rows there; one the exam lacks is the first.
+        var returns = await Get($"/{Exam}?scenario=returns");
+        Assert.Contains($"<a class=\"tab tab-on\" href=\"/{Exam}?scenario=returns#configurations\"", returns);
+        Assert.Contains($"href=\"/{Exam}/configuration/rewritten?scenario=returns\"", returns);
+        Assert.DoesNotContain($"href=\"/{Exam}/configuration/rewritten?scenario=billing\"", returns);
+        Assert.Contains("tab tab-on\" href=\"/" + Exam + "?scenario=billing", await Get($"/{Exam}?scenario=nowhere"));
+        // Labels are a filter: each key with its values and how many configurations carry each, and each row says which it carries.
+        Assert.Contains("<wa-button class=\"chip\" size=\"small\" appearance=\"outlined\" pill aria-pressed=\"false\" data-label=\"guide=rewritten\">rewritten <span class=\"dim num\">", html);
+        Assert.Contains("data-labels=\"[&quot;guide=rewritten&quot;", html);
+        // The stages are under the scenario they are asked in.
+        Assert.Matches("<div class=\"row stage-in first\"><span class=\"strong\">billing</span>", html);
         Assert.Contains("no tries yet", page);
         // What it was made from and its labels follow the name; what it says in words is the name's title. Nothing is live.
-        Assert.Contains("<span class=\"small dim\">from shipped</span>", html);
+        Assert.Contains("<span class=\"small dim nowrap\">from shipped</span>", html);
         Assert.Contains("<wa-badge class=\"tag tag-none\" appearance=\"outlined\">guide=rewritten</wa-badge>", html);
         Assert.Contains("title=\"from shipped; lays files over the checkout\"", html);
         Assert.DoesNotContain("light-live", html);
@@ -125,15 +140,15 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
             var exam = await Get($"/{Exam}");
             // Out of the rows, and under a count that opens the retired ones with their reasons.
             var (rows, retired) = (exam[..exam.IndexOf("<wa-details id=\"retired\"")], exam[exam.IndexOf("<wa-details id=\"retired\"")..]);
-            Assert.DoesNotContain(">long in billing</a>", rows);
-            Assert.Contains(">rewritten in billing</a>", rows);
-            Assert.Contains("summary=\"2 retired\"", retired);
-            Assert.Contains(">long in billing</a>", retired);
+            Assert.DoesNotContain(">long</a>", rows);
+            Assert.Contains(">rewritten</a>", rows);
+            Assert.Contains("summary=\"1 retired\"", retired);
+            Assert.Contains(">long</a>", retired);
             Assert.Contains("nobody ships the long prompt", retired);
 
             var index = await Get("/");
-            Assert.DoesNotContain(">long in billing</a>", index);
-            Assert.Contains($"href=\"/{Exam}#retired\">2 retired</a>", index);
+            Assert.DoesNotContain(">long</a>", index);
+            Assert.Contains($"href=\"/{Exam}#retired\">1 retired</a>", index);
 
             var own = Text(await Get($"/{Exam}/configuration/long"));
             Assert.Contains("Retired", own);
@@ -149,7 +164,8 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         var html = await Get("/");
         var page = Text(html);
         Assert.Contains($"href=\"/{Exam}\"", html);
-        foreach (var name in new[] { "shipped in billing", "rewritten in billing", "rewritten in returns" }) Assert.Contains($">{name}</a>", html);
+        // A configuration once, however many scenarios it runs in.
+        foreach (var name in new[] { "shipped", "rewritten" }) Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, $">{name}</a>"));
         Assert.DoesNotContain("light-live", html);
         Assert.Contains("2 scenarios", page);
         Assert.DoesNotContain(" vs shipped", page);
@@ -186,10 +202,15 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
     [Fact]
     public async Task AConfigurationsPage_SaysWhatItIsMadeOf_AndListsItsTries()
     {
-        // By name@scenario, as a file names a unit; the name alone is the configuration in the first scenario.
-        var html = await Get($"/{Exam}/configuration/rewritten@returns");
+        // By its name and the scenario beside it; the name alone is the configuration in the first scenario, and
+        // name@scenario, as a file names a unit, is sent to the same page.
+        var html = await Get($"/{Exam}/configuration/rewritten?scenario=returns");
         var page = Text(html);
+        Assert.Equal(page, Text(await Get($"/{Exam}/configuration/rewritten@returns")));
         Assert.Contains("rewritten in returns", page);
+        // Its scenarios are tabs, each the same configuration there.
+        Assert.Contains($"<a class=\"tab tab-on\" href=\"/{Exam}/configuration/rewritten?scenario=returns\"", html);
+        Assert.Contains($"<a class=\"tab\" href=\"/{Exam}/configuration/rewritten?scenario=billing\"", html);
         Assert.Contains("the guide rewritten: read note.txt first", page);
         Assert.Contains("files from values/prompt/rewritten", page);
         Assert.Contains("files from values/prompt/shipped", page);   // the link of its chain it was made from

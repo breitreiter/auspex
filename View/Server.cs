@@ -153,7 +153,7 @@ public static class Server
             Bank.FindExam(root, exam) is not { } e ? Results.NotFound()
             : AsJson(request) ? (e.Readable ? Json(Asked(root, e.Id, x => Measured.Stats(root, x)))
                 : Unanswerable(StatusCodes.Status404NotFound, "This exam has no JSON form: Auspex cannot read it as stages and configurations."))
-            : Page(exam, e.Readable ? ExamPage.Render(root, e) : Pages.Held(e, earlier: false)));
+            : Page(exam, e.Readable ? ExamPage.Render(root, e, request.Query["scenario"]) : Pages.Held(e, earlier: false)));
         // What was made before the exam was stages and configurations: still in the bank, read by nothing but this page and the stage page.
         app.MapGet("/{exam}/earlier", (string exam, HttpRequest request) =>
             Bank.FindExam(root, exam) is { Earlier.Count: > 0 } e ? AsJson(request) ? NoJson(exam) : Page(exam, Pages.Held(e, earlier: true)) : Results.NotFound());
@@ -174,7 +174,11 @@ public static class Server
             : AsJson(request) ? Json(Asked(root, e.Id, x => Measured.Compare(root, x, key => request.Query[key])))
             : Page(exam, AnswerPages.Compare(root, e, key => request.Query[key])));
         app.MapGet("/{exam}/configuration/{key}", (string exam, string key, HttpRequest request) =>
-            Bank.FindExam(root, exam) is { Readable: true } e ? AsJson(request) ? NoJson(exam) : Page(exam, ConfigurationPage.Render(root, e, key)) : Results.NotFound());
+            Bank.FindExam(root, exam) is not { Readable: true } e ? Results.NotFound()
+            : AsJson(request) ? NoJson(exam)
+            // One address a page: the name in the path and the scenario beside it. `name@scenario`, as a file names a unit, is sent there.
+            : key.Split('@', 2) is [var name, var place] && !request.Query.ContainsKey("scenario") ? Results.Redirect(AnswerPages.Q($"/{exam}/configuration/{name}", ("scenario", place)).Replace("&amp;", "&"))
+            : Page(exam, ConfigurationPage.Render(root, e, key, request.Query["scenario"])));
         app.MapGet("/{exam}/try/{id}", (string exam, string id, HttpRequest request) =>
             Bank.FindTryById(root, exam, id) is { Count: > 0 } stages ? AsJson(request) ? NoJson(exam) : Results.Redirect(Pages.U(stages[0].Path)) : Results.NotFound());
         app.MapGet("/{exam}/try/{id}/{stage}", (string exam, string id, string stage, HttpRequest request) =>

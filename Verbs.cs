@@ -558,7 +558,7 @@ static class Verbs
         : SetupWizard.RunAsync(root).GetAwaiter().GetResult();
 
     /// <summary>
-    /// The exploration report over the exam's current tries, within --value and --configuration: stats.json (the
+    /// The exploration report over the exam's current tries, among those selected: stats.json (the
     /// configurations and each value against its axis's live one, configurations/1, stamped with what it was built from),
     /// results.jsonl a row per stage, friction.json what recurs across a configuration's tries, and summary.md, under
     /// reports/&lt;exam&gt;/explore/. An earlier report there is moved aside, not overwritten.
@@ -569,7 +569,7 @@ static class Verbs
         var keys = Narrowed(exam);
         var selection = Bank.Select(root, exam, keys);
         if (selection.Current.Count == 0)
-            throw new AuspexException($"exam '{exam.Id}' has no current tries{(keys is null ? "" : " within --value and --configuration")} to report; `auspex run {exam.Id}` makes them"
+            throw new AuspexException($"exam '{exam.Id}' has no current tries{(keys is null ? "" : " among those selected")} to report; `auspex run {exam.Id}` makes them"
                 + (PracticeSaid(exam, selection.Practice) is { } practised ? $". It has {practised}, which a report never reads" : ""));
         var rows = Results.Collect(root, exam, selection.Current);
         var narrowed = string.Join(" ", (LabelFilters ?? []).Select(v => $"--label {v}").Append(ConfigurationName is null ? null : $"--configuration {ConfigurationName}").OfType<string>());

@@ -14,11 +14,16 @@ namespace Auspex.View;
 /// </summary>
 static class ConfigurationPage
 {
-    public static string Render(string root, Exam e, string key)
+    /// <summary>An exam's scenarios as tabs, each a link to the same thing there; nothing in an exam with one.</summary>
+    internal static string ScenarioTabs(P.Exam exam, Func<string, string> at, string? on) =>
+        exam.Scenarios.Count == 0 ? "" : "<nav class=\"tabs sub\" aria-label=\"Scenario\"><span class=\"tab-kind small dim\">Scenario</span>"
+            + string.Concat(exam.Scenarios.Select(s => $"<a class=\"tab{(s.Id == on ? " tab-on" : "")}\" href=\"{at(s.Id)}\"{(s.Id == on ? " aria-current=\"page\"" : "")} title=\"{E(s.About ?? "")}\">{E(s.Id)}</a>")) + "</nav>";
+
+    public static string Render(string root, Exam e, string key, string? scenario = null)
     {
         var (exam, problem) = Measured.Load(root, e.Id);
-        // By the unit's key, by name@scenario as a file names it, or by the name alone (then in the first scenario).
-        var c = exam?.Configurations.Of(key) ?? (key.Split('@', 2) is [var name_, var place] ? exam?.Configurations.Of(P.Scenarios.Unit(name_, place)) : null) ?? exam?.Configurations.Named(key).FirstOrDefault();
+        // By its name and the scenario asked for; by the name alone, in the first scenario; or by a key nothing declared now answers to.
+        var c = (scenario is { Length: > 0 } ? exam?.Configurations.Of(P.Scenarios.Unit(key, scenario)) : null) ?? exam?.Configurations.Of(key) ?? (scenario is { Length: > 0 } ? null : exam?.Configurations.Named(key).FirstOrDefault());
         var (report, reportProblem) = exam is null ? (null, problem) : Measured.Report(root, exam);
         var row = c is null ? null : report?.Stats.Configurations.FirstOrDefault(r => r.Key == c.Key);
         var page = Open($"{Named(c?.Name, key)} · {e.Id}", [("exams", "/"), (e.Id, e.Path), (c?.Said ?? "configuration", null)], style: "one", share: ExamJson(e.Id));
@@ -43,12 +48,12 @@ static class ConfigurationPage
         var mark = refused is not null ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\" title=\"{E(refused)}\">not compared{(row.NotGraded > 0 ? $" · {row.NotGraded} not yet graded" : "")}</wa-badge>" : "";
         var made = (tries?.Rows ?? []).Select(t => t.Made).Where(m => m is not null).Select(m => m![..Math.Min(10, m!.Length)]).Distinct().Order().ToList();
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">configuration</span>")
-            .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(name)}</h1>{mark}{(row.Retired is null ? "" : "<wa-badge class=\"tag tag-none\" appearance=\"outlined\">retired</wa-badge>")}</div>")
+            .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(c.Name)}</h1>{mark}{(row.Retired is null ? "" : "<wa-badge class=\"tag tag-none\" appearance=\"outlined\">retired</wa-badge>")}</div>")
             .Append($"<p class=\"desc\">{E(row.Says)} {ExamPage.Labels(row)}</p><dl class=\"facts\">")
             .Append(Fact("Tries", $"{row.Made} of {row.Wanted}{(row.Lost > 0 ? $" <span class=\"dim regular\">· {row.Lost} lost</span>" : "")}{(row.NotGraded > 0 ? $" <span class=\"dim regular\">· {row.NotGraded} not yet graded</span>" : "")}"))
             .Append(tries is null ? "" : Fact("Tries passed", $"{tries.Passed} of {tries.Tries}"))
             .Append(made.Count == 0 ? "" : Fact("Made", E(made.Count == 1 ? made[0] : $"{made[0]} to {made[^1]}")))
-            .Append("</dl></header>");
+            .Append("</dl>").Append(ScenarioTabs(exam, s => ConfigurationAt(e.Id, P.Scenarios.Unit(c.Name, s)), c.Scenario)).Append("</header>");
         if (row.Retired is { } retired)
             page.Append($"<div class=\"said\"><b>Retired {E(retired.Since)}.</b> <span class=\"soft\">{E(retired.Reason)} Its tries, predictions and comparisons are kept, and auspex makes no new tries of it until it is brought back.</span></div>");
         foreach (var move in (stats.StandardMoved ?? []).Where(m => m.Configurations.Contains(c.Key)))
@@ -65,7 +70,7 @@ static class ConfigurationPage
         var compare = AnswerPages.Q($"/{e.Id}/compare", ("configuration", c.Name), ("scenario", c.Scenario));
         page.Append($"<section class=\"sec\" aria-label=\"Measures\"><div class=\"sec-head\"><h2>{(whole || from is null ? "Measures" : $"vs {E(against)}")}</h2><span class=\"note\">")
             .Append(whole ? "" : from is null ? $"{E(against)}, which it was made from, has no tries here, so nothing is compared."
-                : $"Made from <a href=\"{U($"/{e.Id}/configuration/{from.Key}")}\">{E(against)}</a>. <a href=\"{compare}\">Open {E(c.Name)} vs {E(against)}</a>")
+                : $"Made from <a href=\"{ConfigurationAt(e.Id, from.Key)}\">{E(against)}</a>. <a href=\"{compare}\">Open {E(c.Name)} vs {E(against)}</a>")
             .Append("</span></div><div class=\"sec-body\"><div class=\"five\" style=\"min-width:820px\">")
             .Append(string.Concat(Columns.Select(column => Cell(column, counted, from, whole, cell, against, labelled: true))))
             .Append("</div></div></section>");

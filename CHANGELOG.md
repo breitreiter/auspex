@@ -8,6 +8,16 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **The viewer's Exam page shows one Scenario at a time** (tabs,
+  `/<exam>?scenario=<id>`), a Configuration a row, with a filter by
+  label above the table. A Configuration's page is
+  `/<exam>/configuration/<name>?scenario=<id>`; the earlier
+  `<name>@<scenario>` is sent there. Counts of Configurations no longer
+  count one in each Scenario.
+- **`run` names a Configuration and its Scenario** where it printed the
+  key the code holds (`scenario=toolshed,qwen`): `qwen in toolshed`
+  where each stands, `qwen@toolshed/5/<stage>` as each Stage ends.
+
 ## 0.7.0
 
 Breaking: an Exam's form, the commands that select and compare, and

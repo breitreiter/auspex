@@ -35,7 +35,7 @@ static class ExamPage
         [P.Roles.Observation] = ("tag tag-none", "Observation: something we are interested in, with no preferred answer. Counted, never judged."),
     };
 
-    public static string Render(string root, Exam e)
+    public static string Render(string root, Exam e, string? scenario = null)
     {
         var page = Open(e.Id, [("exams", "/"), (e.Id, null)], style: "one", share: ExamJson(e.Id));
         var (exam, problem) = Measured.Load(root, e.Id);
@@ -56,7 +56,7 @@ static class ExamPage
             .Append($"<h1 class=\"title\">{E(e.Id)}</h1>")
             .Append(e.Description is { } d ? $"<p class=\"desc\">{E(d)}</p>" : "")
             .Append("<dl class=\"facts\">")
-            .Append(Fact("Configurations", named.Count(c => c.Retired is null) + (named.Count(c => c.Retired is not null) is > 0 and var gone ? $" <span class=\"dim regular\">· {gone} retired</span>" : ""))).Append(Fact("Predictions", (stats.Predictions?.Count ?? 0).ToString()))
+            .Append(Fact("Configurations", Names(named.Where(c => c.Retired is null)) + (Names(named.Where(c => c.Retired is not null)) is > 0 and var gone ? $" <span class=\"dim regular\">· {gone} retired</span>" : ""))).Append(Fact("Predictions", (stats.Predictions?.Count ?? 0).ToString()))
             .Append(stats.Scenarios.Count > 0 ? Fact("Scenarios", stats.Scenarios.Count.ToString()) : "").Append(Fact("Stages", stats.Stages.Count.ToString()))
             .Append(Fact("Tries", tries + (lost > 0 ? $" <span class=\"dim regular\">· {lost} lost</span>" : "")))
             .Append(Fact("As of", asOf)).Append("</dl></header>");
@@ -64,9 +64,9 @@ static class ExamPage
         foreach (var move in stats.StandardMoved ?? [])
             page.Append($"<div class=\"said\"><b>The standard moved.</b> <span class=\"soft\">{E(move.Sentence)}</span></div>");
 
-        Configurations(page, root, e, exam, stats!, named);
+        Configurations(page, root, e, exam, stats!, named, scenario);
         Predictions(page, e, stats.Predictions ?? [], named, "A prediction captures how you expect a new configuration to behave. Using them helps keep your experimentation focused and honest.", "No predictions for this exam.");
-        Stages(page, stats);
+        Stages(page, exam, stats);
         Checks(page, exam, stats);
 
         page.Append("<section class=\"sec sec-plain\" aria-label=\"How this is counted\"><div class=\"sec-head\"><span class=\"label\">How this is counted</span></div>")
@@ -77,10 +77,29 @@ static class ExamPage
         return Close(page);
     }
 
-    static void Configurations(StringBuilder page, string root, Exam e, P.Exam exam, P.ConfigurationsFile stats, List<P.ConfigurationRow> named)
+    /// <summary>How many configurations a list of rows holds: a configuration has a row in each scenario.</summary>
+    static int Names(IEnumerable<P.ConfigurationRow> rows) => rows.Select(c => c.Name).Distinct().Count();
+
+    static void Configurations(StringBuilder page, string root, Exam e, P.Exam exam, P.ConfigurationsFile stats, List<P.ConfigurationRow> every, string? asked)
     {
-        Section(page, "Configurations", "A configuration is what a try ran as, whole and under a name: who does the work, what it sets and the files it lays. One made from another is compared with it.");
+        // One scenario at a time: a configuration's tries in two scenarios went through different stages, so no row holds both.
+        // The line across scenarios is a comparison's, where the two sides are paired in each.
+        var scenario = stats.Scenarios.Count == 0 ? null : stats.Scenarios.FirstOrDefault(s => s.Id == asked)?.Id ?? stats.Scenarios[0].Id;
+        var named = every.Where(c => P.Scenarios.Split(c.Key).Scenario == scenario).ToList();
+        Section(page, "Configurations", "A configuration is what a try ran as, whole and under a name: who does the work, what it sets and the files it lays. One made from another is compared with it."
+            + (scenario is null ? "" : " Every configuration runs in every scenario; the table shows one scenario at a time."), id: "configurations");
         page.Append("<div style=\"min-width:880px\">");
+        page.Append(ConfigurationPage.ScenarioTabs(exam, s => AnswerPages.Q($"/{e.Id}", ("scenario", s)) + "#configurations", scenario));
+        // Labels find configurations: each key with its values and how many carry each, so a mistyped one shows. Ticked (page.js), the rows that carry it stay.
+        if (stats.Labels.Count > 0)
+        {
+            page.Append("<div class=\"filters\" id=\"labels\" role=\"group\" aria-label=\"Filter by label\">");
+            foreach (var (key, values) in stats.Labels.OrderBy(l => l.Key, StringComparer.Ordinal))
+                page.Append($"<span class=\"filter\"><span class=\"small dim\">{E(key)}</span>")
+                    .Append(string.Concat(values.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => $"<wa-button class=\"chip\" size=\"small\" appearance=\"outlined\" pill aria-pressed=\"false\" data-label=\"{E(key)}={E(v.Key)}\">{E(v.Key)} <span class=\"dim num\">{v.Value}</span></wa-button>")))
+                    .Append("</span>");
+            page.Append("<span id=\"labels-count\" class=\"small dim\" aria-live=\"polite\"></span></div>");
+        }
         page.Append("<div class=\"row row-head ra\"><span>Configuration</span>").Append(string.Concat(Columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
 
         foreach (var (c, i) in named.Where(c => c.Retired is null).Select((c, i) => (c, i)))
@@ -90,12 +109,13 @@ static class ExamPage
             var whole = c.From is null;
             var (mark, answer, cell, against) = Standing(root, exam, stats, c);
             var made = $"{c.Made} of {c.Wanted} {(c.Wanted == 1 ? "try" : "tries")}{(c.Lost > 0 ? $" · {c.Lost} lost" : "")}{(c.NotGraded > 0 && counted.Count > 0 ? $" · {c.NotGraded} not yet graded" : "")}";
-            page.Append($"<div class=\"row ra{(i == 0 ? " first" : "")}\" style=\"padding:14px 0\"><span class=\"who\">")
+            page.Append($"<div class=\"row ra{(i == 0 ? " first" : "")}\" style=\"padding:14px 0\" data-labels=\"{E(System.Text.Json.JsonSerializer.Serialize(c.Labels.SelectMany(l => l.Value.Select(v => $"{l.Key}={v}"))))}\"><span class=\"who\">")
                 // Ticked, a configuration is one side of a comparison of the reader's choosing (page.js); one with no counted try has nothing to compare.
                 // What it was made from and its labels follow the name; what it says in words is the name's title. Auspex's verdict is not marked here:
                 // the cells colour a confirmed change and the ticks open any comparison; a mark saying why there is nothing to compare stays.
-                .Append($"<span class=\"pick\">{(counted.Count > 0 ? $"<wa-checkbox size=\"small\" data-pick=\"{E(c.Name)}\"{(c.From is { } parent ? $" data-from=\"{E(parent)}\"" : "")} aria-label=\"Compare {E(c.Name)}\"></wa-checkbox>" : "")}<a class=\"name\" href=\"{U($"/{e.Id}/configuration/{c.Key}")}\" title=\"{E(c.Says)}\">{Breakable(Named(c.Name, c.Key))}</a></span>{mark}")
-                .Append($"<span class=\"made\">{(c.From is { } made_ ? $"<span class=\"small dim\">from {E(made_)}</span>" : "")}{Labels(c)}<span class=\"small dim num\">{made}</span></span>")
+                .Append($"<span class=\"pick\">{(counted.Count > 0 ? $"<wa-checkbox size=\"small\" data-pick=\"{E(c.Name)}\"{(c.From is { } parent ? $" data-from=\"{E(parent)}\"" : "")} aria-label=\"Compare {E(c.Name)}\"></wa-checkbox>" : "")}<a class=\"name\" href=\"{ConfigurationAt(e.Id, c.Key)}\" title=\"{E(c.Says)}\">{Breakable(c.Name)}</a></span>{mark}")
+                .Append(c.From is null && c.Labels.Count == 0 ? "" : $"<span class=\"made\">{(c.From is { } made_ ? $"<span class=\"small dim nowrap\">from {E(made_)}</span>" : "")}{Labels(c)}</span>")
+                .Append($"<span class=\"small dim num\">{made}</span>")
                 .Append("</span>");
             foreach (var column in Columns)
                 page.Append(Cell(column, counted, from, whole, cell, against));
@@ -111,8 +131,8 @@ static class ExamPage
             page.Append($"<div class=\"row\" style=\"display:block\"><wa-details id=\"retired\" class=\"quiet\" appearance=\"plain\" summary=\"{retired.Count} retired\">")
                 .Append("<div class=\"note\" style=\"padding:10px 0 4px\">A retired configuration keeps its tries, its predictions and its comparisons. Auspex makes no new tries of it until it is brought back.</div>");
             foreach (var c in retired)
-                page.Append($"<div style=\"display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:6px 0\"><a class=\"name\" href=\"{U($"/{e.Id}/configuration/{c.Key}")}\">{E(Named(c.Name, c.Key))}</a>")
-                    .Append($"<span class=\"small dim\">retired {E(c.Retired!.Since)} · {c.Made} {(c.Made == 1 ? "try" : "tries")}</span><span class=\"soft\">{E(c.Retired.Reason)}</span></div>");
+                page.Append($"<div style=\"display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:6px 0\"><a class=\"name\" href=\"{ConfigurationAt(e.Id, c.Key)}\">{E(c.Name)}</a>")
+                    .Append($"<span class=\"small dim\">retired {E(c.Retired!.Since)} · {c.Made} {(c.Made == 1 ? "try" : "tries")}{(scenario is null ? "" : $" in {E(scenario)}")}</span><span class=\"soft\">{E(c.Retired.Reason)}</span></div>");
             page.Append("</wa-details></div>");
         }
         if (stats.Practice is { } practice)
@@ -255,7 +275,7 @@ static class ExamPage
         page.Append("</div></section>");
     }
 
-    static void Stages(StringBuilder page, P.ConfigurationsFile stats)
+    static void Stages(StringBuilder page, P.Exam exam, P.ConfigurationsFile stats)
     {
         var how = stats.Chained
             ? "This exam's stages are chained: they run in order in one workspace, so a stage meets what the stages before it left."
@@ -263,7 +283,9 @@ static class ExamPage
         Section(page, "Stages", $"Stages divide the exam into chunks. Use stages to break a large exam into manageable pieces or combine several small tasks into a single exam. {how} The agent starts every stage with a fresh context.");
         page.Append("<div style=\"min-width:620px\">");
         foreach (var s in stats.Stages)
-            page.Append($"<div class=\"row stages{(s.Place == 1 ? " first" : "")}\"><span class=\"dim num\">{s.Place}</span><span class=\"mono\">{E(s.Id)}</span><span class=\"soft\">{E(s.About)}</span><span class=\"small dim r\">{s.Checks?.Count ?? 0} checks</span></div>");
+            // In an exam with scenarios a stage is asked in one: the scenario heads its stages, with the fixture they are asked in.
+            page.Append(exam.Scenarios.FirstOrDefault(k => k.Stages.FirstOrDefault() == s.Id) is { } place ? $"<div class=\"row stage-in{(s == stats.Stages[0] ? " first" : "")}\"><span class=\"strong\">{E(place.Id)}</span><span class=\"soft\">{E(place.About ?? "")}</span></div>" : "")
+                .Append($"<div class=\"row stages{(s.Place == 1 && exam.Scenarios.Count == 0 ? " first" : "")}\"><span class=\"dim num\">{(exam.Scenarios.FirstOrDefault(k => k.Stages.Contains(s.Id)) is { } within ? within.Stages.IndexOf(s.Id) + 1 : s.Place)}</span><span class=\"mono\">{E(s.Id)}</span><span class=\"soft\">{E(s.About)}</span><span class=\"small dim r\">{s.Checks?.Count ?? 0} checks</span></div>");
         page.Append("</div></div></section>");
     }
 
@@ -284,8 +306,8 @@ static class ExamPage
         page.Append("</div></div></section>");
     }
 
-    internal static void Section(StringBuilder page, string heading, string note, string? bodyStyle = null) =>
-        page.Append($"<section class=\"sec\" aria-label=\"{E(heading)}\"><div class=\"sec-head\"><h2>{E(heading)}</h2><span class=\"note\">{E(note)}</span></div><div class=\"sec-body\"{(bodyStyle is null ? "" : $" style=\"{bodyStyle}\"")}>");
+    internal static void Section(StringBuilder page, string heading, string note, string? bodyStyle = null, string? id = null) =>
+        page.Append($"<section class=\"sec\"{(id is null ? "" : $" id=\"{id}\"")} aria-label=\"{E(heading)}\"><div class=\"sec-head\"><h2>{E(heading)}</h2><span class=\"note\">{E(note)}</span></div><div class=\"sec-body\"{(bodyStyle is null ? "" : $" style=\"{bodyStyle}\"")}>");
 
     internal static string Fact(string term, string html) => $"<div><dt>{E(term)}</dt><dd>{html}</dd></div>";
 

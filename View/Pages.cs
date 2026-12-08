@@ -153,5 +153,9 @@ public static class Pages
             : $"<span class=\"small\">{text} <a href=\"{U($"/{exam}/try/{tryId}/{stage}")}?check={Uri.EscapeDataString(check)}\">{(clipped ? "full reason" : "see the try")}</a></span>";
     }
 
+    /// <summary>The address of a configuration's page by its unit's key: the name in the path and, in an exam with scenarios, the scenario beside it.</summary>
+    internal static string ConfigurationAt(string exam, string key) =>
+        Auspex.Scenarios.Split(key) is var (name, scenario) ? AnswerPages.Q($"/{exam}/configuration/{name}", ("scenario", scenario)) : U($"/{exam}/configuration/{key}");
+
     internal static string U(string path) => E(string.Join('/', path.Split('/').Select(Uri.EscapeDataString)));
 }

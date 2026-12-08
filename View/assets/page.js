@@ -53,6 +53,44 @@ if (compare) {
   });
 }
 
+// Labels find configurations: a chip pressed keeps the rows that carry its label. Values of one key are alternatives,
+// keys narrow each other, as `--label` does. What is pressed is kept in the address (#labels=…), so a link holds the
+// filter and the scenario tabs carry it along.
+const labels = document.getElementById("labels");
+if (labels) {
+  const chips = [...labels.querySelectorAll(".chip")];
+  const rows = [...document.querySelectorAll(".row[data-labels]")].map(row => [row, new Set(JSON.parse(row.dataset.labels))]);
+  const count = document.getElementById("labels-count");
+  const tabs = [...document.querySelectorAll("#configurations .tab")].map(tab => [tab, tab.getAttribute("href").split("#")[0]]);
+  const apply = () => {
+    const pressed = chips.filter(chip => chip.getAttribute("aria-pressed") === "true").map(chip => chip.dataset.label);
+    const byKey = Map.groupBy(pressed, label => label.split("=")[0]);
+    let shown = 0;
+    for (const [row, has] of rows) {
+      row.hidden = ![...byKey.values()].every(values => values.some(label => has.has(label)));
+      if (!row.hidden) shown++;
+      // A row filtered out is no side of a comparison.
+      const box = row.querySelector("wa-checkbox[data-pick]");
+      if (row.hidden && box?.checked) { box.checked = false; box.dispatchEvent(new Event("change", { bubbles: true })); }
+    }
+    count.textContent = pressed.length ? `${shown} of ${rows.length} configurations` : "";
+    const hash = pressed.length ? "#labels=" + pressed.map(encodeURIComponent).join(",") : "#configurations";
+    for (const [tab, to] of tabs) tab.setAttribute("href", to + hash);
+    return hash;
+  };
+  labels.addEventListener("click", event => {
+    const chip = event.target.closest(".chip");
+    if (!chip) return;
+    chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") === "true" ? "false" : "true");
+    history.replaceState(null, "", location.pathname + location.search + apply());
+  });
+  if (location.hash.startsWith("#labels=")) {
+    const asked = new Set(location.hash.slice(8).split(",").map(decodeURIComponent));
+    for (const chip of chips) if (asked.has(chip.dataset.label)) chip.setAttribute("aria-pressed", "true");
+    apply();
+  }
+}
+
 // The flagged steps of a stage, opened or folded together: they start folded, since half a transcript can be flagged.
 const flagged = document.getElementById("open-flagged");
 if (flagged) {

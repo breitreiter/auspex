@@ -42,7 +42,7 @@ static class TryStagePage
         var place = stages.ToList().FindIndex(s => s.Stage == a.Stage) + 1;
 
         // A try under its own id belongs to a configuration, which has a page; an earlier attempt is filed under the name it was made by, and a number.
-        (string, string?)[] crumbs = a.ById ? [("exams", "/"), (a.Exam, $"/{a.Exam}"), (name, $"/{a.Exam}/configuration/{a.Configuration}"), (a.N, $"/{a.Exam}/try/{a.N}"), (a.Stage, null)]
+        (string, string?)[] crumbs = a.ById ? [("exams", "/"), (a.Exam, $"/{a.Exam}"), (name, $"/{a.Exam}/configuration/{P.Scenarios.FileName(a.Configuration)}"), (a.N, $"/{a.Exam}/try/{a.N}"), (a.Stage, null)]
             : a.Staged ? [("exams", "/"), (a.Exam, $"/{a.Exam}"), ($"{a.Configuration} · try {a.N}", $"/{a.Exam}/{a.Configuration}/{a.N}"), (a.Stage, null)]
             : [("exams", "/"), (a.Exam, $"/{a.Exam}"), ($"{a.Configuration} · {a.Stage} · try {a.N}", null)];
         var page = Open($"{a.Stage} · {a.N}", crumbs, style: "one", share: exam is null ? null : ExamJson(a.Exam));

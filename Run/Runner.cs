@@ -153,8 +153,9 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var gaps = Bank.Gaps(exam, bank);
         // Counted in tries: every stage of a configuration has the same gap, since a try is all of them or none.
         int Per(Assistant v) => Math.Max(1, exam.StagesOf(v.Id!).Count);
-        var width = exam.Assistants.Max(v => v.Id!.Length);
-        log.WriteLine($"{exam.Id}: one job of {exam.Stages.Count} stage{(exam.Stages.Count == 1 ? "" : "s")}, {TryCount(exam.Tries)} wanted");
+        var width = exam.Assistants.Max(v => Scenarios.Said(v.Id!).Length);
+        var stages = $"{exam.Stages.Count} stage{(exam.Stages.Count == 1 ? "" : "s")}";
+        log.WriteLine($"{exam.Id}: {(exam.Scenarios.Count > 0 ? $"{stages} in {exam.Scenarios.Count} scenarios" : $"one job of {stages}")}, {TryCount(exam.Tries)} wanted");
         // Two configurations are compared try against try, and under 4 tries a side nothing can be confirmed (3 against 5 can).
         if (exam.Assistants.Count > 1 && Tries.MinP(exam.Tries, exam.Tries) >= 0.05)
             log.WriteLine($"  note: {TryCount(exam.Tries)} a configuration can show a difference between two and never confirm one; 4 a configuration can, unless they come out alike");
@@ -163,7 +164,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             var (per, wanted) = (Per(assistant), exam.Tries);
             var have = wanted - gaps.Where(g => g.Key.Configuration == assistant.Id).Sum(g => g.Value) / per;
             var making = keys is not null && !keys.Contains(assistant.Id!) ? 0 : gaps.Where(g => g.Key.Configuration == assistant.Id).Sum(g => g.Value) / per;
-            log.WriteLine($"  {assistant.Id!.PadRight(width)}  {have} of {TryCount(wanted)}{(making > 0 ? $"   making {making}" : have < wanted ? "   not asked for" : "")}");
+            log.WriteLine($"  {Scenarios.Said(assistant.Id!).PadRight(width)}  {have} of {TryCount(wanted)}{(making > 0 ? $"   making {making}" : have < wanted ? "   not asked for" : "")}");
         }
     }
 
@@ -493,7 +494,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
                 manifest.StatusReason = reason;
                 SetStatus(attemptDir, manifest, status);
                 var core = Path.Combine(attemptDir, Layout.CoreFile);
-                log.WriteLine($"  {assistant.Id}/{n}/{stage.Id}  {status}  {reason ?? (File.Exists(core) ? ReadJson<CountedCore>(core)?.ExitReason : null)}");
+                log.WriteLine($"  {Scenarios.FileName(assistant.Id!)}/{n}/{stage.Id}  {status}  {reason ?? (File.Exists(core) ? ReadJson<CountedCore>(core)?.ExitReason : null)}");
             }
             // Stages Harbor finished before the one that lost the try are still read, as the bare path leaves them: none of a lost try counts, but it is there to look at.
             if (lostAt is not null && lostAt != stage.Id && (lostSeen || trialDir is null)) { End(AttemptStatus.Skipped, $"not {(trialDir is null ? "launched" : "read")}: the try was lost at stage {lostAt}"); continue; }
@@ -540,7 +541,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         manifest.DurationMs = stopwatch.ElapsedMilliseconds;
         manifest.StatusReason = failure;
         SetStatus(attemptDir, manifest, failure is null ? AttemptStatus.Completed : AttemptStatus.Failed);
-        log.WriteLine($"  {assistant.Id}/{n}/{stage.Id}  {manifest.Status}  {failure ?? exit}  {stopwatch.Elapsed.TotalSeconds:F1}s");
+        log.WriteLine($"  {Scenarios.FileName(assistant.Id!)}/{n}/{stage.Id}  {manifest.Status}  {failure ?? exit}  {stopwatch.Elapsed.TotalSeconds:F1}s");
         return (failure, exit);
     }
 
@@ -564,7 +565,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var manifest = File.Exists(manifestFile) ? ReadManifest(manifestFile) : NewManifest(assistant, stage, n, exam.FixtureOf(stage), "");
         manifest.StatusReason = reason;
         SetStatus(attemptDir, manifest, status);
-        log.WriteLine($"  {assistant.Id}/{n}/{stage.Id}  {status}  {reason}");
+        log.WriteLine($"  {Scenarios.FileName(assistant.Id!)}/{n}/{stage.Id}  {status}  {reason}");
     }
 
     /// <summary>
@@ -610,7 +611,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         manifest.StatusReason = failure;
         SetStatus(attemptDir, manifest, failure is null ? AttemptStatus.Completed : AttemptStatus.Failed);
         WriteStatusCounts();
-        log.WriteLine($"  {assistant.Id}/{n}/{task.Id}  {manifest.Status}  {failure ?? exitReason}");
+        log.WriteLine($"  {Scenarios.FileName(assistant.Id!)}/{n}/{task.Id}  {manifest.Status}  {failure ?? exitReason}");
         log.WriteLine($"  {Scenarios.FileName(assistant.Id!)}/{n}  {(failure is null ? "whole" : $"lost at {task.Id}: {failure}")}  {stopwatch.Elapsed.TotalSeconds:F1}s");
     }
 

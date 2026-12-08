@@ -1,0 +1,86 @@
+---
+type: plan
+title: Building whole configurations — slice 7, how it lands, in rounds
+created: 2026-12-07
+status: round 1 built 2026-12-07, not yet looked at by the user; every choice here is Claude's and waits for them
+---
+
+# Building whole configurations: slice 7, how it lands, in rounds
+
+The model is [`whole-configurations.md`](whole-configurations.md), "How
+it lands", "Finding configurations" and "It is never opaque". Slices 0 to
+6 built the data and the commands once. This slice is rounds: something
+built, looked at on a real Exam with real Tries by a person and by an
+agent, and changed. Each round is a section here, with what was built,
+what was seen, and what is put to the user.
+
+## The real Exams
+
+- **`tern-docs`:** 12 paid Tries, three Configurations, one Scenario.
+  Current since slice 6, read through `was`.
+- **`agent-onboarding`:** three Scenarios, four Configurations, two of
+  them each made `from` another. Its 48 paid Tries are Stale and are left
+  so (the user, 2026-12-07). For this slice the two Configurations on the
+  local model (`qwen`, `qwen-revised`) were made again, free, 4 Tries
+  each in each Scenario (`run --label assistant=qwen --start-over`,
+  2026-12-07), with a Prediction for each Scenario committed first. The
+  two on Sonnet have no current Tries, which is itself something to look
+  at: a Configuration not run beside ones that were.
+
+No paid Try is made in this slice.
+
+## Round 1 (2026-12-07)
+
+### Built
+
+- **The Exam page shows one Scenario at a time.** Scenario tabs above
+  the Configurations table (`/<exam>?scenario=<id>`, the first unless
+  asked); a row is a Configuration, by its name alone. The model's first
+  try, taken as written: no number is taken over a Configuration's Tries
+  in several Scenarios, and the line across Scenarios exists only in a
+  comparison.
+- **A label filter.** Above the table, each label key with its values
+  and how many Configurations carry each (the report's `labels`, as
+  `list` prints them). A value pressed keeps the rows that carry it:
+  values of one key are alternatives, keys narrow each other, as
+  `--label` does. In the page's script, kept in the address
+  (`#labels=assistant%3Dqwen`), and carried along by the Scenario tabs.
+- **A Configuration's page is addressed by its name,**
+  `/<exam>/configuration/<name>?scenario=<id>`, with the same Scenario
+  tabs. `<name>@<scenario>` in the path is sent there.
+- **Counts are of Configurations,** not of rows: the Exam page's
+  "Configurations 4", the index's list (each once), "1 retired".
+- **Stages are listed under the Scenario they are asked in,** numbered
+  within it.
+- **`run` says a unit as `qwen in toolshed`** where it stands, and
+  `qwen@toolshed/5/exact-answers` as a Try goes by; both printed the key
+  the code holds (`scenario=toolshed,qwen`) until now.
+
+### Not built in this round
+
+- **Paging.** The filter is the answer to a long list for now; a page of
+  rows is added when an Exam has more than fit.
+- **The filter without script.** A page reads the same without it, with
+  every row shown.
+- **The stage strip,** since a Try is whole or not counted (slice 3).
+- **`--scenario` on `list` and `publish`,** a Prediction across
+  Scenarios.
+
+### Seen on the way, not changed
+
+- **A Try being made reads as lost.** While `run` is going, each Try it
+  set out to make and has not finished is counted lost by `list`, the
+  report and the viewer ("0 of 4 tries · 4 lost"). A Log Entry does not
+  say whether its run is over, so nothing can tell the two apart. It
+  was so before this slice.
+
+### For the user
+
+1. One Scenario at a time, or all at once in a wide table?
+2. The filter in the page's script, so it costs no page per combination
+   in a static export, against a filter the server applies and a link
+   without script can hold.
+3. Whether the index should say anything of Scenarios beside a
+   Configuration's name.
+4. Whether a Try being made should be told apart from a lost one, which
+   needs the Log Entry to record that its run ended.
