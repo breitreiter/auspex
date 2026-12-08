@@ -10,5 +10,8 @@
       "because": "the three additions to the skill speak to what stopped Tries on the pinned skill (the bot's files left out of the exam, an empty fixture, a plan waiting for approval), and a smaller model is expected to need them said at least as much as Sonnet did; written with earlier Tries of both in the Bank, Stale since the setup hook changed"
     }
   ],
-  "written": "2026-12-08T04:15Z"
+  "written": "2026-12-08T04:15Z",
+  "standard": {
+    "revised-prompt": "sha256:2129a87e4a5bf87a63089b9ec51fb20c0e0941a0389f258b534e5a55c19b47a4"
+  }
 }
