@@ -85,12 +85,15 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         // Auspex's rows: five configurations in two scenarios, run or never run.
         var coverage = JsonNode.Parse(bank.Cli("coverage", Exam))!;
         Assert.Equal(10, coverage["configurations"]!.AsArray().Count);
-        Assert.Matches(@"rewritten in returns from shipped guide=rewritten .*?1 of 1", page);
+        // A row a configuration and a column a scenario, each cell opening the configuration there.
+        Assert.Matches(@"Configuration billing returns", page);
+        Assert.Matches(@"rewritten vs shipped guide=rewritten .*?1 of 1 .*?1 of 1", page);
+        Assert.Contains($"<a class=\"num\" href=\"/{Exam}/configuration/rewritten?scenario=returns\">1 of 1</a>", html);
         // Labels are inherited key by key.
-        Assert.Matches(@"terse-two in billing from shipped guide=shipped length=short tone=terse .*?not run 0 of 1", page);
+        Assert.Matches(@"terse-two vs shipped guide=shipped length=short tone=terse .*?not run 0 of 1 .*?not run 0 of 1", page);
         Assert.Contains("The list knows only what exists.", page);
-        // A configuration made from another is one link from its comparison there.
-        Assert.Contains($"href=\"/{Exam}/compare?configuration=rewritten&amp;against=shipped&amp;scenario=returns&amp;as_of=", html);
+        // A configuration made from another is one link from its comparison, scenario by scenario.
+        Assert.Contains($"href=\"/{Exam}/compare?configuration=rewritten&amp;against=shipped&amp;as_of=", html);
         // No finding of an agent's is on the page; it says what to ask one, and of what.
         Assert.Contains("This page shows what was measured, and no more.", page);
         Assert.Contains("auspex compare axes-answers rewritten", page);

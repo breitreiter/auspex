@@ -52,6 +52,9 @@ No paid Try is made in this slice.
   "Configurations 4", the index's list (each once), "1 retired".
 - **Stages are listed under the Scenario they are asked in,** numbered
   within it.
+- **Coverage is a table,** a row a Configuration and a column a
+  Scenario, each cell the Tries it has there and a link to the
+  Configuration in that Scenario. It was a row for each pair.
 - **`run` says a unit as `qwen in toolshed`** where it stands, and
   `qwen@toolshed/5/exact-answers` as a Try goes by; both printed the key
   the code holds (`scenario=toolshed,qwen`) until now.

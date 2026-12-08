@@ -41,7 +41,8 @@ static class AnswerPages
         if (coverage.Stale > 0) page.Append("<div class=\"said soft\">Stale tries are left out: they were made before a part of what a try meets changed.</div>");
 
         Section(page, "Configurations", "Every configuration the exam names, in every scenario. The list knows only what exists.");
-        Rows(page, e.Id, coverage.Configurations, coverage.AsOf);
+        if (exam.Scenarios.Count > 0) Matrix(page, e.Id, exam, coverage.Configurations, coverage.AsOf);
+        else Rows(page, e.Id, coverage.Configurations, coverage.AsOf);
         page.Append("</div></section>");
 
         page.Append("<section class=\"sec sec-plain\" aria-label=\"How this is counted\"><div class=\"sec-head\"><span class=\"label\">How this is counted</span></div>")
@@ -69,6 +70,38 @@ static class AnswerPages
                 .Append($"<span class=\"small dim mono\">{E(r.Says)}</span></span>")
                 .Append(r.Tries == 0 ? $"<span><b>not run</b> <span class=\"small dim\">0 of {r.Wanted}</span></span><span></span>" : $"<span class=\"num\">{r.Tries} of {r.Wanted}</span><span class=\"stack\"><span class=\"small\">{E(r.Last ?? "")}</span><span class=\"small dim\">{Ago(r.DaysSinceLast)}</span></span>")
                 .Append($"<span class=\"small soft\">{notes}</span></div>");
+        }
+        page.Append("</div>");
+    }
+
+    /// <summary>
+    /// In an exam with scenarios, a row a configuration and a column a scenario: the tries it has there of those wanted,
+    /// each cell opening the configuration in that scenario. Always full, since every configuration runs in every scenario.
+    /// </summary>
+    static void Matrix(StringBuilder page, string exam, P.Exam loaded, List<P.CoverageRow> rows, string asOf)
+    {
+        var columns = $"grid-template-columns:minmax(260px,1.6fr) repeat({loaded.Scenarios.Count},minmax(130px,1fr))";
+        page.Append($"<div style=\"min-width:{260 + 150 * loaded.Scenarios.Count}px\"><div class=\"row row-head\" style=\"{columns}\"><span>Configuration</span>")
+            .Append(string.Concat(loaded.Scenarios.Select(s => $"<span title=\"{E(s.About ?? "")}\">{E(s.Id)}</span>"))).Append("</div>");
+        foreach (var (of, i) in rows.GroupBy(r => P.Scenarios.Split(r.Configuration).Configuration).Select((g, i) => (g, i)))
+        {
+            var r = of.First();
+            var labels = string.Concat(r.Labels.OrderBy(l => l.Key, StringComparer.Ordinal).SelectMany(l => l.Value.Select(v => $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\">{E(l.Key)}={E(v)}</wa-badge>")));
+            page.Append($"<div class=\"row{(i == 0 ? " first" : "")}\" style=\"{columns};align-items:start\"><span class=\"stack\"><span style=\"display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap\"><span class=\"name\">{E(of.Key)}</span>")
+                .Append(r.From is { } from ? $"<a class=\"small\" href=\"{Q($"/{exam}/compare", ("configuration", of.Key), ("against", from), ("as_of", asOf))}\">vs {E(from)}</a>" : "")
+                .Append($"{labels}{(r.Retired is { } gone ? Tagged("tag tag-none", "retired", $"Retired {gone.Since}: {gone.Reason}") : "")}</span><span class=\"small dim mono\">{E(r.Says)}</span></span>");
+            foreach (var s in loaded.Scenarios)
+            {
+                if (of.FirstOrDefault(k => k.Scenario == s.Id) is not { } cell) { page.Append("<span class=\"dim\">–</span>"); continue; }
+                var notes = string.Join(" · ", new[]
+                {
+                    cell.Lost > 0 ? $"{cell.Lost} lost" : null, cell.Stale > 0 ? $"{cell.Stale} stale" : null, cell.NotGraded > 0 ? $"{cell.NotGraded} not yet graded" : null,
+                    cell.Built is { } built ? P.Built.Said(built) : null, cell.Tries > 0 ? Ago(cell.DaysSinceLast) : null,
+                }.Where(n => n is { Length: > 0 }));
+                page.Append($"<span class=\"stack\"><a class=\"num\" href=\"{ConfigurationAt(exam, cell.Configuration)}\">{(cell.Tries == 0 ? "<b>not run</b>" : $"{cell.Tries} of {cell.Wanted}")}</a>")
+                    .Append($"<span class=\"small dim\">{(cell.Tries == 0 ? $"0 of {cell.Wanted}{(notes.Length > 0 ? " · " : "")}" : "")}{E(notes)}</span></span>");
+            }
+            page.Append("</div>");
         }
         page.Append("</div>");
     }

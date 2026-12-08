@@ -162,9 +162,10 @@ holding `bank/` and `exams/`.
   row a Scenario, each a link to the page of that one, both sides'
   Tries, what was found, and Auspex's reading of them as one.
 - `AnswerPages.cs` (`AxesPages.cs` until slice 6): coverage,
-  `/<exam>/coverage[?as_of=]` (every Configuration in every Scenario
-  with its Tries, what it was made from, its labels and what `build`
-  measured), and the every-Scenario comparison. Neither was drawn on the
+  `/<exam>/coverage[?as_of=]` (a row a Configuration, with what it was
+  made from, its labels and what it says, and a column a Scenario, each
+  cell its Tries there and what `build` measured; plain rows in an Exam
+  with one Scenario), and the every-Scenario comparison. Neither was drawn on the
   canvas; both use the designed pages' parts. No page holds an agent's
   prose; each says what to ask one. `Q` builds an address with a query.
 - `TryStagePage.cs`: one stage of a try, the fourth designed page
