@@ -2,7 +2,7 @@
 type: plan
 title: Building whole configurations — slice 6, Configurations whole
 created: 2026-12-07
-status: built 2026-12-07 (see "Built"); the choices under "Mine to confirm" are Claude's and wait for the user
+status: built 2026-12-07 (see "Built"); the user confirmed five of the choices that day (see "Confirmed"), the rest under "Mine to confirm" are Claude's
 ---
 
 # Building whole configurations: slice 6, Configurations whole, with labels
@@ -138,13 +138,24 @@ made. The 60 such Tries in this machine's Bank (`agent-onboarding`,
    Configurations differ in who does the work and nothing else (the
    workspace is the same; that is the answer, and it should read so).
 
-## Mine to confirm
+## Confirmed (the user, 2026-12-07)
 
 - `was` as the mapping of Tries made before, on the Configuration, in
   place of a same-thing statement in `kept.json`.
-- `note` required only with `from`.
 - `--label` on `list` still filters Exams by their own labels; the
   Configurations' labels are shown, and filtered on by the other verbs.
+- `"set": {"NAME": null}` takes back a parameter an earlier link of the
+  chain set. `from` is inheritance read at every load and the partner
+  of the default comparison, so without it a Configuration could not
+  say "as that one, with this not set" and keep the comparison.
+- Two Configurations that resolve to the same thing are refused, an
+  A/A comparison under two names with them.
+- A hook learns who does the work by reading `exam.json`, since its
+  environment does not say.
+
+## Mine to confirm
+
+- `note` required only with `from`.
 - No "stages not compared" in `answer/2`: every Configuration runs every
   Stage of a Scenario, so both sides always have the same ones. The cell
   names its Stages.
