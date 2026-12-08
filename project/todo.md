@@ -2198,3 +2198,31 @@ slice: declare the diff as an `[[artifacts]]` entry in the compiled
 task, collect the trajectory always, and extend the gate to regrade a
 Try and hold the verdicts to what a fresh Try gives.
 
+
+## Say which Configuration is strongest across all the Scenarios (the user, 2026-12-08)
+
+The Exam page shows one Scenario at a time, and a comparison is read
+Scenario by Scenario. The user, on the working layout: that view is
+valuable and necessary, and it is not enough. There also has to be a
+way to say "across all the Scenarios, this one is the strongest
+overall", and nothing says it yet. Put off as a gnarly problem, not to
+be forgotten.
+
+What makes it hard, as far as it was seen that day:
+
+- Nothing is compared across Scenarios by design: the Tries of two
+  Scenarios went through different Stages and Checks, so their numbers
+  are not on one scale.
+- A comparison is two Configurations. "Strongest of several" is a
+  ranking, which no part of the model holds, and ranking shades into
+  recommending, which Auspex does not do (decision 17 of
+  `project/plans/axes.md`).
+- Correctness and cost are separate measures and are never folded into
+  one score.
+
+Where to start: the tally of pairings summed over Scenarios, proposed
+in `project/plans/whole-configurations-build-7.md`, already reads one
+pair of Configurations across every Scenario; and the baseline proposed
+there gives every Configuration one thing to be measured against, so
+each could carry one line across Scenarios. Whether that line is enough
+to call one "strongest" is the open question.
