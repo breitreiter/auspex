@@ -160,3 +160,35 @@ judge. The model wrote no Exam in 21 of 24, so every Try held 0 to 2 of
    otherwise read them as one. The first never hides a real reversal
    behind a pooled "the same"; the second does not make a verdict of
    noise.
+
+## The Exam page, as the user read it (2026-12-08)
+
+Round 1's Exam page is not kept as it is. These are noted and not
+fixed one by one: the report's layout is one piece of work, to be done
+with care before this is merged, probably in Claude Design. At the
+least round 1's own changes are put right; at best the layout is done
+again for the data model as it is now (Configurations whole, Scenarios,
+Labels, `from`).
+
+1. **The tabs are misused,** and the information architecture of the
+   Configurations section is a mess. (Round 1's Scenario tabs.)
+2. **The label filter's chips look like buttons.** (Round 1.)
+3. **A row with no Tries has no checkbox,** so the names do not line up.
+4. **The rows are a noisy blender of chips again:** `from`, each Label
+   and "no tries yet" as badges under the name. (Round 1 put the Labels
+   and `from` there.)
+5. **The labels over a whisker strip read as its axis:** the change at
+   the left end and the median at the right look like "this line runs
+   from −0% to 1/4".
+6. **The Compare button is in a strange place,** and is disabled until
+   two are ticked. Disabled-until-satisfied is bad: people do not know
+   why it is disabled.
+7. **The text under the table reads as clutter** (how to read a cell
+   and a strip).
+8. **The helper text at the left is incomprehensible** generated prose
+   again ("A configuration is what a try ran as, whole and under a
+   name…").
+
+Of the choices under "For the user", 1 (one Scenario at a time or a
+wide table) and 2 (where the filter runs) are part of that work and are
+not decided apart from it.
