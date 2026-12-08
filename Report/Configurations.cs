@@ -188,7 +188,9 @@ static class Configurations
         if (compared.Count == 0) return $"{name}: nothing to compare yet.{gaps}";
         if (disagree)
             return $"{name}: better here, worse there on correctness checks held. "
-                + string.Join(" ", compared.GroupBy(c => c.Held!.Direction).Select(g => $"{char.ToUpperInvariant(g.Key[0])}{g.Key[1..]} in {string.Join("; ", g.Select(c => Place(c.Scenario)))}."))
+                + string.Join(" ", compared.GroupBy(c => c.Held!.Direction).Select(g => $"{char.ToUpperInvariant(g.Key[0])}{g.Key[1..]} in {string.Join(", ", g.Select(c => Place(c.Scenario) + (c.Held!.Confirmed ? $" (confirmed, p = {P(c.Held.P)})" : "")))}."))
+                // Opposite directions read alone sound like a finding; where no scenario's difference is confirmed, the sentence says so itself.
+                + (compared.Any(c => c.Held!.Direction != "same" && c.Held.Confirmed) ? "" : " None of these is confirmed.")
                 + $" They are not read as one, since opposite differences would cancel.{gaps}";
         if (pooled is null)
         {

@@ -55,6 +55,8 @@ public class AnswersTests
         Assert.Equal((4, 4), (cell.Configuration.Tries.Count, cell.Against.Tries.Count));
         Assert.All(cell.Configuration.Tries, t => Assert.True(Directory.Exists(Path.Combine(repo.Root, t.Path))));
         Assert.All(cell.Configuration.Tries, t => Assert.Equal($"/axes-answers/try/{t.Id}", t.Address));
+        // A configuration is addressed by its name with the scenario beside it, never by the unit's key.
+        Assert.Equal($"/axes-answers/configuration/{cell.Configuration.Name}?scenario={cell.Scenario}", cell.Configuration.Address);
         Assert.Equal(("rewritten", "from shipped; lays files over the checkout"), (cell.Configuration.Name, cell.Configuration.Says));
         Assert.Equal("nb on Mock mock; lays files over the checkout", cell.Against.Says);
         // Every scripted try makes one tool call: compared as the other measures are, and no different.
@@ -114,7 +116,7 @@ public class AnswersTests
         // As it is written out: each answer whole, and nothing beside them but which label and what was not compared.
         var json = System.Text.Json.Nodes.JsonNode.Parse(Scenarios.Json(labelled, Verbs.AnswerJson))!.AsObject();
         Assert.Equal(["schema", "exam", "label", "comparisons", "not_compared"], json.Select(p => p.Key));
-        Assert.DoesNotContain("scenario=", json.ToJsonString());
+        Assert.DoesNotMatch("scenario%3D|scenario=[^\"&]*,", json.ToJsonString());
     }
 
     [Fact]
@@ -149,7 +151,7 @@ public class AnswersTests
         // As written: the configuration's name with its scenario beside it.
         var json = System.Text.Json.Nodes.JsonNode.Parse(Scenarios.Json(coverage, Verbs.AnswerJson))!;
         Assert.Equal(("answer/2", "terse-two", "returns"), (json["schema"]!.GetValue<string>(), json["configurations"]![7]!["configuration"]!.GetValue<string>(), json["configurations"]![7]!["scenario"]!.GetValue<string>()));
-        Assert.DoesNotContain("scenario=", json.ToJsonString());
+        Assert.DoesNotMatch("scenario%3D|scenario=[^\"&]*,", json.ToJsonString());
     }
 
     [Fact]

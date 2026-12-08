@@ -155,7 +155,7 @@ static class AnswerPages
                 $"<span class=\"stack\" style=\"gap:6px\"><a href=\"{E(side.Address)}\">{E(side.Name)}</a><span class=\"num\" style=\"display:flex;gap:4px 10px;flex-wrap:wrap\">" + (side.Tries.Count == 0 ? "<b>not run</b>"
                     : string.Concat(side.Tries.Select(t => $"<a class=\"{(t.Invalid is null ? "" : "dim")}\" href=\"{E(t.Address)}\" title=\"{E(t.Id)}, made {E(t.Made)}{(t.Invalid is { } invalid ? $"; not counted: {E(invalid)}" : "")}\">{t.Held}/{t.Of}</a>"))) + "</span></span>";
             var found = cell.Held is { } m
-                ? $"<span class=\"strong{(m.Confirmed ? $" d-{m.Direction}" : "")}\">{E(m.Direction is "better" or "worse" ? m.Direction : "no difference")}</span><span class=\"small soft num\">p = {Measured.PValue(m.P)} · {(m.Confirmed ? "confirmed" : cell.CouldConfirm ? "not confirmed" : "this many tries cannot confirm anything")}</span>"
+                ? $"<span class=\"strong{(m.Confirmed ? $" d-{m.Direction}" : "")}\">{E(m.Direction is "better" or "worse" ? m.Direction : "no difference")}</span><span class=\"small soft num\">p = {Measured.PValue(m.P)} · {(m.Confirmed ? "confirmed" : cell.CouldConfirm ? "not confirmed" : "these tries cannot confirm anything")}</span>"
                 : $"<b>not run</b><span class=\"small soft\">{cell.State switch { "not_run" => $"no try of {E(mine)} here", "other_not_run" => $"no try of {E(against)} here", _ => "neither side" }}</span>";
             // A scenario compared opens as the designed page of that one.
             var place = cell.Scenario is null ? "the one scenario" : cell.State == "compared"
@@ -169,7 +169,7 @@ static class AnswerPages
         }
         page.Append("</div>");
         if (answer.ReadAsOne is { } one)
-            page.Append($"<div class=\"row said\" style=\"display:block;max-width:none\"><b>Read as one</b>, over {one.Covered} of {one.Of} scenarios: {E(one.Held.Direction)} · <span class=\"num\">p = {Measured.PValue(one.Held.P)}</span> · {(one.Held.Confirmed ? "confirmed" : one.CanConfirm ? "not confirmed" : "this many tries cannot confirm anything")}.</div>");
+            page.Append($"<div class=\"row said\" style=\"display:block;max-width:none\"><b>Read as one</b>, over {one.Covered} of {one.Of} scenarios: {E(one.Held.Direction)} · <span class=\"num\">p = {Measured.PValue(one.Held.P)}</span> · {(one.Held.Confirmed ? "confirmed" : one.CanConfirm ? "not confirmed" : "these tries cannot confirm anything")}.</div>");
         page.Append("</div></section>");
 
         page.Append("<section class=\"sec sec-plain\" aria-label=\"How this is counted\"><div class=\"sec-head\"><span class=\"label\">How this is counted</span></div>")

@@ -18,7 +18,8 @@ public class ShareTests(AnswersBank bank) : IClassFixture<AnswersBank>
     {
         var node = JsonNode.Parse(json)!.AsObject();
         node.Remove("as_of");
-        return node.ToJsonString();
+        // The answer's own address ends in the minute it was asked, which the two askings may straddle.
+        return System.Text.RegularExpressions.Regex.Replace(node.ToJsonString(), "as_of=[^&\"]*", "as_of=");
     }
 
     static async Task<HttpResponseMessage> Get(HttpClient client, string url, HttpStatusCode expected = HttpStatusCode.OK)

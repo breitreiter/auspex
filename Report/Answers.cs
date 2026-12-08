@@ -89,7 +89,9 @@ static class Answers
     }
 
     static string Encoded(string s) => Uri.EscapeDataString(s);
-    static string ConfigurationAddress(Exam exam, string key) => $"/{exam.Id}/configuration/{Encoded(key)}";
+    /// <summary>A configuration's page by its name, the scenario beside it: a unit's key is never in an address.</summary>
+    static string ConfigurationAddress(Exam exam, string key) => Scenarios.Split(key) is var (name, scenario)
+        ? $"/{exam.Id}/configuration/{Encoded(name)}" + (scenario is null ? "" : $"?scenario={Encoded(scenario)}") : "";
     static string TryPath(string root, Exam exam, string id) => Path.GetRelativePath(root, Layout.Try(root, exam.Id, id)).Replace('\\', '/');
 
     /// <summary>The current tries as of a time, each stage with the id of its try.</summary>

@@ -117,7 +117,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
             foreach (var side in new[] { "configuration", "against" })
                 foreach (var t in cell![side]!["tries"]!.AsArray())
                     Assert.Contains($"href=\"/{Exam}/try/{t!["id"]!.GetValue<string>()}\" title=\"{t["id"]!.GetValue<string>()}, made {t["made"]!.GetValue<string>()}\">{t["held"]}/{t["of"]}</a>", html);
-        Assert.Contains("this many tries cannot confirm anything", page);
+        Assert.Contains("these tries cannot confirm anything", page);
 
         // Pinned before any try was made, it shows that time's nothing, and what it is now beside it.
         var earlier = Text(await Get($"/{Exam}/compare?configuration=rewritten&against=shipped&as_of=2020-01-01"));

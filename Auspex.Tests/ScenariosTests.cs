@@ -192,7 +192,7 @@ public class ScenariosTests
         Assert.Equal(("answer/2", "rewritten", "shipped"), (answer["schema"]!.GetValue<string>(), answer["configuration"]!.GetValue<string>(), answer["against"]!.GetValue<string>()));
         Assert.Equal(["here", "there"], answer["cells"]!.AsArray().Select(c => c!["scenario"]!.GetValue<string>()));
         Assert.Equal([["read"], ["write"]], answer["cells"]!.AsArray().Select(c => c!["stages"]!.AsArray().Select(x => x!.GetValue<string>()).ToList()));
-        Assert.DoesNotContain("scenario=", answer.ToJsonString());
+        Assert.DoesNotMatch("scenario%3D|scenario=[^\"&]*,", answer.ToJsonString());
         var one = Answers.Compare(repo.Root, exam, "rewritten", "shipped", "there", null);
         Assert.Equal("there", Assert.Single(one.Cells).Scenario);
         Assert.Equal("there", one.Scenario);

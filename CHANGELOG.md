@@ -21,6 +21,11 @@ formats or the vocabulary; a patch bump does not.
   measure's own sense, as a cell's does (more flagged steps is `worse`);
   it meant only "higher" before. `methods` defines `change`,
   `direction`, `start_not_compared` and the friction labels.
+- **A Configuration's `address` in an answer is by its name**
+  (`/<exam>/configuration/<name>?scenario=<id>`), where it held the
+  unit's key inside the code, escaped. "Better here, worse there" now
+  says "None of these is confirmed" where no Scenario's difference is,
+  and marks the ones that are.
 - **`run` names a Configuration and its Scenario** where it printed the
   key the code holds (`scenario=toolshed,qwen`): `qwen in toolshed`
   where each stands, `qwen@toolshed/5/<stage>` as each Stage ends.

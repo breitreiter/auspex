@@ -100,6 +100,30 @@ Reported and left, for the user:
   it matches the evidence: the skill tells it not to read the Bank, and
   it had no viewer to open an address in.
 
+### On real Tries across Scenarios (2026-12-08)
+
+24 Tries of `agent-onboarding` on the local model (`qwen`,
+`qwen-revised`, 4 each in three Scenarios; free), graded without a
+judge. The model wrote no Exam in 21 of 24, so every Try held 0 to 2 of
+4 Checks: a floor, which is what showed the faults.
+
+- **A Configuration's `address` in `answer/2` was the unit's key,**
+  escaped (`/configuration/scenario%3Dtoolshed%2Cqwen`). The guards
+  looked for `scenario=` and the escape hid it. It is the name with
+  `?scenario=`, and the guards look for either spelling.
+- **"Better here, worse there" came from one Try each way,** p = 1 in
+  every Scenario, and read as a finding. The sentence now says "None of
+  these is confirmed", and marks a Scenario whose difference is. The
+  rule itself is unchanged and is the user's (below).
+- **The comparison page said "this many tries cannot confirm"** of 4
+  against 4, which can; the Tries were too alike. It says "these tries".
+- **A test compared two answers asked a moment apart** by their
+  addresses, which end in the minute: it failed across a minute's turn.
+- The three Predictions read "inconclusive, median 1 vs 1, p = 1", each
+  under its Scenario. The Exam page, coverage and the Configuration
+  pages held up with 4 Configurations in 3 Scenarios and 66 Stale Tries
+  beside 24 current.
+
 ### Not built in this round
 
 - **Paging.** The filter is the answer to a long list for now; a page of
@@ -128,3 +152,11 @@ Reported and left, for the user:
    Configuration's name.
 4. Whether a Try being made should be told apart from a lost one, which
    needs the Log Entry to record that its run ended.
+5. **When is it "better here, worse there"?** Today, when any Scenario
+   leans one way and any other leans the other, however slightly: one
+   Try in sixteen pairings is enough, and the Scenarios are then not
+   read as one. The alternative is to call it that only when a
+   Scenario's difference is confirmed each way (or could be), and
+   otherwise read them as one. The first never hides a real reversal
+   behind a pooled "the same"; the second does not make a verdict of
+   noise.
