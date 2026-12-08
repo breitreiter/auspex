@@ -261,3 +261,53 @@ does, 1/(n+m+1), which differ only where Scenarios have unequal
 numbers of Tries; and what the verdict's values become
 (`better_here_worse_there` to `reverses`, kept only for the confirmed
 case).
+
+## Proposed: a baseline the author marks (the user, 2026-12-08)
+
+Reading the working layout, the user found that dropping Live had put
+ancestry where a business comparison had been. "This is worse than what
+we ship because of that" is the comparison the report was first in
+service to. `from` is how a Configuration is written, and became what
+it is compared with only because nothing else was left. The two are not
+the same: in `agent-onboarding`, `qwen` (the pinned skill, what ships)
+is written `from` `qwen-revised`, so the page shows what ships as a
+change to the proposal.
+
+Live went on 2026-12-04 because Auspex cannot know what ships today,
+and a Label was to carry the mark for whoever wanted it. A Label is
+never interpreted, so it can filter and cannot be what a number is
+measured against. With whole Configurations there is also seldom one
+thing shipped: a change tried on three agents has three.
+
+**Proposed, not built:**
+
+- **The author marks a baseline** on a Configuration in `exam.json`.
+  It is the author's word about what to measure against, and says
+  nothing of what ships. In no hash, like `note`. More than one may be
+  marked, so each agent can have its own.
+- **Every other Configuration is measured against its baseline** in
+  the report, the Exam page and `compare`'s default, in place of what
+  it was made `from`. `from` goes back to being how a Configuration is
+  written, and can leave the page.
+- **A reader may name another** to measure against, as `compare`
+  already takes any two names.
+
+**To settle before building:** how a Configuration finds its baseline
+when several are marked (named on each, or the nearest marked one along
+`from`, or a Label key the baselines differ in, which would be the
+first Label interpreted); what an Exam with none marked does (`from` as
+now, or nothing compared until asked); whether a Prediction's `against`
+defaults to it; the field's name. It moves the report's default
+comparisons, so `configurations/3` with the pairings rule.
+
+**The working layout assumes it** (the Design canvas of 2026-12-08): a
+row is two lines, the strips beside the name and, under each strip, one
+right-aligned line with a comparison word, the change and the row's own
+median; a baseline's row shows its median alone. Drawn with the numbers
+as they are, measured against `from`.
+
+**Seen while drawing it:** a Measure's direction and its change can
+disagree. `qwen` against `qwen-revised` in toolshed, tokens: direction
+`better` (lower in 9 of 16 pairings, higher in 7) with a median 6%
+higher. A line that reads "better: +6%" would be wrong to a reader, so
+the word and the number shown beside it must come from one quantity.
