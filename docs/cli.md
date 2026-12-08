@@ -12,30 +12,32 @@ exam as it stood, gitignored) and `reports/` (derived, written by
 ```bash
 auspex setup                 # providers and keys, one job at a time (interactive)
 auspex setup --check         # what is set up, in plain lines for you or your coding agent; --probe repeats each key check
-auspex list [exam]           # validate; the exam's axes, and per configuration it names or has tries of, its current tries against those wanted
+auspex list [exam]           # validate; the exam's scenarios, its configurations with what each says and the labels they carry, and each one's current tries against those wanted
 auspex list --label kind=bugfix   # only the exams carrying that label
-auspex run <exam>            # make the tries the exam lacks, of the configurations it names
-auspex run <exam> --configuration <name>   # only that named configuration
-auspex run <exam> --value docs=rewritten   # that value, with every other axis at its live value, or its first
+auspex list <exam> --json    # the same as JSON (list/1), for an agent
+auspex run <exam>            # make the tries the exam lacks: of every configuration not retired, in every scenario
+auspex run <exam> --configuration <name>   # only that configuration
+auspex run <exam> --label change=terse   # only the configurations carrying that label
 auspex run <exam> --start-over   # make the tries though every earlier one no longer matches ("When no try matches")
 auspex keep <exam> --part <part> --reason "..."   # a part that moved is the same thing: the tries stale by it count again, on your word (exams/<exam>/kept.json; commit it); --json answers as keep/1
 auspex run <exam> --practice # a practice try of each configuration asked for, to read: graded, never counted ("Practice before measuring")
 auspex run <exam> --config exams/auspex.other.json   # another machine file in place of exams/auspex.json; also list, grade
-auspex build <exam>          # nothing run, no model: what each value changes in the starting workspace, and each configuration against its values alone; where tries no longer match and the workspace they began from is the one built now, kept.json entries by measurement
-auspex build <exam> --value docs=rewritten   # one value's change, with its text
+auspex build <exam>          # nothing run, no model: what each configuration changes in the starting workspace against the one it was made from (kept in exams/<exam>/built.json; commit it); where tries no longer match and the workspace they began from is the one built now, kept as the same thing by measurement
+auspex build <exam> --configuration <name>   # one configuration's change, with its text
 auspex grade <exam>          # the checks over every stage of every current try -> checks.json; model verdicts cached in verdicts/; the friction rules too, where friction.json is missing or out of date
 auspex grade <exam> --rejudge   # call the judges again instead of reusing the verdict files
 auspex grade <exam> --judge glm=k2   # compare k2 against glm on the checks glm grades; checks.json is untouched
-auspex grade <exam> --configuration <name>   # only those tries (also --value); the rest keep their grades, so a paid judge pass can be staged
+auspex grade <exam> --configuration <name>   # only those tries (also --label); the rest keep their grades, so a paid judge pass can be staged
 auspex friction <exam>       # friction.json beside each stage's trajectory again: where it paid a cost the stage did not ask for; rules only, no model, no key (grade runs them already)
 auspex friction <exam> --reader haiku   # a chat judge from auspex.json reads each stage too; one model call per stage, kept beside it and reused (--rejudge asks again)
 auspex report <exam>         # reports/<exam>/explore/{results.jsonl,stats.json,friction.json,summary.md}, stamped with what they were built from
-auspex compare <exam> docs=rewritten   # JSON: that value against its axis's live value (--against <value>), every other axis held
-auspex compare <exam> --configuration <name>   # JSON: everything that configuration changes, together, against what is live (--against <name>)
-auspex coverage <exam>       # JSON: the tries of each value and configuration, and where there are none
+auspex compare <exam> <configuration>   # JSON (answer/2): that configuration against the one it was made from
+auspex compare <exam> <one> <other>     # JSON: one configuration against another
+auspex compare <exam> --label change=terse   # JSON: each configuration so labelled against the one it was made from, as a list of answers
+auspex coverage <exam>       # JSON: every configuration in every scenario, with the tries it has
 auspex predict <exam> [name] # pin a prediction: record the checks it was made under
 auspex publish <exam> --dir <directory>   # the exam as a viewer reads it, as a root of its own with this machine taken out of the records; --json answers as publish/1
-auspex retire <exam> <configuration> --reason "..."   # retire a named configuration (exams/<exam>/retired.json; commit it). Nothing is deleted; run makes no new tries of it
+auspex retire <exam> <configuration> --reason "..."   # retire a configuration (exams/<exam>/retired.json; commit it). Nothing is deleted; run makes no new tries of it
 auspex retire <exam> <configuration> --bring-back     # undo that
 auspex retire <exam>         # which configurations are retired, since when and why; --json on any form answers as JSON (retire/1)
 auspex --version
@@ -45,21 +47,21 @@ auspex --version
 the tries made while files of it are not committed ("Committed, or said
 not to be", below). `--uncommitted` is accepted and does nothing.
 
-`--value` and `--configuration` narrow `grade`, `friction` and `report`
-to the configurations the exam carries that hold them. In an Exam with
-Scenarios a Configuration is run, graded and read in every one;
-`--scenario <id>` narrows `run`, `grade`, `friction`, `report` and
-`keep` to one, and holds a `compare` to it. A Try is then said as
-`terse in fetchcli`, addressed as `<key>@<scenario>/<n>`, and every
-file and answer names `configuration` and `scenario` apart. `compare` and
-`coverage` also take `--as-of <time>`, the answer as it stood then, and
-`compare` takes `--within axis=value`, only the settings of the other
-axes that hold that value.
+`--configuration <name>` and `--label <key[=glob]>` narrow `run`,
+`build`, `grade`, `friction`, `report` and `keep` to that Configuration,
+or to every Configuration carrying the label. In an Exam with Scenarios
+a Configuration is run, graded and read in every one; `--scenario <id>`
+narrows those verbs to one, and holds a `compare` to it. A Try is then
+said as `terse in fetchcli`, addressed as `<name>@<scenario>/<n>`, and
+every file and answer names `configuration` and `scenario` apart.
+`compare` and `coverage` also take `--as-of <time>`, the answer as it
+stood then. `--value` and `--within`, which went with axes, are refused
+with what stands in their place.
 
 ## What an exam's tries are
 
-An exam says how many tries it wants of each configuration it names
-(`tries` in `exam.json`). Its tries are its bank: every try under `bank/<exam>/`,
+An exam says how many tries it wants of each configuration, in each
+Scenario (`tries` in `exam.json`). Its tries are its bank: every try under `bank/<exam>/`,
 whenever it was made. One made last week counts as one made today. A try
 is **current** while what it met is what it would meet today, and
 **stale** once any of it moved. What it met is written down when it is
@@ -69,7 +71,7 @@ made, part by part, in `met.json` in the try's directory (`met/1`):
 |---|---|
 | `who` | the agent, its version, nb's harness, the provider and model, bare or through Harbor |
 | `sets` | every text parameter, with what it resolves to (a default counts; a secret by the variable that holds it) |
-| `lays` | the values' files laid over the checkout, and each tree parameter, by content |
+| `lays` | the configuration's files laid over the checkout, in the order of its chain, and each tree parameter, by content |
 | `fixture.source`, `fixture.built`, `fixture.services` | the try's fixture: its source by content, how its image is described, and its services directory |
 | `program` | the program template (not for a vendor's agent, which never sees it) |
 | `hook.configuration.setup`, `…teardown`, `hook.try.setup`, `…teardown` | each hook script |
@@ -138,7 +140,7 @@ what an image step or a service does with what it is handed.
 
 **Where a try started** is measured, not met, so it is no part of the
 record: a try is never stale for it. Bare, a try's start is the git tree
-of its workspace after the values' files were laid and the setup hook
+of its workspace after the configuration's files were laid and the setup hook
 ran; through Harbor, the content of the compiled `environment/` its
 image is built from (what the build is handed, not the image). Each
 stage's manifest records it (`start_tree`), and so does `met.json`
@@ -218,7 +220,7 @@ $ auspex run tern-docs
 exams/tern-docs: 12 tries no longer match what the exam is now.
 
   fixture.source of tern-shop changed (3f9a1c20 then, 81bb02e7 now)
-    docs=live,assistant=sonnet         4 tries
+    as-shipped                         4 tries
     docs=restructure,assistant=sonnet  4 tries
     docs=none,assistant=sonnet         4 tries
 
@@ -250,7 +252,7 @@ Which is it?
   that reads those tries carry the reason and the date as a caution.
   Entries chain, so a try two kept edits back still matches. An entry
   does nothing once the part moves again, and `list` says so. A try
-  stale by two parts needs both kept. `--configuration` and `--value`
+  stale by two parts needs both kept. `--configuration` and `--label`
   narrow it to those tries. It exits 1 with no reason, or when no try
   is stale by that part. One thing cannot be kept: a try with no
   attempt of a stage asked now (a stage added, or renamed). Take the
@@ -268,13 +270,13 @@ Which is it?
   the workspace built now is that one. Otherwise it writes nothing for
   that configuration and says which of the three failed, with the paths
   that differ. This is for files that moved and did not change: a
-  value's files moved into the fixture, a directory replaced by the git
+  configuration's files moved into the fixture, a directory replaced by the git
   revision that holds the same tree. A measured entry names its
   `configuration` and is about that configuration's tries only, since
   only its workspace was built; so is your word when given with
-  `--configuration` or `--value`. Bare, it cannot be measured when the
+  `--configuration` or `--label`. Bare, it cannot be measured when the
   exam declares a tree parameter (it is handed over outside the
-  checkout) or when the fixture or a value supplies a file git ignores.
+  checkout) or when the fixture or a configuration supplies a file git ignores.
   Tries made before 2026-12-05 recorded no start and cannot be measured.
 - **Start over.** `auspex run <exam> --start-over` makes the tries. The
   earlier ones stay where they are, left out.
@@ -284,8 +286,8 @@ history: nothing stops, and `run` makes what is lacking. `run --practice`
 never stops. `list`, `grade` and `report` never stop either; they say
 what no longer matches and go on, and `list` says when `run` will stop.
 
-A value's content changed under its name was refused before this, by a
-rule of its own. It is now the stop like any other part (`who`, `sets`
+A configuration's content changed under its name was refused before
+this, by a rule of its own. It is now the stop like any other part (`who`, `sets`
 or `lays` moved).
 
 `grade`, `friction` and `report` read the current tries. Stale ones are
@@ -318,7 +320,7 @@ was kept` is the outdated script check, above.
 
 A Try can be made as Practice: `auspex run <exam> --practice` makes one
 Practice Try of each Configuration asked for (`--configuration`,
-`--value`, or every one the Exam names), to be read. Nothing stops it:
+`--label`, or every one the Exam names), to be read. Nothing stops it:
 not uncommitted files, not a part that moved. Whatever the Bank holds,
 it makes one of each.
 
@@ -387,48 +389,67 @@ Auspex; `git for-each-ref refs/auspex/` lists them.
   refs/auspex/x/20261205-1412-x-x7q2." `publish` leaves them out, since
   whoever reads the folder could not have the snapshot. What is not asked
   for: the machine's own files (`exams/auspex.json` is outside the exam's
-  directory), the files Auspex writes beside an exam (`combinations.json`,
+  directory), the files Auspex writes beside an exam (`built.json`,
   `retired.json`, `kept.json`, `predictions/`), `source.exclude` and tool caches.
 
 A commit that is never pushed can be had again on this machine only.
 Auspex does not look at that.
 
-## What is live
+## What is compared
 
-What is live is declared on an axis in `exam.json`, `"live":
-"<value>"`: the value in use now. There is no command for it; it is
-part of the exam, committed with it. A configuration is live when it
-has the live value on every axis that has one, so several may be: the
-axes with no live value are not counted. `list` marks each. To change
-which configurations are live, change the mark on the axis the choice
-is about; a configuration cannot be made live on its own.
+Nothing is live: Auspex cannot know what ships today. What a
+Configuration is compared with is the one it was made `from`
+(`exam.json`), or the second name you give `compare`. Whoever wants a
+mark for "this is what ships" makes a label and carries it.
 
-Every other value of an axis with a live value is compared with the
-live one, with every other axis held: try against try, on the
-correctness checks each try held and on its flagged steps, by the
-Mann–Whitney test with an exact p. **Plan for at least 4 tries of each
-configuration**, or 3 against 5: fewer can show a difference and never
-confirm one, and `run` says so. One try is fine as a shakedown, for
-setup problems and plain failures.
+The report compares each Configuration made `from` another with it: try
+against try, on the correctness checks each try held and on its flagged
+steps, by the Mann–Whitney test with an exact p. **Plan for at least 4
+tries of each configuration**, or 3 against 5: fewer can show a
+difference and never confirm one, and `run` says so. One try is fine as
+a shakedown, for setup problems and plain failures.
 
-Where the same comparison can be made in several settings of the other
-axes (in each repository, say), each is shown, and they are also read
-as one, a try ranked only against tries in its own setting. Where they
-point different ways the answer is "better here, worse there" and they
-are not read as one.
+In an Exam with Scenarios the comparison is made in each, each is
+shown, and they are also read as one, a try ranked only against tries
+made in its own Scenario. Where they point different ways the answer is
+"better here, worse there" and they are not read as one.
 
-With nothing live, nothing is compared: the report lists the
-configurations and their numbers.
+A Configuration made from nothing is compared with nothing until you
+ask: `auspex compare <exam> <one> <other>`.
 
 ## Asking a question
 
-`compare` and `coverage` answer as JSON (`"schema": "answer/1"`), for an
-agent that is answering a person. `compare` says what was found, in
-which settings, what was not run, when the tries were made, what so few
-tries could have shown, and any caution that goes with the answer;
-`coverage` says where the exam has tries and where it has none. Neither
-recommends anything. The skill for an agent that uses them is
-[`skills/auspex-answers/`](../skills/auspex-answers/SKILL.md).
+`compare`, `coverage` and `list --json` answer as JSON, for an agent
+that is answering a person.
+
+- **`auspex compare <exam> <one> [<other>]`** (`"schema": "answer/2"`):
+  one Configuration against another, the other defaulting to what the
+  first was made `from`. It says what was found, in which Scenarios,
+  what was not run, when the tries were made, what so few tries could
+  have shown, and any caution that goes with the answer. `differs` is
+  what the two say differently, read from their definitions ("model:
+  claude-sonnet-5-5 against qwen3-coder-next", "DOCS: values/docs/restructure
+  against not set");
+  a cell's `start_differs` is where the workspaces their tries began
+  from differed, which was measured. Each cell names its `scenario` and
+  the `stages` a try goes through there; both sides are always asked the
+  same ones.
+- **`auspex compare <exam> --label change=terse`**: each Configuration
+  carrying the label against what it was made `from`, as a list of
+  answers. The label only selects. There is no number across the
+  answers: "did it help on all three agents" is three answers, read
+  together by whoever asked.
+- **`auspex coverage <exam>`** (`answer/2`): every Configuration in
+  every Scenario with the tries it has, what it was made `from`, its
+  labels, and what `build` measured it to change. The list knows only
+  what exists: "did we try it on Qwen" is a filter on labels, and a
+  Configuration nobody wrote is not a gap it can show.
+- **`auspex list <exam> --json`** (`list/1`): the Exam's Scenarios and
+  Configurations as declared, each with `says`, what it says in words,
+  which is derived from its definition and never typed.
+
+None of them recommends anything. The skill for an agent that uses them
+is [`skills/auspex-answers/`](../skills/auspex-answers/SKILL.md).
 
 A comparison that would read a try not yet graded under the checks as
 they are now is refused, so both sides are always under one standard.
@@ -494,9 +515,8 @@ still name this machine), `refused` (each `file` and `why`) and `left_out`
 
 ## Retiring a configuration
 
-The named configurations are what a reader looks at first: what is
-shipping, what might replace it, how that is going. One nobody is
-looking at any more can be retired, with the reason:
+An exam's configurations are what a reader looks at first. One nobody
+is looking at any more can be retired, with the reason:
 
 ```
 $ auspex retire tern-docs restructure --reason "we kept the docs as shipped"
@@ -515,19 +535,15 @@ exams/tern-docs/retired.json: restructure is retired. Its tries, predictions and
 Commit the file with the exam. Retiring deletes nothing: the tries stay in
 the bank, the predictions keep their outcomes, and `compare` still answers
 about the configuration. What changes is that `auspex run` makes no new
-tries of it (and refuses one asked for with `--configuration` or
-`--value`), `list` and the report mark it, and the viewer lists it under
+tries of it (and refuses one asked for with `--configuration`), `list` and the report mark it, and the viewer lists it under
 "retired" with its reason, out of the main lists.
 
-A live configuration can be retired like any other. One thing is refused:
-retiring a configuration that another, still running, is compared with in
-the report and with nothing else. On an axis with a live value, each other
-value's configuration is compared with the one that is the same but for the
-live value there; if that one is all it has left, retiring it means the
-other's new tries are compared with its old ones. The refusal names each
-such configuration and the axis. Retire those too, or say `--anyway` to
-retire it regardless. A prediction never stops a retirement: it reads the
-tries its configurations have, retired or not.
+One thing is refused: retiring a Configuration that another, still
+running, was made `from`. The report compares that one with it, so
+retiring it means the other's new tries are compared with its old ones.
+The refusal names each such Configuration. Retire those too, or say
+`--anyway` to retire it regardless. A prediction never stops a
+retirement: it reads the tries its configurations have, retired or not.
 `--bring-back` removes the mark, and the next `run` makes whatever tries
 it lacks.
 
@@ -561,9 +577,10 @@ from before is moved into a directory of its own beside it, named by when
 it was built (`reports/<exam>/explore/20261115-183450/`), so a report is
 never overwritten.
 
-- `stats.json` (`"schema": "configurations/1"`): the axes, the stages,
-  each configuration the exam names or has tries of with its tries, each
-  value against its axis's live one, the tries that were lost, how each
+- `stats.json` (`"schema": "configurations/2"`): the scenarios, the
+  stages, each configuration in each scenario with what it was made
+  `from`, its labels, what it says and its tries, each configuration
+  made from another against it, the tries that were lost, how each
   prediction came out, the judges whose verdicts the tries hold, and
   `built_from`: when it was built, the runs that made its tries, how
   many current stages it read and how many stale ones it left out, each
@@ -586,8 +603,8 @@ label and a quote. To read tries, transcripts and comparisons on a page,
 start the viewer (`auspex-view <root>`, which prints the address to open).
 
 In those files, and in a try's `manifest.json` and a run's `entry.json`,
-a configuration's key is the field `configuration` and a stage is
-`stage`; in a manifest `values` is the value on each axis and `place` is
-where the stage comes in its try. Tries written before 2026-11-28, which
+a configuration's name is the field `configuration` (with `scenario`
+beside it in an Exam that has several) and a stage is `stage`; in a
+manifest `place` is where the stage comes in its try. Tries written before 2026-11-28, which
 said `variant` and `task`, are not read: `list` counts them and the
 viewer lists them as earlier attempts.

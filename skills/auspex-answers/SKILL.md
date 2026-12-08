@@ -1,40 +1,59 @@
 ---
 name: auspex-answers
-description: Answer a person's questions about an auspex exam with axes from what auspex measured — is a change better, where is there no evidence, what could be shipped — quoting auspex's numbers with their scope and a link to the evidence, and never working out a number of your own.
+description: Answer a person's questions about an auspex exam from what auspex measured — is a change better, where is there no evidence, what could be shipped — quoting auspex's numbers with their scope and a link to the evidence, and never working out a number of your own.
 ---
 
 # Answering from an auspex exam
 
-An auspex exam with axes varies something (a prompt, the docs, the
-agent) one value at a time and keeps every try. The person asking is
+An auspex exam names configurations (a prompt, the docs, the agent,
+each under a name, most of them made `from` another with one change)
+and keeps every try of each. The person asking is
 usually a product manager or someone building alone, looking at an exam
 they did not write or wrote months ago. They want a judgement. Auspex
 does not make judgements: it measures, and you make the recommendation.
 This skill is how to do that without saying more than was measured.
 
-## The two queries
+## The queries
 
-Both print JSON and call no model. Run them from the repository root,
+All print JSON and call no model. Run them from the repository root,
 or pass `--root <dir>` for a repository somewhere else. Each answer ends
 with `methods`, which says what its fields mean.
 
 ```bash
-auspex coverage <exam>                     # where there are tries, and where there are none
-auspex compare <exam> <axis>=<value>       # that value against its axis's live value
-auspex compare <exam> <axis>=<value> --against <value> --within <axis>=<value>
-auspex compare <exam> --configuration <name>               # everything it changes, together, against what is live
-auspex compare <exam> --configuration <name> --against <name>
-auspex list <exam>                         # the axes, their values and what each is for
+auspex list <exam> --json                  # the scenarios and the configurations: what each was made from, says and is labelled
+auspex coverage <exam>                     # every configuration in every scenario, with the tries it has
+auspex compare <exam> <configuration>      # that configuration against the one it was made from
+auspex compare <exam> <one> <other>        # one configuration against another
+auspex compare <exam> <one> --scenario <id>   # held to one scenario
+auspex compare <exam> --label change=terse    # each configuration so labelled against what it was made from: a list of answers
 ```
 
-Start with `list` and `coverage`. Ask `compare` once for each thing the
-person is asking about, and only for those.
+Start with `list --json` and `coverage`. Ask `compare` once for each
+thing the person is asking about, and only for those.
 
 "What does X change, and how much evidence is there for it?" is one
-`compare`. For one value, ask about the value. For something that could
-ship, ask about the configuration: it is compared as everything it
-changes, taken together. That answer does not say which of its values
-made the difference; ask about each value alone for that.
+`compare` of X against what it was made from. A person rarely says a
+configuration's name: find it by its labels and by `says`, and tell them
+which one you took them to mean. `differs` in the answer says what the
+two configurations say differently. When they differ in several things
+the answer does not say which made the difference; that takes a
+configuration that changes one and not the others, which may not exist.
+
+## What is typed and what is measured
+
+- **`says` and `differs` are derived** from the definitions, and a
+  cell's `start_differs` and `built` are measured. Quote those as what
+  the configuration is.
+- **`labels` and `note` are what somebody typed.** A label finds a
+  configuration; it does not say what the configuration is. Never infer
+  what two configurations differ in from their labels: read `differs`.
+- **A label is not a comparison.** `--label change=terse` gives one
+  answer for each configuration so labelled. There is no number across
+  them: "did it help on all three agents" is three answers, and you say
+  each. Do not pool them.
+- **The list knows only what exists.** "Did we try it on Qwen" is a
+  filter on labels. If nothing matches, nobody wrote that configuration;
+  auspex cannot tell you it is missing.
 
 ## Rules
 
@@ -43,27 +62,26 @@ made the difference; ask about each value alone for that.
    bank's files to compute a rate. If the number you want is not in an
    answer, say that auspex has not measured it.
 2. **A comparison is true only inside its scope.** Each `compare` answer
-   says which settings of the other axes it covered (`cells`,
-   `sentence`). Say the scope whenever you say the result. "Better" in
-   one setting is not "better".
+   says which scenarios it covered (`cells`, `sentence`), and each cell
+   the `stages` asked there. Say the scope whenever you say the result.
+   "Better" in one scenario is not "better".
 3. **Not run is not "no difference".** A cell whose state is not
-   `compared`, a configuration with no tries, and a value with no tries
-   are all gaps. Name them as gaps.
+   `compared` and a configuration with no tries are gaps. Name them as gaps.
 4. **`better_here_worse_there` has no summary.** Say where it was better
    and where it was worse. Do not net them out.
 5. **"Not confirmed" and "the same" are not "no effect".** Read `power`.
    With few tries nothing but a landslide can be confirmed, and then the
    answer says nothing either way.
 6. **Pass on every caution that bears on what you say** (`cautions`,
-   `moved_with`, `timing`). If two axes only ever moved together, you
-   cannot say which one did it. If a configuration is "more than its
-   values put together", what each value does alone does not predict it.
+   `timing`). If the two configurations differ in several things, you
+   cannot say which one did it. If their tries started from different
+   workspaces (`start_differs`), say where.
 7. **Link the evidence.** Each answer has an `address`, and each try has
    an `address` and a `path`. Put the address beside the claim it
    supports, so the person can check it. The address includes `as_of`:
    the numbers are as they stood then.
 8. **Ask for what auspex cannot know.** How many users are on each
-   setting, how far a bad release reaches, how easily it is undone, what
+   configuration, how far a bad release reaches, how easily it is undone, what
    a bad outcome costs. A recommendation to ship, to ship behind a flag
    or to run more tries rests on those, and they are the person's.
 9. **Say what is yours.** Auspex's findings and your recommendation
@@ -109,8 +127,8 @@ Use it like this:
 
 A prediction is one statement, written before the tries are made: "if
 this configuration is run, this is what will change." It is a file,
-`exams/<exam>/predictions/<name>.json`, naming one configuration the
-exam names and the changes expected: each a check or a metric (`held`,
+`exams/<exam>/predictions/<name>.json`, naming one configuration (and,
+in an exam with scenarios, one scenario) and the changes expected: each a check or a metric (`held`,
 `flagged_steps`, `tool_calls`, `tokens`, `duration`) with a direction,
 `more` or `less`. It says when it was made, in `written`, a date or a
 time in UTC: required, and its author's to set.
@@ -126,20 +144,20 @@ auspex predict <exam>          # pin the checks each prediction was made under, 
 - **The report and `compare` say how each change came out:** it went
   that way, it did not happen, it went the other way, or it is not run
   yet. A miss is a finding. Report it as plainly as a hit.
-- **A prediction is about one full configuration.** "This value,
-  whatever the other axes are" is not a prediction; it is every
-  combination, which nobody is going to pay for.
+- **A prediction is about one configuration in one scenario,** against
+  the one it was made from unless it names another.
 - **If the checks changed after the prediction was pinned,** the answer
   says the standard changed. Pass that on with the outcome.
 
 ## What to make of common answers
 
-- A value confirmed better across every setting that has tries, with no
-  cautions: evidence for that value in those settings.
-- Better in some settings and worse in others: the difference depends on
-  the other axis. Find out from the person how many users are in each.
-- Good where run, with settings in `live_span` that have no tries: the
-  users in those settings would be the first to try it.
+- A configuration confirmed better in every scenario that has tries,
+  with no cautions: evidence for it in those scenarios.
+- Better in some scenarios and worse in others: the difference depends
+  on where the work is done. Find out from the person which of those
+  places their users are in.
+- Good where run, with scenarios or configurations in `coverage` that
+  have no tries: whoever is there would be the first to try it.
 - Nothing confirmed and `power.could_confirm` false: the exam cannot
   answer yet. Read `power.note` for why. Too few tries a side: say how
   many there are, and that more are needed before anything can be said.

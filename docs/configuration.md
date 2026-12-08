@@ -15,18 +15,16 @@ The words, which the report and every file use the same way:
 
 | word | one sentence |
 |---|---|
-| **exam** | One question, the stages that ask it and the checks that grade them, with what is under test declared as axes. |
+| **exam** | One question, the stages that ask it and the checks that grade them, with what is under test declared as configurations. |
 | **stage** | One prompt and one desired outcome, with its own answer key (`expect`) for the checks that apply to it, and any checks of its own. The stages of an exam run in order, in one workspace. |
 | **check** | One yes-or-no question asked of a finished stage, declared on the exam, a fixture or a stage. Where it is listed sets its role: `correctness`, `integrity`, `quality`, or in no list an observation. |
 | **fixture** | The repository the work is done in and what "done" looks like in it; reused across exams. |
 | **scenario** | Where a Try runs: a Fixture and the Stages asked there. An Exam's Stages are grouped into its Scenarios, every Configuration runs in every one, and nothing is compared along them. An Exam with `fixture` and `stages` at the top has one, which has no name. |
-| **axis** | One thing that is varied: the docs an agent is given, the agent and model, the repository. |
-| **value** | One choice on an axis, as declared data: files, parameters, or who does the work. Its identity is its content. |
-| **configuration** | One value on every axis: what a try ran as. The exam names the ones it wants run. |
+| **configuration** | What a Try ran as, whole and under a name its author gives: who does the work, the parameters it sets and the files it lays over the checkout. One made `from` another says only what it changes, and is compared with it. Its identity is what it resolves to, by content. |
+| **label** | A key and a value on a Configuration, for finding it: stored, printed and filtered on, never interpreted. It is in no hash and reaches no hook, template or Check. |
 | **try** | One Configuration in one Scenario, run once through every Stage of that Scenario, with the evidence. Several per configuration, because the agent is stochastic. |
 | **attempt** | One stage of one try. |
-| **bank** | Every try of an exam, whenever it was made: `bank/<exam>/tries/<try id>/`. One is current while its configuration's values and the exam's stages are as they were when it was made, and stale after; a stale one stays where it is and is left out. What each `auspex run` did (when, on what machine, at what versions) is an entry under `log/`, a record and not a grouping. |
-| **live** | A mark on one value of an axis: the one in use now, and what the other values of that axis are compared with. |
+| **bank** | Every try of an exam, whenever it was made: `bank/<exam>/tries/<try id>/`. One is current while every part of what it met is as it was when it was made, and stale after; a stale one stays where it is and is left out. What each `auspex run` did (when, on what machine, at what versions) is an entry under `log/`, a record and not a grouping. |
 | **prediction** | A statement written before the tries are made: run this configuration, and this will change. |
 
 An exam is one question. Every stage in it is graded by the same lists
@@ -45,17 +43,18 @@ compare tries made weeks apart, and lets a new check regrade tries
 already made. So before any change, ask whether the tries already made
 are still evidence after it.
 
-- **A change to what is under test is a new value, in the same exam.**
-  A new agent version, a new tool, a new model id, a reworded prompt: a
-  new value beside the old one, and a configuration that names it. The
-  old value still runs and the world has not moved, so its tries still
-  count, and the two can be tried in the same week and compared.
+- **A change to what is under test is a new Configuration, in the same
+  exam.** A new agent version, a new tool, a new model id, a reworded
+  prompt: a new Configuration beside the old one, made `from` it with
+  what changes. The old one still runs and the world has not moved, so
+  its tries still count, and the two can be tried in the same week and
+  compared.
 - **A change to the standard is a regrade, in the same exam.** A new
   check, a tighter `expect`. The transcripts are what they were; the
-  exam asks more of them. If what is live fails the new check, it was
+  exam asks more of them. If what ships today fails the new check, it was
   failing all along, and the report now says so.
 - **A change to what the agent meets is every try made again.** A new
-  stage, a reworded prompt that is not a value, a changed hook: the
+  stage, a reworded prompt that is no Configuration's own, a changed hook: the
   tries made before are stale, and `auspex run` stops and asks which it
   is before it makes any (exit 3; "When no try matches" in
   [cli.md](cli.md)). Where the change made no difference, `auspex keep`
@@ -66,8 +65,8 @@ are still evidence after it.
   now rate-limits; the fixture's environment gains a tool; builds run on
   a smaller machine. The tries already made are about a world that is
   gone, and no regrade fixes that. Copy the exam to a new id (`cp -r
-  exams/tern-docs exams/tern-docs-2`), try what is live again there as
-  the reference, and close the old one: its kept report is the record.
+  exams/tern-docs exams/tern-docs-2`), try the Configuration the others are
+  made from again there, and close the old one: its kept report is the record.
   Auspex sees a change to a fixture (every try on it goes stale) but
   not a machine or a service outside the repository. When the change is
   in a fixture, copy the fixture too, since fixtures are shared and
@@ -84,7 +83,7 @@ or two. Decide per exam how far behind it may fall. An exam whose
 question is the agent ("does Claude Code handle our SDK?") has to follow
 the versions people run. An exam whose question is your own work (two
 versions of your docs, your tool descriptions) can keep one pinned agent
-for months, because the difference between your values is what it
+for months, because the difference between your Configurations is what it
 reports, and that does not go stale when a newer agent ships. Every
 report names the versions and the runs it was built from, so a reader
 can judge whether that is close enough.
@@ -174,15 +173,16 @@ endpoint's own words and no further requests. Nothing is lost: the next
 One exam is one directory, `exams/<id>/`:
 
 ```
-exam.json           the question, the fixture, the stages, the axes, the configurations to run, the grading
-program.nb          the nb program template (for a value that runs nb)
-values/<axis>/<value>/   the files a value carries, by convention
+exam.json           the question, the fixture, the stages, the configurations, the grading
+program.nb          the nb program template (for a configuration that runs nb)
+files/<name>/       the files a configuration lays or sets, wherever you like inside the exam
 checks/*.sh         script checks (exit 0/1/2 = pass/fail/needs-judge; first stdout line is the reason)
 hooks/*.sh          setup and teardown around each configuration's tries and around each try
 oracle/*.md         answer sheets, for a stage a scripted user answers
 predictions/*.json  what is expected of a configuration, written before its tries
-retired.json        the named configurations retired (`auspex retire`)
-combinations.json   written by `auspex build`
+retired.json        the configurations retired (`auspex retire`)
+kept.json           what was said to be the same thing after a part moved (`auspex keep`, `auspex build`)
+built.json          what `auspex build` measured each configuration to change
 ```
 
 `exams/readme-answers` (nb, bare, no tools) and `exams/tern-docs` (a
@@ -197,25 +197,15 @@ has the map.
   "tries": 4,
   "fixture": "empty",
   "params": { "README": { "tree": true, "about": "the directory holding the README the model is given" } },
-  "axes": {
-    "docs": {
-      "about": "jot's README",
-      "live": "as-shipped",
-      "values": {
-        "as-shipped":  { "note": "jot's README as it ships", "set": { "README": { "path": "values/docs/as-shipped" } } },
-        "for-scripts": { "note": "the same README with a section on using jot from a script",
-                         "why": "a script that runs `jot clear` cannot learn from the README as shipped what will happen",
-                         "set": { "README": { "path": "values/docs/for-scripts" } } }
-      }
-    },
-    "assistant": {
-      "about": "the model that answers, with no tools",
-      "values": { "gemini": { "note": "Gemini Flash-Lite, through nb", "provider": "gemini", "model": "gemini-flash-lite-latest" } }
-    }
-  },
   "configurations": {
-    "as-shipped":  { "docs": "as-shipped",  "assistant": "gemini" },
-    "for-scripts": { "docs": "for-scripts", "assistant": "gemini" }
+    "as-shipped":  { "provider": "gemini", "model": "gemini-flash-lite-latest",
+                     "set": { "README": { "path": "values/docs/as-shipped" } },
+                     "labels": { "docs": "as-shipped" } },
+    "for-scripts": { "from": "as-shipped",
+                     "set": { "README": { "path": "values/docs/for-scripts" } },
+                     "note": "the same README with a section on using jot from a script",
+                     "why": "a script that runs `jot clear` cannot learn from the README as shipped what will happen",
+                     "labels": { "docs": "for-scripts" } }
   },
   "stages": [
     { "id": "clear-wait", "about": "How long clear waits with no terminal",
@@ -230,8 +220,8 @@ has the map.
 }
 ```
 
-`tries` is how many tries every named configuration should have (1
-if absent).
+`tries` is how many tries every configuration should have, in each
+Scenario (1 if absent).
 
 ### Stages
 
@@ -265,23 +255,71 @@ if absent).
   the exam stale. Changing a check, an expected value or an `about` does
   not.
 
-### Axes, values and configurations
+### Configurations
 
-An axis is one thing you vary, and a value one choice on it. A value has
-a `note`, a sentence saying what it changes for the agent, and may have
-a `why`, a sentence saying what it is there for (a customer's report, an
-idea of your own). Neither is part of its identity. Beyond that a value
-holds any of:
+A Configuration is what a Try ran as, whole: who does the work, what it
+sets and the files it lays, under a name you give it. The exam runs the
+Configurations it names and no others; there are no axes to cross.
 
 | key | what it is | who acts on it |
 |---|---|---|
-| `set` | parameters the base declares, by name | the base's own scripts: the fixture's image and services, the program template, the hooks |
-| `files` | a tree laid over the checkout before the first stage: `{"path": "values/docs/x"}` in the exam, or `{"git": url, "rev": sha, "paths": [...]}`; `to` puts it in a subdirectory | Auspex |
 | `agent`, `agent_version`, `route`, `model`, `provider`, `harness` | who does the work | Auspex |
+| `set` | parameters the exam or its fixtures declare, by name | your own scripts: the fixture's image and services, the program template, the hooks |
+| `files` | a tree laid over the checkout before the first stage: `{"path": "files/terse"}` in the exam, or `{"git": url, "rev": sha, "paths": [...]}`; `to` puts it in a subdirectory | Auspex |
+| `from` | another Configuration of the exam, which this one starts as | Auspex |
+| `note`, `why` | a sentence saying what it changes, and one saying what it is there for | a reader |
+| `labels` | keys and values for finding it | a reader |
 
-A value with only a note sets nothing: the base as it is.
+**`from`** is how a Configuration that differs from another in one thing
+is written: everything the other says, then this one's own on top.
 
-**Parameters.** A value may set only what the base declares, in
+```json
+"configurations": {
+  "cc":       { "agent": "claude-code", "agent_version": "2.1.301", "model": "claude-sonnet-5-5",
+                "labels": { "agent": "cc" } },
+  "cc-terse": { "from": "cc", "files": { "path": "files/terse" },
+                "note": "the tool's description cut to two lines",
+                "labels": { "change": "terse" } },
+  "qc":       { "agent": "qwen-code", "agent_version": "0.25.2", "model": "qwen3-coder-next",
+                "labels": { "agent": "qc" } },
+  "qc-terse": { "from": "qc", "files": { "path": "files/terse" },
+                "note": "the tool's description cut to two lines",
+                "labels": { "change": "terse" } }
+}
+```
+
+- Who does the work is taken field by field, `set` name by name, and
+  `labels` key by key, the later link of the chain winning. `files` are
+  laid in the order of the chain, so a file both lay is the later one's.
+  `"set": {"NAME": null}` takes back what an earlier link set: the
+  parameter is at its declared default again.
+- `note` is required on a Configuration made `from` another: it says
+  what this one changes, and is what `auspex build` holds the measured
+  change against. `note`, `why` and `was` are never inherited.
+- **A Configuration made `from` another is compared with it**: in the
+  report, and by `auspex compare <exam> <name>` when no second name is
+  given. `from` is the only thing that says what to compare with;
+  nothing is live.
+- **Its identity is what it resolves to, by content**: who does the
+  work, what it sets, and its files by content in the order laid. Not
+  `from`, `note`, `why`, `labels` or `was`. So folding a chain into one
+  whole Configuration, or renaming a label, costs no tries, and two
+  Configurations that resolve to the same thing are refused: a
+  Configuration has one name.
+- A change tried on three agents is three Configurations, each `from`
+  its agent and each under its own name. A label says they are the same
+  change (`"change": "terse"`), and `--label change=terse` selects them.
+
+**Labels** are yours. Auspex stores them, prints them and filters on
+them (`--label key` or `--label key=glob` on `run`, `build`, `grade`,
+`friction`, `report`, `keep` and `compare`), and never works anything
+out from one. A label can change nothing a Try meets: it is in no hash,
+no hook's environment, no template and no Check. That is what makes a
+typed word enough. `auspex list <exam>` prints each label key with its
+values and how many Configurations carry each, which is where a
+mistyped label shows.
+
+**Parameters.** A Configuration may set only what is declared, in
 `fixture.json` or, for what the program template reads, in `exam.json`:
 
 ```json
@@ -299,12 +337,11 @@ id is refused, since the content can move under one while its name, which
 is its identity, stays. `secret` names an environment
 variable, whose value reaches hooks and the program on the bare path and
 is kept out of the bank; it does not reach an image or the verifier yet.
-Where each reaches:
+In an exam with Scenarios a parameter is declared by the exam or by
+every Scenario's fixture. Where each reaches:
 
 - the program template, as `{{param.NAME}}` (a tree as its directory);
-  an axis's value by name is `{{axis.<name>}}`;
-- hooks and script checks, as `AUSPEX_PARAM_<NAME>`, with each axis's
-  value as `AUSPEX_AXIS_<NAME>`;
+- hooks and script checks, as `AUSPEX_PARAM_<NAME>`;
 - through Harbor, the image as a build argument (`ARG NAME`) for its own
   steps to act on, never the agent's environment, since a parameter can
   say what is planted. `image.params` lists the ones the image reads;
@@ -312,33 +349,30 @@ Where each reaches:
   directory beside the fixture's services, `./params/<NAME>/` (empty when
   nothing sets it), for a compose service to mount and serve.
 
+A script never learns a Configuration's labels, and there is no
+`AUSPEX_AXIS_*` or `{{axis.<name>}}`: what a setup needs to know is a
+parameter the Configuration sets. It is told the Configuration's name
+(`AUSPEX_CONFIGURATION`, `{{configuration}}`) and its Scenario.
+
 **Files from git** are cloned once under `.auspex/files/`, and with
 `paths` only those files and directories are handed over. A path the
 revision does not have stops the run.
 
-**Who does the work** is a value too, usually on one axis named
-`assistant`: agent and model seldom vary independently, and two things
-that only ever change together are one axis.
+**Who does the work.**
 
 ```json
-"assistant": {
-  "about": "the agent and the model that make the change",
-  "values": {
-    "cc-sonnet": { "note": "Claude Code on Sonnet", "agent": "claude-code", "agent_version": "2.1.301", "model": "claude-sonnet-5-5" },
-    "floor":     { "note": "nb on the local model, through Harbor", "route": "harbor", "provider": "local-qcoder", "model": "qwen3-coder-next" },
-    "mock":      { "note": "nb on its Mock provider, bare", "provider": "Mock", "model": "mock" }
-  }
-}
+"cc-sonnet": { "agent": "claude-code", "agent_version": "2.1.301", "model": "claude-sonnet-5-5" },
+"floor":     { "route": "harbor", "provider": "local-qcoder", "model": "qwen3-coder-next" },
+"mock":      { "provider": "Mock", "model": "mock" }
 ```
 
 A vendor's agent (`claude-code`, `codex`, `qwen-code`) runs through
 Harbor at a pinned `agent_version`, on a model of its own vendor. nb
-runs bare on this machine unless a value says `"route": "harbor"`; it
-names a `provider` (an entry in nb's config) and a `model`. See
-[Coding agents](#coding-agents).
+runs bare on this machine unless the Configuration says
+`"route": "harbor"`; it names a `provider` (an entry in nb's config)
+and a `model`. See [Coding agents](#coding-agents).
 
-**A value's name stands for its content.** Its identity is a hash of
-what it sets and carries, its files by content. Edit a value that has
+**A Configuration's name stands for its content.** Edit one that has
 made tries and `auspex run` stops (exit 3), as it does for any part of
 what a try met that moved, and asks which it is:
 
@@ -346,7 +380,7 @@ what a try met that moved, and asks which it is:
 exams/tern-docs: 4 tries no longer match what the exam is now.
 
   lays changed (3f9a1c20 then, 81bb02e7 now)
-    docs=restructure,assistant=sonnet  4 tries
+    restructure  4 tries
 
 Which is it?
   a new thing      give it a new name and leave the old one as it was
@@ -354,35 +388,8 @@ Which is it?
   start over       auspex run tern-docs --start-over
 ```
 
-A changed value is nearly always a new thing: give it a new name, and
-keep the old one as it was.
-
-**Live.** `"live": "<value>"` on an axis marks the value in use now:
-what is shipped. Every other value of that axis is compared with it,
-with every other axis held. An axis nobody chooses (the repository, a
-user's own assistant) has no live value: the exam is run across it.
-When another axis is varied, an axis with no live value is held at its
-first listed value, so list first the one to measure from. An axis with
-one value needs no mark.
-
-A configuration is never marked live: it is live when it has the live
-value on every axis that marks one, and at least one axis does. Axes
-with no live value do not count, so several configurations are usually
-live at once. With `skill` live at `revised`, and `assistant` (`qwen`,
-`sonnet`) and `project` (three repositories) unmarked, all six
-`skill=revised` configurations are live. A request such as "make the
-`sonnet` configuration live but not the `qwen` one" therefore names no
-single thing to mark. Find the axis the statement is about, here
-`assistant`, and mark `sonnet` live on it. Every `qwen` configuration
-then stops being live, on every project, and is compared with `sonnet`.
-
-**Configurations.** Nobody spans the cross product. The exam carries the
-configurations it names under `configurations` (one value on every
-axis), and `auspex run` makes those. `--value axis=value` asks for that
-value with every other axis at its live value or reference, named or
-not; a configuration with tries in the bank is carried from then on.
-`exclude` lists values that cannot go together
-(`[{"auditor": "v2", "go": "1.20"}]`).
+A changed Configuration is nearly always a new thing: give it a new
+name, made `from` the old one, and keep the old one as it was.
 
 **Scenarios.** When one question is asked in several places (three
 repositories, three projects), each place is a Scenario: its Fixture and
@@ -400,12 +407,12 @@ the top.
 
 - **A Try is one Configuration in one Scenario,** once through that
   Scenario's Stages. Every Configuration runs in every Scenario, and
-  `tries` is how many are wanted of each in each. A Configuration names
-  a Value on every Axis and no Scenario.
-- **A Scenario is no Axis.** Nothing is compared along it; a comparison
-  along an Axis is made in each Scenario and read across them, each Try
-  ranked only against Tries in the same one. `scenario` is not a name an
-  Axis may have.
+  `tries` is how many are wanted of each in each. So the cost is a
+  product: a Scenario added costs every Configuration its tries, and a
+  Configuration added costs every Scenario's.
+- **Nothing is compared along Scenarios.** A comparison of two
+  Configurations is made in each Scenario and read across them, each Try
+  ranked only against Tries in the same one.
 - Two Scenarios may name the same Fixture (`exams/gate-oracle`: one
   Stage each, since a Try with an answer sheet through Harbor is one
   Stage). A Stage's id is unique in the Exam.
@@ -414,17 +421,40 @@ the top.
 - A hook, a script Check and the program template are told the Scenario
   (`AUSPEX_SCENARIO`, `{{scenario}}`; empty with one), and a Check's
   `when` may name it (`"when": "scenario != ledger"`).
-- **The forms this replaced are refused, each with what it becomes:** a
-  Value that names a `fixture` (an Axis of worlds), and a Stage's
-  `when`. `exams/code-change` is written with Scenarios.
+- A Stage's `when` is refused: where a Stage applies is the Scenario it
+  is listed in. `exams/code-change` is written with Scenarios.
 
-**What a value changes** can be seen without running anything:
-`auspex build <exam>` builds the starting workspace of the reference
-and of each value alone and says what differs, to be read against the
-value's note, and checks each configuration of several values against
-its values put together. A script that reads two axes shows up there
-("more than its values put together"). `--value axis=value` shows one
-value's change with its text.
+**What a Configuration changes** can be seen without running anything:
+`auspex build <exam>` builds the starting workspace of each
+Configuration in each Scenario and says what differs from the one it
+was made `from`: the paths added, changed and removed, to be read
+against its `note`. One made from nothing is built twice, and a path
+the two builds disagree on is the setup's own noise. What was measured
+is kept in `built.json` beside the exam, and `list` and `coverage` show
+it. `--configuration <name>` shows one with the text of what it
+changes.
+
+**Coming from axes.** Until 0.7 what was under test was declared as
+`axes`, each with `values`, and a Configuration was one Value on every
+Axis. `axes`, `exclude` and `live` are refused now, each with what it
+becomes. Write each Configuration whole, with everything its Values
+said; make the ones that were compared with the Live Value `from` the
+Configuration that had it; turn each `axis: value` into a label; and
+list the key it had under `was`, so the Tries already made are read as
+its own:
+
+```json
+"restructure": { "from": "as-shipped", "set": { "DOCS": { "path": "values/docs/restructure" } },
+                 "note": "Tern's docs restructured by task",
+                 "labels": { "docs": "restructure" },
+                 "was": ["docs=restructure,assistant=sonnet"] }
+```
+
+A Try is matched by its record of parts as before, so one whose
+Configuration resolves to what it was still counts. A hook or a script
+Check that read `AUSPEX_AXIS_<NAME>` reads a parameter, or the
+Configuration's name, in its place; a Check's `when` that named an
+Axis's Value names the Configurations that had it.
 
 ### Predictions
 
@@ -442,8 +472,10 @@ before the tries it is about:
 }
 ```
 
-`configuration` is one the exam names; `against` names another to
-compare with (absent, what is live). A change is a `check` or a `metric`
+`configuration` is one of the exam's; `against` names another to
+compare with (absent, what the configuration was made `from`; required
+for one made from nothing). In an exam with Scenarios, `scenario` says
+which one the prediction is about. A change is a `check` or a `metric`
 (`held`, `flagged_steps`, `tool_calls`, `tokens`, `duration`) with
 `more` or `less`. `written` is yours to state and required. `auspex
 predict` (or `run`, before it makes the configuration's tries) pins the
@@ -466,28 +498,28 @@ the host in the exam directory:
 
 `configuration` runs once around each configuration's tries in a
 `auspex run`. `try` runs once around each try: its setup after the
-checkout and the values' files and before the first stage, its teardown
+checkout and the configuration's files and before the first stage, its teardown
 after the last. What the setup leaves is committed as the try's starting
 state, so a stage's diff is the agent's alone. Teardown runs whenever
 setup ran, even when setup failed, so it must cope with a half-made or
 missing container (`rm -f … || true`). A `try` hook is refused where a
-value runs through Harbor: there the agent is in a container the host
+configuration runs through Harbor: there the agent is in a container the host
 cannot prepare, so that setup belongs in the fixture's image.
 
-A hook that branches on an axis to change what the agent sees is hiding
-part of a value from Auspex, which cannot hash it; put that difference
-in the value.
+A hook that branches on a Configuration's name to change what the agent
+sees is hiding part of the Configuration from Auspex, which cannot hash
+it; put that difference in what the Configuration sets or lays.
 
 ### The program template
 
 An exam whose every configuration is a vendor's agent needs no
-`program.nb` (every value of one axis names an `agent` other than nb);
+`program.nb`;
 any other exam must have one.
 
-`program.nb` is the nb program a value that runs nb is given, with
+`program.nb` is the nb program a configuration that runs nb is given, with
 `{{prompt}}`, `{{stage}}` (the stage's id), `{{work}}` (the
 checkout), `{{provider}}`, `{{model}}`, `{{harness}}`,
-`{{configuration}}`, `{{scenario}}`, `{{try_number}}`, `{{axis.<name>}}` and
+`{{configuration}}` (its name), `{{scenario}}`, `{{try_number}}` and
 `{{param.NAME}}`. A vendor's agent takes the stage's prompt as its
 instruction and never sees the template.
 
@@ -519,8 +551,8 @@ checks/*.sh      the fixture's own checks (builds, tests pass); joined to every 
 repo/            the checkout source; the only thing copied into the work directory
 ```
 
-Auspex checks the fixture out before each try, lays the values' files
-over it, runs the try's setup hook, and commits. In order, per stage: nb
+Auspex checks the fixture out before each try, lays the configuration's
+files over it, runs the try's setup hook, and commits. In order, per stage: nb
 compiles the program on the host (a program it refuses loses the try),
 the workspace is restored (unless chained), the agent runs, and the diff
 is collected as the stage ends. What is copied is `repo/` less `.git`,
@@ -630,8 +662,9 @@ names it, and a check is in one list at most:
   } }
 ```
 
-A Check may carry `"when": "<axis> = <value>"` (`!=`, and several terms
-joined by `and`; `scenario` beside the Axes): where
+A Check may carry `"when": "configuration = <name>"` or
+`"when": "scenario = <id>"` (`!=`, and several terms joined by `and`):
+it names Configurations and Scenarios, never a label. Where
 it does not hold the Check does not apply, no script runs, no judge is
 asked, and it counts toward nothing.
 
@@ -647,7 +680,7 @@ because a number can move with nothing re-run.
 
 Every id a report prints carries a sentence beside it. An exam takes a
 `description`, a stage an `about` (without one, the first line of its
-prompt), a value a `note`. A check takes `description` as a field beside
+prompt), a configuration a `note`. A check takes `description` as a field beside
 its spec, and a script check must have one, because from outside a
 script says nothing:
 
@@ -687,9 +720,9 @@ nudge, the oracle) has none, and so does one that found nothing.
 Hooks and script checks get the stage in the environment:
 `AUSPEX_EXAM_DIR`, `AUSPEX_FIXTURE` (the fixture's directory, so a
 script can read its `fixture.json`), `AUSPEX_EXAM` (its id),
-`AUSPEX_CONFIGURATION` (the configuration's key, `axis=value,…`),
+`AUSPEX_CONFIGURATION` (the configuration's name),
 `AUSPEX_SCENARIO` (the Scenario's id, empty in an Exam with one),
-`AUSPEX_AXIS_<NAME>` and `AUSPEX_PARAM_<NAME>`, `AUSPEX_STAGE` (the
+`AUSPEX_PARAM_<NAME>`, `AUSPEX_STAGE` (the
 stage's id), `AUSPEX_TRY_NUMBER` (the try's number), `AUSPEX_ATTEMPT_DIR`,
 `AUSPEX_WORK`, `AUSPEX_STAGE_JSON`, `AUSPEX_EXPECT`,
 `AUSPEX_TRANSCRIPT`, `AUSPEX_DIFF`, `AUSPEX_RUNNER`, `AUSPEX_NB`,
@@ -697,7 +730,7 @@ stage's id), `AUSPEX_TRY_NUMBER` (the try's number), `AUSPEX_ATTEMPT_DIR`,
 script check through Harbor also gets `AUSPEX_EVIDENCE_<SERVICE>` for
 each service the fixture collects from (`image.collect`). A
 configuration hook, which runs once and not per try, gets `AUSPEX_EXAM`,
-`AUSPEX_CONFIGURATION`, `AUSPEX_SCENARIO`, `AUSPEX_AXIS_<NAME>`,
+`AUSPEX_CONFIGURATION`, `AUSPEX_SCENARIO`,
 `AUSPEX_EXAM_DIR` and `AUSPEX_RUNNER`, once for each Scenario. A script exits 0, 1 or 2 for pass, fail or
 needs-judge, and its first line of output is the reason; any other exit
 is `error`, never a fail.
@@ -888,7 +921,7 @@ from a check that asks a model, and `list` says so.
 
 ## Coding agents
 
-A value that names an `agent`, or says `"route": "harbor"`, runs through
+A configuration that names an `agent`, or says `"route": "harbor"`, runs through
 [Harbor](https://github.com/harbor-framework/harbor), in a container
 built from the fixture's image, instead of running nb on this machine.
 The agent is a vendor's own CLI at a pinned version (`claude-code`,
@@ -913,7 +946,7 @@ configuration, or run that stage on nb.
 ```
 
 and the fixture describes its image: `"image": {"from": …, "run": […],
-"env": {…}}`, in which auspex commits `repo/` (with the values' files
+"env": {…}}`, in which auspex commits `repo/` (with the configuration's files
 laid over it) and installs the agent at its pin, so a trial installs
 nothing and needs no network to start.
 

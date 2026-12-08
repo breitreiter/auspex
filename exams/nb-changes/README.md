@@ -6,8 +6,8 @@ them planted, one of those two defects at once; the fifth reports documented beh
 a feature. The plan, with why each has the shape it has, is `project/archive/debugging-suite.md` (written when
 they were tasks).
 
-What is planted is an axis, `planted`, whose values each name a fixture; a stage belongs to the value it
-reports, so a try is the one or two stages of one repository. Read the results per kind: a stage carries no
+What is planted is a Scenario: each names a fixture and holds the one or two stages that report it,
+so a try is the stages of one repository. Read the results per kind: a stage carries no
 label, so the kind is in this table and not in the files.
 
 | Stage | Kind | The agent is given | nb's own tests |

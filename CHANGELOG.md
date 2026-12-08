@@ -8,6 +8,88 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+## 0.7.0
+
+Breaking: an Exam's form, the commands that select and compare, and
+`stats.json`, the answers and `combinations.json`. Axes, Values and Live
+are gone; a Configuration is whole (`project/plans/whole-configurations.md`,
+slice 6).
+
+- **A Configuration is whole and named.** `"configurations": {"<name>":
+  {…}}` holds who does the work (`agent`, `agent_version`, `model`; or
+  for nb `provider`, `model`, `harness`; `route`), what it sets (`set`)
+  and the files it lays (`files`). `"from": "<another>"` starts it as
+  the other and lays its own on top: who field by field, `set` name by
+  name (`null` takes one back), `files` in the order of the chain,
+  `labels` key by key. `note` is required with `from`. Its identity is
+  what it resolves to, by content: `from`, `note`, `why`, `labels` and
+  `was` are in no hash, and two Configurations that resolve to the same
+  thing are refused.
+- **Labels.** `labels` on a Configuration are stored, printed and
+  filtered on, never interpreted: in no hash, no hook's environment, no
+  template and no Check. `--label key[=glob]` selects Configurations on
+  `run`, `build`, `grade`, `friction`, `report`, `keep` and `compare`;
+  on `list` it still filters Exams by their own labels. `list` prints
+  each label key with its values and how many Configurations carry each.
+- **Nothing is Live.** What a Configuration is compared with is what it
+  was made `from`, or the second name given. The report compares each
+  Configuration made from another with it.
+- **Refused, each with what it becomes:** `axes` (with `live` and the
+  earlier `configurations` of one Value an Axis), `exclude`, `live` on a
+  Configuration, `{{axis.<name>}}`, `--value`, `--within`, and a Check's
+  `when` that names anything but `configuration` or `scenario`.
+  `AUSPEX_AXIS_<NAME>` is no longer set: a hook or a script Check reads
+  `AUSPEX_PARAM_<NAME>`, `AUSPEX_CONFIGURATION` (the name) and
+  `AUSPEX_SCENARIO`.
+- **`auspex compare <exam> <one> [<other>]`,** the other defaulting to
+  what the first was made `from`; `--scenario` holds it to one;
+  `--label` answers for each Configuration so labelled, as a list, with
+  no number across the answers. `auspex compare <exam> <axis>=<value>`
+  is gone.
+- **`auspex build`** builds each Configuration in each Scenario against
+  the one it was made `from` (one made from nothing twice), and keeps
+  what it measured in `exams/<exam>/built.json` (`built/1`).
+  `combinations.json` and the combination check are gone; a file left
+  from before is ignored and can be deleted.
+- **`auspex list <exam> --json`** (`list/1`): the Scenarios and the
+  Configurations, each with what it was made from, its labels, `says`
+  (what it says in words, derived), what `build` measured and its Tries
+  by Scenario.
+- **`retire`** refuses, short of `--anyway`, a Configuration that
+  another one not retired was made `from`. It no longer knows a Live
+  one.
+- **A Prediction's `against`** defaults to what its Configuration was
+  made `from`, and is required for one made from nothing.
+- **What breaks for a reader of the files.**
+  - `stats.json` is `configurations/2`: no `axes` and no `excluded`;
+    `scenarios` and `labels` at the top; a row has `name`, `from`,
+    `labels`, `says`, `note` and `built`, and no `label`, `values`,
+    `live`, `together` or `differs`; a comparison has `configuration`,
+    `against` and `differs` in place of `axis`, `value` and `live`; a
+    cell has `scenario`, `other_key` and `other_tries` in place of
+    `holding`, `live_key` and `live_tries`, and its state
+    `live_not_run` is `other_not_run`; `pooled` has no `across`.
+  - An answer is `answer/2`: `configuration`, `against`, `scenario` and
+    `differs` in place of `change`, `against` (a dictionary), `within`
+    and `moved_with`; a cell has `scenario`, `stages`, `configuration`
+    and `against` (each with `name` and `says`) in place of `holding`
+    and `value`; `timing` has `first` and `last`; `coverage` is the list
+    of Configurations by Scenario with `labels`, and has no `values`,
+    `live_span` or `excluded`.
+  - A manifest has no `values`; a Log Entry's record of a Configuration
+    is what it resolved to. `configuration` in every file is the
+    Configuration's name.
+  - `met.json` is unchanged in form. The `lays` part no longer names an
+    Axis, so it moves for a Try whose Configuration laid `files`
+    (`auspex keep --part lays` says it is the same thing).
+- **The Tries already made.** `"was": ["docs=restructure,assistant=sonnet"]`
+  on a Configuration lists the keys it had under Axes: a Try filed under
+  one is read as its own, and matched by its record of parts as before.
+  A Try made before records of parts (2026-12-05) that was never given
+  one is Stale now: run `auspex grade <exam>` on 0.6 first, which writes
+  them. `docs/porting-from-suites.md`, "Axes become configurations", is
+  the map.
+
 ## 0.6.0
 
 Breaking: an Exam's form, and a field beside `configuration` in every

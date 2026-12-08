@@ -129,14 +129,15 @@ auspex setup --check                 # agent: confirm "job nb: ready (gemini)"
 auspex run readme-answers            # if it stops part way, run it again
 auspex grade readme-answers
 auspex report readme-answers         # then open reports/readme-answers/explore/summary.md
-auspex compare readme-answers docs=for-scripts   # the same comparison as JSON
+auspex compare readme-answers for-scripts   # the same comparison as JSON
 ```
 
 `readme-answers` asks Gemini Flash-Lite six questions about the
-playground's CLI, answered from its README alone. Its `docs` axis has two
-values: `as-shipped`, the live value, is the README as it ships, and
-`for-scripts` adds a section on using the CLI from a script. The report
-shows how `for-scripts` differs from `as-shipped`, try against try.
+playground's CLI, answered from its README alone. It has two
+configurations: `as-shipped` is the README as it ships, and
+`for-scripts`, made from it, adds a section on using the CLI from a
+script. The report shows how `for-scripts` differs from `as-shipped`,
+try against try.
 
 The run is 48 requests. On Gemini's free tier that costs nothing, though
 Google may use free-tier requests to improve its models. The free tier
@@ -150,12 +151,12 @@ stage's `stderr.txt` under `bank/readme-answers/` has Google's
 project". Nothing was spent. Either make a key in a new project in AI
 Studio, or use OpenAI, which is paid: a few cents for the whole run on
 GPT-5.4 nano. For OpenAI, add the provider in setup as *OpenAI*, keep the
-name `openai`, and run the exam's `openai` value in place of the first
-`run`:
+name `openai`, and before the first `run` change who does the work in
+`exams/readme-answers/exam.json`, on `as-shipped` (`for-scripts` is made
+from it, so it follows):
 
-```bash
-auspex run readme-answers --value assistant=openai
-auspex run readme-answers --value assistant=openai --value docs=for-scripts
+```json
+"as-shipped": { "provider": "openai", "model": "gpt-5.4-nano", …
 ```
 
 `grade`, `report` and `compare` are then as above. The report and
@@ -184,7 +185,7 @@ you the cost. These commands are free:
 
 ```bash
 auspex list <id>               # validates the exam and shows its configurations
-auspex build <id>              # shows what each value changes, with nothing run
+auspex build <id>              # shows what each configuration changes against the one it was made from, with nothing run
 ```
 
 Commit the exam and its fixtures before the run you pay for. `auspex run`

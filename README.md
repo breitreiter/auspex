@@ -30,10 +30,10 @@ one good attempt doesn't mean the problem is gone.
   [Harbor](https://github.com/harbor-framework/harbor), one container
   per try, each pinned to a version. Each try gets a fresh checkout of a
   fixture repository, with your MCP server, skill, docs or prompt laid
-  into it or served beside it. What is under test is declared as axes:
-  the docs, the agent and model, the repository. A configuration is one
-  value on each, so two configurations that differ only in the docs
-  measure the docs.
+  into it or served beside it. What is under test is declared as configurations,
+  each whole and named: who does the work, what it sets and the files it
+  lays. One made `from` another says only what it changes, so two
+  configurations that differ only in the docs measure the docs.
 - **Assistants and conversations.** For an in-product assistant, a
   chatbot or a headless job, Auspex bundles a lightweight harness: you
   supply the system prompt, the tools and the model, from any local or
@@ -62,10 +62,10 @@ itself, never from the agent's own report.
 
 Numbers as files (`stats.json`, `results.jsonl`) and a plain markdown
 summary, with a viewer (`View/`) for reading tries, transcripts and
-comparisons on a page. Mark the value in use as live on its axis, and
-every other value of that axis is compared with it, try against try,
-with every other axis held: better, worse or the same, and whether the
-tries made can confirm it. A comparison says what it could not have
+comparisons on a page. A configuration made `from` another is
+compared with it, try against try, in each scenario and read across
+them: better, worse or the same, and whether the tries made can confirm
+it. A comparison says what it could not have
 shown, so "no difference" can't stand in for "couldn't tell". No model
 writes any of it; a judge's role ends at a label and a quote.
 
@@ -122,13 +122,13 @@ auspex report <exam>   # reports/<exam>/explore/summary.md
 ## Documentation
 
 - [`docs/agent.md`](docs/agent.md): install to first report, for you and your agent
-- [`docs/cli.md`](docs/cli.md): every command and flag; tries, what is live, the report
-- [`docs/configuration.md`](docs/configuration.md): exams, stages, axes and values, fixtures, checks, judges, and the machine's config
+- [`docs/cli.md`](docs/cli.md): every command and flag; tries, what is compared, the report
+- [`docs/configuration.md`](docs/configuration.md): exams, stages, configurations and labels, fixtures, checks, judges, and the machine's config
 - [`docs/network.md`](docs/network.md): what a coding agent's container can reach, and why
 - [`docs/service-fixtures.md`](docs/service-fixtures.md): a fixture that brings an API or a docs site the agent can call and cannot read
 - [`docs/podman.md`](docs/podman.md): running coding agents on rootless podman, the one engine
 - [`docs/porting-to-agent-neutral.md`](docs/porting-to-agent-neutral.md): what a fixture needs for a coding agent to run in it
-- [`docs/porting-from-suites.md`](docs/porting-from-suites.md): moving an exam of the earlier shapes to stages and axes
+- [`docs/porting-from-suites.md`](docs/porting-from-suites.md): moving an exam of the earlier shapes (suites, variants, axes) to stages and configurations
 
 ## What it is not
 

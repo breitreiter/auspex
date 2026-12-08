@@ -16,8 +16,8 @@ running anything; none is there yet.
 
 | | |
 |---|---|
-| axes | `workspace`: three exams repositories, each a fixture, each asking for one exam (below). `docs`: what of proctor's repository the agent can read. `assistant`: `qcoder`, nb on the local qwen3-coder model in a container (`../runners/container.sh`), and `haiku`, nb on Claude Haiku 5.5 |
-| configurations | six named: each value of `docs` in each workspace, on `qcoder`. `haiku` is a hosted model, so no configuration names it until its spend is agreed |
+| scenarios | three exams repositories, each a fixture, each asking for one exam (below): `stock`, `ledger`, `widgets` |
+| configurations | `docs` and `docs-and-examples`: what of proctor's repository the agent can read (the configuration's `files`), each on nb with the local qwen3-coder model in a container (`../runners/container.sh`). No configuration names a hosted model until its spend is agreed |
 | tries | 3 of each configuration: 18 in all, each the one stage of its workspace |
 
 Both values of `docs` pin the same proctor revision as their `files`, laid

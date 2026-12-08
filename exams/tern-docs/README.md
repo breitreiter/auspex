@@ -5,8 +5,8 @@ Does a restructure of an API's documentation change what a coding agent builds f
 Claude Code on Sonnet implements one function at a time in a small shop's Python backend
 (`fixtures/tern-shop`), against Tern, an invented parcel carrier. Tern's sandbox API runs beside the agent at
 `localhost:8081`, the same in every configuration. Tern's docs site runs at `localhost:8080` and serves what the
-`docs` axis sets (the fixture's `DOCS` parameter, a tree of pages under `values/docs/`). `as-shipped` is live.
-The three configurations differ only in that value:
+configuration sets (the fixture's `DOCS` parameter, a tree of pages under `values/docs/`). `restructure` and `no-docs` are made `from` `as-shipped`.
+The three configurations differ only in that parameter:
 
 | `docs` | Docs |
 |---|---|
@@ -45,7 +45,7 @@ The fixture's README lists what is planted and why.
 
 ## What the report will not say
 
-The report compares each `docs` value with the live one try against try, on how many of a try's correctness checks held and how many of its
+The report compares `restructure` and `no-docs` with `as-shipped` try against try, on how many of a try's correctness checks held and how many of its
 steps were flagged as friction. So:
 
 - `current-endpoint` is a quality check: reported, and deciding nothing.
@@ -62,7 +62,7 @@ exams/tern-docs/reference/shakedown.sh               # every check passes on the
 exams/tern-docs/reference/shakedown.sh --unsolved    # acceptance fails everywhere
 exams/tern-docs/reference/shakedown.sh --v1          # current-endpoint fails; acceptance passes
 exams/tern-docs/reference/shakedown.sh --kilograms   # acceptance fails on the two quote stages
-auspex build tern-docs                                # what each docs value hands the image build; nothing run
+auspex build tern-docs                                # what each configuration hands the image build, against as-shipped; nothing run
 auspex run tern-docs                                  # the three named configurations: 6 tries of 6 stages on Sonnet, real API spend
 ```
 

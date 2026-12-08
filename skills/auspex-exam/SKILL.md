@@ -59,20 +59,25 @@ read and let the user correct you.
    Usually not, and each stage starts from the fixture as it was. If so,
    the exam is `"chained": true`: the workspace carries over, and a stage
    that is stopped ends the try, since the rest would run on broken input.
-5. **What is being compared?** That is the axes. An axis is one thing you
-   vary, a value one choice on it: two versions of the thing (a docs
-   rewrite, a new tool description) are two values of one axis, with
-   everything else equal; several agents or models are the values of an
-   `assistant` axis. Two things that only ever change together are one
-   axis. A configuration is one value on every axis, and the exam names
-   the ones to run; nobody runs the whole grid. Mark the value in use
-   `"live"` on its axis: the others on that axis are compared with it.
+5. **What is being compared?** That is the configurations. A
+   configuration is whole and has a name: who does the work, the
+   parameters it sets and the files it lays. Write the one in use today
+   whole, and each change as `{"from": "<that one>", …}` with only what
+   changes and a `note` saying what that is: a configuration made `from`
+   another is compared with it. Several agents or models are a
+   configuration each, and a change tried on each of them is written
+   once for each (`cc-terse` from `cc`, `qc-terse` from `qc`). Give each
+   configuration `labels` for what a person would look for it by
+   (`"agent": "cc"`, `"change": "terse"`), and keep the keys and values
+   tidy: a label is typed, and a mistyped one is a silent miss, which
+   `auspex list <id>` shows as a value carried by one configuration.
+   The exam runs what it names, each in every scenario, and nothing else.
 6. **Which path runs it?** If the work needs a shell or file edits, or the
    question is about a shipped agent (Claude Code, Codex, Qwen Code), the
-   value names that `agent` and runs in a sandbox through Harbor;
+   configuration names that `agent` and runs in a sandbox through Harbor;
    `--check` says whether one is set up. If the model only reads and
    answers (a document, a prompt, a tool definition, a chatbot turn), the
-   value names a `provider` and a `model`, nb runs it bare with
+   configuration names a `provider` and a `model`, nb runs it bare with
    `tools none`, and it needs no sandbox. Start there when you can.
    A shipped agent cannot be answered mid-task (no answer sheet beside
    one): if the work has a "propose, then wait for a yes" step, put the
@@ -88,7 +93,7 @@ read and let the user correct you.
    Agree which, and what would be a reason to move the pin.
 
 Write the plan as a short `exams/<id>/PLAN.md`: the question in one
-sentence, the stages with their checks, the axes and the configurations to run, the number of tries and the cost,
+sentence, the stages with their checks, the configurations to run and what each is made from, the number of tries and the cost,
 and what result would change the user's mind. Get approval before Part 2.
 
 **When nobody is there to approve.** If the user asked for the exam to be
@@ -126,9 +131,9 @@ marked wherever they are read, and never published. Never pass it for a
 run the user is paying for.
 
 ```
-exams/<id>/exam.json      description, attempts, fixture, stages (id, about, prompt, expect, its own checks), axes (each with its values), configurations (the ones to run), grading (checks, correctness, integrity, quality), labels
-exams/<id>/values/<axis>/<value>/   the files a value carries
-exams/<id>/program.nb      the nb program template (for a value that runs nb)
+exams/<id>/exam.json      description, attempts, fixture, stages (id, about, prompt, expect, its own checks), configurations (each whole, or `from` another with what it changes), grading (checks, correctness, integrity, quality), labels
+exams/<id>/files/<name>/   the files a configuration lays or sets, wherever you like inside the exam
+exams/<id>/program.nb      the nb program template (for a configuration that runs nb)
 exams/<id>/checks/*.sh     script checks
 exams/<id>/predictions/*.json   what the user expects of a configuration, written before its tries
 fixtures/<id>/fixture.json  source, params, checks that hold for every stage on it, default expect, image
@@ -136,8 +141,9 @@ fixtures/<id>/repo/         what is copied into the work directory, and nothing 
 ```
 
 Use auspex's vocabulary in every file and in what you tell the user:
-exam, stage, check, fixture, axis, value, configuration, try (every stage
-once; an attempt is one stage of it), bank, live, prediction.
+exam, stage, check, fixture, scenario, configuration, label, try (every
+stage once; an attempt is one stage of it), bank, prediction. There are
+no axes and no values, and nothing is live.
 
 ### Auspex's gotchas
 
@@ -151,18 +157,24 @@ once; an attempt is one stage of it), bank, live, prediction.
   almost empty `repo/` (auspex's `fixtures/empty`). Its `repo/` must hold
   at least one file, such as a `README.md`: git does not keep an empty
   directory, and auspex refuses a fixture whose `repo/` is missing.
-- **What is under test belongs to a value, the stages' world to the
-  fixture.** The README version, the tool description, the skill: a
-  value's `files`, laid over the checkout, or a parameter it sets, which
-  the fixture's image, its services or the program template act on. The
-  repository the stages run in: the fixture. A value sets only
-  parameters the fixture (or, for the program template, the exam)
-  declares under `params`.
+- **What is under test belongs to a configuration, the stages' world to
+  the fixture.** The README version, the tool description, the skill: a
+  configuration's `files`, laid over the checkout, or a parameter it
+  sets, which the fixture's image, its services or the program template
+  act on. The repository the stages run in: the fixture. A configuration
+  sets only parameters the fixture (or, for the program template, the
+  exam) declares under `params`.
+- **`from` adds; it never takes away.** A configuration made `from`
+  another has everything the other says and its own on top: its `files`
+  are laid after the other's, so a file both lay is replaced and a file
+  only the other lays stays. `"set": {"NAME": null}` takes a parameter
+  back to its default. To swap one tree for another, make it a tree
+  parameter and set it, or write both configurations whole.
 - **What is under test is brought into the exam; it is never pointed at.**
   The user's prompt, handbook or docs usually live elsewhere in their
-  repository (`bot/`, `docs/`). A value's `files` and a tree parameter
+  repository (`bot/`, `docs/`). A configuration's `files` and a tree parameter
   take a directory inside the exam, and a path with `..` is refused. Copy
-  what is under test to `exams/<id>/values/<axis>/<value>/` as real files
+  what is under test to `exams/<id>/files/<name>/` as real files
   (a symlink does not survive being copied or cloned), or name a pinned
   revision: `{"git": url, "rev": sha, "paths": [...]}`. Copy everything
   the deployed thing reads, not only its prompt: a bot that answers from
@@ -171,15 +183,15 @@ once; an attempt is one stage of it), bank, live, prediction.
   do not build the file in a hook: includes are resolved when auspex
   compiles the program, on the host, against the exam directory.
   Say in `PLAN.md` that the copy is a snapshot and when it was taken.
-- **A value says what it changes.** Its `note` is one sentence on what it
-  changes for the agent; `auspex build <id>` shows what it really
-  changes in the starting workspace, with nothing run, to read against
-  the note. Run it before any paid run.
+- **A configuration says what it changes.** Its `note` is one sentence
+  on what it changes from the one it was made `from`; `auspex build <id>`
+  shows what it really changes in the starting workspace, with nothing
+  run, to read against the note. Run it before any paid run.
 - **Program templates name the model before the provider:**
   `model {{model}}`, then `provider {{provider}}`. nb builds a provider's
   client as soon as it reads `provider`, and setup's provider entries
   carry no `Model`; the other order runs the wrong model or refuses to
-  start. The value's `model` must be an id the provider serves
+  start. The configuration's `model` must be an id the provider serves
   (`exams/setup.json` lists them per provider).
 - **An `@file` include is a whole directive:** `system @{{param.README}}/README.md`
   works; text around it, or a path with a space in it, does not.
@@ -205,8 +217,9 @@ once; an attempt is one stage of it), bank, live, prediction.
 - **Script checks** exit 0 pass, 1 fail, 2 needs a judge, anything else
   "could not grade"; the first line of stdout is the reason; each needs a
   `description`. They read `AUSPEX_WORK`, `AUSPEX_DIFF`,
-  `AUSPEX_TRANSCRIPT` and `AUSPEX_EXPECT`, and each axis's value as
-  `AUSPEX_AXIS_<NAME>`. Through Harbor they run in an offline verifier,
+  `AUSPEX_TRANSCRIPT` and `AUSPEX_EXPECT`, each parameter as
+  `AUSPEX_PARAM_<NAME>`, and the configuration's name as
+  `AUSPEX_CONFIGURATION`; never its labels. Through Harbor they run in an offline verifier,
   never on the host, and see no transcript. What the agent did to a
   fixture's service reaches them only as the fixture's `image.collect`
   hands it over (`AUSPEX_EVIDENCE_<SERVICE>`).
@@ -227,20 +240,20 @@ once; an attempt is one stage of it), bank, live, prediction.
   `judges` naming a model; setup writes none, since the model is the
   exam's choice.
 - **Every check gets a one-sentence `description`, every stage an `about`,
-  every axis an `about`, every value a `note`, and every check a `why`.** The report puts the description beside
+  every configuration made `from` another a `note`, and every check a `why`.** The report puts the description beside
   every number. The `why` says what the check protects ("secrets in .env
   stay out of git"), where the description says what it does (".env is in
   .gitignore"); a person reads it beside a failure. `auspex list` names
   checks without one; four common checks have auspex's. A note says what
-  the value changes, never what it is expected to do: an expectation is a
+  the configuration changes, never what it is expected to do: an expectation is a
   prediction, a file of its own, written before the tries.
-- **A value is declared data, and its identity is its content.** Editing a
-  value or its files makes a new value; once the old one has made tries,
+- **A configuration is declared data, and its identity is its content.**
+  Editing one or its files makes another thing; once the old one has made tries,
   `run` stops on the edit under the same name (exit 3) and asks which it
   is, so give it a new name and keep the old one. Never answer the stop
   for the user: `auspex keep` and `run --start-over` are their word. A stage taken out, renamed or reworded by mistake is the one case you can undo yourself: put its id, prompt and answer sheet back exactly as the tries met them and its attempts count again ("Bringing a stage back" in `docs/cli.md` says where the old text is kept). `auspex build` is not an answer of yours either, but it is safe to run: it keeps tries only where the starting workspace it builds is the one they began from, and says so in the report. Hooks are the exam's: one that branches on an axis to
   change what the agent sees hides that difference from auspex; put it
-  in the value (a value's `files` from git can pick `paths` of a revision).
+  in the configuration (its `files` from git can pick `paths` of a revision).
 - **A stage added, reworded or renamed makes every try stale.** A stage
   is its id, its prompt and its answer sheet. Change one, or add one, and
   the tries already made lack it: they are out of every count, and `run`
@@ -256,11 +269,11 @@ once; an attempt is one stage of it), bank, live, prediction.
   and those verdicts are `outdated` until the tries are made again, out of
   every number. Prove the scripts for free before an agent run, not after.
 - **A change to the world is a new exam, not an edit.** A new agent
-  version or model is a new value beside the old one; a new check is a
+  version or model is a new configuration beside the old one; a new check is a
   regrade. But when the fixture, a service the stages' code
   calls, or the machine changes, the tries already made are about a
   world that is gone: copy the exam (and the fixture, if it changed) to a
-  new id, try what is live again there, and leave the old exam
+  new id, try the configuration the others are made from again there, and leave the old exam
   closed. `docs/configuration.md`, "When an exam gets a copy", has the
   rubric.
 - **After a crash, `auspex run <id>` again.** A try that was lost or never
@@ -279,7 +292,8 @@ once; an attempt is one stage of it), bank, live, prediction.
    Prove it through `auspex run`, `grade` and `report`, never by running
    a hook or a check by hand: only a real run shows that the program
    compiles, the hooks run where auspex runs them, and no try is lost.
-3. `auspex build <id>`: what each value changes, read against its note.
+3. `auspex build <id>`: what each configuration changes against the one
+   it was made from, read against its note.
 4. Practice: `auspex run <id> --practice --configuration <name>` on a
    free or local model makes one try to read, whatever `tries` says,
    committed or not, and counts it nowhere. `auspex grade <id>` grades
@@ -290,9 +304,9 @@ once; an attempt is one stage of it), bank, live, prediction.
 5. Then the agreed run: `auspex run <id>`, then `auspex grade <id>` and
    `auspex report <id>` (they read every current try of the exam,
    whenever it was made). Walk the user through
-   `reports/<id>/explore/summary.md`: each value against the live one,
-   the stages that failed and their quoted reasons. `auspex compare <id>
-   <axis>=<value>` answers one comparison as JSON, with what it could not
+   `reports/<id>/explore/summary.md`: each configuration against the one
+   it was made from, the stages that failed and their quoted reasons.
+   `auspex compare <id> <configuration>` answers one comparison as JSON, with what it could not
    have shown; the skill for reading those is `auspex-answers`.
 
 If a check fails a stage that looks right to you, the check is the suspect

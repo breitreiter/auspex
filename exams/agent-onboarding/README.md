@@ -25,8 +25,8 @@ solve the onboarding in advance.
 
 | | |
 |---|---|
-| axes | `project`: three chatbot projects, each a fixture, with one request each (below). `assistant`: `qwen`, Qwen Code 0.25.2 on the local `qwen3-coder-next`, the free shakedown (`../code-change/hooks/ensure-model.sh` loads the model). `sonnet`, Claude Code 2.1.301 on `claude-sonnet-5-5`: hosted, its spend agreed first |
-| configurations | `qwen.toolshed`, `qwen.allotment`, `qwen.bikekitchen`, and the same three for `sonnet`; a try is the one stage of its project |
+| scenarios | three chatbot projects, each a fixture, with one request each (below): `toolshed`, `allotment`, `bikekitchen` |
+| configurations | `qwen-revised`: Qwen Code 0.25.2 on the local `qwen3-coder-next`, the free shakedown (`../code-change/hooks/ensure-model.sh` loads the model), given the revised skill. `sonnet-revised`: Claude Code 2.1.301 on `claude-sonnet-5-5`, hosted, its spend agreed first. `qwen` and `sonnet` are made from those with the skill as it was at the pinned revision (`SKILL_REV`). Labels: `assistant`, `skill`. Each runs in every scenario; a try is the one stage of its project |
 | tries | `tries: 3` in `exam.json`: 9 for each assistant |
 | wall | 45 minutes per stage (`limits.wall_ms`) |
 
@@ -145,7 +145,7 @@ reference through Harbor's oracle agent, with `reference/solve.sh` and
 ```bash
 dotnet build
 exams/agent-onboarding/reference/shakedown.sh      # optional, ~3 min
-auspex run agent-onboarding --value assistant=qwen  # the free local one, in each project; without --value, sonnet's too, which is paid
+auspex run agent-onboarding --label assistant=qwen  # the free local ones, in each project; without --label, sonnet's too, which is paid
 auspex grade agent-onboarding
 auspex report agent-onboarding
 ```
