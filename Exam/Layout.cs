@@ -18,8 +18,8 @@ static class Layout
     public const string BuildsDir = ".auspex/builds";
     /// <summary>In a try: what its setup hook did to the checkout, as a patch.</summary>
     public const string SetupPatchFile = "setup.patch";
-    /// <summary>Beside exam.json: which configurations of several values `auspex build` found to be their values put together, and which not.</summary>
-    public const string CombinationsFile = "combinations.json";
+    /// <summary>Beside exam.json: what `auspex build` measured each configuration to change (built.json). combinations.json was what it wrote under axes, and is still left out wherever built.json is.</summary>
+    public const string CombinationsFile = "combinations.json", BuiltFile = "built.json";
 
     public const string AuspexConfigFile = "auspex.json";
     public const string ExamFile = "exam.json";

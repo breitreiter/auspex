@@ -6,8 +6,8 @@ using static Auspex.View.Pages;
 namespace Auspex.View;
 
 /// <summary>
-/// The page of an exam with axes, as designed on the canvas (2026-11-26 and 27): the configurations the exam names, each
-/// against what is live on five measures; its predictions and how each change came out; its axes, stages and checks.
+/// The page of an exam, as designed on the canvas (2026-11-26 and 27): its configurations, each against the one it was
+/// made from on five measures; its predictions and how each change came out; its stages and checks.
 /// Every number is auspex's (Measured.cs): this page places and words them, and where a dot sits on a strip is layout,
 /// not a count. Nothing here changes anything: a write is asked of the CLI or of the agent the person works with.
 /// </summary>
@@ -48,7 +48,7 @@ static class ExamPage
                 .Append(EarlierLink(e));
             return Close(page);
         }
-        var named = stats.Configurations.Where(c => c.Name is not null).ToList();
+        var named = stats.Configurations;
         var asOf = DateTime.UtcNow.ToString("d MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture);
         var (tries, lost) = (named.Sum(c => c.Tries?.Tries ?? 0), stats.Lost.Count);
 
@@ -57,7 +57,7 @@ static class ExamPage
             .Append(e.Description is { } d ? $"<p class=\"desc\">{E(d)}</p>" : "")
             .Append("<dl class=\"facts\">")
             .Append(Fact("Configurations", named.Count(c => c.Retired is null) + (named.Count(c => c.Retired is not null) is > 0 and var gone ? $" <span class=\"dim regular\">· {gone} retired</span>" : ""))).Append(Fact("Predictions", (stats.Predictions?.Count ?? 0).ToString()))
-            .Append(Fact("Axes", stats.Axes.Count.ToString())).Append(Fact("Stages", stats.Stages.Count.ToString()))
+            .Append(stats.Scenarios.Count > 0 ? Fact("Scenarios", stats.Scenarios.Count.ToString()) : "").Append(Fact("Stages", stats.Stages.Count.ToString()))
             .Append(Fact("Tries", tries + (lost > 0 ? $" <span class=\"dim regular\">· {lost} lost</span>" : "")))
             .Append(Fact("As of", asOf)).Append("</dl></header>");
 
@@ -66,7 +66,6 @@ static class ExamPage
 
         Configurations(page, root, e, exam, stats!, named);
         Predictions(page, e, stats.Predictions ?? [], named, "A prediction captures how you expect a new configuration to behave. Using them helps keep your experimentation focused and honest.", "No predictions for this exam.");
-        Axes(page, exam);
         Stages(page, stats);
         Checks(page, exam, stats);
 
@@ -80,42 +79,39 @@ static class ExamPage
 
     static void Configurations(StringBuilder page, string root, Exam e, P.Exam exam, P.ConfigurationsFile stats, List<P.ConfigurationRow> named)
     {
-        Section(page, "Configurations", "An exam can be run under different conditions, and each thing that can vary (like prompt or harness) is called an axis. "
-            + "A configuration is a named setup that picks one value from each axis. A configuration is marked live when it matches what you ship. "
-            + "Live is set on axis values, but some axes (like harness) are things you don't control. "
-            + "If your exam has axes like this, it may show several live configurations; these are what you ship under different conditions.");
+        Section(page, "Configurations", "A configuration is what a try ran as, whole and under a name: who does the work, what it sets and the files it lays. One made from another is compared with it.");
         page.Append("<div style=\"min-width:880px\">");
-        if (NothingLive(stats) is { } nothing && named.Any(c => c.Tries is { Tries: > 0 }))
-            page.Append($"<div class=\"said soft\" style=\"padding-bottom:12px\">{E(nothing)}</div>");
         page.Append("<div class=\"row row-head ra\"><span>Configuration</span>").Append(string.Concat(Columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
 
         foreach (var (c, i) in named.Where(c => c.Retired is null).Select((c, i) => (c, i)))
         {
             var counted = c.Tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
-            var live = LiveOf(stats, c);
+            var from = FromOf(stats, c);
+            var whole = c.From is null;
             var (mark, answer, cell, against) = Standing(root, exam, stats, c);
             var made = $"{c.Made} of {c.Wanted} {(c.Wanted == 1 ? "try" : "tries")}{(c.Lost > 0 ? $" · {c.Lost} lost" : "")}{(c.NotGraded > 0 && counted.Count > 0 ? $" · {c.NotGraded} not yet graded" : "")}";
             page.Append($"<div class=\"row ra{(i == 0 ? " first" : "")}\" style=\"padding:14px 0\"><span class=\"who\">")
                 // Ticked, a configuration is one side of a comparison of the reader's choosing (page.js); one with no counted try has nothing to compare.
-                // Live leads the line of tries, so a long name keeps the column to itself. Auspex's verdict against live is not marked here: the cells colour a confirmed change and the ticks
-                // open any comparison; a mark saying why there is nothing to compare stays.
-                .Append($"<span class=\"pick\">{(counted.Count > 0 ? $"<wa-checkbox size=\"small\" data-pick=\"{E(c.Name!)}\"{(c.Live ? " data-live" : "")} aria-label=\"Compare {E(c.Name!)}\"></wa-checkbox>" : "")}<a class=\"name\" href=\"{U($"/{e.Id}/configuration/{c.Key}")}\">{Breakable(c.Name!)}</a></span>{(c.Live || answer is not null ? "" : mark)}<span class=\"made\">{(c.Live ? mark : "")}<span class=\"small dim\">{E(made)}</span></span>")
+                // What it was made from and its labels follow the name; what it says in words is the name's title. Auspex's verdict is not marked here:
+                // the cells colour a confirmed change and the ticks open any comparison; a mark saying why there is nothing to compare stays.
+                .Append($"<span class=\"pick\">{(counted.Count > 0 ? $"<wa-checkbox size=\"small\" data-pick=\"{E(c.Name)}\"{(c.From is { } parent ? $" data-from=\"{E(parent)}\"" : "")} aria-label=\"Compare {E(c.Name)}\"></wa-checkbox>" : "")}<a class=\"name\" href=\"{U($"/{e.Id}/configuration/{c.Key}")}\" title=\"{E(c.Says)}\">{Breakable(Named(c.Name, c.Key))}</a></span>{mark}")
+                .Append($"<span class=\"made\">{(c.From is { } made_ ? $"<span class=\"small dim\">from {E(made_)}</span>" : "")}{Labels(c)}<span class=\"small dim num\">{made}</span></span>")
                 .Append("</span>");
             foreach (var column in Columns)
-                page.Append(Cell(column, counted, live, c.Live, cell, against));
+                page.Append(Cell(column, counted, from, whole, cell, against));
             page.Append("</div>");
         }
         if (named.Count(c => c.Retired is null && c.Tries?.Rows.Any(t => t.Invalid is null) == true) > 1)
             page.Append($"<div class=\"row\" style=\"display:flex;gap:14px;align-items:center;border-top-color:var(--rule)\"><wa-button id=\"compare\" size=\"small\" appearance=\"outlined\" disabled data-to=\"{U($"/{e.Id}/compare")}\">Compare</wa-button><span id=\"compare-hint\" class=\"small dim\" aria-live=\"polite\">Tick two configurations to compare them.</span></div>");
-        if (NothingLive(stats) is null)
-            page.Append($"<div class=\"row note\" style=\"border-top-color:var(--rule)\">Each cell is the change vs the live configuration with the same value on every axis that has no live value, then the median. The strip is centred on that configuration's median: a dot is one try, placed by how far it is from that median, from 200% less to 200% more, and a hollow dot is further out than that. The band is live's own spread. Colour means the change is confirmed.</div>");
+        if (named.Any(c => c.From is not null))
+            page.Append("<div class=\"row note\" style=\"border-top-color:var(--rule)\">Each cell is the change vs the configuration it was made from, in the same scenario, then the median. The strip is centred on that configuration's median: a dot is one try, placed by how far it is from that median, from 200% less to 200% more, and a hollow dot is further out than that. The band is that configuration's own spread. Colour means the change is confirmed.</div>");
         // The retired ones are out of the main list and one click away, each with its reason: nothing about them is deleted.
         if (named.Where(c => c.Retired is not null).ToList() is { Count: > 0 } retired)
         {
             page.Append($"<div class=\"row\" style=\"display:block\"><wa-details id=\"retired\" class=\"quiet\" appearance=\"plain\" summary=\"{retired.Count} retired\">")
                 .Append("<div class=\"note\" style=\"padding:10px 0 4px\">A retired configuration keeps its tries, its predictions and its comparisons. Auspex makes no new tries of it until it is brought back.</div>");
             foreach (var c in retired)
-                page.Append($"<div style=\"display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:6px 0\"><a class=\"name\" href=\"{U($"/{e.Id}/configuration/{c.Key}")}\">{E(c.Name!)}</a>")
+                page.Append($"<div style=\"display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:6px 0\"><a class=\"name\" href=\"{U($"/{e.Id}/configuration/{c.Key}")}\">{E(Named(c.Name, c.Key))}</a>")
                     .Append($"<span class=\"small dim\">retired {E(c.Retired!.Since)} · {c.Made} {(c.Made == 1 ? "try" : "tries")}</span><span class=\"soft\">{E(c.Retired.Reason)}</span></div>");
             page.Append("</wa-details></div>");
         }
@@ -125,7 +121,7 @@ static class ExamPage
         page.Append("</div></div></section>");
     }
 
-    /// <summary>A line to what the bank still holds from before the exam was stages and axes; empty when there is nothing.</summary>
+    /// <summary>A line to what the bank still holds from before the exam was stages and configurations; empty when there is nothing.</summary>
     static string EarlierLink(Exam e)
     {
         var tries = e.Earlier.Select(a => (a.Configuration, a.Staged ? "" : a.Stage, a.N)).Distinct().Count();
@@ -133,55 +129,47 @@ static class ExamPage
     }
 
     /// <summary>
-    /// Of auspex's answer about a configuration, the one setting that is that configuration itself. Auspex compares
-    /// the change wherever the exam has it, so its pooled verdict may rest on tries of other settings (another model,
-    /// say); a mark beside a configuration's name is about its own tries and nothing else (the user, 2026-11-27).
+    /// Of auspex's answer about a configuration, the one scenario that is this row's. Auspex compares the two in every
+    /// scenario and reads them as one; a mark beside a row is about its own tries and nothing else (the user, 2026-11-27).
     /// </summary>
-    internal static P.CellAnswer? Own(P.ComparisonAnswer? answer, string key) => answer?.Cells.FirstOrDefault(k => k.State == "compared" && k.Value.Configuration == key);
+    internal static P.CellAnswer? Own(P.ComparisonAnswer? answer, string key) => answer?.Cells.FirstOrDefault(k => k.State == "compared" && k.Scenario == P.Scenarios.Split(key).Scenario);
+
+    /// <summary>A configuration's labels as tags, as its author typed them.</summary>
+    internal static string Labels(P.ConfigurationRow c) =>
+        string.Concat(c.Labels.OrderBy(l => l.Key, StringComparer.Ordinal).SelectMany(l => l.Value.Select(v => $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\">{E(l.Key)}={E(v)}</wa-badge>")));
 
     /// <summary>A configuration's name that wraps after a dot and never at a hyphen: <c>sonnet-revised.</c> over <c>bikekitchen</c>.</summary>
     internal static string Breakable(string name) =>
         name.Contains('.') ? string.Join(".<wbr>", name.Split('.').Select(part => $"<span class=\"nowrap\">{E(part)}</span>")) : E(name);
 
     /// <summary>
-    /// A named configuration's standing against what is live, as auspex compares them: the mark (live, no tries yet, or
-    /// why it is not compared; never the verdict), auspex's answer, the one setting compared, and live's name.
+    /// A configuration's standing against the one it was made from, as auspex compares them: the mark (no tries yet, or
+    /// why it is not compared; never the verdict), auspex's answer, this row's scenario of it, and the other's name.
     /// </summary>
     internal static (string Mark, P.ComparisonAnswer? Answer, P.CellAnswer? Cell, string Against) Standing(string root, P.Exam exam, P.ConfigurationsFile stats, P.ConfigurationRow c)
     {
-        var live = LiveOf(stats, c);
+        var from = FromOf(stats, c);
         var counted = c.Tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
-        // Auspex's own comparison of this configuration with what is live: the verdict, and each measure.
-        var (answer, refused) = c.Live || live is null || counted.Count == 0 ? (null, null) : Measured.Compare(root, exam, key => key == "configuration" ? c.Name : null, now: true);
+        // Auspex's own comparison of this configuration with the one it was made from: the verdict, and each measure.
+        var (answer, refused) = c.From is null || from is null || counted.Count == 0 ? (null, null) : Measured.Compare(root, exam, key => key == "configuration" ? c.Name : null, now: true);
         var cell = Own(answer, c.Key);
-        var against = cell?.Against.Name ?? live?.Name ?? "live";
+        var against = c.From ?? c.Name;
 
-        var mark = c.Live ? LiveBadge(stats)
-        : counted.Count == 0 ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\">{(c.NotGraded > 0 ? "not yet graded" : "no tries yet")}</wa-badge>"
+        var mark = counted.Count == 0 ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\">{(c.NotGraded > 0 ? "not yet graded" : "no tries yet")}</wa-badge>"
         : refused is not null ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\" title=\"{E(refused)}\">not compared{(c.NotGraded > 0 ? $" · {c.NotGraded} not yet graded" : "")}</wa-badge>"
-        // Auspex's verdict against live is no badge beside a name (the user, 2026-11-30): the comparison page says it.
+        // Auspex's verdict is no badge beside a name (the user, 2026-11-30): the comparison page says it.
         : "";
         return (mark, answer, cell, against);
     }
 
     /// <summary>
-    /// The live configuration a configuration is compared with: the live value on every axis that marks one, and its own
-    /// value on every other, since those axes are held. Null when that one has no tries, or nothing is live.
+    /// The row a configuration's strips are centred on: the one it was made from, in the same scenario, or itself when
+    /// it was made from nothing. Null when that one has no tries.
     /// </summary>
-    internal static P.ConfigurationRow? LiveOf(P.ConfigurationsFile stats, P.ConfigurationRow c) =>
-        stats.Configurations.FirstOrDefault(k => k.Live && k.Tries is { Tries: > 0 } && stats.Axes.All(a => a.Live is not null || k.Values.GetValueOrDefault(a.Name) == c.Values.GetValueOrDefault(a.Name)));
+    internal static P.ConfigurationRow? FromOf(P.ConfigurationsFile stats, P.ConfigurationRow c) =>
+        stats.Configurations.FirstOrDefault(k => k.Name == (c.From ?? c.Name) && P.Scenarios.Split(k.Key).Scenario == P.Scenarios.Split(c.Key).Scenario && k.Tries is { Tries: > 0 });
 
-    /// <summary>The live badge, saying why: a configuration is live by its values, never by a mark of its own.</summary>
-    internal static string LiveBadge(P.ConfigurationsFile stats) =>
-        $"<wa-badge class=\"light light-live\" appearance=\"outlined\" title=\"{E($"Live because it has the live value on every axis that marks one: {string.Join(", ", stats.Axes.Where(a => a.Live is not null).Select(a => $"{a.Name}={a.Live}"))}.")}\">live</wa-badge>";
-
-    /// <summary>Why nothing is compared, when nothing live has tries; null when something does.</summary>
-    internal static string? NothingLive(P.ConfigurationsFile stats) =>
-        stats.Axes.All(a => a.Live is null) ? "No axis marks a live value, so no configuration is live and nothing is compared. Mark the value in use on an axis: \"live\": \"<value>\" in exam.json."
-        : stats.Configurations.Any(k => k.Live && k.Tries is { Tries: > 0 }) ? null
-        : "No live configuration has tries of its own, so nothing is compared.";
-
-    /// <summary>One measure of one configuration: the change against live and the median, over a strip centred on live's median; with nothing live, the median and the range.</summary>
+    /// <summary>One measure of one configuration: the change against the one it was made from and the median, over a strip centred on that one's median; with none, the median and the range.</summary>
     internal static string Cell(Column column, List<P.TryRow> counted, P.ConfigurationRow? live, bool isLive, P.CellAnswer? cell, string against, bool labelled = false)
     {
         var head = labelled ? $"<span class=\"label\">{E(column.Name)}</span>" : "";
@@ -196,13 +184,13 @@ static class ExamPage
         var reference = live?.Tries!.Rows.Where(t => t.Invalid is null).Select(column.Of).ToList();
         var liveSorted = reference is not null && reference.All(v => v is not null) ? reference.Select(v => v!.Value).Order().ToList() : null;
         var centre = liveSorted is null ? (double?)null : liveSorted.Count % 2 == 1 ? liveSorted[liveSorted.Count / 2] : (liveSorted[liveSorted.Count / 2 - 1] + liveSorted[liveSorted.Count / 2]) / 2;
-        // No strip without a centre: nothing live, live lacks this number, or live's median is zero and "how far from it" has no scale.
+        // No strip without a centre: the other has no tries or lacks this number, or its median is zero and "how far from it" has no scale.
         if (centre is not > 0)
             return $"<span class=\"stack\">{head}<span class=\"num strong\">{E(column.Said(median))}{outOf}</span><span class=\"small dim num\">{E(range)}</span></span>";
 
         string At(double x) => (50 + Math.Clamp((x / centre.Value - 1) * 100, -200, 200) / 4).ToString("0.#", CultureInfo.InvariantCulture) + "%";
         var measure = cell is null ? null : column.In(cell);
-        var (delta, deltaClass, how) = ("live", "delta d-none", "This is live: nothing to compare it with.");
+        var (delta, deltaClass, how) = ("–", "delta d-none", "Made from nothing: compared with nothing unless asked.");
         if (!isLive)
         {
             (delta, deltaClass, how) = measure switch
@@ -228,11 +216,11 @@ static class ExamPage
         Section(page, "Predictions", note, "display:flex;flex-direction:column;gap:22px");
         if (predictions.Count == 0)
             page.Append($"<div class=\"said soft\">{E(none)}</div>");
-        string Name(string key) => Named(named.FirstOrDefault(c => c.Key == key)?.Name, key);
         foreach (var p in predictions)
         {
-            var (mine, other) = (Name(p.Configuration), Name(p.Against));
-            var compare = AxesPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", other));
+            var ((mine, scenario), (against, _)) = (P.Scenarios.Split(p.Configuration), P.Scenarios.Split(p.Against));
+            var other = P.Scenarios.Said(against, scenario);
+            var compare = AnswerPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", against), ("scenario", scenario));
             var supported = p.Changes.Count(c => c.Outcome == P.PredictionOutcomes.Supported);
             page.Append("<div style=\"min-width:760px\"><div style=\"display:flex;flex-direction:column;gap:4px;padding-bottom:10px\">")
                 .Append($"<span class=\"claim\">{E(p.Note ?? p.Name)}</span>")
@@ -265,20 +253,6 @@ static class ExamPage
             page.Append("</div>");
         }
         page.Append("</div></section>");
-    }
-
-    static void Axes(StringBuilder page, P.Exam exam)
-    {
-        Section(page, "Axes", "An axis is one named thing that can vary, like model or a prompt. Axes are defined as part of the exam. They may be very broad or extremely narrow tweaks.");
-        page.Append("<div style=\"min-width:620px\">");
-        foreach (var ((axis, def), i) in exam.Axes!.Def.Select((a, i) => (a, i)))
-        {
-            page.Append($"<div class=\"row axis{(i == 0 ? " first" : "")}\"><span class=\"stack\"><span class=\"mono strong\">{E(axis)}</span><span class=\"small dim\">{E(def.About ?? "")}</span></span><div>");
-            foreach (var (value, v) in def.Values!)
-                page.Append($"<div class=\"val\"><span><span class=\"mono\">{E(value)}</span>{(value == def.Live ? " <wa-badge class=\"tag tag-live\" appearance=\"outlined\">live</wa-badge>" : "")}</span><span class=\"soft\">{E(v?.Note ?? "")}</span></div>");
-            page.Append("</div></div>");
-        }
-        page.Append("</div></div></section>");
     }
 
     static void Stages(StringBuilder page, P.ConfigurationsFile stats)

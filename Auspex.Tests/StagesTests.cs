@@ -187,7 +187,8 @@ public class StagesTests
     public void APracticeTry_KeepsItsOtherStages_WhenOneIsRemoved()
     {
         using var repo = Smoke();
-        var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, null, "a");
+        var exam = repo.LoadExam("smoke");
+        var keys = Verbs.ForRun(exam, "a");
         Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys, null, practice: true);
         Remove(repo, "loops");
         Assert.Equal(["plain", "uses-bash", "writes-a-file"], Selection(repo).Practice.Select(a => a.Stage).Order(StringComparer.Ordinal));

@@ -20,7 +20,8 @@ public class RunnerTests
     static (string? Id, string Log) RunAgain(TestRepo repo, string? runnerOverride = null)
     {
         var log = new StringWriter();
-        var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, null, null);
+        var exam = repo.LoadExam("smoke");
+        var keys = Verbs.ForRun(exam, null);
         var id = Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, runnerOverride, "test", log, keys);
         return (id, log.ToString());
     }
@@ -59,9 +60,9 @@ public class RunnerTests
         var seen = ReadJson(Path.Combine(repo.Root, "exams-seen", $"sha256-{exam.Hash[7..19]}.json"));
         Assert.Equal(("smoke", exam.Hash), (seen["exam"]!.GetValue<string>(), seen["hash"]!.GetValue<string>()));
         Assert.Equal(1, seen["def"]!["tries"]!.GetValue<int>());
-        // The configuration it made tries of: each axis's value, by name and by the hash that is its identity.
+        // The configuration it made tries of: by name, with what it resolved to that day and the hash that is its identity.
         var made = Assert.Single(entry["configurations"]!.AsArray())!;
-        Assert.Equal((A, "mock", "none"), (made["id"]!.GetValue<string>(), made["def"]!["assistant"]!["id"]!.GetValue<string>(), made["def"]!["extra"]!["id"]!.GetValue<string>()));
+        Assert.Equal((A, "Mock", "mock"), (made["id"]!.GetValue<string>(), made["def"]!["who"]!["provider"]!.GetValue<string>(), made["def"]!["who"]!["model"]!.GetValue<string>()));
         Assert.StartsWith("sha256:", made["hash"]!.GetValue<string>());
         Assert.Equal(["plain", "uses-bash", "loops", "writes-a-file"], entry["stages"]!.AsArray().Select(t => t!.GetValue<string>()));
         var status = ReadJson(Path.Combine(entryDir, "status.json"));
@@ -91,7 +92,7 @@ public class RunnerTests
         Assert.Equal((A, exam.Assistants.Single().Hash), (manifest["configuration"]!["id"]!.GetValue<string>(), manifest["configuration"]!["hash"]!.GetValue<string>()));
         Assert.Equal(("plain", exam.StageHashes["plain"]), (manifest["stage"]!["id"]!.GetValue<string>(), manifest["stage"]!["hash"]!.GetValue<string>()));
         Assert.Equal((1, 1, Path.GetFileName(tryDir)), (manifest["try_number"]!.GetValue<int>(), manifest["place"]!.GetValue<int>(), manifest["try"]!.GetValue<string>()));
-        Assert.Equal("mock", manifest["values"]!["assistant"]!["id"]!.GetValue<string>());
+        Assert.Null(manifest["values"]);
         Assert.Equal("Mock", manifest["provider"]!.GetValue<string>());
         Assert.Equal("nb-jsonl", manifest["transcript"]!["format"]!.GetValue<string>());
         Assert.Equal("completed", manifest["status"]!.GetValue<string>());
@@ -137,7 +138,7 @@ public class RunnerTests
         // Nothing is missing, so the same command makes nothing.
         var (again, log) = RunAgain(repo);
         Assert.Null(again);
-        Assert.Equal($"smoke: one job of 4 stages, 2 tries wanted\n  note: 2 tries a configuration can show a difference between two and never confirm one; 4 a configuration can, unless they come out alike\n  {A}     2 of 2 tries\n  {B}  2 of 2 tries\nnothing to make\n", log);
+        Assert.Equal($"smoke: one job of 4 stages, 2 tries wanted\n  note: 2 tries a configuration can show a difference between two and never confirm one; 4 a configuration can, unless they come out alike\n  {A}  2 of 2 tries\n  {B}  2 of 2 tries\nnothing to make\n", log);
         Assert.Single(Directory.GetDirectories(Path.Combine(repo.Root, "log")));
     }
 
@@ -171,8 +172,8 @@ public class RunnerTests
     {
         using var repo = new TestRepo();
         StartSmoke(repo, One);
-        repo.EditJson("smoke/exam.json", e => e["configurations"]!["c"] = JsonNode.Parse("""{ "assistant": "mock-b", "extra": "none" }"""));
-        const string c = "assistant=mock-b,extra=none";
+        repo.EditJson("smoke/exam.json", e => e["configurations"]!["c"] = JsonNode.Parse("""{ "provider": "MockB", "model": "mock" }"""));
+        const string c = "c";
 
         var (again, _) = RunAgain(repo);
 
@@ -184,7 +185,8 @@ public class RunnerTests
 
         // Asking for one configuration narrows: a has all it wants, so asking for a alone makes nothing.
         var log = new StringWriter();
-        var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, null, "a");
+        var exam = repo.LoadExam("smoke");
+        var keys = Verbs.ForRun(exam, "a");
         Assert.Null(Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", log, keys));
         Assert.EndsWith("nothing to make\n", log.ToString());
     }
@@ -194,7 +196,7 @@ public class RunnerTests
     {
         using var repo = new TestRepo();
         repo.CopyExam("smoke");
-        repo.WriteScript("smoke/hooks/flaky-setup.sh", "#!/usr/bin/env bash\nif [ \"$AUSPEX_AXIS_ASSISTANT\" = mock ]; then echo 'no fakes for mock' >&2; exit 7; fi\n");
+        repo.WriteScript("smoke/hooks/flaky-setup.sh", "#!/usr/bin/env bash\nif [ \"$AUSPEX_CONFIGURATION\" = a ]; then echo 'no fakes for mock' >&2; exit 7; fi\n");
         var id = StartSmoke(repo, e =>
         {
             e["tries"] = 1;
@@ -220,7 +222,7 @@ public class RunnerTests
         // A lost try is never taken up again part way: the next run makes it again, whole, under the next number.
         var (again, log) = RunAgain(repo);
         Assert.NotEqual(id, again);
-        Assert.Contains($"  {A}     0 of 1 try   making 1\n", log);
+        Assert.Contains($"  {A}  0 of 1 try   making 1\n", log);
         Assert.All(Runner.LoadEntry(repo.Root, again!).Attempts, a => Assert.Equal((A, 2), (a.Configuration, a.TryNumber)));
     }
 
@@ -229,7 +231,7 @@ public class RunnerTests
     {
         using var repo = new TestRepo();
         repo.CopyExam("smoke");
-        repo.WriteScript("smoke/hooks/b-fails.sh", "#!/usr/bin/env bash\n[ \"$AUSPEX_AXIS_EXTRA\" = smoke ] && { echo 'fakes did not start' >&2; exit 1; }\nexit 0\n");
+        repo.WriteScript("smoke/hooks/b-fails.sh", "#!/usr/bin/env bash\n[ \"$AUSPEX_CONFIGURATION\" = b ] && { echo 'fakes did not start' >&2; exit 1; }\nexit 0\n");
         StartSmoke(repo, e =>
         {
             e["tries"] = 1;
@@ -251,7 +253,7 @@ public class RunnerTests
         StartSmoke(repo, e =>
         {
             One(e);
-            e["axes"]!["assistant"]!["values"]!["mock"]!["provider"] = "NoSuchEntry";
+            e["configurations"]!["a"]!["provider"] = "NoSuchEntry";
         });
         var stage = Stage(repo, A, "plain");
         Assert.Equal("failed", Runner.ReadStatus(stage));

@@ -18,30 +18,29 @@
     "judge": "anthropic-haiku",
     "turns": 4
   },
-  "axes": {
-    "route": {
-      "about": "where nb runs, and so which oracle answers it",
-      "values": {
-        "bare": {
-          "note": "nb on Haiku, bare on the host, its oracle in-process",
-          "provider": "anthropic-haiku",
-          "model": "claude-haiku-5-5"
-        },
-        "harbor": {
-          "note": "the same nb on Haiku through Harbor, driven by the simulated user over the ACP bridge",
-          "route": "harbor",
-          "provider": "anthropic-haiku",
-          "model": "claude-haiku-5-5"
-        }
-      }
-    }
-  },
   "configurations": {
     "haiku-bare": {
-      "route": "bare"
+      "provider": "anthropic-haiku",
+      "model": "claude-haiku-5-5",
+      "note": "nb on Haiku, bare on the host, its oracle in-process",
+      "labels": {
+        "route": "bare"
+      },
+      "was": [
+        "route=bare"
+      ]
     },
     "haiku-harbor": {
-      "route": "harbor"
+      "route": "harbor",
+      "provider": "anthropic-haiku",
+      "model": "claude-haiku-5-5",
+      "note": "the same nb on Haiku through Harbor, driven by the simulated user over the ACP bridge",
+      "labels": {
+        "route": "harbor"
+      },
+      "was": [
+        "route=harbor"
+      ]
     }
   },
   "stages": [

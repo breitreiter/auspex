@@ -116,7 +116,7 @@ static class Kept
             {
                 var tries = g.Select(x => x.a.TryNumber).Distinct().Order().ToList();
                 var entries = g.SelectMany(x => x.Entries).Distinct().ToList();
-                var name = exam.Axes.Of(g.Key) is { } c ? c.Said : g.Key;
+                var name = exam.Configurations.Of(g.Key) is { } c ? c.Said : g.Key;
                 return new KeptTries(g.Key, tries, entries,
                     $"{(tries.Count == 1 ? "Try" : "Tries")} {string.Join(", ", tries)} of {name} {(tries.Count == 1 ? "was" : "were")} made before a part of what {(tries.Count == 1 ? "it" : "they")} met changed, "
                     + $"and {(tries.Count == 1 ? "is" : "are")} counted as the same thing: {string.Join("; ", entries.Select(Said))}.");

@@ -7,7 +7,7 @@ namespace Auspex.View;
 /// What auspex wrote under its root, read from disk and nothing more: the exams in bank/, each try's files, and from
 /// exams/&lt;exam&gt;/ the exam's description. A try sits under an id of its own
 /// (bank/&lt;exam&gt;/&lt;try id&gt;/stages/&lt;i&gt;-&lt;id&gt;/), its manifests saying which configuration it ran as.
-/// Attempts made before an exam was stages and axes are still on disk, and still read here so that their transcripts
+/// Attempts made before an exam was stages and configurations are still on disk, and still read here so that their transcripts
 /// stay reachable: a task's (bank/&lt;exam&gt;/&lt;variant&gt;/&lt;task&gt;/&lt;n&gt;/) or a stage of a try filed by
 /// variant and number (bank/&lt;exam&gt;/&lt;variant&gt;/&lt;n&gt;/stages/…). Auspex itself reads none of those, so
 /// nothing about them is counted. Auspex's file names are kept here, in one place.
@@ -59,7 +59,7 @@ public static class Bank
             }
         }
 
-        return new Exam(id, Text(def?["description"]), attempts) { Axes = def?["axes"] is JsonObject };
+        return new Exam(id, Text(def?["description"]), attempts) { Readable = def?["configurations"] is JsonObject && def["axes"] is null };
     }
 
     /// <summary>
@@ -137,12 +137,12 @@ public static class Bank
 /// <summary>An exam with a bank: its description from exams/&lt;exam&gt;/, and everything in bank/&lt;exam&gt;/.</summary>
 public sealed record Exam(string Id, string? Description, IReadOnlyList<Attempt> Attempts)
 {
-    /// <summary>Whether exams/&lt;exam&gt;/exam.json declares axes, as every exam auspex can read does: then its page is ExamPage. One that does not is listed by what its bank holds.</summary>
-    public bool Axes { get; init; }
+    /// <summary>Whether exams/&lt;exam&gt;/exam.json is of the form auspex reads (configurations, and no axes): then its page is ExamPage. One that is not is listed by what its bank holds.</summary>
+    public bool Readable { get; init; }
 
     public string Path => $"/{Id}";
 
-    /// <summary>What auspex no longer reads: filed before the exam was stages and axes (by variant and task, or by variant and try number), or written before the files named a configuration and a stage.</summary>
+    /// <summary>What auspex no longer reads: filed before the exam was stages and configurations (by variant and task, or by variant and try number), or written before the files named a configuration and a stage.</summary>
     public IReadOnlyList<Attempt> Earlier => [.. Attempts.Where(a => !a.ById || a.Before)];
 
     /// <summary>The names the bank's contents are filed under: a configuration's key for a try, a variant's id for an earlier attempt.</summary>

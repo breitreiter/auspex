@@ -12,46 +12,34 @@
       "teardown": "hooks/try-teardown.sh"
     }
   },
-  "axes": {
-    "assistant": {
-      "about": "which of nb's Mock providers answers; both read their script from the prompt, so no model is called",
-      "values": {
-        "mock": {
-          "note": "nb on its Mock provider",
-          "provider": "Mock",
-          "model": "mock"
-        },
-        "mock-b": {
-          "note": "nb on a second Mock provider, standing in for another model",
-          "provider": "MockB",
-          "model": "mock"
-        }
-      }
-    },
-    "extra": {
-      "about": "files laid over the checkout before the first stage",
-      "values": {
-        "none": {
-          "note": "the fixture as it is"
-        },
-        "smoke": {
-          "note": "a README under extra/, standing in for docs a value brings",
-          "files": {
-            "path": "values/extra/smoke",
-            "to": "extra"
-          }
-        }
-      }
-    }
-  },
   "configurations": {
     "a": {
-      "assistant": "mock",
-      "extra": "none"
+      "provider": "Mock",
+      "model": "mock",
+      "note": "nb on its Mock provider; the fixture as it is",
+      "labels": {
+        "assistant": "mock",
+        "extra": "none"
+      },
+      "was": [
+        "assistant=mock,extra=none"
+      ]
     },
     "b": {
-      "assistant": "mock-b",
-      "extra": "smoke"
+      "provider": "MockB",
+      "model": "mock",
+      "files": {
+        "path": "values/extra/smoke",
+        "to": "extra"
+      },
+      "note": "nb on a second Mock provider, standing in for another model; a README under extra/, standing in for docs a value brings",
+      "labels": {
+        "assistant": "mock-b",
+        "extra": "smoke"
+      },
+      "was": [
+        "assistant=mock-b,extra=smoke"
+      ]
     }
   },
   "stages": [

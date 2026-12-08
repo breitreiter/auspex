@@ -109,7 +109,7 @@ public class StartsTests
         {
             repo.CopyExam("axes-harbor");
             var exam = repo.LoadExam("axes-harbor");
-            var key = "toolchain=1.20,docs=rewritten,assistant=nb-mock";
+            var key = "rewritten-old";
             var dir = Path.Combine(repo.Root, "compiled");
             HarborCompile.Job(dir, exam, exam.Assistants.Single(v => v.Id == key), new AgentRoute("http://127.0.0.1:9911/v1", null), nbImage: "auspex-nb:test", relayDir: relay);
             // The relay's host directory is this machine's, and is written into the compose file.

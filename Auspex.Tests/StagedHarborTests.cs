@@ -66,7 +66,7 @@ public class StagedHarborTests
         echo '1 of 6 tests failed' > "$t/steps/fix-null-deref/verifier/tests-pass.out"; echo 1 > "$t/steps/fix-null-deref/verifier/tests-pass.exit"
         """;
 
-    const string K = "assistant=cc-haiku";
+    const string K = "cc-haiku";
 
     static (string? Id, string Log) Run(TestRepo repo) => repo.Run("harbor-unit");
 
@@ -161,11 +161,11 @@ public class StagedHarborTests
     [Fact]
     public void AnAnswerSheet_OnATryOfSeveralStages_IsRefusedThroughHarbor()
     {
-        // A try of one stage with an answer sheet is a plain task and is allowed (AxesHarborTests); one of several is not, since the simulated user answers a task.
+        // A try of one stage with an answer sheet is a plain task and is allowed (ConfigurationHarborTests); one of several is not, since the simulated user answers a task.
         using var repo = Repo("");
         repo.Write("harbor-unit/sheet.md", "## a\nyes\n");
         repo.EditJson("harbor-unit/exam.json", e => e["stages"]![0]!["oracle"] = "sheet.md");
-        Assert.Contains(repo.Problems("harbor-unit"), p => p.Field == "axes" && p.Message.Contains("Harbor's simulated user answers one task, not a step of several"));
+        Assert.Contains(repo.Problems("harbor-unit"), p => p.Field == "configurations" && p.Message.Contains("Harbor's simulated user answers one task, not a step of several"));
     }
 
     [Fact]
@@ -174,11 +174,11 @@ public class StagedHarborTests
         // Slice 4b of project/plans/whole-configurations-build.md: through Harbor a start is the compiled environment/, as `run` compiles it.
         using var repo = Repo(TwoSteps + "\n" + Result(Step("look"), Step("fix-null-deref")));
         repo.Write("harbor-unit/values/notes/NOTES.md", "what the value brings\n");
-        repo.EditJson("harbor-unit/exam.json", e => e["axes"]!["assistant"]!["values"]!["cc-haiku"]!["files"] = new JsonObject { ["path"] = "values/notes" });
+        repo.EditJson("harbor-unit/exam.json", e => e["configurations"]!["cc-haiku"]!["files"] = new JsonObject { ["path"] = "values/notes" });
         Run(repo);
         var fixture = repo.LoadExam("harbor-unit").Fixtures.Values.Single();
         File.Move(Path.Combine(repo.Root, "exams", "harbor-unit", "values", "notes", "NOTES.md"), Path.Combine(fixture.SourceDir!, "NOTES.md"));
-        repo.EditJson("harbor-unit/exam.json", e => ((JsonObject)e["axes"]!["assistant"]!["values"]!["cc-haiku"]!).Remove("files"));
+        repo.EditJson("harbor-unit/exam.json", e => ((JsonObject)e["configurations"]!["cc-haiku"]!).Remove("files"));
         Assert.Throws<AuspexStop>(() => Run(repo));
 
         var said = string.Join("\n", Verbs.Measuring(repo.Root, repo.LoadExam("harbor-unit"), Exam.LoadConfig(repo.Root, [])));

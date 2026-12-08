@@ -22,7 +22,7 @@ static class OtherRunner
             .OrderBy(g => exam.Assistants.FindIndex(v => v.Id == g.Key)).Select(g =>
             {
                 var tries = g.Select(x => x.Attempt.TryNumber).Distinct().Order().ToList();
-                var name = exam.Axes.Of(g.Key) is { } c ? c.Said : g.Key;
+                var name = exam.Configurations.Of(g.Key) is { } c ? c.Said : g.Key;
                 var (one, how) = (tries.Count == 1, string.Join(" or ", g.Select(x => x.How!).Distinct().Order(StringComparer.Ordinal)));
                 return new OtherRunnerTries(g.Key, tries,
                     $"{(one ? "Try" : "Tries")} {string.Join(", ", tries)} of {name} {(one ? "was" : "were")} made {how} (`--runner`): {(one ? "it is" : "they are")} counted with the rest.");

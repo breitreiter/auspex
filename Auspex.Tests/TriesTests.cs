@@ -3,7 +3,7 @@ using Auspex;
 
 namespace Auspex.Tests;
 
-/// <summary>What the report counts: tries as the unit, a value against the live one by Mann–Whitney, and what recurs in friction.</summary>
+/// <summary>What the report counts: tries as the unit, a configuration against the one it was made from by Mann–Whitney, and what recurs in friction.</summary>
 public class TriesTests
 {
     [Fact]
@@ -44,9 +44,9 @@ public class TriesTests
         Assert.Equal(1, Configurations.Stratified([([3, 3, 3], [3, 3, 3]), ([2, 2], [2, 2])], higherIsBetter: true).Floor);
     }
 
-    const string A = "assistant=a", B = "assistant=b";
+    const string A = "a", B = "b";
 
-    /// <summary>The smoke exam as two stages and one axis whose two values are the same Mock under two names, a live: four tries each, run, graded and read for friction.</summary>
+    /// <summary>The smoke exam as two stages and two configurations that are the same Mock, b made from a: four tries each, run, graded and read for friction.</summary>
     static Exam Made(TestRepo repo, int attempts = 4)
     {
         repo.CopyExam("smoke");
@@ -58,12 +58,10 @@ public class TriesTests
             e["stages"] = new JsonArray(
                 JsonNode.Parse("""{"id": "ask-help", "about": "Ask a tool for its help", "prompt": "MOCK:tool=bash git --help"}"""),
                 JsonNode.Parse("""{"id": "say-hello", "about": "Answer in one turn", "prompt": "MOCK:response=hello world", "expect": {"answer_contains": "hello"}}"""));
-            e["axes"] = JsonNode.Parse("""
-                { "assistant": { "about": "who does the work", "live": "a", "values": {
-                    "a": { "note": "nb on Mock", "provider": "Mock", "model": "mock" },
-                    "b": { "note": "the same as a, under another name", "provider": "Mock", "model": "mock", "harness": "nb" } } } }
+            e["configurations"] = JsonNode.Parse("""
+                { "a": { "provider": "Mock", "model": "mock" },
+                  "b": { "from": "a", "harness": "nb", "note": "the same as a in all it does, with nb's harness said outright" } }
                 """);
-            e["configurations"] = JsonNode.Parse("""{ "a": { "assistant": "a" }, "b": { "assistant": "b" } }""");
         });
         repo.Run("smoke");
         var exam = repo.LoadExam("smoke");
@@ -98,9 +96,9 @@ public class TriesTests
         using var repo = new TestRepo();
         var exam = Made(repo);
 
-        // As run, the two values are the same: every try holds every correctness check, with the same friction.
+        // As run, the two are the same: every try holds every correctness check, with the same friction.
         var (same, friction) = Report(repo, exam);
-        Assert.Equal(("configurations/1", 4, true), (same.Schema, same.Configurations[0].CorrectnessChecks, same.Configurations[0].Live));
+        Assert.Equal(("configurations/2", 4, "a"), (same.Schema, same.Configurations[0].CorrectnessChecks, same.Configurations[1].From));
         Assert.Equal(["exit_ok", "says-expected"], same.Stages[0].CorrectnessChecks);
         Assert.All(same.Configurations, c => Assert.Equal((4, 4, 0, new Spread(4, 4, 4)), (c.Tries!.Tries, c.Tries.Passed, c.Tries.Lost, c.Tries.Held)));
         var cell = Assert.Single(Assert.Single(same.Comparisons).Cells);
@@ -152,11 +150,11 @@ public class TriesTests
         var lost = Assert.Single(stats.Lost);
         Assert.Equal((B, "say-hello", "did not run: provider_error"), (lost.Configuration, lost.At, lost.Why));
         var cell = stats.Comparisons[0].Cells[0];
-        Assert.Equal((1, 2), (cell.Tries, cell.LiveTries));
+        Assert.Equal((1, 2), (cell.Tries, cell.OtherTries));
         Assert.False(cell.Held!.Confirmed);
 
         var md = Configurations.Markdown(stats, friction);
-        Assert.Contains("| assistant=b | 1 of 2 |", md);
+        Assert.Contains("| b | 1 of 2 |", md);
         Assert.Contains("did not run: provider_error", md);
     }
 
@@ -169,7 +167,7 @@ public class TriesTests
         var dir = Path.Combine(repo.Root, "reports", "smoke", "explore");
         Assert.Equal(["friction.json", "results.jsonl", "stats.json", "summary.md"], Directory.GetFiles(dir).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         var stats = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "stats.json")))!;
-        Assert.Equal("configurations/1", stats["schema"]!.GetValue<string>());
+        Assert.Equal("configurations/2", stats["schema"]!.GetValue<string>());
         Assert.Equal(2, stats["configurations"]![0]!["tries"]!["rows"]![0]!["stages"]!.AsArray().Count);
         Assert.Equal("friction-rollup/1", JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "friction.json")))!["schema"]!.GetValue<string>());
         Assert.Equal(4, File.ReadAllLines(Path.Combine(dir, "results.jsonl")).Length);

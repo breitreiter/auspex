@@ -30,7 +30,7 @@ static class PredictionOutcomes
         return predictions.Select(c =>
         {
             var (mine, theirs) = (byKey.GetValueOrDefault(c.Configuration.Key), byKey.GetValueOrDefault(c.Against.Key));
-            var (name, other) = (c.Configuration.Name ?? c.Configuration.Label, c.Against.Name ?? c.Against.Label);
+            var (name, other) = (c.Configuration.Name, c.Against.Name);
             var labels = new List<string>();
             var written = Predictions.WrittenAt(c.Def.Written!);
             var before = made.Count(m => m.Configuration == c.Configuration.Key && m.Made < written);

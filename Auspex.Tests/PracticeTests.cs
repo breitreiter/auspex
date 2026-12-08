@@ -20,7 +20,8 @@ public class PracticeTests
     /// <summary>`auspex run --practice`, as the verb does it, of one named configuration or of every one the exam names.</summary>
     static string? Practise(TestRepo repo, string? name = null, List<string>? uncommitted = null)
     {
-        var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, null, name);
+        var exam = repo.LoadExam("smoke");
+        var keys = Verbs.ForRun(exam, name);
         return Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys, uncommitted, practice: true);
     }
 

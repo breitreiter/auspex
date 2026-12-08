@@ -6,21 +6,17 @@
     "purpose": "onboarding"
   },
   "fixture": "jotcli",
-  "axes": {
-    "assistant": {
-      "about": "who answers: nb on its Mock provider, which reads its script from the prompt, so no model is called",
-      "values": {
-        "mock": {
-          "note": "nb on its Mock provider, which answers from a script in the prompt",
-          "provider": "Mock",
-          "model": "mock"
-        }
-      }
-    }
-  },
   "configurations": {
     "mock": {
-      "assistant": "mock"
+      "provider": "Mock",
+      "model": "mock",
+      "note": "nb on its Mock provider, which answers from a script in the prompt",
+      "labels": {
+        "assistant": "mock"
+      },
+      "was": [
+        "assistant=mock"
+      ]
     }
   },
   "stages": [

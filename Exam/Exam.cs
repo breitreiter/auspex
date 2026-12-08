@@ -64,7 +64,7 @@ record HarborConfig(string Uv = "uv", string? Nb = null, string Engine = "podman
 }
 
 /// <summary>
-/// Who does the work in one configuration, as its values say (<see cref="Axes.Assistant"/>); Id is the configuration's
+/// Who does the work in one configuration, as it says (<see cref="ConfigurationSet.AssistantOf(Configuration)"/>); Id is the unit's
 /// key. Without an agent it is nb, run bare: runner, harness and provider say how. With an agent it runs through Harbor
 /// in the fixture's image: a vendor agent is that agent's real CLI at a pinned version; agent nb is nb itself, the binary
 /// auspex.json's harbor.nb names, on the provider named.
@@ -126,7 +126,7 @@ record OracleDef(string? Judge = null, int? Turns = null)
 /// and `arms` what axes replaced; both are here so a leftover is a problem rather than silently ignored.
 /// </summary>
 record ExamDef(string? Id, JsonNode? Arms, Hooks? Hooks, Grading? Grading, ExamNb? Nb = null, Dictionary<string, JsonNode?>? Labels = null, JsonNode? Tags = null, string? Description = null, HarborDef? Harbor = null, Limits? Limits = null, OracleDef? Oracle = null, SurfaceDef? Surface = null, int? Tries = null, string? Fixture = null, List<StageDef>? Stages = null, bool? Chained = null,
-    Dictionary<string, AxisDef>? Axes = null, Dictionary<string, Dictionary<string, string?>?>? Configurations = null, List<Dictionary<string, string?>?>? Exclude = null, Dictionary<string, ParamDef>? Params = null,
+    JsonNode? Axes = null, Dictionary<string, ConfigurationDef?>? Configurations = null, JsonNode? Exclude = null, Dictionary<string, ParamDef>? Params = null,
     Dictionary<string, ScenarioDef?>? Scenarios = null);
 
 /// <summary>
@@ -153,6 +153,9 @@ record StageDef(string? Id, string? Fixture, string? Prompt, JsonObject? Expect,
     /// <summary>The file that declares it, exam.json, and the field prefix inside it: `stages[i].`.</summary>
     [JsonIgnore] public string? File { get; init; }
     [JsonIgnore] public string At { get; init; } = "";
+    /// <summary>The scenario it is listed in, and that scenario's fixture; null in an exam with `stages` at the top.</summary>
+    [JsonIgnore] public string? Scenario { get; init; }
+    [JsonIgnore] public string? In { get; init; }
 }
 
 /// <summary>
@@ -223,18 +226,13 @@ sealed class Exam
     public required string ProgramTemplate { get; init; }
     /// <summary>sha256 over every definition file, so a changed exam is a different exam in a log entry and under exams-seen/.</summary>
     public required string Hash { get; init; }
-    /// <summary>Who does the work in each configuration the exam carries, by the configuration's key, in the order of the axes' values; each carries the configuration's hash.</summary>
+    /// <summary>Who does the work in each configuration the exam carries, by the unit's key, scenario by scenario; each carries the configuration's hash.</summary>
     public required List<Assistant> Assistants { get; init; }
     /// <summary>
     /// Each stage's own hash by id (<see cref="Parts.StageHash"/>): its id, its prompt and its answer sheet. What else a
     /// try met, the stages beside it and their order included, is its record of parts (<see cref="MetOf"/>).
     /// </summary>
     public required Dictionary<string, string> StageHashes { get; init; }
-    /// <summary>
-    /// The one hash every stage was made under before parts were recorded (slice 0 of whole-configurations-build.md):
-    /// read only to tell whether a try made then passes and can be given a record (<see cref="Parts.AdoptOne"/>).
-    /// </summary>
-    public required string EarlierJobHash { get; init; }
     readonly Dictionary<string, Met> met = [];
     /// <summary>Today's record of parts for a configuration, by its key, worked out once.</summary>
     public Met MetOf(string key)
@@ -248,8 +246,8 @@ sealed class Exam
     /// <summary>The kept entries that speak of this configuration's tries: those about it, and those about every configuration.</summary>
     public List<KeptEntry> KeptFor(string key) => keptFor.TryGetValue(key, out var of) ? of : keptFor[key] = Kept.Where(k => k.Configuration is null || k.Configuration == key).ToList();
     readonly Dictionary<string, List<KeptEntry>> keptFor = [];
-    /// <summary>The exam's axes (plans/axes.md): what is under test, declared in exam.json.</summary>
-    public required Axes Axes { get; init; }
+    /// <summary>The exam's configurations, each whole (plans/whole-configurations.md): what is under test, declared in exam.json.</summary>
+    public required ConfigurationSet Configurations { get; init; }
     /// <summary>
     /// Whether a later stage consumes what an earlier one made. Then the workspace is kept from stage to stage, and a
     /// stage that was stopped ends the try: the fault cascades, so the stages after it are not launched, and the try
@@ -260,7 +258,7 @@ sealed class Exam
     /// <summary>The stage ids in the order they run: what the bank's paths are built from.</summary>
     public List<string> StageIds => Stages.Select(c => c.Id!).ToList();
     /// <summary>The stages a try of a configuration runs, by its key: those whose condition holds in it.</summary>
-    public List<StageDef> StagesOf(string key) => Axes.Of(key) is { } c ? Stages.Where(s => Axes.Applies(s, c)).ToList() : Stages;
+    public List<StageDef> StagesOf(string key) => Stages.Where(s => s.Scenario == Auspex.Scenarios.Split(key).Scenario).ToList();
 
     /// <summary>Whether any configuration the exam carries runs through Harbor, which then needs a pinned version, a wall limit and an image per fixture.</summary>
     public bool HasHarbor => Assistants.Any(v => v.IsAgent);
@@ -384,7 +382,7 @@ sealed class Exam
     /// hand, every model check's judge is resolved too; without them (null), that is left to grade. An exam with axes
     /// carries the configurations it names and those with tries in its bank; also names, by key, one a command asked for.
     /// </summary>
-    public static Exam? Load(string root, string examId, List<Problem> problems, Dictionary<string, JudgeDef>? judges = null, IEnumerable<string>? also = null)
+    public static Exam? Load(string root, string examId, List<Problem> problems, Dictionary<string, JudgeDef>? judges = null)
     {
         var dir = Layout.Exam(root, examId);
         var examFile = Layout.ExamFileIn(dir);
@@ -404,51 +402,57 @@ sealed class Exam
         var def = ReadJson<ExamDef>(examFile, problems);
         if (def is null) return null;
         var before = problems.Count;
-        // `scenarios` as the stages and the axis the rest of this reads (Scenarios): from here on a scenario is a value of a reserved axis.
+        // `scenarios` as the stages the rest of this reads, each knowing its scenario (Scenarios).
         def = Auspex.Scenarios.Expand(def, (field, message) => problems.Add(new Problem(rel(examFile), field, message)), out var scenarios);
 
-        // The earlier shape, said once and plainly: an exam is stages and axes in exam.json (plans/axes-build.md, slice 7).
-        if (def.Stages is null || def.Axes is null)
+        // What configurations whole replaced, each said with what it becomes (plans/whole-configurations-build-6.md).
+        if (def.Axes is not null)
+            problems.Add(new Problem(rel(examFile), "axes", "there are no axes any more: a configuration is whole. Under \"configurations\", give each one a name and say who does the work "
+                + "(agent, agent_version and model; or for nb provider and model), what it sets (`set`) and the files it lays (`files`): everything its values said, together. One that differs from another in one thing is "
+                + "{\"from\": \"<the other>\", …} with only what changes. What was an axis's value becomes a label for finding it (\"labels\": {\"docs\": \"restructure\"}); nothing is live, and what a configuration is "
+                + "compared with is what it was made `from`. List the key each had (\"was\": [\"docs=restructure,assistant=sonnet\"]) and its tries are read as its own (docs/configuration.md)"));
+        if (def.Exclude is not null)
+            problems.Add(new Problem(rel(examFile), "exclude", "there is nothing to exclude any more: an exam runs the configurations it names, each in every scenario, and no others. Remove the field"));
+        // The earlier shape, said once and plainly: an exam is stages and configurations in exam.json.
+        if (def.Stages is null || def.Configurations is null)
         {
             var has = Directory.Exists(Layout.TasksDirIn(dir)) ? " This one has tasks/, the earlier shape: each task becomes a stage." : "";
             if (def.Stages is null) problems.Add(new Problem(rel(examFile), "stages", "required: an exam is one job of stages, listed here in the order they run." + has + " docs/configuration.md shows the form"));
-            if (def.Axes is null) problems.Add(new Problem(rel(examFile), "axes", "required: what is under test is declared as axes, each with its values, and the configurations to run are named under \"configurations\"." + (def.Stages is null ? "" : has) + " docs/configuration.md shows the form"));
+            if (def.Configurations is null && def.Axes is null) problems.Add(new Problem(rel(examFile), "configurations", "required: what is under test is the configurations the exam names, each whole: who does the work, what it sets and the files it lays." + (def.Stages is null ? "" : has) + " docs/configuration.md shows the form"));
             return null;
         }
+        if (problems.Count > before) return null;
         var tasks = LoadStages(def, dir, rel(examFile), problems);
         var assistants = new List<Assistant>();
         var fixtures = new Dictionary<string, Fixture>();
-        foreach (var name in tasks.Select(c => c.Fixture).Concat(Axes.FixturesNamed(def)).Where(f => f is not null).Distinct())
+        foreach (var name in tasks.Select(c => c.Fixture).Where(f => f is not null).Distinct())
             if (Fixture.Load(root, name!, problems) is { } fixture) fixtures[name!] = fixture;
 
-        // Who does the work in each configuration the exam carries, so that what an exam owes its agents is checked.
-        Axes? axes = null;
+        // Who does the work in each configuration, so that what an exam owes its agents is checked.
+        ConfigurationSet? configurations = null;
         if (problems.Count == before)
         {
-            axes = Axes.Load(def, root, dir, tasks, fixtures, (field, message) => problems.Add(new Problem(rel(examFile), field, message)), [.. also ?? [], .. Bank.Keys(root, examId)]);
-            // Each value alone is checked too, every other axis held where it is (`Axes.HeldAt`): one configuration per value, so a
-            // value nobody has named yet is still read once. Only the carried ones are run.
-            var alone = axes is null ? [] : axes.Def.SelectMany(a => a.Value.Values!.Keys.Select(v => axes.Alone(new Dictionary<string, string> { [a.Key] = v })))
-                .OfType<Configuration>().Where(c => !c.Excluded && axes.Configurations.All(k => k.Key != c.Key)).DistinctBy(c => c.Key).ToList();
-            foreach (var c in (axes?.Configurations ?? []).Concat(alone))
+            configurations = ConfigurationSet.Load(def, root, dir, tasks, scenarios, fixtures, (field, message) => problems.Add(new Problem(rel(examFile), field, message)));
+            foreach (var w in configurations?.Wholes.Values.ToList() ?? [])
             {
-                void Add(string field, string message) => problems.Add(new Problem(rel(examFile), "axes", $"{c.Label}: {(field.Length == 0 ? "" : field + ": ")}{message}"));
-                var who = axes!.AssistantProblems(c).ToList();
+                void Add(string field, string message) => problems.Add(new Problem(rel(examFile), $"configurations.{w.Name}", $"{(field.Length == 0 ? "" : field + ": ")}{message}"));
+                var who = ConfigurationSet.AssistantProblems(w).ToList();
                 foreach (var problem in who) Add("", problem);
-                if (who.Count == 0) ValidateWho(axes.AssistantOf(c), Add);
-                if (problems.Count == before && axes.Configurations.Contains(c)) assistants.Add(axes.AssistantOf(c));
+                if (who.Count == 0) ValidateWho(configurations!.AssistantOf(configurations.Named(w.Name)[0]), Add);
             }
+            if (problems.Count == before) assistants.AddRange(configurations!.Units.Select(configurations.AssistantOf));
         }
-        // A check's `when` says which configurations it applies in (plans/axes-build.md, slice 5): it names only what the exam declares.
+        // A check's `when` says which configurations and scenarios it applies in: it names only what the exam declares.
         var conditioned = (def.Grading?.Checks ?? []).Select(k => (File: rel(examFile), Field: $"grading.checks.{k.Key}.when", k.Value))
             .Concat(fixtures.Values.SelectMany(f => (f.Checks ?? []).Select(k => (File: rel(Path.Combine(f.Dir, Layout.FixtureFile)), Field: $"checks.{k.Key}.when", k.Value))))
             .Concat(tasks.SelectMany(c => (c.Checks ?? []).Select(k => (File: rel(c.File!), Field: $"{c.At}checks.{k.Key}.when", k.Value))));
         foreach (var (file, field, spec) in conditioned)
         {
             if (spec?[Checks.When] is not JsonValue v || !v.TryGetValue<string>(out var text)) continue;
-            foreach (var (axis, _, value) in When.Parse(text, out _)?.Terms ?? [])
-                if (!def.Axes.TryGetValue(axis, out var declared) || declared is null) problems.Add(new Problem(file, field, $"'{axis}' is not a declared axis; declared: {string.Join(", ", def.Axes.Keys)}"));
-                else if (declared.Values?.ContainsKey(value) != true) problems.Add(new Problem(file, field, $"'{value}' is not a value of axis '{axis}'; declared: {string.Join(", ", declared.Values?.Keys.AsEnumerable() ?? [])}"));
+            foreach (var (what, _, value) in When.Parse(text, out _)?.Terms ?? [])
+                if (what == When.Configuration) { if (!def.Configurations.ContainsKey(value)) problems.Add(new Problem(file, field, $"'{value}' is not a configuration of this exam; declared: {string.Join(", ", def.Configurations.Keys)}")); }
+                else if (what == When.Scenario) { if (scenarios.All(s => s.Id != value)) problems.Add(new Problem(file, field, $"'{value}' is not a scenario of this exam; declared: {string.Join(", ", scenarios.Select(s => s.Id).DefaultIfEmpty("none: it has `stages` at the top"))}")); }
+                else problems.Add(new Problem(file, field, $"'{what}' is not something a check's when can name: `configuration = <name>` or `scenario = <id>`. A condition on an axis's value names the configurations that had it"));
         }
 
         ValidateDef(def, root, dir, rel(examFile), examId, tasks, assistants, fixtures, problems);
@@ -470,25 +474,26 @@ sealed class Exam
         var templateFile = Path.Combine(dir, Layout.ProgramTemplateFile);
         var template = "";
         // A vendor's agent takes the stage's prompt and never the template, so an exam whose every configuration is one needs none.
-        var vendorsOnly = def.Axes.Values.Any(a => a?.Values is { Count: > 0 } values && values.Values.All(v => v?.Agent is { } agent && agent != Assistant.Nb));
+        var vendorsOnly = configurations is not null && configurations.Wholes.Values.All(w => w.Agent is { } agent && agent != Assistant.Nb);
         if (!File.Exists(templateFile))
         {
-            if (!vendorsOnly) problems.Add(new Problem(rel(templateFile), "", "missing program template: the nb program a value that runs nb is given"));
+            if (!vendorsOnly) problems.Add(new Problem(rel(templateFile), "", "missing program template: the nb program a configuration that runs nb is given"));
         }
         else
         {
             template = File.ReadAllText(templateFile);
             foreach (Match m in Regex.Matches(template, @"\{\{\s*([^}]*?)\s*\}\}"))
-                if (m.Groups[1].Value is var name && name.StartsWith("axis.") && name[5..] != Auspex.Scenarios.Axis && def.Axes.ContainsKey(name[5..])) continue;
+                if (m.Groups[1].Value is var name && name.StartsWith("axis."))
+                    problems.Add(new Problem(rel(templateFile), m.Value, "there are no axes any more: what a configuration sets is a parameter, {{param.NAME}}, declared under params; its name is {{configuration}}"));
                 else if (name.StartsWith("param.") && (def.Params?.ContainsKey(name[6..]) == true || fixtures.Values.Any(f => f.Def.Params?.ContainsKey(name[6..]) == true))) continue;
                 else if (name == "task")
                     problems.Add(new Problem(rel(templateFile), m.Value, "renamed: {{stage}}, the stage's id"));
                 else if (name == "arm")
-                    problems.Add(new Problem(rel(templateFile), m.Value, "renamed: {{configuration}}, the configuration's key; one axis's value is {{axis.<name>}}"));
+                    problems.Add(new Problem(rel(templateFile), m.Value, "renamed: {{configuration}}, the configuration's name"));
                 else if (name is "sample")
                     problems.Add(new Problem(rel(templateFile), m.Value, "renamed: {{try_number}}"));
                 else if (name == "bundle")
-                    problems.Add(new Problem(rel(templateFile), m.Value, "there is no bundle: a value's files are laid over the checkout, so read them from {{work}}; a tree a value sets is {{param.NAME}}"));
+                    problems.Add(new Problem(rel(templateFile), m.Value, "there is no bundle: a configuration's files are laid over the checkout, so read them from {{work}}; a tree it sets is {{param.NAME}}"));
                 else if (!Placeholders.Contains(m.Groups[1].Value))
                     problems.Add(new Problem(rel(templateFile), m.Value, $"unknown placeholder; known: {string.Join(", ", Placeholders.Select(p => "{{" + p + "}}"))}"));
             if (tasks.Any(c => c.Oracle is not null))
@@ -496,7 +501,7 @@ sealed class Exam
                     problems.Add(new Problem(rel(templateFile), "", problem));
         }
 
-        if (problems.Count > before || axes is null) return null;
+        if (problems.Count > before || configurations is null) return null;
 
         return new Exam
         {
@@ -508,10 +513,9 @@ sealed class Exam
             Fixtures = fixtures,
             ProgramTemplate = template,
             Hash = HashDefinition(root, dir, def, tasks, fixtures.Values),
-            Axes = axes,
+            Configurations = configurations,
             Assistants = assistants,
             StageHashes = tasks.ToDictionary(c => c.Id!, c => Parts.StageHash(dir, c)),
-            EarlierJobHash = JobHash(root, dir, def, tasks, def.Fixture is null ? null : fixtures[def.Fixture]),
         };
     }
 
@@ -579,7 +583,7 @@ sealed class Exam
             if (stage.Description is not null) Add(at + "description", "a stage's sentence is about");
             if (stage.About is not null && string.IsNullOrWhiteSpace(stage.About)) Add(at + "about", "a sentence saying what the stage asks, not an empty string");
             ValidateTask(stage, dir, (field, message) => Add(at + field, message));
-            stages.Add(stage with { Fixture = Axes.FixturePinned(def, stage) ?? def.Fixture, Description = stage.About, File = Path.Combine(dir, Layout.ExamFile), At = at });
+            stages.Add(stage with { Fixture = stage.Scenario is null ? def.Fixture : stage.In, Description = stage.About, File = Path.Combine(dir, Layout.ExamFile), At = at });
         }
         return stages;
     }
@@ -624,7 +628,7 @@ sealed class Exam
         if (def.Tags is not null) Add("tags", "removed: an exam's own metadata is labels, and whether it is judged follows from its checks");
         Labels.Validate(def.Labels, Add);
 
-        if (def.Arms is not null) Add("arms", "removed: what is under test is declared under \"axes\", each arm's fields a value of an axis, and the ones to run are named under \"configurations\"");
+        if (def.Arms is not null) Add("arms", "removed: what is under test is declared under \"configurations\", each arm one of them, whole, under its name");
         if (def.Tries is < 1) Add("tries", "must be at least 1");
 
         ValidateHarbor(def, Add, dir, tasks, assistants, fixtures, root, problems);
@@ -648,7 +652,7 @@ sealed class Exam
         if (def.Nb?.Mounts?.Work is { } mount && !Path.IsPathRooted(mount))
             Add("nb.mounts.work", "a mount is an absolute path inside the container");
         if (def.Nb?.Mounts?.Bundle is not null)
-            Add("nb.mounts.bundle", "removed with the bundle: a value's files are laid over the checkout, so they are under nb.mounts.work");
+            Add("nb.mounts.bundle", "removed with the bundle: a configuration's files are laid over the checkout, so they are under nb.mounts.work");
 
         foreach (var (pattern, n) in (def.Surface?.Fails ?? []).Select((p, n) => (p, n)))
             try { _ = new Regex(pattern); }
@@ -724,7 +728,7 @@ sealed class Exam
             && SpecsOf(name).Any(s => s is not null && Checks.NbOnly(s));
     }
 
-    /// <summary>Who does the work in a configuration and how it is reached (<see cref="Axes.Assistant"/>): a vendor's agent, nb through Harbor, or nb bare.</summary>
+    /// <summary>Who does the work in a configuration and how it is reached (<see cref="ConfigurationSet.AssistantOf(Configuration)"/>): a vendor's agent, nb through Harbor, or nb bare.</summary>
     static void ValidateWho(Assistant assistant, Action<string, string> add)
     {
         if (assistant.IsVendor) { ValidateVendor(assistant, add); return; }
@@ -772,7 +776,7 @@ sealed class Exam
     static void ValidateHarbor(ExamDef def, Action<string, string> add, string dir, List<StageDef> tasks, List<Assistant> assistants, Dictionary<string, Fixture> fixtures, string root, List<Problem> problems)
     {
         // Only the configurations the exam carries stand in `assistants`, so a value that names an agent or the Harbor route counts too.
-        var agents = assistants.Any(v => v.IsAgent) || def.Axes!.Values.Any(a => a?.Values?.Values.Any(v => v?.Agent is not null || v?.Route == ValueDef.Harbor) == true);
+        var agents = assistants.Any(v => v.IsAgent) || (def.Configurations ?? []).Values.Any(c => c?.Agent is not null || c?.Route == ConfigurationDef.Harbor);
         if (def.Harbor is { } harbor && (string.IsNullOrWhiteSpace(harbor.Version) || !Regex.IsMatch(harbor.Version, @"^\d+(\.\d+)*$")))
             add("harbor.version", "required: the Harbor release, pinned (0.26.0)");
         foreach (var (field, value) in new (string, object?)[] { ("tool_calls", def.Limits?.ToolCalls), ("tokens", def.Limits?.Tokens), ("cost_usd", def.Limits?.CostUsd) })
@@ -784,8 +788,8 @@ sealed class Exam
             if (def.Limits is not null) add("limits", "applies through Harbor; bare, nb's limits are budget directives in the program");
             return;
         }
-        if (def.Harbor is null) add("harbor.version", "required where a value runs through Harbor: the Harbor release it runs on, pinned (0.26.0)");
-        if (def.Limits?.WallMs is null) add("limits.wall_ms", "required where a value runs through Harbor: how long each stage may take");
+        if (def.Harbor is null) add("harbor.version", "required where a configuration runs through Harbor: the Harbor release it runs on, pinned (0.26.0)");
+        if (def.Limits?.WallMs is null) add("limits.wall_ms", "required where a configuration runs through Harbor: how long each stage may take");
         if (def.Hooks?.Try is not null) add("hooks.try", "not yet through Harbor: this hook runs on the host, the agent in its container; move the setup into the fixture's image");
         foreach (var c in tasks)
         {
@@ -821,40 +825,14 @@ sealed class Exam
             foreach (var c in tasks) foreach (var name in Oracular(c.Checks)) addToTask(c, $"checks.{name}", never);
             return;
         }
-        // Through Harbor a try with an answer sheet must be one stage: the simulated user answers a task, never a step of one. On an
-        // exam with axes a try is the stages whose condition holds in its configuration, so each configuration is looked at for itself.
-        List<StageDef> StagesOf(Assistant v)
-        {
-            var values = v.Id!.Split(',').Select(p => p.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
-            return tasks.Where(s => s.When is null || When.Parse(s.When, out _) is not { } when || when.Terms.All(t => (values.GetValueOrDefault(t.Axis) == t.Value) != t.Not)).ToList();
-        }
+        // Through Harbor a try with an answer sheet must be one stage: the simulated user answers a task, never a step of one.
+        // A try is the stages of its scenario, so each unit is looked at for itself.
+        List<StageDef> StagesOf(Assistant v) => tasks.Where(s => s.Scenario == Auspex.Scenarios.Split(v.Id!).Scenario).ToList();
         if (assistants.FirstOrDefault(a => a.IsAgent && StagesOf(a) is { Count: > 1 } several && several.Any(s => s.Oracle is not null)) is { } staged)
-            add("axes", $"not yet: '{Auspex.Scenarios.Said(staged.Id!)}' runs through Harbor a try of {StagesOf(staged).Count} stages, and one of them names an answer sheet; Harbor's simulated user answers one task, not a step of several. "
+            add("configurations", $"not yet: '{Auspex.Scenarios.Said(staged.Id!)}' runs through Harbor a try of {StagesOf(staged).Count} stages, and one of them names an answer sheet; Harbor's simulated user answers one task, not a step of several. "
                 + "Give the stage with the sheet a scenario of one stage, or run it bare, where nb's own oracle answers");
         foreach (var assistant in assistants.Where(a => a.IsVendor && StagesOf(a).Any(s => s.Oracle is not null)))
-            add("axes", $"not yet: '{Auspex.Scenarios.Said(assistant.Id!)}' is {assistant.Agent}, and stage {StagesOf(assistant).First(s => s.Oracle is not null).Id} names an answer sheet, and an oracle runs on nb only. Through Harbor's simulated user, {assistant.Agent} would leave no ATIF trajectory to grade (plans/oracle-in-proctor.md)");
-    }
-
-    /// <summary>
-    /// The job's hash as every stage was made under before parts were recorded, kept to tell whether a try made then
-    /// passes (<see cref="EarlierJobHash"/>); nothing else reads it. Its words as they were:
-    /// a job's identity is what an agent meets when it attempts it: each prompt in order, the answer sheets an oracle
-    /// reads from, the program template, the hooks, and the fixture (how it is built, and its source by content). An
-    /// exam is one job of all its stages, by id and prompt, so changing, adding, moving or renaming one stage is a
-    /// different job (plans/bank.md, B2). Not the checks, their scripts, the expected values
-    /// or a stage's about: those are the standard an attempt is graded by and how it is labelled, so a change there
-    /// means grading again, not attempting again.
-    /// </summary>
-    static string JobHash(string root, string dir, ExamDef def, List<StageDef> prompts, Fixture? fixture)
-    {
-        var files = new List<string> { Path.Combine(dir, Layout.ProgramTemplateFile) };
-        files.AddRange(prompts.Where(c => c.Oracle is not null).Select(c => Path.Combine(dir, c.Oracle!)));
-        foreach (var pair in new[] { def.Hooks?.Configuration, def.Hooks?.Try })
-            foreach (var script in new[] { pair?.Setup, pair?.Teardown })
-                if (script is not null) files.Add(Path.Combine(dir, script));
-        var built = fixture is null ? "" : JsonSerializer.Serialize(new { fixture.Id, fixture.Def.Source, fixture.Def.Stack, fixture.Def.Image, fixture.Hash }, JsonOptions);
-        var met = string.Join("\0", prompts.Select(c => c.Id + "\0" + c.Prompt + "\0" + c.Oracle));
-        return HashFiles(root, files.Where(File.Exists), met + "\0" + built);
+            add("configurations", $"not yet: '{Auspex.Scenarios.Said(assistant.Id!)}' is {assistant.Agent}, and stage {StagesOf(assistant).First(s => s.Oracle is not null).Id} names an answer sheet, and an oracle runs on nb only. Through Harbor's simulated user, {assistant.Agent} would leave no ATIF trajectory to grade (plans/oracle-in-proctor.md)");
     }
 
     /// <summary>Every definition file: the exam's own, plus each named fixture's fixture.json and check scripts. Not the fixture's source tree; that is the fixture hash, recorded per stage of a try.</summary>

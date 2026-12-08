@@ -17,58 +17,66 @@
       "setup": "hooks/ensure-model.sh"
     }
   },
-  "axes": {
-    "assistant": {
-      "about": "the agent and the model that make the change; they only ever change together here, so they are one axis",
-      "values": {
-        "cc-haiku": {
-          "note": "Claude Code on Haiku, the cheapest Anthropic model",
-          "agent": "claude-code",
-          "agent_version": "2.1.301",
-          "model": "claude-haiku-5-5"
-        },
-        "cc-sonnet": {
-          "note": "Claude Code on Sonnet, Anthropic's everyday model",
-          "agent": "claude-code",
-          "agent_version": "2.1.301",
-          "model": "claude-sonnet-5-5"
-        },
-        "codex": {
-          "note": "Codex on GPT-5.5, OpenAI's everyday model",
-          "agent": "codex",
-          "agent_version": "0.163.0",
-          "model": "gpt-5.5"
-        },
-        "qwen": {
-          "note": "Qwen Code on the local model",
-          "agent": "qwen-code",
-          "agent_version": "0.25.2",
-          "model": "qwen3-coder-next"
-        },
-        "floor": {
-          "note": "the local floor: nb on the same local model, through Harbor",
-          "route": "harbor",
-          "provider": "local-qcoder",
-          "model": "qwen3-coder-next"
-        }
-      }
-    }
-  },
   "configurations": {
     "cc-haiku": {
-      "assistant": "cc-haiku"
+      "agent": "claude-code",
+      "agent_version": "2.1.301",
+      "model": "claude-haiku-5-5",
+      "note": "Claude Code on Haiku, the cheapest Anthropic model",
+      "labels": {
+        "assistant": "cc-haiku"
+      },
+      "was": [
+        "assistant=cc-haiku"
+      ]
     },
     "cc-sonnet": {
-      "assistant": "cc-sonnet"
+      "agent": "claude-code",
+      "agent_version": "2.1.301",
+      "model": "claude-sonnet-5-5",
+      "note": "Claude Code on Sonnet, Anthropic's everyday model",
+      "labels": {
+        "assistant": "cc-sonnet"
+      },
+      "was": [
+        "assistant=cc-sonnet"
+      ]
     },
     "codex": {
-      "assistant": "codex"
+      "agent": "codex",
+      "agent_version": "0.163.0",
+      "model": "gpt-5.5",
+      "note": "Codex on GPT-5.5, OpenAI's everyday model",
+      "labels": {
+        "assistant": "codex"
+      },
+      "was": [
+        "assistant=codex"
+      ]
     },
     "qwen": {
-      "assistant": "qwen"
+      "agent": "qwen-code",
+      "agent_version": "0.25.2",
+      "model": "qwen3-coder-next",
+      "note": "Qwen Code on the local model",
+      "labels": {
+        "assistant": "qwen"
+      },
+      "was": [
+        "assistant=qwen"
+      ]
     },
     "floor": {
-      "assistant": "floor"
+      "route": "harbor",
+      "provider": "local-qcoder",
+      "model": "qwen3-coder-next",
+      "note": "the local floor: nb on the same local model, through Harbor",
+      "labels": {
+        "assistant": "floor"
+      },
+      "was": [
+        "assistant=floor"
+      ]
     }
   },
   "scenarios": {

@@ -7,9 +7,8 @@ using static Auspex.View.ExamPage;
 namespace Auspex.View;
 
 /// <summary>
-/// The exams, as designed on the canvas (2026-11-27): one row an exam, the one tried most recently first. An exam with
-/// axes shows its named configurations with the mark each carries on the exam's own page, which is the headline read:
-/// what is live, what might replace it, how that is going; then its predictions as "X vs Y" with their count, its tries
+/// The exams, as designed on the canvas (2026-11-27): one row an exam, the one tried most recently first. An exam
+/// shows its configurations with the mark each carries on the exam's own page; then its predictions as "X vs Y" with their count, its tries
 /// and when the last was made. An exam auspex cannot read is a plain row. Every mark and count
 /// is auspex's (Measured.cs).
 /// </summary>
@@ -23,7 +22,7 @@ static class IndexPage
     {
         var page = Open("auspex", [("exams", null)], style: "one");
         var exams = Bank.Exams(root).Where(id => shown?.Invoke(id) ?? true).Select(id => Bank.FindExam(root, id)!).ToList();
-        var rows = exams.Select(e => e.Axes ? WithAxes(root, e) : Plain(e, "exams/" + e.Id + "/exam.json declares no axes")).OrderByDescending(r => r.Last ?? "", StringComparer.Ordinal).ThenBy(r => r.Exam.Id, StringComparer.Ordinal).ToList();
+        var rows = exams.Select(e => e.Readable ? Read(root, e) : Plain(e, "exams/" + e.Id + "/exam.json is not of the form Auspex reads now")).OrderByDescending(r => r.Last ?? "", StringComparer.Ordinal).ThenBy(r => r.Exam.Id, StringComparer.Ordinal).ToList();
 
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">bank</span><h1 class=\"title\">Exams</h1><dl class=\"facts\">")
             .Append(Fact("Exams", exams.Count.ToString())).Append(Fact("Tries", rows.Sum(r => r.Tries).ToString()))
@@ -45,28 +44,26 @@ static class IndexPage
     static string Head(Exam e, string shape) =>
         $"<span class=\"stack\" style=\"gap:6px\"><a class=\"name\" href=\"{U(e.Path)}\">{E(e.Id)}</a>{(e.Description is { } d ? $"<span class=\"soft\" style=\"line-height:1.45\">{E(d)}</span>" : "")}<span class=\"small dim\">{E(shape)}</span></span>";
 
-    /// <summary>An exam as auspex reads it: its named configurations and their marks, its predictions, its tries.</summary>
-    static Row WithAxes(string root, Exam e)
+    /// <summary>An exam as auspex reads it: its configurations and their marks, its predictions, its tries.</summary>
+    static Row Read(string root, Exam e)
     {
         var (exam, problem) = Measured.Load(root, e.Id);
         var (report, reportProblem) = exam is null ? (null, problem) : Measured.Report(root, exam);
         if (exam is null || report is null) return Plain(e, problem ?? reportProblem);
         var stats = report.Stats;
-        var named = stats.Configurations.Where(c => c.Name is not null).ToList();
+        var named = stats.Configurations;
 
         var row = new StringBuilder("<div class=\"row ex\" style=\"padding:18px 0\">")
-            .Append(Head(e, $"{Counted(stats.Axes.Count, "axis", "axes")} · {Counted(stats.Stages.Count, "stage", "stages")}")).Append("<span class=\"list\">");
+            .Append(Head(e, $"{(stats.Scenarios.Count > 0 ? Counted(stats.Scenarios.Count, "scenario", "scenarios") + " · " : "")}{Counted(stats.Stages.Count, "stage", "stages")}")).Append("<span class=\"list\">");
         foreach (var c in named.Where(c => c.Retired is null))
-            row.Append($"<span class=\"cfg\"><a href=\"{U($"/{e.Id}/configuration/{c.Key}")}\">{E(c.Name!)}</a>{Standing(root, exam, stats, c).Mark}</span>");
-        if (ExamPage.NothingLive(stats) is { } nothing && named.Any(c => c.Tries is { Tries: > 0 })) row.Append($"<span class=\"small dim\">{E(nothing)}</span>");
+            row.Append($"<span class=\"cfg\"><a href=\"{U($"/{e.Id}/configuration/{c.Key}")}\">{E(Named(c.Name, c.Key))}</a>{Standing(root, exam, stats, c).Mark}</span>");
         if (named.Count(c => c.Retired is not null) is > 0 and var retired) row.Append($"<a class=\"small\" href=\"{U($"/{e.Id}")}#retired\">{retired} retired</a>");
         row.Append("</span><span class=\"list\">");
-        string Name(string key) => Named(named.FirstOrDefault(c => c.Key == key)?.Name, key);
         foreach (var p in stats.Predictions ?? [])
         {
-            var (mine, other) = (Name(p.Configuration), Name(p.Against));
+            var ((mine, scenario), (other, _)) = (P.Scenarios.Split(p.Configuration), P.Scenarios.Split(p.Against));
             var supported = p.Changes.Count(c => c.Outcome == P.PredictionOutcomes.Supported);
-            row.Append($"<span class=\"stack\"><a href=\"{AxesPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", other))}\">{E(mine)} vs {E(other)}</a>")
+            row.Append($"<span class=\"stack\"><a href=\"{AnswerPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", other), ("scenario", scenario))}\">{E(mine)} vs {E(P.Scenarios.Said(other, scenario))}</a>")
                 .Append($"<span class=\"small soft\">{supported} of {Counted(p.Changes.Count, "change", "changes")} supported{(p.PostHoc ? " <wa-badge class=\"tag\" appearance=\"outlined\">post hoc</wa-badge>" : "")}</span></span>");
         }
         if (stats.Predictions is not { Count: > 0 }) row.Append("<span class=\"small dim\">None</span>");

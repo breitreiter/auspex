@@ -9,14 +9,13 @@ namespace Auspex;
 // what it is compared with, and the changes expected: each a check or a metric, and a direction. After the tries,
 // auspex says how each change came out, a miss as plainly as a hit. Nothing is refused for having no prediction, and
 // a prediction gates nothing. exams/<exam>/predictions/<name>.json, committed with the exam and in no hash.
-// There is no word for "a configuration that might replace live": that construct is not needed yet (the user).
 
 /// <summary>One change a prediction expects: a check (it will hold in more or fewer stages of a try) or a metric (there will be more or less of it), and optionally why.</summary>
 record ChangeDef(string? Check = null, string? Metric = null, string? Direction = null, string? Because = null);
 
 /// <summary>
-/// A prediction as its file holds it. Configuration and Against name configurations the exam names; without Against it
-/// is what is live for the same user (the live value on every axis that has one, the rest as the prediction has them).
+/// A prediction as its file holds it. Configuration and Against name configurations of the exam; without Against it
+/// is what the configuration was made from.
 /// Changes are what it expects. Written is its author's and required: when the prediction was made, a date or a time in UTC.
 /// Standard is auspex's pin, set once: each stage's standard when auspex first saw the prediction. Scenario is where both
 /// are run, in an exam that has several: a prediction is about one configuration in one scenario.
@@ -37,7 +36,7 @@ static class Predictions
 
     public static string DirOf(Exam exam) => Path.Combine(exam.Dir, Layout.PredictionsDir);
 
-    /// <summary>Every prediction of an exam with axes, validated: each problem names its file and field and says what to change.</summary>
+    /// <summary>Every prediction of an exam, validated: each problem names its file and field and says what to change.</summary>
     public static List<Prediction> Load(string root, Exam exam, List<Problem> problems)
     {
         var dir = DirOf(exam);
@@ -49,7 +48,7 @@ static class Predictions
             void Add(string field, string message) => problems.Add(new Problem(rel, field, message));
             var before = problems.Count;
             var name = Path.GetFileNameWithoutExtension(file);
-            var axes = exam.Axes;
+            var set = exam.Configurations;
             if (!Regex.IsMatch(name, "^[a-z0-9][a-z0-9._-]*$")) Add("", "a prediction is named in lowercase letters, digits, dots, hyphens and underscores");
             PredictionDef? def;
             var json = File.ReadAllText(file);
@@ -57,28 +56,25 @@ static class Predictions
             catch (JsonException e) { Add(JsonShape.Field(e), JsonShape.Said<PredictionDef>(e, json)); continue; }
             if (def is null) { Add("", "a prediction is an object: {configuration, changes}"); continue; }
 
-            // One full configuration, by the name the exam gives it: never a value with the other axes however they fall.
-            var scenarios = axes.Def.TryGetValue(Scenarios.Axis, out var places) ? places.Values!.Keys.ToList() : null;
+            // One configuration, by its name, in one scenario.
+            var scenarios = exam.Scenarios.Count > 0 ? exam.Scenarios.Select(x => x.Id).ToList() : null;
             if (scenarios is null && def.Scenario is not null) Add("scenario", "this exam has one scenario, which has no name");
             else if (scenarios is not null && def.Scenario is null) Add("scenario", $"required: the scenario the prediction is about, one of {string.Join(", ", scenarios)}; what is expected is said for one place");
             else if (scenarios is not null && !scenarios.Contains(def.Scenario!)) Add("scenario", $"'{def.Scenario}' is not a scenario of this exam; declared: {string.Join(", ", scenarios)}");
             Configuration? Named(string field, string? given)
             {
-                var found = given is null ? null : axes.Named.FirstOrDefault(c => c.Name == given && Scenarios.Split(c.Key).Scenario == (scenarios is null ? null : def.Scenario ?? scenarios[0]));
-                if (given is not null && found is null && axes.Named.All(c => c.Name != given))
-                    Add(field, $"'{given}' is not a configuration this exam names ({string.Join(", ", axes.Named.Select(c => c.Name!).Distinct().DefaultIfEmpty("none"))}); a prediction is about one full configuration, named under \"configurations\" in exam.json");
+                var found = given is null ? null : set.Of(Scenarios.Unit(given, scenarios is null ? null : def.Scenario ?? scenarios[0]));
+                if (given is not null && found is null && !set.Wholes.ContainsKey(given))
+                    Add(field, $"'{given}' is not a configuration of this exam ({string.Join(", ", set.Names)}); a prediction is about one configuration, named under \"configurations\" in exam.json");
                 return found;
             }
-            if (def.Configuration is null) Add("configuration", "required: the configuration this prediction is about, by the name the exam gives it");
+            if (def.Configuration is null) Add("configuration", "required: the configuration this prediction is about, by its name");
             var configuration = Named("configuration", def.Configuration);
-            var against = def.Against is null
-                ? configuration is null ? null : axes.Make(configuration.Values.ToDictionary(v => v.Axis, v => axes.Def[v.Axis].Live ?? v.Value))
-                : Named("against", def.Against);
-            if (configuration is not null && against is not null && configuration.Key == against.Key)
-                Add(def.Against is null ? "configuration" : "against", def.Against is null
-                    ? "has the live value on every axis that has one, so there is nothing live to compare it with: say \"against\", the configuration it is compared with"
-                    : "the same configuration the prediction is about");
-
+            // Compared with what it names, or with what the configuration was made from.
+            var against = Named("against", def.Against ?? configuration?.Whole.From);
+            if (configuration is not null && def.Against is null && configuration.Whole.From is null)
+                Add("against", $"required: {configuration.Name} was made from nothing, so say the configuration it is compared with");
+            if (configuration is not null && against is not null && configuration.Key == against.Key) Add("against", "the same configuration the prediction is about");
             // When it was made is the author's to say, and required: it is what "before the tries" is measured against.
             if (def.Written is null) Add("written", "required: when this prediction was made, as a date (2026-11-24) or a time in UTC (2026-11-24T21:05Z)");
             else if (WrittenAt(def.Written) is null) Add("written", $"'{def.Written}' is not a date (2026-11-24) or a time in UTC (2026-11-24T21:05Z)");
@@ -89,7 +85,7 @@ static class Predictions
                 var at = $"changes[{i}]";
                 if (p is null) { Add(at, "a change is an object: a check or a metric, and a direction"); continue; }
                 if ((p.Check is null) == (p.Metric is null)) Add(at, "names one thing: a check, or a metric");
-                if (p.Direction is not (More or Less)) Add($"{at}.direction", $"\"{More}\" or \"{Less}\": which way it will move against {(def.Against ?? "what is live")}; a size is not asked for");
+                if (p.Direction is not (More or Less)) Add($"{at}.direction", $"\"{More}\" or \"{Less}\": which way it will move against {(def.Against ?? "what it was made from")}; a size is not asked for");
                 if (p.Metric is not null && !Metrics.ContainsKey(p.Metric)) Add($"{at}.metric", $"'{p.Metric}' is not a number a try gives; known: {string.Join(", ", Metrics.Keys)}");
                 if (p.Check is not null && configuration is not null && !exam.StagesOf(configuration.Key).Any(s => exam.ChecksFor(s).TryGetValue(p.Check, out var check) && Standard.Applies(exam, check, configuration.Key)))
                     Add($"{at}.check", $"'{p.Check}' is not a check any stage carries in {configuration.Name}");

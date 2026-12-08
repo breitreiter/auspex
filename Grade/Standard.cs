@@ -50,7 +50,7 @@ static class Standard
 
     /// <summary>Whether a check applies in a configuration. For a check without a condition, always.</summary>
     public static bool Applies(Exam exam, CheckDef check, string configuration) =>
-        WhenOf(check.Spec) is not { } when || exam.Axes.Of(configuration) is not { } c || when.Holds(c);
+        WhenOf(check.Spec) is not { } when || exam.Configurations.Of(configuration) is not { } c || when.Holds(c);
 
     /// <summary>The correctness checks of a stage that apply in a configuration: what a try of it can hold.</summary>
     public static List<string> PassIn(Exam exam, StageDef stage, string configuration)
@@ -123,7 +123,7 @@ static class Standard
         {
             var (n, passed, failed) = (g.Count(), g.Count(f => f.Passed), g.Count(f => !f.Passed));
             var configurations = g.Select(f => f.Configuration).Distinct().ToList();
-            var where = $" in {string.Join("; ", configurations.Select(key => exam.Axes.Of(key) is { } c ? c.Said : key))}";
+            var where = $" in {string.Join("; ", configurations.Select(key => exam.Configurations.Of(key) is { } c ? c.Said : key))}";
             var stages = $"{n} stage{(n == 1 ? "" : "s")}";
             var sentence = g.Key.Kind switch
             {

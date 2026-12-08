@@ -66,30 +66,29 @@
       ]
     }
   },
-  "axes": {
-    "route": {
-      "about": "where nb runs, and so which oracle answers it",
-      "values": {
-        "bare": {
-          "note": "nb on Mock on the host, answered by nb's in-process oracle",
-          "provider": "Mock",
-          "model": "mock"
-        },
-        "harbor": {
-          "note": "the same nb as a Harbor agent, answered by the simulated user over the ACP bridge",
-          "route": "harbor",
-          "provider": "Mock",
-          "model": "mock"
-        }
-      }
-    }
-  },
   "configurations": {
     "bare": {
-      "route": "bare"
+      "provider": "Mock",
+      "model": "mock",
+      "note": "nb on Mock on the host, answered by nb's in-process oracle",
+      "labels": {
+        "route": "bare"
+      },
+      "was": [
+        "route=bare"
+      ]
     },
     "harbor": {
-      "route": "harbor"
+      "route": "harbor",
+      "provider": "Mock",
+      "model": "mock",
+      "note": "the same nb as a Harbor agent, answered by the simulated user over the ACP bridge",
+      "labels": {
+        "route": "harbor"
+      },
+      "was": [
+        "route=harbor"
+      ]
     }
   },
   "grading": {

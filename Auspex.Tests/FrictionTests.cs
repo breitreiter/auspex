@@ -196,14 +196,13 @@ public class FrictionTests
         Assert.Null(file["attempt"]!["batch"]);
         Assert.True(file["summary"]!["calls"]!.GetValue<int>() > 0);
 
-        // Once the configuration is no longer one the exam can make, its tries are stale: listed with why, never read.
+        // Once the configuration is no longer one the exam writes, its tries are stale: listed with why, never read.
         repo.EditJson("smoke/exam.json", e =>
         {
-            var values = e["axes"]!["assistant"]!["values"]!.AsObject();
-            var mock = values["mock"]!.DeepClone();
-            values.Remove("mock");
-            values["renamed"] = mock;
-            e["configurations"]!["a"]!["assistant"] = "renamed";
+            var named = e["configurations"]!.AsObject();
+            var a = named["a"]!.DeepClone();
+            named.Remove("a");
+            named["renamed"] = a;
         });
         var selection = Bank.Select(repo.Root, repo.LoadExam("smoke"));
         Assert.Empty(selection.Current);

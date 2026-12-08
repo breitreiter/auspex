@@ -63,7 +63,6 @@ record AttemptContext(string ExamDir, string AttemptDir, string WorkDir, string 
     /// <summary>A vendor agent's attempt, not nb's: nb's own behaviour (the loop nudge) has nothing to read there.</summary>
     public bool Vendor { get; init; }
     /// <summary>On an exam with axes: the value on each axis, every parameter of the base as this configuration has it, and the files its values lay over the checkout.</summary>
-    public IReadOnlyDictionary<string, string> Axis { get; init; } = new Dictionary<string, string>();
     public IReadOnlyDictionary<string, string> Params { get; init; } = new Dictionary<string, string>();
     public IReadOnlyList<(string Dir, string? To)> Overlays { get; init; } = [];
 
@@ -84,7 +83,7 @@ record AttemptContext(string ExamDir, string AttemptDir, string WorkDir, string 
     {
         var env = Coordinates();
         // Declared axes and parameters only: what a hook or a check reads here is in the configuration's identity.
-        Scenarios.Tell(env, Configuration, Axis);
+        Scenarios.Tell(env, Configuration);
         foreach (var (name, value) in Params) env["AUSPEX_PARAM_" + name] = value;
         return env;
     }

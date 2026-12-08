@@ -17,59 +17,66 @@
       "setup": "../code-change/hooks/ensure-model.sh"
     }
   },
-  "axes": {
-    "assistant": {
-      "about": "the coding agent and the model that write the exam",
-      "values": {
-        "qwen": {
-          "note": "Qwen Code on the local model: the free shakedown",
-          "agent": "qwen-code",
-          "agent_version": "0.25.2",
-          "model": "qwen3-coder-next"
-        },
-        "sonnet": {
-          "note": "Claude Code on Sonnet: hosted, its spend agreed first",
-          "agent": "claude-code",
-          "agent_version": "2.1.301",
-          "model": "claude-sonnet-5-5"
-        }
-      }
-    },
-    "skill": {
-      "about": "which revision of the auspex-exam skill the agent is given; auspex's CLI, docs and examples are the same in both",
-      "live": "revised",
-      "values": {
-        "pinned": {
-          "note": "the skill as it was at the pinned revision of auspex",
-          "set": {
-            "SKILL_REV": "bbab6b11f58c0b912c0a3dc2ea8a7e6b4fd0c85a"
-          }
-        },
-        "revised": {
-          "note": "the skill with three additions: copy what is under test into the exam, an empty fixture's repo holds a file, and build on without approval when nobody is there",
-          "set": {
-            "SKILL_REV": "5541de627763cf4846ff60035f4f901cdba57585"
-          }
-        }
-      }
-    }
-  },
   "configurations": {
     "qwen": {
-      "assistant": "qwen",
-      "skill": "pinned"
+      "from": "qwen-revised",
+      "set": {
+        "SKILL_REV": "bbab6b11f58c0b912c0a3dc2ea8a7e6b4fd0c85a"
+      },
+      "note": "the skill as it was at the pinned revision of auspex",
+      "labels": {
+        "assistant": "qwen",
+        "skill": "pinned"
+      },
+      "was": [
+        "assistant=qwen,skill=pinned"
+      ]
     },
     "sonnet": {
-      "assistant": "sonnet",
-      "skill": "pinned"
+      "from": "sonnet-revised",
+      "set": {
+        "SKILL_REV": "bbab6b11f58c0b912c0a3dc2ea8a7e6b4fd0c85a"
+      },
+      "note": "the skill as it was at the pinned revision of auspex",
+      "labels": {
+        "assistant": "sonnet",
+        "skill": "pinned"
+      },
+      "was": [
+        "assistant=sonnet,skill=pinned"
+      ]
     },
     "sonnet-revised": {
-      "assistant": "sonnet",
-      "skill": "revised"
+      "agent": "claude-code",
+      "agent_version": "2.1.301",
+      "model": "claude-sonnet-5-5",
+      "set": {
+        "SKILL_REV": "5541de627763cf4846ff60035f4f901cdba57585"
+      },
+      "note": "Claude Code on Sonnet: hosted, its spend agreed first; the skill with three additions: copy what is under test into the exam, an empty fixture's repo holds a file, and build on without approval when nobody is there",
+      "labels": {
+        "assistant": "sonnet",
+        "skill": "revised"
+      },
+      "was": [
+        "assistant=sonnet,skill=revised"
+      ]
     },
     "qwen-revised": {
-      "assistant": "qwen",
-      "skill": "revised"
+      "agent": "qwen-code",
+      "agent_version": "0.25.2",
+      "model": "qwen3-coder-next",
+      "set": {
+        "SKILL_REV": "5541de627763cf4846ff60035f4f901cdba57585"
+      },
+      "note": "Qwen Code on the local model: the free shakedown; the skill with three additions: copy what is under test into the exam, an empty fixture's repo holds a file, and build on without approval when nobody is there",
+      "labels": {
+        "assistant": "qwen",
+        "skill": "revised"
+      },
+      "was": [
+        "assistant=qwen,skill=revised"
+      ]
     }
   },
   "scenarios": {

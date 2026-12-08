@@ -10,7 +10,7 @@ namespace Auspex.Tests;
 public class StagedRunTests
 {
     /// <summary>The one configuration these tests make: smoke's `a`.</summary>
-    const string K = "assistant=mock,extra=none";
+    const string K = "a";
 
     /// <summary>The smoke exam as one job of the given stages, configuration a alone.</summary>
     static void Stage(TestRepo repo, int attempts, bool chained, params (string Id, string Prompt)[] stages)

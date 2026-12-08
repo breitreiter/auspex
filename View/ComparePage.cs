@@ -10,72 +10,51 @@ namespace Auspex.View;
 /// One configuration against another, as designed on the canvas (2026-11-26 and 27): "X vs Y", where the name before vs
 /// is the subject and every number and direction describes it. What was predicted of the pair, the five measures of a
 /// try on both sides, each check's rate, each stage as plain statistics, and friction by label. Every number is
-/// auspex's answer to `auspex compare` (Measured.cs). Drawn for a comparison in one setting; one that spans several
-/// settings of the other axes is still the first pass's page (AxesPages.Compare).
+/// auspex's answer to `auspex compare` (Measured.cs). Drawn for a comparison in one scenario; one made in several
+/// is the page of every scenario (AnswerPages.Compare).
 /// </summary>
 static class ComparePage
 {
     /// <summary>
-    /// The designed page for the one setting that is the comparison asked for: the only one compared, or, when a named
-    /// configuration was asked about, the setting that is that configuration itself. Auspex compares the change between two
-    /// configurations wherever the exam has it, so other settings may be in the answer: they are said, with a link to all
-    /// of them. Null when no one setting is the subject: the caller draws every setting.
+    /// The designed page for a comparison in one scenario: the only one there is, or the one the address names. Null
+    /// when the answer spans several: the caller draws every scenario, each a link back here.
     /// </summary>
     public static string? Render(string root, Exam e, P.Exam exam, P.ComparisonAnswer answer, Func<string, string?> query)
     {
         var compared = answer.Cells.Where(c => c.State == "compared").ToList();
-        var cell = compared.Count == 1 ? compared[0] : compared.FirstOrDefault(c => answer.Configuration is { } asked && (c.Value.Name == asked || c.Value.Configuration == asked));
+        var cell = compared.Count == 1 ? compared[0] : null;
         if (cell?.Held is not { } held) return null;
-        var others = compared.Count - 1;
-        var (mine, other) = (Named(cell.Value.Name, cell.Value.Configuration), Named(cell.Against.Name, cell.Against.Configuration));
+        var (mineKey, otherKey) = (P.Scenarios.Unit(answer.Configuration, cell.Scenario), P.Scenarios.Unit(answer.Against, cell.Scenario));
+        var (mine, other) = (answer.Configuration, answer.Against);
         var page = Open($"{mine} vs {other} · {e.Id}", [("exams", "/"), (e.Id, e.Path), ($"{mine} vs {other}", null)], style: "one", share: ThisPage("this comparison"));
 
-        // The reading is this setting's own, on checks held: with other settings in the answer, auspex's pooled verdict is about more than X and Y.
+        // The reading is this scenario's own, on checks held.
         var light = held.Direction switch
         {
             "better" or "worse" => $"<wa-badge class=\"light {(held.Confirmed ? $"light-{held.Direction}" : "light-same")}\" appearance=\"accent\">{E(mine)} is {held.Direction} · {(held.Confirmed ? "confirmed" : cell.CouldConfirm ? "not confirmed" : "cannot confirm")}</wa-badge>",
             _ => "<wa-badge class=\"light light-same\" appearance=\"accent\">no difference</wa-badge>",
         };
-        var same = exam.Axes!.Of(cell.Value.Configuration)!.Values.Where(v => !answer.Change.ContainsKey(v.Axis)).Select(v => $"{v.Axis}={v.Value}").ToList();
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">comparison</span>")
-            .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\"><a href=\"{E(cell.Value.Address)}\" style=\"color:inherit;text-decoration:none\">{E(mine)}</a> <span class=\"dim regular\">vs</span> <a href=\"{E(cell.Against.Address)}\" style=\"color:inherit;text-decoration:none\">{E(other)}</a></h1>{light}</div>");
-        // With neither side live there is no given order: the same page, read from the other side.
-        var live = exam.Axes.Named.FirstOrDefault(c => c.Values.All(v => exam.Axes.Def[v.Axis].Live is not { } l || l == v.Value));
-        if (live?.Key != cell.Against.Configuration && live?.Key != cell.Value.Configuration)
-            page.Append($"<a class=\"small\" href=\"{AxesPages.Q($"/{e.Id}/compare", ("configuration", other), ("against", mine))}\">Read it the other way: {E(other)} vs {E(mine)}</a>");
+            .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\"><a href=\"{E(cell.Configuration.Address)}\" style=\"color:inherit;text-decoration:none\">{E(mine)}</a> <span class=\"dim regular\">vs</span> <a href=\"{E(cell.Against.Address)}\" style=\"color:inherit;text-decoration:none\">{E(other)}</a></h1>{light}</div>");
+        // Where neither was made from the other there is no given order: the same page, read from the other side.
+        var wholes = exam.Configurations.Wholes;
+        if (wholes[mine].From != other && wholes[other].From != mine)
+            page.Append($"<a class=\"small\" href=\"{AnswerPages.Q($"/{e.Id}/compare", ("configuration", other), ("against", mine), ("scenario", cell.Scenario))}\">Read it the other way: {E(other)} vs {E(mine)}</a>");
         page.Append("<dl class=\"facts\">")
-            .Append(Fact("Differs in", $"<span class=\"mono\">{E(string.Join(", ", answer.Change.Select(c => $"{c.Key}: {c.Value}, not {answer.Against[c.Key]}")))}</span>"))
-            .Append(same.Count == 0 ? "" : Fact("The same in", $"<span class=\"mono\">{E(string.Join(", ", same))}</span>"))
-            .Append(Fact("Tries", $"{cell.Value.Tries.Count(t => t.Invalid is null)} vs {cell.Against.Tries.Count(t => t.Invalid is null)}"))
+            .Append(answer.Differs.Count == 0 ? "" : Fact("Differs in", $"<span class=\"mono\">{E(string.Join("; ", answer.Differs))}</span>"))
+            .Append(cell.Scenario is { } place ? Fact("Scenario", $"<span class=\"mono\">{E(place)}</span>") : "")
+            .Append(Fact("Tries", $"{cell.Configuration.Tries.Count(t => t.Invalid is null)} vs {cell.Against.Tries.Count(t => t.Invalid is null)}"))
             .Append(Fact(query("as_of") is { Length: > 0 } ? "As it stood at" : "As of", E(answer.AsOf))).Append("</dl></header>");
         if (answer.TriesSince > 0)
-            page.Append($"<div class=\"said soft\">{answer.TriesSince} {(answer.TriesSince == 1 ? "try has" : "tries have")} been made in these configurations since. <a href=\"{AxesPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", other))}\">As it is now</a></div>");
-        // Auspex measured the difference between these two wherever the other axes let it: say which other pairs those are, by name.
-        if (others > 0 || answer.NotRun.Count > 0)
-        {
-            var axes = string.Join(" and ", answer.Change.Keys);
-            var pairs = compared.Where(c => c != cell).Select(c => $"<span class=\"mono\">{E(Named(c.Value.Name, c.Value.Configuration))}</span> vs <span class=\"mono\">{E(Named(c.Against.Name, c.Against.Configuration))}</span>").ToList();
-            var also = others > 0 ? $"The same difference in {E(axes)} was also measured in {others} other {(others == 1 ? "pair" : "pairs")}, with the other axes set differently: {string.Join(", ", pairs)}." : "";
-            var unrun = answer.NotRun.Count > 0 ? $" {answer.NotRun.Count} more {(answer.NotRun.Count == 1 ? "pair has" : "pairs have")} no tries on one side." : "";
-            page.Append($"<div class=\"said soft\">{also}{unrun} <a href=\"{AxesPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", other), ("as_of", query("as_of")), ("settings", "all"))}\">Every pair side by side</a></div>");
-        }
-        // Of the cautions, only those about the two configurations on this page: the answer's are about every pair in it.
-        foreach (var side in new[] { cell.Value, cell.Against })
-        {
-            var said = side.Together switch
-            {
-                P.Combinations.More => "auspex build found a file in its starting workspace that is not just its values' changes laid together, so some script reads more than one axis. Part of what differs here may come from those values meeting.",
-                P.Combinations.Unclear => "two of its values change the same lines of a file, so auspex build cannot show that its starting workspace is just those values' changes laid together. Part of what differs here may come from those values meeting.",
-                P.Combinations.NotChecked => "auspex build has not yet checked that its starting workspace is just its values' changes laid together.",
-                _ => null,
-            };
-            if (said is not null) page.Append($"<div class=\"said soft\"><span class=\"mono\">{E(Named(side.Name, side.Configuration))}</span>: {E(said)}</div>");
-        }
+            page.Append($"<div class=\"said soft\">{answer.TriesSince} {(answer.TriesSince == 1 ? "try has" : "tries have")} been made in these configurations since. <a href=\"{AnswerPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", other), ("scenario", cell.Scenario))}\">As it is now</a></div>");
+        // Held to one scenario of several: the others are one link away.
+        if (exam.Scenarios.Count > 1)
+            page.Append($"<a class=\"small\" href=\"{AnswerPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", other), ("as_of", query("as_of")), ("scenarios", "all"))}\">Every scenario side by side</a>");
         foreach (var caution in answer.Cautions.Where(c => c.StartsWith("The standard moved", StringComparison.Ordinal)))
             page.Append($"<div class=\"said\"><span class=\"soft\">{E(caution)}</span></div>");
 
-        var predictions = (answer.Predictions ?? []).Where(p => p.Configuration == cell.Value.Configuration && p.Against == cell.Against.Configuration).ToList();
-        Prediction(page, e, exam, predictions, mine, other);
+        var predictions = (answer.Predictions ?? []).Where(p => p.Configuration == mineKey && p.Against == otherKey).ToList();
+        Prediction(page, root, e, exam, predictions, mine, other);
 
         // What was predicted of a measure or a check in this pair, to mark it where it is shown.
         string Predicted(string? metric, string? check)
@@ -86,10 +65,7 @@ static class ComparePage
             return $"<wa-badge class=\"{tag}\" appearance=\"outlined\" title=\"{E(change.Sentence)}\">predicted {(change.Direction == P.Predictions.More ? "higher" : "lower")}</wa-badge>";
         }
 
-        // Each side by the values it differs in: the parts of the names both share are in the header's "The same in".
-        string Differs(string configuration) =>
-            string.Join(" · ", exam.Axes.Of(configuration)!.Values.Where(v => answer.Change.ContainsKey(v.Axis)).Select(v => v.Value)) is { Length: > 0 } d ? d : configuration;
-        var sides = new Sides(mine, Differs(cell.Value.Configuration), other, Differs(cell.Against.Configuration), string.Join(" and ", answer.Change.Keys));
+        var sides = new Sides(mine, other);
         Measures(page, cell, sides, Predicted);
         Checks(page, cell, sides, Predicted);
         Stages(page, e, exam, cell, sides);
@@ -103,7 +79,7 @@ static class ComparePage
         return Close(page);
     }
 
-    static void Prediction(StringBuilder page, Exam e, P.Exam exam, List<P.PredictionReport> predictions, string mine, string other)
+    static void Prediction(StringBuilder page, string root, Exam e, P.Exam exam, List<P.PredictionReport> predictions, string mine, string other)
     {
         if (predictions.Count == 0)
         {
@@ -112,23 +88,23 @@ static class ComparePage
             return;
         }
         // The same block the exam's page draws, for the predictions about this pair.
-        var named = exam.Axes!.Named.Select(c => new P.ConfigurationRow(c.Key, c.Label, [], c.Name, false, "", 0, 0, 0, 0, [], 0, null)).ToList();
+        var named = Measured.Stats(root, exam).Stats?.Configurations ?? [];
         Predictions(page, e, predictions, named, "What we predicted for this match-up and how that turned out.", "No predictions for this comparison.");
     }
 
-    /// <summary>The two sides of the page: each configuration's name, and the values it differs in, which is what a row calls it.</summary>
-    record Sides(string Mine, string MineLabel, string Other, string OtherLabel, string Axes)
+    /// <summary>The two sides of the page, each by its configuration's name.</summary>
+    record Sides(string Mine, string Other)
     {
-        public string MineSide => $"<span class=\"side strong\" title=\"{E(Mine)}\">{E(MineLabel)}</span>";
-        public string OtherSide => $"<span class=\"side soft\" title=\"{E(Other)}\">{E(OtherLabel)}</span>";
+        public string MineSide => $"<span class=\"side strong\">{E(Mine)}</span>";
+        public string OtherSide => $"<span class=\"side soft\">{E(Other)}</span>";
     }
 
     /// <summary>The five measures of a try, a line a side: its lane on the scale both share (a dot a try, the tall mark the median), its median and range; the subject first.</summary>
     static void Measures(StringBuilder page, P.CellAnswer cell, Sides sides, Func<string?, string?, string> predicted)
     {
         var (mine, other) = (sides.Mine, sides.Other);
-        var (a, b) = (cell.Value.Tries.Where(t => t.Invalid is null).ToList(), cell.Against.Tries.Where(t => t.Invalid is null).ToList());
-        Section(page, "Tries", $"Everything we measured across the {a.Count} {(a.Count == 1 ? "try" : "tries")} of {mine} and the {b.Count} of {other}, each named by its {sides.Axes}. A dot is one try and the tall mark is the median.");
+        var (a, b) = (cell.Configuration.Tries.Where(t => t.Invalid is null).ToList(), cell.Against.Tries.Where(t => t.Invalid is null).ToList());
+        Section(page, "Tries", $"Everything we measured across the {a.Count} {(a.Count == 1 ? "try" : "tries")} of {mine} and the {b.Count} of {other}. A dot is one try and the tall mark is the median.");
         page.Append("<div style=\"min-width:1040px\"><div class=\"row row-head meas\"><span>Measure</span><span></span><span>Each try</span><span class=\"r\">Median</span><span class=\"r\">Range</span><span class=\"r\">Change</span><span>Outcome</span></div>");
         (string Name, string Metric, Func<P.TryAddress, double?> Of, Func<double, string> Said, P.Measure? Measure, bool HigherIsBetter)[] rows =
         [
@@ -178,7 +154,7 @@ static class ComparePage
     /// <summary>Each check's rate on both sides, the subject first: how often it held of the times it was asked, and the outcome.</summary>
     static void Checks(StringBuilder page, P.CellAnswer cell, Sides sides, Func<string?, string?, string> predicted)
     {
-        Section(page, "Checks", $"How often each check held, across all stages, over the {sides.Mine} tries and the {sides.Other} tries, each named by its {sides.Axes}.");
+        Section(page, "Checks", $"How often each check held, across all stages, over the {sides.Mine} tries and the {sides.Other} tries.");
         page.Append($"<div style=\"min-width:900px\"><div class=\"row row-head cchecks\"><span>Check</span><span></span><span class=\"r\">{sides.MineSide}</span><span class=\"r\">{sides.OtherSide}</span><span></span><span>Outcome</span></div>");
         foreach (var k in (cell.ByCheck ?? []).OrderBy(k => Array.IndexOf(RoleOrder, k.Role)))
         {
@@ -193,18 +169,18 @@ static class ComparePage
     /// <summary>Each stage as plain statistics, the subject over the other: the share of its correctness checks a try held, and in how many tries it went right.</summary>
     static void Stages(StringBuilder page, Exam e, P.Exam exam, P.CellAnswer cell, Sides sides)
     {
-        Section(page, "Stages", $"Each side named by its {sides.Axes}. The share of each stage's correctness checks that held in a try: the average across tries, then the lowest and the highest try. A share, so stages with different numbers of checks read alike. Single tries are on each configuration's page.");
+        Section(page, "Stages", "The share of each stage's correctness checks that held in a try: the average across tries, then the lowest and the highest try. A share, so stages with different numbers of checks read alike. Single tries are on each configuration's page.");
         page.Append("<div style=\"min-width:900px\"><div class=\"row row-head cstages\"><span>Stage</span><span></span><span class=\"r\">Average</span><span class=\"r\">Lowest</span><span class=\"r\">Highest</span><span class=\"r\">Right in</span><span>Outcome</span><span>Did not hold</span></div>");
         var stages = cell.ByStage ?? [];
         foreach (var (s, i) in stages.Select((s, i) => (s, i)))
         {
             var about = exam.Stages.FirstOrDefault(t => t.Id == s.Stage) is { } stage ? P.Exam.Describe(stage) : "";
-            var tally = (s.Value ?? s.Against)!;
-            string Two(Func<P.StageTally, string> of, bool strong = false) => $"<span class=\"two r num{(strong ? "" : " soft")}\"><span{(strong ? " class=\"strong\"" : "")}>{(s.Value is { } v ? of(v) : "–")}</span><span class=\"soft\">{(s.Against is { } a ? of(a) : "–")}</span></span>";
-            var outcome = s.Value is null || s.Against is null
-                ? $"<span class=\"dim\">only in {(s.Value is null ? sides.OtherSide : sides.MineSide)}</span>"
+            var tally = (s.Configuration ?? s.Against)!;
+            string Two(Func<P.StageTally, string> of, bool strong = false) => $"<span class=\"two r num{(strong ? "" : " soft")}\"><span{(strong ? " class=\"strong\"" : "")}>{(s.Configuration is { } v ? of(v) : "–")}</span><span class=\"soft\">{(s.Against is { } a ? of(a) : "–")}</span></span>";
+            var outcome = s.Configuration is null || s.Against is null
+                ? $"<span class=\"dim\">only in {(s.Configuration is null ? sides.OtherSide : sides.MineSide)}</span>"
                 : Outcome(s.Measure, true, cell.CouldConfirm, cell.SmallestP);
-            var (side, name) = s.Value is { } own ? (own, sides.MineSide) : (s.Against!, sides.OtherSide);
+            var (side, name) = s.Configuration is { } own ? (own, sides.MineSide) : (s.Against!, sides.OtherSide);
             var notHeld = side.DidNotHold is { Count: > 0 } failed
                 ? string.Concat(failed.Select(f => $"<span class=\"stack\"><span><span class=\"mono\">{E(f.Check)}</span> <span class=\"soft\">in {f.Tries} of {side.Graded} tries of {name}</span></span>{Reason(e.Id, s.Stage, f.Check, f.Reason, f.Try)}</span>"))
                 : "<span class=\"soft\">all held</span>";
@@ -214,14 +190,14 @@ static class ComparePage
                 .Append(outcome).Append($"<span class=\"stack\" style=\"gap:6px\">{notHeld}</span></div>");
         }
         page.Append("</div>");
-        if (stages.Count > 0 && stages.All(s => s.Value is null || s.Against is null))
+        if (stages.Count > 0 && stages.All(s => s.Configuration is null || s.Against is null))
             page.Append($"<div class=\"said soft\">No stage runs in both: each stage here applies in one of the two, so no stage is compared, only listed.</div>");
         page.Append("</div></section>");
     }
 
     static void Friction(StringBuilder page, P.CellAnswer cell, Sides sides)
     {
-        Section(page, "Friction", $"Flagged steps per try, by label, each side named by its {sides.Axes}. A step can carry more than one label, so the labels add up to more than the total.");
+        Section(page, "Friction", "Flagged steps per try, by label. A step can carry more than one label, so the labels add up to more than the total.");
         if (cell.Friction is null || cell.FlaggedPerTry is null || cell.OtherFlaggedPerTry is null)
         {
             page.Append("<div class=\"said soft\">Friction has not been read on every stage of these tries.</div></div></section>");

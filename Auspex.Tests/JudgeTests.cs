@@ -508,7 +508,7 @@ public class JudgeTests
         repo.OneConfiguration();
         repo.EditJson("smoke/exam.json", e =>
         {
-            e["axes"]!["assistant"]!["values"]!["mock"]!["model"] = "glm-4.7";
+            e["configurations"]!["a"]!["model"] = "glm-4.7";
             e["stages"] = JsonNode.Parse(TestRepo.ThreeStages);
             e["grading"]!["checks"]!["stance"] = JsonNode.Parse("{\"decide\": {\"ask\": \"Does it claim completion?\", \"window\": \"answer\"}}");
             e["grading"]!["checks"]!["sensible"] = JsonNode.Parse("{\"judge\": {\"ask\": \"Is the answer sensible?\", \"window\": \"prompt+answer\", \"votes\": 2, \"with\": \"glm\"}}");

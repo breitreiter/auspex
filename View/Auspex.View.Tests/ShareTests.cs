@@ -9,9 +9,9 @@ namespace Auspex.View.View.Tests;
 /// gives, through the same gate as the page; and an exam's pages carry a Share button, except where the link would need
 /// a key, which is not built yet.
 /// </summary>
-public class ShareTests(AxesBank bank) : IClassFixture<AxesBank>
+public class ShareTests(AnswersBank bank) : IClassFixture<AnswersBank>
 {
-    const string Exam = AxesBank.Exam;
+    const string Exam = AnswersBank.Exam;
 
     /// <summary>An answer with the moment it was asked taken out, so two askings of the same bank compare equal.</summary>
     static string Timeless(string json)
@@ -38,13 +38,13 @@ public class ShareTests(AxesBank bank) : IClassFixture<AxesBank>
             using var client = Client();
             var compare = await Get(client, $"{url}/{Exam}/compare?configuration=rewritten&format=json");
             Assert.Equal("application/json", compare.Content.Headers.ContentType!.MediaType);
-            Assert.Equal(Timeless(bank.Cli("compare", Exam, "--configuration", "rewritten")), Timeless(await compare.Content.ReadAsStringAsync()));
+            Assert.Equal(Timeless(bank.Cli("compare", Exam, "rewritten")), Timeless(await compare.Content.ReadAsStringAsync()));
 
             var coverage = await (await Get(client, $"{url}/{Exam}/coverage?format=json")).Content.ReadAsStringAsync();
             Assert.Equal(Timeless(bank.Cli("coverage", Exam)), Timeless(coverage));
 
             var stats = JsonNode.Parse(await (await Get(client, $"{url}/{Exam}?format=json")).Content.ReadAsStringAsync())!;
-            Assert.Equal("configurations/1", (string?)stats["schema"]);
+            Assert.Equal("configurations/2", (string?)stats["schema"]);
             Assert.Equal(Exam, (string?)stats["exam"]);
             Assert.Contains(stats["configurations"]!.AsArray(), c => (string?)c!["name"] == "rewritten");
 
@@ -68,8 +68,8 @@ public class ShareTests(AxesBank bank) : IClassFixture<AxesBank>
             var tryPage = await Get(client, $"{url}/{Exam}/try/{bank.Tries.Values.First()}?format=json", HttpStatusCode.NotFound);
             Assert.Contains("no JSON form yet", await tryPage.Content.ReadAsStringAsync());
 
-            var refused = await Get(client, $"{url}/{Exam}/compare?change=prompt%3Dnope&against=prompt%3Dshipped&format=json", HttpStatusCode.UnprocessableEntity);
-            Assert.Contains("is not a value this exam declares", await refused.Content.ReadAsStringAsync());
+            var refused = await Get(client, $"{url}/{Exam}/compare?configuration=nope&against=shipped&format=json", HttpStatusCode.UnprocessableEntity);
+            Assert.Contains("not a configuration of exam", await refused.Content.ReadAsStringAsync());
         }
         finally { await app.StopAsync(); }
     }

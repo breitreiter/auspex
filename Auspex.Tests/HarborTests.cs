@@ -22,11 +22,11 @@ public class HarborTests
     static JsonObject ReadJson(string file) => JsonNode.Parse(File.ReadAllText(file))!.AsObject();
 
     /// <summary>harbor-unit's one configuration, by key, and its one stage.</summary>
-    const string K = "assistant=cc-haiku", StageId = "fix-null-deref";
+    const string K = "cc-haiku", StageId = "fix-null-deref";
 
-    /// <summary>Edit harbor-unit's one assistant value.</summary>
+    /// <summary>Edit harbor-unit's one configuration.</summary>
     static void EditAssistant(TestRepo repo, Action<JsonObject> edit) =>
-        repo.EditJson("harbor-unit/exam.json", e => edit(e["axes"]!["assistant"]!["values"]!["cc-haiku"]!.AsObject()));
+        repo.EditJson("harbor-unit/exam.json", e => edit(e["configurations"]!["cc-haiku"]!.AsObject()));
 
     /// <summary>Where a configuration's task is compiled, and where its one stage's instruction and verifier are.</summary>
     static string TaskDir(string entryDir, string key = K, string exam = "harbor-unit") => Layout.HarborJobTask(entryDir, key, exam);
@@ -34,7 +34,8 @@ public class HarborTests
 
     static string? Run(TestRepo repo, TextWriter? log = null)
     {
-        var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("harbor-unit"), null, null, null);
+        var exam = repo.LoadExam("harbor-unit");
+        var keys = Verbs.ForRun(exam, null);
         return Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", log ?? TextWriter.Null, keys);
     }
 
@@ -82,7 +83,7 @@ public class HarborTests
         var (repo, _) = AgentRepo();
         using var _r = repo;
         EditAssistant(repo, v => v[field] = JsonNode.Parse(value));
-        Assert.Contains(repo.Problems("harbor-unit"), p => p.Field == "axes" && p.Message.Contains(problemField) && p.Message.Contains(message));
+        Assert.Contains(repo.Problems("harbor-unit"), p => p.Field == "configurations.cc-haiku" && p.Message.Contains(problemField) && p.Message.Contains(message));
     }
 
     [Fact]
@@ -93,7 +94,7 @@ public class HarborTests
         repo.EditJson("harbor-unit/exam.json", e => { e.Remove("harbor"); e["limits"] = JsonNode.Parse("{\"tool_calls\": 60}"); });
         repo.EditJson("../fixtures/ledger/fixture.json", f => f.Remove("image"));
         var problems = repo.Problems("harbor-unit");
-        Assert.Contains(problems, p => p.Field == "harbor.version" && p.Message.Contains("required where a value runs through Harbor"));
+        Assert.Contains(problems, p => p.Field == "harbor.version" && p.Message.Contains("required where a configuration runs through Harbor"));
         Assert.Contains(problems, p => p.Field == "limits.wall_ms" && p.Message.Contains("required"));
         Assert.Contains(problems, p => p.Field == "limits.tool_calls" && p.Message.Contains("not yet"));
         Assert.Contains(problems, p => p.File.EndsWith("fixture.json") && p.Field == "image");
@@ -344,7 +345,7 @@ public class HarborTests
     {
         using var repo = new TestRepo();
         var attempt = Directory.CreateDirectory(Path.Combine(repo.Root, "attempt")).FullName;
-        Assert.Equal("agent_version_mismatch: the trial ran claude-code 2.1.302, the value pins 2.1.301",
+        Assert.Equal("agent_version_mismatch: the trial ran claude-code 2.1.302, the configuration pins 2.1.301",
             Ingest.Trial(WriteTrial(Path.Combine(repo.Root, "t1"), version: "2.1.302"), attempt, ClaudeCode, NewManifest(), ClaudeCode.AgentVersion!));
         Assert.Equal("adapter_unmapped: tool 'mcp__fs__read' has no kind for claude-code",
             Ingest.Trial(WriteTrial(Path.Combine(repo.Root, "t2"), trajectory: Trajectory("Read", "mcp__fs__read")), attempt, ClaudeCode, NewManifest(), ClaudeCode.AgentVersion!));
@@ -605,10 +606,10 @@ public class HarborTests
     [Fact]
     public void Grade_AnUnchangedScript_KeepsItsVerdict_ThroughChangesOutsideIt()
     {
-        // A value added, a built-in check added, a description reworded: none is an input to a script's verdict.
+        // A configuration added, a built-in check added, a description reworded: none is an input to a script's verdict.
         var checks = GradeAgentAttempt(_ => { }, afterwards: repo =>
         {
-            repo.EditJson("harbor-unit/exam.json", e => e["axes"]!["assistant"]!["values"]!["cc-sonnet"] = JsonNode.Parse("""{"note": "Claude Code on Sonnet", "agent": "claude-code", "agent_version": "2.1.301", "model": "claude-sonnet-5-5"}"""));
+            repo.EditJson("harbor-unit/exam.json", e => e["configurations"]!["cc-sonnet"] = JsonNode.Parse("""{"note": "Claude Code on Sonnet", "agent": "claude-code", "agent_version": "2.1.301", "model": "claude-sonnet-5-5"}"""));
             repo.EditJson("harbor-unit/exam.json", e => e["grading"]!["checks"]!["few-calls"] = JsonNode.Parse("{\"max_tool_calls\": 2}"));
             var fixture = Path.Combine(repo.Root, "fixtures/ledger/fixture.json");
             File.WriteAllText(fixture, File.ReadAllText(fixture).Replace("the repository builds", "the solution builds"));
@@ -782,7 +783,7 @@ public class HarborTests
         var (repo, _) = AgentRepo();
         using var _r = repo;
         EditAssistant(repo, v => { v["agent"] = agent; v["model"] = model; });
-        var problems = repo.Problems("harbor-unit").Where(p => p.Field == "axes").ToList();
+        var problems = repo.Problems("harbor-unit").Where(p => p.Field == "configurations.cc-haiku").ToList();
         if (message is null) Assert.Empty(problems);
         else Assert.Contains(problems, p => p.Message.Contains("model: ") && p.Message.Contains(message));
     }
@@ -842,7 +843,7 @@ public class HarborTests
         repo.CopyExam("conformance");
         var entryDir = Path.Combine(repo.Root, "log", "exp");
         HarborCompile.Tasks(entryDir, repo.LoadExam("conformance"), _ => new AgentRoute("http://localhost:8765/v1", "stub"));
-        var task = TaskDir(entryDir, "scenario=ok,assistant=codex", "conformance");
+        var task = TaskDir(entryDir, "scenario=ok,codex", "conformance");
         var environment = Path.Combine(task, "environment");
 
         var written = File.ReadAllText(Path.Combine(TestRepo.SourceRoot, "fixtures", "stub", "services", "docker-compose.yaml"));
@@ -892,25 +893,24 @@ public class HarborTests
         using var _r = repo;
         repo.EditJson("harbor-unit/exam.json", e =>
         {
-            e["axes"]!["assistant"]!["values"] = JsonNode.Parse("""
+            e["configurations"] = JsonNode.Parse("""
                 { "codex-mini": {"note": "Codex", "agent": "codex", "agent_version": "0.163.0", "model": "gpt-5-mini"},
                   "qwen": {"note": "Qwen Code", "agent": "qwen-code", "agent_version": "0.25.2", "model": "qwen3-coder-next"} }
                 """);
-            e["configurations"] = JsonNode.Parse("""{ "codex-mini": {"assistant": "codex-mini"}, "qwen": {"assistant": "qwen"} }""");
         });
         var exam = repo.LoadExam("harbor-unit");
         var entryDir = Path.Combine(repo.Root, "log", "exp");
         HarborCompile.Tasks(entryDir, exam, _ => new AgentRoute(OpenAiUrl, "sk-secret"));
 
-        var codex = File.ReadAllText(Path.Combine(TaskDir(entryDir, "assistant=codex-mini"), "environment", "Dockerfile"));
+        var codex = File.ReadAllText(Path.Combine(TaskDir(entryDir, "codex-mini"), "environment", "Dockerfile"));
         Assert.Contains("npm install -g @openai/codex@0.163.0", codex);
         Assert.Contains("ln -sf \"$(command -v codex)\" /usr/local/bin/codex", codex);
-        var qwen = File.ReadAllText(Path.Combine(TaskDir(entryDir, "assistant=qwen"), "environment", "Dockerfile"));
+        var qwen = File.ReadAllText(Path.Combine(TaskDir(entryDir, "qwen"), "environment", "Dockerfile"));
         // nvm under RUN's /bin/sh finds its own directory only when told, and Harbor's agents look for Node in ~/.nvm.
         Assert.Contains("export NVM_DIR=\"$HOME/.nvm\" && ", qwen);
         Assert.Contains("nvm install 22", qwen);
         Assert.Contains("npm install -g @qwen-code/qwen-code@0.25.2", qwen);
-        Assert.Contains("allowed_hosts = [\"library\"]", File.ReadAllText(Path.Combine(TaskDir(entryDir, "assistant=qwen"), "task.toml")));
+        Assert.Contains("allowed_hosts = [\"library\"]", File.ReadAllText(Path.Combine(TaskDir(entryDir, "qwen"), "task.toml")));
 
         Assert.Equal(["qwen_code_agent.py"], Directory.GetFiles(HarborCompile.AgentsDir(entryDir)).Select(Path.GetFileName));
         Assert.Contains("class QwenCodeAgent(QwenCode)", File.ReadAllText(Path.Combine(HarborCompile.AgentsDir(entryDir), "qwen_code_agent.py")));
@@ -988,8 +988,8 @@ public class HarborTests
     {
         using var repo = new TestRepo();
         repo.CopyExam("gate");
-        repo.EditJson("gate/exam.json", e => e["axes"]!["route"]!["values"]!["harbor"]![field] = JsonNode.Parse(value));
-        Assert.Contains(repo.Problems("gate"), p => p.Field == "axes" && p.Message.Contains(problemField) && p.Message.Contains(message));
+        repo.EditJson("gate/exam.json", e => e["configurations"]!["nb-harbor"]![field] = JsonNode.Parse(value));
+        Assert.Contains(repo.Problems("gate"), p => p.Field == "configurations.nb-harbor" && p.Message.Contains(problemField) && p.Message.Contains(message));
     }
 
     [Fact]
@@ -1000,8 +1000,8 @@ public class HarborTests
         var exam = repo.LoadExam("gate");
         var entryDir = Path.Combine(repo.Root, "log", "exp");
         var hash = HarborCompile.Tasks(entryDir, exam, _ => new AgentRoute(null, null), "auspex-nb:0123456789abcdef");
-        var task = TaskDir(entryDir, "route=harbor", "gate");
-        Assert.False(Directory.Exists(TaskDir(entryDir, "route=bare", "gate")));
+        var task = TaskDir(entryDir, "nb-harbor", "gate");
+        Assert.False(Directory.Exists(TaskDir(entryDir, "nb-bare", "gate")));
 
         var toml = File.ReadAllText(Path.Combine(task, "task.toml"));
         Assert.Contains("timeout_sec = 120.0\nnetwork_mode = \"no-network\"\n\n[environment]", toml);

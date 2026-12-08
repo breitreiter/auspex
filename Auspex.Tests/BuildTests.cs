@@ -4,15 +4,16 @@ using Auspex;
 namespace Auspex.Tests;
 
 /// <summary>
-/// A value built alone (plans/axes-build.md, slice 3b): what it changed from the reference build, a configuration held against its values alone, and the starting state a try records.
-/// Nothing here runs a model.
+/// A configuration built against the one it was made from (plans/whole-configurations-build-6.md): what it changed in the
+/// starting workspace, what is kept of that with the exam, and the starting state a try records. Nothing here runs a model.
 /// </summary>
 public class BuildTests
 {
     /// <summary>
-    /// smoke as one stage and three axes on a setup hook that writes prompt.txt from the declared parameters, as a product
-    /// would write its prompt: tone on the first line, examples on a line well apart. The hook also stamps a file that is
-    /// never the same twice, and can be given a line that reads both parameters at once.
+    /// smoke as one stage and four configurations on a setup hook that writes prompt.txt from the declared parameters, as
+    /// a product would write its prompt: tone on the first line, examples on a line well apart. shipped lays a README;
+    /// rewritten and terse were made from it, and terse-two from terse. The hook also stamps a file that is never the
+    /// same twice, and can be given a line of its own.
     /// </summary>
     static TestRepo Smoke(string extra = "", Action<JsonObject>? edit = null)
     {
@@ -28,19 +29,13 @@ public class BuildTests
             e["tries"] = 1;
             e["params"] = JsonNode.Parse("""{ "TONE": { "default": "plain" }, "EXAMPLES": { "default": "none" } }""");
             e["stages"] = JsonNode.Parse("""[ { "id": "write", "prompt": "MOCK:tool=bash echo mine > made.txt" } ]""");
-            e["axes"] = JsonNode.Parse("""
-                {
-                  "docs": { "about": "the README", "live": "shipped", "values": {
-                    "shipped":   { "note": "as it ships", "files": { "path": "values/docs/shipped" } },
-                    "rewritten": { "note": "the README rewritten", "files": { "path": "values/docs/rewritten" } } } },
-                  "tone": { "about": "how the prompt speaks", "live": "plain", "values": { "plain": { "note": "plainly" }, "terse": { "note": "the prompt's tone line says terse", "set": { "TONE": "terse" } } } },
-                  "examples": { "about": "worked examples in the prompt", "values": { "none": { "note": "none" }, "two": { "note": "two examples at the end of the prompt", "set": { "EXAMPLES": "two" } } } },
-                  "assistant": { "about": "who does the work", "values": { "mock": { "note": "nb on Mock", "provider": "Mock", "model": "mock" } } }
-                }
-                """);
             e["configurations"] = JsonNode.Parse("""
-                { "shipped": { "docs": "shipped", "tone": "plain", "examples": "none", "assistant": "mock" },
-                  "terse-two": { "docs": "shipped", "tone": "terse", "examples": "two", "assistant": "mock" } }
+                {
+                  "shipped":   { "provider": "Mock", "model": "mock", "files": { "path": "values/docs/shipped" } },
+                  "rewritten": { "from": "shipped", "files": { "path": "values/docs/rewritten" }, "note": "the README rewritten" },
+                  "terse":     { "from": "shipped", "set": { "TONE": "terse" }, "note": "the prompt's tone line says terse", "why": "customers found it wordy" },
+                  "terse-two": { "from": "terse", "set": { "EXAMPLES": "two" }, "note": "two examples at the end of the prompt" }
+                }
                 """);
             e["grading"] = JsonNode.Parse("""{ "checks": { "exit_ok": { "exit_reason": "ok" }, "wrote": { "files_touched": { "paths": ["made.txt"], "mode": "exactly" } } }, "correctness": ["exit_ok", "wrote"] }""");
             edit?.Invoke(e);
@@ -62,114 +57,127 @@ public class BuildTests
         File.SetUnixFileMode(Path.Combine(repo.Root, "exams", "smoke", "hooks", "prompt.sh"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
 
-    static BuildResult Build(TestRepo repo, (string, string)? only = null) =>
-        Auspex.Build.Run(repo.Root, repo.LoadExam("smoke"), Exam.LoadConfig(repo.Root, []), null, null, only, TextWriter.Null);
+    static BuildResult Build(TestRepo repo, params string[] only) =>
+        Auspex.Build.Run(repo.Root, repo.LoadExam("smoke"), Exam.LoadConfig(repo.Root, []), null, null, only.Length == 0 ? null : only, TextWriter.Null);
 
     [Fact]
-    public void EachValue_IsBuiltAlone_AndItsChangeIsWhatDiffersFromTheReferenceBuild()
+    public void EachConfiguration_IsBuilt_AndItsChangeIsWhatDiffersFromTheOneItWasMadeFrom()
     {
         using var repo = Smoke();
         var result = Build(repo);
+        Assert.Equal(["shipped", "rewritten", "terse", "terse-two"], result.Changes.Select(c => c.Configuration));
+        Assert.Equal([null, "shipped", "shipped", "terse"], result.Changes.Select(c => c.From));
 
-        Assert.Equal("docs=shipped,tone=plain,examples=none,assistant=mock", result.Reference);
-        // A path two builds of the reference disagree on is the build's own, and in nobody's change.
-        Assert.Equal(["built-at.txt"], result.Noise);
-        // Every value that is not its axis's reference, and no other: an axis of one value has nothing to build.
-        Assert.Equal(["docs=rewritten", "tone=terse", "examples=two"], result.Values.Select(v => $"{v.Axis}={v.Value}"));
+        // One made from nothing is built twice: a path the two builds disagree on is the build's own, and in nobody's change.
+        var root = result.Changes[0];
+        Assert.Equal(["built-at.txt"], root.Paths.Select(p => p.Path));
+        Assert.Contains("not the same in the two", root.Compared);
+        Assert.Contains("  not the same in two builds: built-at.txt", Auspex.Build.Describe(root, withDiff: false));
+        Assert.Equal(["model mock", "provider Mock"], root.Who);
 
-        var docs = result.Values[0];
+        var docs = result.Changes[1];
         Assert.Equal(("README.md", "changed"), (Assert.Single(docs.Paths).Path, docs.Paths[0].Change));
         Assert.Contains("-shipped", docs.Diff);
         Assert.Contains("+rewritten", docs.Diff);
         Assert.Empty(docs.Sets);
+        Assert.Empty(docs.Who);
         Assert.StartsWith("git:", docs.Tree);
 
-        // A parameter reaches the workspace only through the base's script, and the build shows that it did.
-        var tone = result.Values[1];
+        // A parameter reaches the workspace only through the setup script, and the build shows that it did.
+        var tone = result.Changes[2];
         Assert.Equal("terse", tone.Sets["TONE"]);
         Assert.Equal("prompt.txt", Assert.Single(tone.Paths).Path);
         Assert.Contains("+tone: terse", tone.Diff);
-        Assert.Contains("  says: the prompt's tone line says terse", Auspex.Build.Describe(tone, withDiff: false));
+        var said = Auspex.Build.Describe(tone, withDiff: false).ToList();
+        Assert.Equal("terse, made from shipped", said[0]);
+        Assert.Contains("  says: the prompt's tone line says terse", said);
+        Assert.Contains("  there because: customers found it wordy", said);
+
+        // Each is held against the one it was made from, never the foot of its chain: terse-two changes the examples line and not the tone line.
+        var two = result.Changes[3];
+        Assert.Equal(["EXAMPLES"], two.Sets.Keys);
+        Assert.Contains("+example one; example two", two.Diff);
+        Assert.DoesNotContain("tone: terse", two.Diff.Split('\n').Where(l => l.StartsWith('+') || l.StartsWith('-')));
 
         // The scratch checkouts are gone, and each change is kept for whoever reviews it.
         Assert.False(Directory.Exists(Path.Combine(repo.Root, ".auspex", "builds", "smoke", "work")));
-        Assert.True(File.Exists(Path.Combine(repo.Root, ".auspex", "builds", "smoke", "tone=terse.json")));
+        Assert.True(File.Exists(Path.Combine(repo.Root, ".auspex", "builds", "smoke", "terse.json")));
     }
 
     [Fact]
-    public void ATreeParameter_IsReadAsPartOfWhatAValueChanges_ThoughItIsOutsideTheCheckout()
+    public void ATreeParameter_IsReadAsPartOfWhatAConfigurationChanges_ThoughItIsOutsideTheCheckout()
     {
-        // readme-answers: the docs value sets a directory the program reads; nothing of it is in the workspace.
+        // readme-answers: for-scripts sets a directory the program reads; nothing of it is in the workspace.
         using var repo = new TestRepo();
         repo.CopyExam("readme-answers");
-        var change = Assert.Single(Auspex.Build.Run(repo.Root, repo.LoadExam("readme-answers"), Exam.LoadConfig(repo.Root, []), null, null, null, TextWriter.Null).Values, v => v.Axis == "docs");
-        Assert.Equal(("docs", "for-scripts"), (change.Axis, change.Value));
+        var change = Auspex.Build.Run(repo.Root, repo.LoadExam("readme-answers"), Exam.LoadConfig(repo.Root, []), null, null, null, TextWriter.Null).Changes.Single(c => c.Configuration == "for-scripts");
+        Assert.Equal("as-shipped", change.From);
         Assert.Equal(["params/README/README.md"], change.Paths.Select(p => p.Path));
         Assert.Contains("+", change.Diff);
         Assert.NotNull(change.Why);
     }
 
     [Fact]
-    public void AValueThatQuietlyDoesASecondThing_ShowsBothInItsChange()
+    public void AConfigurationThatQuietlyDoesASecondThing_ShowsBothInItsChange_AndOneThatOnlySaysWhoDoesTheWork_ChangesNothing()
     {
-        using var repo = Smoke("""[ "$AUSPEX_PARAM_TONE" = terse ] && echo fixed > note.txt""");
-        var tone = Assert.Single(Build(repo, ("tone", "terse")).Values);
+        using var repo = Smoke("""[ "$AUSPEX_PARAM_TONE" = terse ] && echo fixed > note.txt""", e =>
+            e["configurations"]!["other-mock"] = JsonNode.Parse("""{ "from": "shipped", "provider": "MockB", "note": "the second Mock" }"""));
+        // Asked for alone, it is still built against the one it was made from, which is built for it.
+        var tone = Assert.Single(Build(repo, "terse").Changes);
         Assert.Equal(["note.txt", "prompt.txt"], tone.Paths.Select(p => p.Path));
+
+        var who = Assert.Single(Build(repo, "other-mock").Changes);
+        Assert.Empty(who.Paths);
+        Assert.Equal(["provider MockB"], who.Who);
+        Assert.Contains("  the same starting workspace: only who does the work differs", Auspex.Build.Describe(who, withDiff: false));
     }
 
     [Fact]
-    public void AConfiguration_IsHeldAgainstItsValuesAlone_AndAScriptThatReadsTwoAxesIsFound()
+    public void WhatBuildMeasured_IsKeptWithTheExam_AndHoldsWhileTheTwoConfigurationsAndTheBaseAreAsTheyWere()
     {
-        // Two values that write to lines apart in one file add up, and the configuration is what they come to.
-        using var repo = Smoke();
-        var sound = Assert.Single(Build(repo).Combinations);
-        Assert.Equal(("terse-two", 0, 0), (sound.Name, sound.Differs.Count, sound.Unclear.Count));
-
-        // A line written only when both are set is in neither value's change: the configuration is more than its values.
-        WriteHook(repo, """[ "$AUSPEX_PARAM_TONE" = terse ] && [ "$AUSPEX_PARAM_EXAMPLES" = two ] && echo "keep the examples short too" >> prompt.txt""");
-        var more = Assert.Single(Build(repo).Combinations);
-        Assert.Contains("prompt.txt (not what the changes of tone=terse and examples=two alone come to)", Assert.Single(more.Differs));
-
-        // Two values that write neighbouring lines cannot be added up at all, and that is said, not guessed.
-        WriteHook(repo, "", between: "");
-        var unclear = Assert.Single(Build(repo).Combinations);
-        Assert.Empty(unclear.Differs);
-        Assert.Contains("prompt.txt (tone=terse and examples=two each change it alone", Assert.Single(unclear.Unclear));
-    }
-
-    [Fact]
-    public void ACombinationsCheck_IsKeptWithTheExam_AndHoldsWhileTheConfigurationAndTheBaseAreAsTheyWere()
-    {
-        const string key = "docs=shipped,tone=terse,examples=two,assistant=mock";
         using var repo = Smoke();
         var exam = repo.LoadExam("smoke");
-        // Only a configuration more than one value off the reference has anything to check.
-        Assert.Equal([key], Combinations.Load(exam).Stand(exam).Keys);
-        Assert.Equal(Combinations.NotChecked, Combinations.Load(exam).Stand(exam)[key].State);
+        Assert.Empty(Built.Stand(exam));
 
         Assert.Equal(0, Verbs.Build(repo.Root, "smoke", null, null, null));
-        var file = Path.Combine(repo.Root, "exams", "smoke", "combinations.json");
-        Assert.Equal(key, JsonNode.Parse(File.ReadAllText(file))!["combinations"]![0]!["configuration"]!.GetValue<string>());
-        Assert.Equal(Combinations.Sum, Combinations.Load(exam).Stand(exam)[key].State);
-        // Nothing records whether anyone read what a value changes.
+        var file = Path.Combine(repo.Root, "exams", "smoke", "built.json");
+        var written = JsonNode.Parse(File.ReadAllText(file))!;
+        Assert.Equal("built/1", written["schema"]!.GetValue<string>());
+        Assert.Equal(["shipped", "rewritten", "terse", "terse-two"], written["built"]!.AsArray().Select(b => b!["configuration"]!.GetValue<string>()));
+        var standing = Built.Stand(exam);
+        Assert.Equal(4, standing.Count);
+        Assert.Equal("shipped", standing["rewritten"].From);
+        Assert.Equal(["README.md"], standing["rewritten"].Changed);
+        Assert.Equal("changes 1 path against shipped", Built.Said(standing["rewritten"]));
+        Assert.Equal("1 path not the same in two builds of it", Built.Said(standing["shipped"]));
+        // Nothing records whether anyone read what a configuration changes.
         Assert.DoesNotContain("review", File.ReadAllText(file));
+        // It is the exam's own file, as retired.json is: in no hash, and the report carries what it holds.
+        Assert.Equal(exam.Hash, repo.LoadExam("smoke").Hash);
+        Assert.Equal("changes 1 path against shipped", Built.Said(Verbs.Listed(repo.Root, exam).Configurations[1].Tries[0].Built!));
 
         // Built again with nothing changed, the file is left as it is: no date moves in a committed file.
         var before = File.ReadAllText(file);
+        Thread.Sleep(1100);
         Assert.Equal(0, Verbs.Build(repo.Root, "smoke", null, null, null));
         Assert.Equal(before, File.ReadAllText(file));
 
-        // A changed base asks for the check again: the hook is part of what was measured.
-        WriteHook(repo, "echo more >> prompt.txt");
+        // A configuration that changed, and what was made from it, are no longer what was measured; the others stand.
+        repo.EditJson("smoke/exam.json", e => e["configurations"]!["terse"]!["set"]!["TONE"] = "curt");
         exam = repo.LoadExam("smoke");
-        Assert.Equal(Combinations.NotChecked, Combinations.Load(exam).Stand(exam)[key].State);
+        Assert.Equal(["rewritten", "shipped"], Built.Stand(exam).Keys.Order());
+
+        // A changed base asks for all of it again: the hook is part of what was measured.
+        WriteHook(repo, "echo more >> prompt.txt");
+        Assert.Empty(Built.Stand(repo.LoadExam("smoke")));
     }
 
     [Fact]
     public void ATry_StartsFromWhatSetupLeft_SoItsDiffIsTheAgentsAlone_AndARegradeRebuildsIt()
     {
         using var repo = Smoke();
-        var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, null, "terse-two");
+        var exam = repo.LoadExam("smoke");
+        var keys = Verbs.ForRun(exam, "terse-two");
         Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys);
         var tryDir = Assert.Single(repo.TryDirs("smoke"));
         var stage = Path.Combine(tryDir, "stages", "1-write");
@@ -186,10 +194,10 @@ public class BuildTests
         var current = Bank.Select(repo.Root, exam).Current;
         Assert.All(Grade.Attempts(repo.Root, exam, current, TextWriter.Null), g => Assert.True(g.Pass));
 
-        // With the checkout gone, the fixture, the values' files, the setup patch and the diff are the workspace again.
+        // With the checkout gone, the fixture, the configuration's files, the setup patch and the diff are the workspace again.
         Directory.Delete(Path.Combine(repo.Root, ".auspex", "work"), recursive: true);
         var rebuilt = Path.Combine(repo.Root, "rebuilt");
-        Assert.Null(Checkout.Restore(exam.FixtureOf(exam.Stages[0])!, rebuilt, stage, exam.Axes!.Overlays(exam.Axes.Of(keys[0])!, exam.Dir), Path.Combine(tryDir, "setup.patch")));
+        Assert.Null(Checkout.Restore(exam.FixtureOf(exam.Stages[0])!, rebuilt, stage, exam.Configurations.Overlays(exam.Configurations.Of(keys[0])!, exam.Dir), Path.Combine(tryDir, "setup.patch")));
         Assert.StartsWith("tone: terse", File.ReadAllText(Path.Combine(rebuilt, "prompt.txt")));
         Assert.Equal("mine\n", File.ReadAllText(Path.Combine(rebuilt, "made.txt")));
     }

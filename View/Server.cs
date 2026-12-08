@@ -148,33 +148,33 @@ public static class Server
             : html);
 
         // An exam, then a configuration or a try of it. One auspex cannot read is listed by what its bank holds.
-        // With ?format=json, the exam's report as `auspex report` writes stats.json (configurations/1).
+        // With ?format=json, the exam's report as `auspex report` writes stats.json (configurations/2).
         app.MapGet("/{exam}", (string exam, HttpRequest request) =>
             Bank.FindExam(root, exam) is not { } e ? Results.NotFound()
-            : AsJson(request) ? (e.Axes ? Json(Asked(root, e.Id, x => Measured.Stats(root, x)))
-                : Unanswerable(StatusCodes.Status404NotFound, "This exam has no JSON form: Auspex cannot read it as stages and axes."))
-            : Page(exam, e.Axes ? ExamPage.Render(root, e) : Pages.Held(e, earlier: false)));
-        // What was made before the exam was stages and axes: still in the bank, read by nothing but this page and the stage page.
+            : AsJson(request) ? (e.Readable ? Json(Asked(root, e.Id, x => Measured.Stats(root, x)))
+                : Unanswerable(StatusCodes.Status404NotFound, "This exam has no JSON form: Auspex cannot read it as stages and configurations."))
+            : Page(exam, e.Readable ? ExamPage.Render(root, e) : Pages.Held(e, earlier: false)));
+        // What was made before the exam was stages and configurations: still in the bank, read by nothing but this page and the stage page.
         app.MapGet("/{exam}/earlier", (string exam, HttpRequest request) =>
             Bank.FindExam(root, exam) is { Earlier.Count: > 0 } e ? AsJson(request) ? NoJson(exam) : Page(exam, Pages.Held(e, earlier: true)) : Results.NotFound());
         // The practice tries (`auspex run --practice`): tries made to be read, in no number, each opening its stages like any try.
         app.MapGet("/{exam}/practice", (string exam, HttpRequest request) =>
-            Bank.FindExam(root, exam) is { Axes: true } e && Measured.Load(root, e.Id).Exam is { } x && Measured.Practice(root, x).Ids is { Count: > 0 } ids
+            Bank.FindExam(root, exam) is { Readable: true } e && Measured.Load(root, e.Id).Exam is { } x && Measured.Practice(root, x).Ids is { Count: > 0 } ids
                 ? AsJson(request) ? NoJson(exam) : Page(exam, Pages.Held(e, earlier: false, practice: [.. e.Attempts.Where(a => a.ById && ids.Contains(a.N))]))
                 : Results.NotFound());
-        // The addresses `auspex compare` and `auspex coverage` give in their answers (auspex's plans/axes-build.md, 3d).
+        // The addresses `auspex compare` and `auspex coverage` give in their answers .
         // A try sits under its own id; a comparison and coverage carry the time they were answered (as_of).
-        // With ?format=json, each is the answer the CLI gives (answer/1).
+        // With ?format=json, each is the answer the CLI gives (answer/2).
         app.MapGet("/{exam}/coverage", (string exam, HttpRequest request) =>
-            Bank.FindExam(root, exam) is not { Axes: true } e ? Results.NotFound()
+            Bank.FindExam(root, exam) is not { Readable: true } e ? Results.NotFound()
             : AsJson(request) ? Json(Asked(root, e.Id, x => Measured.Coverage(root, x, request.Query["as_of"])))
-            : Page(exam, AxesPages.Exam(root, e, request.Query["as_of"])));
+            : Page(exam, AnswerPages.Exam(root, e, request.Query["as_of"])));
         app.MapGet("/{exam}/compare", (string exam, HttpRequest request) =>
-            Bank.FindExam(root, exam) is not { Axes: true } e ? Results.NotFound()
+            Bank.FindExam(root, exam) is not { Readable: true } e ? Results.NotFound()
             : AsJson(request) ? Json(Asked(root, e.Id, x => Measured.Compare(root, x, key => request.Query[key])))
-            : Page(exam, AxesPages.Compare(root, e, key => request.Query[key])));
+            : Page(exam, AnswerPages.Compare(root, e, key => request.Query[key])));
         app.MapGet("/{exam}/configuration/{key}", (string exam, string key, HttpRequest request) =>
-            Bank.FindExam(root, exam) is { Axes: true } e ? AsJson(request) ? NoJson(exam) : Page(exam, ConfigurationPage.Render(root, e, key)) : Results.NotFound());
+            Bank.FindExam(root, exam) is { Readable: true } e ? AsJson(request) ? NoJson(exam) : Page(exam, ConfigurationPage.Render(root, e, key)) : Results.NotFound());
         app.MapGet("/{exam}/try/{id}", (string exam, string id, HttpRequest request) =>
             Bank.FindTryById(root, exam, id) is { Count: > 0 } stages ? AsJson(request) ? NoJson(exam) : Results.Redirect(Pages.U(stages[0].Path)) : Results.NotFound());
         app.MapGet("/{exam}/try/{id}/{stage}", (string exam, string id, string stage, HttpRequest request) =>

@@ -108,10 +108,11 @@ sealed class TestRepo : IDisposable
         });
 
     /// <summary>`auspex run` as the verb does it: the configurations the exam names (or those asked for), made. Returns the log entry's id and what was printed.</summary>
-    public (string? Id, string Log) Run(string examId, List<string>? values = null, string? configuration = null, AuspexConfig? config = null, List<string>? uncommitted = null, bool startOver = false)
+    public (string? Id, string Log) Run(string examId, List<string>? labels = null, string? configuration = null, AuspexConfig? config = null, List<string>? uncommitted = null, bool startOver = false, string? scenario = null)
     {
         var log = new StringWriter();
-        var (exam, keys) = Verbs.ForRun(Root, LoadExam(examId), null, values, configuration);
+        var exam = LoadExam(examId);
+        var keys = Verbs.ForRun(exam, configuration, labels, scenario);
         var id = Runner.Run(Root, exam, config ?? Exam.LoadConfig(Root, []), null, null, "test", log, keys, uncommitted, startOver: startOver);
         return (id, log.ToString());
     }
@@ -126,8 +127,8 @@ sealed class TestRepo : IDisposable
         if (made.ExitCode != 0) throw new InvalidOperationException(made.Stderr);
     }
 
-    /// <summary>The smoke exam's two named configurations, by key: a (the first Mock, nothing laid over) and b (the second Mock, with the extra files).</summary>
-    public const string A = "assistant=mock,extra=none", B = "assistant=mock-b,extra=smoke";
+    /// <summary>The smoke exam's two named configurations, by name: a (the first Mock, nothing laid over) and b (the second Mock, with the extra files).</summary>
+    public const string A = "a", B = "b";
 
     /// <summary>One stage of a configuration's n-th try: the directory its manifest, transcript and checks are in.</summary>
     public string StageDir(string examId, string key, string stage, int n = 1)
@@ -164,7 +165,7 @@ sealed class TestRepo : IDisposable
             e.Remove("stages");
             e.Remove("fixture");
             e["scenarios"] = new JsonObject(stages.Select(s => KeyValuePair.Create(s["id"]!.GetValue<string>(), (JsonNode?)new JsonObject { ["fixture"] = fixture, ["stages"] = new JsonArray(s) })));
-            e["configurations"] = JsonNode.Parse("""{ "bare": { "route": "bare" }, "harbor": { "route": "harbor" } }""");
+            e["configurations"]!["nb-bare"]!.AsObject().Remove("was"); e["configurations"]!["nb-harbor"]!.AsObject().Remove("was");
         });
         return repo;
     }

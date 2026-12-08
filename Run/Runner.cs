@@ -63,11 +63,10 @@ record Manifest
     public required int TryNumber { get; init; }
     /// <summary>The stage's place in its try, from 1. Stage names the stage, Configuration the configuration by its key, and TryNumber the try by its number among the configuration's.</summary>
     public int? Place { get; init; }
-    /// <summary>The try's id, which is its directory; the value on each axis, by name and hash; and a hash of the workspace as the stage left it, kept whether or not the workspace is.</summary>
+    /// <summary>The try's id, which is its directory; and a hash of the workspace as the stage left it, kept whether or not the workspace is.</summary>
     public string? Try { get; init; }
-    public Dictionary<string, Ref>? Values { get; init; }
     public string? WorkspaceHash { get; set; }
-    /// <summary>The workspace the try started from, after the values' files were laid and the setup hook ran: the tree of that commit.</summary>
+    /// <summary>The workspace the try started from, after the configuration's files were laid and the setup hook ran: the tree of that commit.</summary>
     public string? StartTree { get; set; }
     /// <summary>How nb ran, bare; absent through Harbor, where the stage is described by <see cref="Agent"/>.</summary>
     public string? Runner { get; init; }
@@ -132,14 +131,13 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     public static string? Run(string root, Exam exam, AuspexConfig config, string? nbOverride, string? runnerOverride, string commandLine, TextWriter log,
         IReadOnlyCollection<string>? keys = null, List<string>? uncommitted = null, bool practice = false, bool startOver = false)
     {
-        if (Parts.Adopt(root, exam) is { } adopted) log.WriteLine(adopted);
         // A practice try is made to be read and never counted, so nothing stops it: one try of each configuration asked for, whatever the bank holds.
         if (!practice && !startOver && Stop.Of(root, exam, keys) is { } stop) throw new AuspexStop(stop);
         var all = Bank.All(root, exam);
         if (practice)
         {
             var asked = exam.Assistants.Where(v => keys is null || keys.Contains(v.Id!)).ToList();
-            log.WriteLine($"{exam.Id}: practice, one try of {(asked.Count == 1 ? exam.Axes.Of(asked[0].Id!) is { } c ? c.Said : asked[0].Id : $"each of {asked.Count} configurations")}, to be read and never counted");
+            log.WriteLine($"{exam.Id}: practice, one try of {(asked.Count == 1 ? exam.Configurations.Of(asked[0].Id!) is { } c ? c.Said : asked[0].Id : $"each of {asked.Count} configurations")}, to be read and never counted");
             return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, Bank.Missing(exam, all, keys, practice: true), uncommitted, practice: true);
         }
         Standing(exam, all.Where(a => !a.Practice).ToList(), log, keys);
@@ -235,8 +233,12 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         return id;
     }
 
-    /// <summary>What a log entry keeps of a configuration: each axis's value, by name and hash.</summary>
-    static JsonObject SeenDef(Exam exam, Assistant v) => JsonSerializer.SerializeToNode(exam.Axes.Seen(exam.Axes.Of(v.Id!)!), Exam.JsonOptions)!.AsObject();
+    /// <summary>What a log entry keeps of a configuration: what it resolved to that day, who does the work, what it set and the files it laid, and what it was made from.</summary>
+    static JsonObject SeenDef(Exam exam, Assistant v)
+    {
+        var w = exam.Configurations.Of(v.Id!)!.Whole;
+        return JsonSerializer.SerializeToNode(new { w.From, w.Who, w.Set, Files = w.Files.Select(f => f.Files).ToList() }, Exam.JsonOptions)!.AsObject();
+    }
 
     /// <summary>The exam's own definition as it stands, kept under exams-seen/ once per hash, so an attempt's checks can be read after the exam has moved on.</summary>
     static void KeepExam(string root, Exam exam)
@@ -268,7 +270,6 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         {
             var (configuration, scenario) = Scenarios.Split(c.Id);
             var def = c.Def.DeepClone().AsObject();
-            if (scenario is not null) def.Remove(Scenarios.Axis);
             return c with { Id = configuration, Scenario = scenario, Def = def };
         }).ToList(),
         Attempts = entry.Attempts.Select(a => Scenarios.Split(a.Configuration) is var (configuration, scenario) ? a with { Configuration = configuration, Scenario = scenario } : a).ToList(),
@@ -278,22 +279,17 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     static Manifest InFile(Manifest manifest)
     {
         var (configuration, scenario) = Scenarios.Split(manifest.Configuration.Id);
-        return scenario is null ? manifest : manifest with
-        {
-            Configuration = manifest.Configuration with { Id = configuration }, Scenario = scenario,
-            Values = manifest.Values?.Where(v => v.Key != Scenarios.Axis).ToDictionary(v => v.Key, v => v.Value),
-        };
+        return scenario is null ? manifest : manifest with { Configuration = manifest.Configuration with { Id = configuration }, Scenario = scenario };
     }
 
     /// <summary>Everything a hook or check needs to know about one stage of a try, for the runner and the grader alike. The log entry says how its run resolved nb and the Harbor tasks.</summary>
     public static AttemptContext Context(string root, LogEntry entry, Exam exam, Assistant assistant, StageDef task, int n)
     {
-        var (configuration, tryId) = (exam.Axes.Of(assistant.Id!)!, entry.IdOf(assistant.Id!, n)!);
+        var (configuration, tryId) = (exam.Configurations.Of(assistant.Id!)!, entry.IdOf(assistant.Id!, n)!);
         return new(exam.Dir, Layout.Attempt(root, exam.Id, task.Id!, entry.Stages!, tryId), Layout.Work(root, exam.Id, tryId), exam.Id, assistant.Id!, task, n)
         {
-            Axis = configuration.Values.ToDictionary(v => v.Axis, v => v.Value),
-            Params = exam.Axes.Params(configuration, exam.Def, exam.FixtureOf(task), exam.Dir),
-            Overlays = exam.Axes.Overlays(configuration, exam.Dir),
+            Params = exam.Configurations.Params(configuration, exam.Def, exam.FixtureOf(task), exam.Dir),
+            Overlays = exam.Configurations.Overlays(configuration, exam.Dir),
             Try = tryId,
             Expect = exam.ExpectFor(task), Fixture = exam.FixtureOf(task), NbRunner = entry.Nb.Runner?.Script ?? "", NbPath = entry.Nb.Path, NbConfig = entry.Nb.Config, Mounts = entry.Nb.Mounts,
             ScriptsInVerifier = assistant.IsAgent, Vendor = assistant.IsVendor,
@@ -320,7 +316,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             var hooksDir = Path.Combine(entryDir, Layout.HooksDir);
             Directory.CreateDirectory(hooksDir);
             var hookEnv = new Dictionary<string, string> { ["AUSPEX_EXAM"] = exam.Id, ["AUSPEX_CONFIGURATION"] = assistant.Id!, ["AUSPEX_EXAM_DIR"] = exam.Dir, ["AUSPEX_RUNNER"] = entry.Nb.Runner?.Script ?? "" };
-            Scenarios.Tell(hookEnv, assistant.Id!, exam.Axes.Of(assistant.Id!)!.Values.Select(v => KeyValuePair.Create(v.Axis, v.Value)));
+            Scenarios.Tell(hookEnv, assistant.Id!);
             var setup = RunHook(exam.Def.Hooks?.Configuration?.Setup, hookEnv, Path.Combine(hooksDir, $"{Scenarios.FileName(assistant.Id!)}.setup.log"));
             if (setup is not null)
             {
@@ -556,7 +552,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         Fixture = fixture is null ? null : new FixtureRef(fixture.Id, fixture.Hash),
         Nb = entry.Nb,
         Host = entry.Host, Versions = entry.Versions, ProgramHash = programHash,
-        Try = entry.IdOf(assistant.Id!, n), Values = exam.Axes.Seen(exam.Axes.Of(assistant.Id!)!),
+        Try = entry.IdOf(assistant.Id!, n),
     };
 
     /// <summary>A stage that was not launched, or one whose try failed around it: its manifest and status, with why.</summary>
@@ -837,7 +833,6 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         };
         return System.Text.RegularExpressions.Regex.Replace(template, @"\{\{\s*([^}]*?)\s*\}\}", m => m.Groups[1].Value switch
         {
-            var name when name.StartsWith("axis.") => name[5..] == Scenarios.Axis ? "" : attempt?.Axis.GetValueOrDefault(name[5..]) ?? "",
             var name when name.StartsWith("param.") => attempt?.Params.GetValueOrDefault(name[6..]) ?? "",
             var name => values[name],
         });

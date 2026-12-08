@@ -12,8 +12,8 @@ cd "$AUSPEX_WORK" || exit 1
   echo
   echo "length: $AUSPEX_PARAM_LENGTH"
 } > prompt.txt
-# Planted: this reads two axes at once. Only the rewritten guide with the long prompt gets the line.
-if [ "$AUSPEX_AXIS_PROMPT" = rewritten ] && [ "$AUSPEX_PARAM_LENGTH" = long ]; then
+# Planted: this reads two things at once. Only the rewritten guide with the long prompt gets the line.
+if grep -q 'note.txt first' GUIDE.md && [ "$AUSPEX_PARAM_LENGTH" = long ]; then
   echo "long prompts repeat the guide's first line" >> prompt.txt
 fi
 exit 0

@@ -13,22 +13,18 @@
   "limits": {
     "wall_ms": 900000
   },
-  "axes": {
-    "assistant": {
-      "about": "who does the work",
-      "values": {
-        "cc-haiku": {
-          "note": "Claude Code on Haiku",
-          "agent": "claude-code",
-          "agent_version": "2.1.301",
-          "model": "claude-haiku-5-5"
-        }
-      }
-    }
-  },
   "configurations": {
     "cc-haiku": {
-      "assistant": "cc-haiku"
+      "agent": "claude-code",
+      "agent_version": "2.1.301",
+      "model": "claude-haiku-5-5",
+      "note": "Claude Code on Haiku",
+      "labels": {
+        "assistant": "cc-haiku"
+      },
+      "was": [
+        "assistant=cc-haiku"
+      ]
     }
   },
   "stages": [

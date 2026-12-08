@@ -7,7 +7,7 @@ namespace Auspex;
 /// configuration's, its status, the configuration and stage hashes it was made under, and the log entry of the run that
 /// made it, which says how nb and Harbor were resolved for it. Met is the try's record of parts, which it is matched by:
 /// its met.json, else its log entry's for the configuration (a try the run never began), else one given to a try made
-/// before parts were recorded (<see cref="Parts.AdoptOne"/>); none when such a try does not pass.
+/// before parts were recorded has none, and is stale.
 /// </summary>
 record BankAttempt(LogEntry Entry, string Configuration, string Stage, int TryNumber, string Status, string ConfigurationHash, string StageHash, Met? Met = null, string? Start = null)
 {
@@ -146,11 +146,10 @@ static class Bank
             var manifest = File.Exists(manifestFile) ? Runner.ReadManifest(manifestFile) : null;
             var seen = entry.Configurations.First(v => v.Id == a.Configuration);
             var (configurationHash, stageHash) = (manifest?.Configuration.Hash ?? seen.Hash, manifest?.Stage.Hash ?? entry.StageHashes.First(t => t.Id == a.Stage).Hash);
-            configurationHash = exam.Axes.Carried(a.Configuration, seen.Def.Select(v => v.Key), configurationHash);
             if (!records.TryGetValue(a.Id!, out var met))
             {
                 var file = Path.Combine(Layout.Try(root, exam.Id, a.Id!), Layout.MetFile);
-                met = File.Exists(file) ? Runner.ReadJson<Met>(file) : seen.Met ?? Parts.AdoptOne(root, exam, entry, a.Configuration, configurationHash, stageHash, manifest);
+                met = File.Exists(file) ? Runner.ReadJson<Met>(file) : seen.Met;
                 // A try never begun has no manifest, so a record given from one of its stages that has one is the try's.
                 if (manifest is not null || met is not null) records[a.Id!] = met;
             }
@@ -168,9 +167,7 @@ static class Bank
     {
         if (exam.Assistants.FirstOrDefault(v => v.Id == a.Configuration) is not { } assistant) return $"configuration {Scenarios.Said(a.Configuration)} is not declared now";
         if (a.Met is null)
-            return "made before parts were recorded, and " + (assistant.Hash != a.ConfigurationHash ? $"configuration {Scenarios.Said(a.Configuration)} changed ({Short(a.ConfigurationHash)} then, {Short(assistant.Hash)} now)"
-                : !exam.StageHashes.ContainsKey(a.Stage) ? $"stage {a.Stage} is no longer in the exam"
-                : $"the stages changed ({Short(a.StageHash)} then, {Short(exam.EarlierJobHash)} now)");
+            return "made before parts were recorded, so what it met cannot be held against what the exam is now";
         var moved = Parts.Moved(a.Met, exam.MetOf(a.Configuration), exam.KeptFor(a.Configuration));
         if (moved.Count == 0) return null;
         var stages = exam.StagesOf(a.Configuration);

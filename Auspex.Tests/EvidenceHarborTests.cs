@@ -11,7 +11,7 @@ namespace Auspex.Tests;
 /// </summary>
 public class EvidenceHarborTests
 {
-    const string Key = "assistant=nb-mock";
+    const string Key = "control";
 
     static (TestRepo Repo, string Task) Compiled()
     {

@@ -3,9 +3,8 @@ using Auspex;
 namespace Auspex.Tests;
 
 /// <summary>
-/// What auspex answers when asked (plans/axes-build.md, slice 3c), on the scripted exam with known answers
-/// (Auspex.Tests/exams/axes-answers): the rewritten guide is better on one assistant and worse on the other, tone and
-/// examples only ever moved together, and one named configuration was never run.
+/// What auspex answers when asked, on the scripted exam with known answers (Auspex.Tests/exams/axes-answers): the
+/// rewritten guide is better in one scenario and worse in the other, and two configurations were never run.
 /// </summary>
 public class AnswersTests
 {
@@ -13,10 +12,10 @@ public class AnswersTests
     {
         var repo = new TestRepo();
         repo.CopyExam("axes-answers");
-        foreach (var name in new[] { "shipped", "shipped-b", "rewritten", "rewritten-b", "terse-two" })
+        foreach (var name in new[] { "shipped", "rewritten", "terse-two" })
         {
-            var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("axes-answers"), null, null, name);
-            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys);
+            var exam = repo.LoadExam("axes-answers");
+            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, name));
         }
         return repo;
     });
@@ -33,133 +32,124 @@ public class AnswersTests
     public void AComparison_ThatPointsDifferentWays_IsBetterHereWorseThere_AndIsNotReadAsOne()
     {
         var (repo, exam) = Graded();
-        var answer = Answers.Compare(repo.Root, exam, "prompt", "rewritten", null, null, null);
+        // The other defaults to what the first was made from.
+        var answer = Answers.Compare(repo.Root, exam, "rewritten", null, null, null);
 
-        Assert.Equal(("shipped", "better_here_worse_there", null), (answer.Against["prompt"], answer.Verdict, answer.Confirmed));
-        Assert.Null(answer.Configuration);
+        Assert.Equal(("answer/2", "rewritten", "shipped", "better_here_worse_there", null), (answer.Schema, answer.Configuration, answer.Against, answer.Verdict, answer.Confirmed));
+        Assert.Null(answer.Scenario);
         Assert.Null(answer.ReadAsOne);
         Assert.Contains("better here, worse there", answer.Sentence);
-        var compared = answer.Cells.Where(c => c.State == "compared").ToList();
-        Assert.Equal(["better", "worse"], compared.Select(c => c.Held!.Direction));
-        Assert.Equal(["mock", "mock-b"], compared.Select(c => c.Holding["assistant"]));
-        // The rewritten guide with the long prompt is named and was not run here: a row of its own, never left out.
-        Assert.Equal("neither_run", answer.Cells.Single(c => c.Holding["length"] == "long").State);
+        Assert.Contains("Better in billing. Worse in returns.", answer.Sentence);
+        Assert.Equal(["billing", "returns"], answer.Cells.Select(c => c.Scenario));
+        Assert.Equal(["better", "worse"], answer.Cells.Select(c => c.Held!.Direction));
+        Assert.Equal([["billing-question"], ["returns-question"]], answer.Cells.Select(c => c.Stages));
+        // What the two say differently, from their definitions.
+        Assert.Equal(["lays 2 trees of files against 1 tree of files"], answer.Differs);
 
         // Every number has its tries behind it, each with an address and its directory in the bank.
-        var cell = compared[0];
+        var cell = answer.Cells[0];
         // Which check: counts per correctness check, each side, with the check's own sentence.
         Assert.Equal(["answers-question", "cites-note", "one-sentence", "says-when-unsure"], cell.Checks!.Select(k => k.Check));
-        Assert.Equal(cell.Value.Tries.Sum(t => t.Held), cell.Checks!.Sum(k => k.Value));
+        Assert.Equal(cell.Configuration.Tries.Sum(t => t.Held), cell.Checks!.Sum(k => k.Held));
         Assert.Equal("the answer is one sentence", cell.Checks![2].About);
-        Assert.Equal((4, 4), (cell.Value.Tries.Count, cell.Against.Tries.Count));
-        Assert.All(cell.Value.Tries, t => Assert.True(Directory.Exists(Path.Combine(repo.Root, t.Path))));
-        Assert.All(cell.Value.Tries, t => Assert.Equal($"/axes-answers/try/{t.Id}", t.Address));
-        Assert.Equal("rewritten", cell.Value.Name);
+        Assert.Equal((4, 4), (cell.Configuration.Tries.Count, cell.Against.Tries.Count));
+        Assert.All(cell.Configuration.Tries, t => Assert.True(Directory.Exists(Path.Combine(repo.Root, t.Path))));
+        Assert.All(cell.Configuration.Tries, t => Assert.Equal($"/axes-answers/try/{t.Id}", t.Address));
+        Assert.Equal(("rewritten", "from shipped; lays files over the checkout"), (cell.Configuration.Name, cell.Configuration.Says));
+        Assert.Equal("nb on Mock mock; lays files over the checkout", cell.Against.Says);
         // Every scripted try makes one tool call: compared as the other measures are, and no different.
         Assert.Equal(("same", 16), (cell.ToolCalls!.Direction, cell.ToolCalls.Pairings));
-        Assert.All(cell.Value.Tries, t => Assert.Equal(1, t.ToolCalls));
-        Assert.StartsWith("/axes-answers/compare?change=prompt%3Drewritten&against=prompt%3Dshipped&as_of=", answer.Address);
+        Assert.All(cell.Configuration.Tries, t => Assert.Equal(1, t.ToolCalls));
+        Assert.StartsWith("/axes-answers/compare?configuration=rewritten&against=shipped&as_of=", answer.Address);
 
-        // Held to one assistant it is one setting, read alone, and says what its tries could have shown.
-        var onMock = Answers.Compare(repo.Root, exam, "prompt", "rewritten", null, new Dictionary<string, string> { ["assistant"] = "mock" }, null);
-        Assert.Equal("better", onMock.Verdict);
-        Assert.Single(onMock.Cells, c => c.State == "compared");
-        // Four against four could confirm were no two alike. These held 4, 4, 2, 3 against 1, 1, 2, 2: three 2s, so the most one-sided deal
-        // of the same values is one of three alike on each end, 6 of 70.
-        Assert.False(onMock.Power!.CouldConfirm);
-        Assert.Equal(6 / 70.0, onMock.Power.SmallestP, 6);
-        Assert.StartsWith("These tries cannot confirm any difference: too many of them held the same number of correctness checks", onMock.Power.Note);
-        Assert.Contains("which tries this much alike cannot confirm (p = 0.086)", onMock.Sentence);
-        Assert.Contains("&within=assistant%3Dmock", onMock.Address);
+        // Held to one scenario it is one cell, read alone, and says what its tries could have shown.
+        var billing = Answers.Compare(repo.Root, exam, "rewritten", null, "billing", null);
+        Assert.Equal(("better", "billing"), (billing.Verdict, billing.Scenario));
+        Assert.Equal("billing", Assert.Single(billing.Cells).Scenario);
+        Assert.NotNull(billing.Power);
+        Assert.Contains("&scenario=billing&as_of=", billing.Address);
+        Assert.Contains("rewritten against shipped, in billing:", billing.Sentence);
     }
 
     [Fact]
-    public void TwoAxesThatOnlyMovedTogether_AreSaidToBe_AndASettingNotRunIsNotRun()
+    public void AComparison_IsOfTwoConfigurationsByName_AndSaysInHowManyThingsTheyDiffer()
     {
         var (repo, exam) = Graded();
-        var answer = Answers.Compare(repo.Root, exam, "tone", "terse", null, null, null);
-        Assert.Equal("nothing_to_compare", answer.Verdict);
-        Assert.Equal(("examples", "two", "none"), (answer.MovedWith[0].Axis, answer.MovedWith[0].WithValue, answer.MovedWith[0].WithAgainst));
-        Assert.Contains(answer.Cautions, c => c.StartsWith("Cannot be told apart from examples: every try with tone=terse had examples=two"));
-        Assert.Contains("(no tone=plain there)", Assert.Single(answer.NotRun));
-        Assert.Null(answer.Power);
+        // Asked against another outright: the two differ in the guide and in two parameters, and the answer does not say which made the difference.
+        var two = Answers.Compare(repo.Root, exam, "terse-two", "rewritten", null, null);
+        Assert.Equal(("terse-two", "rewritten"), (two.Configuration, two.Against));
+        Assert.Equal(["EXAMPLES: two against not set", "TONE: terse against not set", "lays 1 tree of files against 2 trees of files"], two.Differs);
+        Assert.Contains(two.Cautions, c => c.StartsWith("The two differ in 3 things"));
+        Assert.All(two.Cells, c => Assert.Equal(("compared", "terse-two", "rewritten"), (c.State, c.Configuration.Name, c.Against.Name)));
+        // The report holds its own comparisons beside this one, and the answer says how many.
+        Assert.Equal(["rewritten against shipped", "terse-two against shipped"], two.OtherComparisons);
 
-        // Asked against a value outright, and refused where the question has no meaning.
-        Assert.Equal("worse", Answers.Compare(repo.Root, exam, "prompt", "shipped", "rewritten", new Dictionary<string, string> { ["assistant"] = "mock" }, null).Verdict);
-        Assert.Contains("against itself", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, "prompt", "shipped", null, null, null)).Message);
-        Assert.Contains("is an axis the comparison is along", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, "prompt", "rewritten", null, new Dictionary<string, string> { ["prompt"] = "shipped" }, null)).Message);
+        // A scenario not run is not run: long has no tries, so there is nothing to compare, in either scenario.
+        var none = Answers.Compare(repo.Root, exam, "long", null, null, null);
+        Assert.Equal("nothing_to_compare", none.Verdict);
+        Assert.Equal(["billing", "returns"], none.NotRun);
+        Assert.Null(none.Power);
+        Assert.Equal(["no long there"], Answers.Compare(repo.Root, exam, "shipped", "long", null, null).NotRun.Select(n => n[(n.IndexOf('(') + 1)..^1]).Distinct());
+
+        // Refused where the question has no meaning.
+        Assert.Contains("was made from nothing", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, "shipped", null, null, null)).Message);
+        Assert.Contains("against itself", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, "rewritten", "rewritten", null, null)).Message);
+        Assert.Contains("not a configuration of exam 'axes-answers' (shipped, rewritten, terse-two, long, rewritten-long)", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, "prompt=rewritten", null, null, null)).Message);
     }
 
     [Fact]
-    public void AConfiguration_IsComparedByEverythingItChanges_Together_AgainstWhatIsLive()
+    public void ALabel_SelectsConfigurations_EachComparedWithWhatItWasMadeFrom_AndNoNumberIsTakenAcross()
     {
         var (repo, exam) = Graded();
-        Configuration Named(string name) => exam.Axes!.Named.Single(c => c.Name == name);
+        // length=long is carried by long and by rewritten-long (its own); guide=shipped is inherited by terse-two and long.
+        var labelled = Answers.CompareLabelled(repo.Root, exam, ["length=long"], null, null);
+        Assert.Equal([("long", "shipped"), ("rewritten-long", "rewritten")], labelled.Comparisons.Select(c => (c.Configuration, c.Against)));
+        Assert.Empty(labelled.NotCompared);
+        var shipped = Answers.CompareLabelled(repo.Root, exam, ["guide=shipped"], "returns", null);
+        Assert.Equal(["terse-two", "long"], shipped.Comparisons.Select(c => c.Configuration));
+        Assert.All(shipped.Comparisons, c => Assert.Equal("returns", c.Scenario));
+        Assert.StartsWith("shipped: made from nothing", Assert.Single(shipped.NotCompared));
+        Assert.Contains("no configuration of exam 'axes-answers' carries guide=none", Assert.Throws<AuspexException>(() => Answers.CompareLabelled(repo.Root, exam, ["guide=none"], null, null)).Message);
 
-        // Two values off live: the change is both, taken together, against the live value of each.
-        var answer = Answers.Compare(repo.Root, exam, Named("terse-two"), null, null, null);
-        Assert.Equal("terse-two", answer.Configuration);
-        Assert.Equal(["tone", "examples"], answer.Change.Keys);
-        Assert.Equal(("terse", "two", "plain", "none"), (answer.Change["tone"], answer.Change["examples"], answer.Against["tone"], answer.Against["examples"]));
-        Assert.StartsWith("tone=terse × examples=two against tone=plain × examples=none", answer.Sentence);
-        var cell = Assert.Single(answer.Cells);
-        Assert.Equal(("compared", "terse-two", "shipped"), (cell.State, cell.Value.Name, cell.Against.Name));
-        // Together they can be compared, where neither could alone; and the answer says it is of the two together.
-        Assert.Empty(answer.MovedWith);
-        Assert.Contains(answer.Cautions, c => c.StartsWith("This compares 2 values changed together (tone=terse × examples=two)"));
-        Assert.StartsWith("/axes-answers/compare?change=tone%3Dterse%2Cexamples%3Dtwo&against=tone%3Dplain%2Cexamples%3Dnone&within=prompt%3Dshipped%2Clength%3Dshort&as_of=", answer.Address);
-
-        // One value off live, on the assistant that is not ours to choose: the same change wherever the exam carries it, each assistant a setting.
-        var onB = Answers.Compare(repo.Root, exam, Named("rewritten-b"), null, null, null);
-        Assert.Equal(["prompt"], onB.Change.Keys);
-        Assert.Equal("better_here_worse_there", onB.Verdict);
-        Assert.StartsWith("prompt=rewritten against prompt=shipped: better here, worse there", onB.Sentence);
-        // Our own other choices are held as the configuration has them: the long prompt is another candidate, and not in this answer.
-        Assert.Equal(("plain", "none", "short"), (onB.Within!["tone"], onB.Within["examples"], onB.Within["length"]));
-        Assert.Equal(["mock", "mock-b"], onB.Cells.Select(c => c.Holding["assistant"]));
-
-        // Against another configuration by name: the change is every axis on which the two differ.
-        var two = Answers.Compare(repo.Root, exam, Named("terse-two"), Named("rewritten"), null, null);
-        Assert.Equal(["prompt", "tone", "examples"], two.Change.Keys);
-        Assert.Equal("rewritten", Assert.Single(two.Cells).Against.Name);
-
-        Assert.Contains("is what is in use", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, Named("shipped-b"), null, null, null)).Message);
-        Assert.Contains("against itself", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, Named("rewritten"), Named("rewritten"), null, null)).Message);
+        // As it is written out: each answer whole, and nothing beside them but which label and what was not compared.
+        var json = System.Text.Json.Nodes.JsonNode.Parse(Scenarios.Json(labelled, Verbs.AnswerJson))!.AsObject();
+        Assert.Equal(["schema", "exam", "label", "comparisons", "not_compared"], json.Select(p => p.Key));
+        Assert.DoesNotContain("scenario=", json.ToJsonString());
     }
 
     [Fact]
     public void AnAnswer_IsAsOfATime_AndSaysHowManyTriesCameAfter()
     {
         var (repo, exam) = Graded();
-        var before = Answers.Compare(repo.Root, exam, "prompt", "rewritten", null, null, Answers.ParseAsOf("2020-01-01"));
+        var before = Answers.Compare(repo.Root, exam, "rewritten", null, null, Answers.ParseAsOf("2020-01-01"));
         Assert.Equal(("2020-01-01T23:59Z", "nothing_to_compare", 16), (before.AsOf, before.Verdict, before.TriesSince));
-        Assert.All(before.Cells, c => Assert.Empty(c.Value.Tries));
+        Assert.All(before.Cells, c => Assert.Empty(c.Configuration.Tries));
         Assert.EndsWith("&as_of=2020-01-01T23%3A59Z", before.Address);
         Assert.Contains("expects a date", Assert.Throws<AuspexException>(() => Answers.ParseAsOf("yesterday")).Message);
     }
 
     [Fact]
-    public void Coverage_CountsTriesByValueAndConfiguration_AndShowsWhatLiveSpans()
+    public void Coverage_ListsEveryConfigurationInEveryScenario_WithItsTries_AndCountsTheLabels()
     {
         var (repo, exam) = Graded();
         var coverage = Answers.Coverage(repo.Root, exam, null);
 
-        // Named and never run is a row with no tries; so is one named and not yet run by this test.
-        Assert.Equal(8, coverage.Configurations.Count);
-        Assert.Equal(["long", "long-b", "rewritten-long"], coverage.Configurations.Where(c => c.Tries == 0).Select(c => c.Name).Order());
-        var terse = coverage.Configurations.Single(c => c.Name == "terse-two");
-        Assert.Equal((4, 4, false), (terse.Tries, terse.Wanted, terse.Live));
-        Assert.Equal(["tone=terse", "examples=two"], terse.OffLive);
+        // Written and never run is a row with no tries, in each scenario.
+        Assert.Equal(10, coverage.Configurations.Count);
+        Assert.Equal(["long", "rewritten-long"], coverage.Configurations.Where(c => c.Tries == 0).Select(c => Scenarios.Split(c.Configuration).Configuration).Distinct().Order());
+        var terse = coverage.Configurations.Single(c => c.Configuration == Scenarios.Unit("terse-two", "returns"));
+        Assert.Equal((4, 4, "shipped", "returns"), (terse.Tries, terse.Wanted, terse.From, terse.Scenario));
+        Assert.Equal("from shipped; sets TONE, EXAMPLES", terse.Says);
         Assert.Equal(0, terse.DaysSinceLast);
+        // A label is counted by the configurations carrying it, inherited ones too: a mistyped one would show as a value of one.
+        Assert.Equal(new Dictionary<string, int> { ["rewritten"] = 2, ["shipped"] = 3 }, coverage.Labels["guide"]);
+        Assert.Equal(new Dictionary<string, int> { ["long"] = 2, ["short"] = 3 }, coverage.Labels["length"]);
+        Assert.Equal(new Dictionary<string, int> { ["terse"] = 1 }, coverage.Labels["tone"]);
 
-        // The assistant is not ours to choose: what is live spans both, and both have tries.
-        var span = coverage.LiveSpan!;
-        Assert.Equal(["assistant"], span.Across);
-        Assert.Equal((2, 2, true), (span.Configurations, span.WithTries, span.Listed));
-        Assert.Equal(["shipped", "shipped-b"], span.Rows.Select(r => r.Name));
-
-        var long_ = coverage.Values.Single(v => v is { Axis: "length", Value: "long" });
-        Assert.Equal((0, 0, null), (long_.Configurations, long_.Tries, long_.Last));
+        // As written: the configuration's name with its scenario beside it.
+        var json = System.Text.Json.Nodes.JsonNode.Parse(Scenarios.Json(coverage, Verbs.AnswerJson))!;
+        Assert.Equal(("answer/2", "terse-two", "returns"), (json["schema"]!.GetValue<string>(), json["configurations"]![7]!["configuration"]!.GetValue<string>(), json["configurations"]![7]!["scenario"]!.GetValue<string>()));
+        Assert.DoesNotContain("scenario=", json.ToJsonString());
     }
 
     [Fact]
@@ -170,10 +160,10 @@ public class AnswersTests
         repo.EditJson("axes-answers/exam.json", e => e["tries"] = 1);
         foreach (var name in new[] { "shipped", "rewritten" })
         {
-            var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("axes-answers"), null, null, name);
-            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys);
+            var exam = repo.LoadExam("axes-answers");
+            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, name, scenario: "billing"));
         }
-        var refused = Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, repo.LoadExam("axes-answers"), "prompt", "rewritten", null, null, null));
+        var refused = Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, repo.LoadExam("axes-answers"), "rewritten", null, null, null));
         Assert.Contains("2 stages of the tries in this comparison are not yet graded under the checks as they are now", refused.Message);
         // Coverage reads no grade, so it answers.
         Assert.Equal(2, Answers.Coverage(repo.Root, repo.LoadExam("axes-answers"), null).Configurations.Count(c => c.Tries == 1));

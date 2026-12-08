@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Makes this exam's bank in a scratch root, for trying auspex's queries by hand (plans/axes-build.md, slice 3c).
-# No model: nb's Mock provider and scripted checks. About two minutes.
+# Makes this exam's bank in a scratch root, for trying auspex's queries by hand.
+# No model: nb's Mock provider and scripted checks. About three minutes.
 #   usage: Auspex.Tests/exams/axes-answers/make.sh <empty directory>     (from the repository root, auspex and nb built)
 set -euo pipefail
 root=${1:?usage: make.sh <empty directory>}
@@ -17,8 +17,8 @@ auspex() { dotnet "$repo/bin/Debug/net10.0/auspex.dll" --root "$root" "$@"; }
 # Committed, since `auspex run` asks that an exam and its fixtures be.
 (cd "$root" && git init -q && git add -A && git -c user.name=auspex -c user.email=auspex@example.invalid commit -qm "scratch")
 auspex build axes-answers > "$root/build.txt"
-# Every named configuration but long-b, which is left as a hole.
-for name in shipped shipped-b rewritten rewritten-b terse-two long rewritten-long; do auspex run axes-answers --configuration "$name" | tail -1; done
+# Every configuration but long, which is left as a hole.
+for name in shipped rewritten terse-two rewritten-long; do auspex run axes-answers --configuration "$name" | tail -1; done
 auspex grade axes-answers | tail -3
 auspex friction axes-answers > /dev/null
 auspex report axes-answers

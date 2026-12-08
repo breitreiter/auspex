@@ -106,7 +106,7 @@ static class Starts
             var kept = starts.Select(s => Read(root, exam.Id, s.Start)).ToList();
             List<string>? paths = kept.Any(k => k is null) ? null
                 : kept.SelectMany(k => k!.Files.Keys).Distinct().Where(p => kept.Select(k => k!.Files.GetValueOrDefault(p)).Distinct().Count() > 1).Order(StringComparer.Ordinal).ToList();
-            var name = exam.Axes.Of(g.Key) is { } c ? c.Said : g.Key;
+            var name = exam.Configurations.Of(g.Key) is { } c ? c.Said : g.Key;
             var tries = starts.Sum(s => s.Tries.Count);
             var said = paths is null ? "the files of some were not kept"
                 : paths.Count == 0 ? "the same files, kept differently"

@@ -9,30 +9,29 @@
   "limits": {
     "wall_ms": 120000
   },
-  "axes": {
-    "route": {
-      "about": "where nb runs: on the host, or as a Harbor agent in the fixture's image. The gate is that nothing else changes along it",
-      "values": {
-        "bare": {
-          "note": "nb on the Mock provider, run bare on the host",
-          "provider": "Mock",
-          "model": "mock"
-        },
-        "harbor": {
-          "note": "the same nb on the same Mock provider, run as a Harbor agent in the fixture's image",
-          "route": "harbor",
-          "provider": "Mock",
-          "model": "mock"
-        }
-      }
-    }
-  },
   "configurations": {
     "nb-bare": {
-      "route": "bare"
+      "provider": "Mock",
+      "model": "mock",
+      "note": "nb on the Mock provider, run bare on the host",
+      "labels": {
+        "route": "bare"
+      },
+      "was": [
+        "route=bare"
+      ]
     },
     "nb-harbor": {
-      "route": "harbor"
+      "route": "harbor",
+      "provider": "Mock",
+      "model": "mock",
+      "note": "the same nb on the same Mock provider, run as a Harbor agent in the fixture's image",
+      "labels": {
+        "route": "harbor"
+      },
+      "was": [
+        "route=harbor"
+      ]
     }
   },
   "stages": [

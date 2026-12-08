@@ -10,15 +10,16 @@ namespace Auspex.Tests;
 /// </summary>
 public class StandardTests
 {
-    /// <summary>One try each of the shipped and rewritten guides on both assistants, graded.</summary>
+    /// <summary>One try each of the shipped and rewritten guides in both scenarios, graded.</summary>
     static TestRepo Made()
     {
         var repo = new TestRepo();
         repo.CopyExam("axes-answers");
         repo.EditJson("axes-answers/exam.json", e => e["tries"] = 1);
-        foreach (var name in new[] { "shipped", "shipped-b", "rewritten", "rewritten-b" })
+        foreach (var name in new[] { "shipped", "rewritten" })
         {
-            var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("axes-answers"), null, null, name);
+            var exam = repo.LoadExam("axes-answers");
+        var keys = Verbs.ForRun(exam, name);
             Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys);
         }
         Grade_(repo);
@@ -28,7 +29,7 @@ public class StandardTests
     static List<Grade.AttemptGrade> Grade_(TestRepo repo, string? only = null)
     {
         var exam = repo.LoadExam("axes-answers");
-        var current = Bank.Select(repo.Root, exam).Current.Where(a => only is null || exam.Axes!.Of(a.Configuration)!.Name == only).ToList();
+        var current = Bank.Select(repo.Root, exam).Current.Where(a => only is null || Scenarios.Split(a.Configuration).Configuration == only).ToList();
         return Grade.Attempts(repo.Root, exam, current, TextWriter.Null);
     }
 
@@ -39,8 +40,9 @@ public class StandardTests
         return (Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null).Stats, exam);
     }
 
+    /// <summary>The one stage of a configuration's try in billing.</summary>
     static string StageOf(TestRepo repo, Exam exam, string name) =>
-        Bank.Select(repo.Root, exam).Current.Single(a => exam.Axes!.Of(a.Configuration)!.Name == name).Dir(repo.Root);
+        Bank.Select(repo.Root, exam).Current.Single(a => a.Configuration == Scenarios.Unit(name, "billing")).Dir(repo.Root);
 
     [Fact]
     public void AGrade_NamesTheStandardItWasMadeUnder_AndARegradeUnderAnotherIsKeptBesideIt()
@@ -68,51 +70,51 @@ public class StandardTests
         Assert.False(Standard.Current(exam, exam.Stages[0], stage));
         var (stats, _) = Report(repo);
         Assert.All(stats.Configurations.Where(c => c.Name is "shipped" or "rewritten"), c => Assert.Equal(("not_graded", 1), (c.State, c.NotGraded)));
-        Assert.Contains("not yet graded under the checks as they are now", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, "prompt", "rewritten", null, null, null)).Message);
-        Assert.Equal(1, Answers.Coverage(repo.Root, exam, null).Configurations.Single(c => c.Name == "shipped").NotGraded);
+        Assert.Contains("not yet graded under the checks as they are now", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, "rewritten", null, null, null)).Message);
+        Assert.Equal([1, 1], Answers.Coverage(repo.Root, exam, null).Configurations.Where(c => Scenarios.Split(c.Configuration).Configuration == "shipped").Select(c => c.NotGraded));
 
         // Graded lazily: one configuration is read, the rest stay not yet graded.
         Grade_(repo, only: "shipped");
         (stats, _) = Report(repo);
-        Assert.Equal(("made", 0), (stats.Configurations.Single(c => c.Name == "shipped").State, stats.Configurations.Single(c => c.Name == "shipped").NotGraded));
-        Assert.Equal("not_graded", stats.Configurations.Single(c => c.Name == "rewritten").State);
+        Assert.All(stats.Configurations.Where(c => c.Name == "shipped"), c => Assert.Equal(("made", 0), (c.State, c.NotGraded)));
+        Assert.All(stats.Configurations.Where(c => c.Name == "rewritten"), c => Assert.Equal("not_graded", c.State));
         // Both grades are on file, the old one under the old standard; and the new check is one found later.
         Assert.Equal(2, Standard.History(stage).Count);
         Assert.DoesNotContain("tidy", Standard.History(stage)[0].Checks.Keys);
         var added = Assert.Single(stats.StandardMoved!);
-        Assert.Equal(("tidy", "added", 1), (added.Check, added.Kind, added.Stages));
+        Assert.Equal(("tidy", "added", 2), (added.Check, added.Kind, added.Stages));
     }
 
     [Fact]
-    public void ACheckNarrowedToSomeValues_DoesNotApplyElsewhere_AndItsVerdictsThereAreWithdrawn()
+    public void ACheckNarrowedToSomeScenarios_DoesNotApplyElsewhere_AndItsVerdictsThereAreWithdrawn()
     {
         using var repo = Made();
         var (before, _) = Report(repo);
         Assert.All(before.Configurations.Where(c => c.Made > 0), c => Assert.Equal(4, c.CorrectnessChecks));
         Assert.Null(before.StandardMoved);
 
-        repo.EditJson("axes-answers/exam.json", e => e["grading"]!["checks"]!["cites-note"]!["when"] = "assistant != mock-b");
+        repo.EditJson("axes-answers/exam.json", e => e["grading"]!["checks"]!["cites-note"]!["when"] = "scenario != returns");
         var grades = Grade_(repo);
-        // Neither pass, fail nor undecided, on the assistant it no longer applies to; and still decided on the other.
-        Assert.All(grades.Where(g => g.Configuration.EndsWith("assistant=mock-b")), g => Assert.Equal(Verdict.NotApplicable, g.Checks!["cites-note"].Result));
-        Assert.All(grades.Where(g => g.Configuration.EndsWith("assistant=mock")), g => Assert.Contains(g.Checks!["cites-note"].Result, new[] { Verdict.Pass, Verdict.Fail }));
-        Assert.Equal("applies only when assistant != mock-b", grades.First(g => g.Configuration.EndsWith("assistant=mock-b")).Checks!["cites-note"].Reason);
+        // Neither pass, fail nor undecided, in the scenario it no longer applies in; and still decided in the other.
+        Assert.All(grades.Where(g => Scenarios.Split(g.Configuration).Scenario == "returns"), g => Assert.Equal(Verdict.NotApplicable, g.Checks!["cites-note"].Result));
+        Assert.All(grades.Where(g => Scenarios.Split(g.Configuration).Scenario == "billing"), g => Assert.Contains(g.Checks!["cites-note"].Result, new[] { Verdict.Pass, Verdict.Fail }));
+        Assert.Equal("applies only when scenario != returns", grades.First(g => Scenarios.Split(g.Configuration).Scenario == "returns").Checks!["cites-note"].Reason);
 
         var (after, exam) = Report(repo);
         // A try there holds of three checks now, not four: the check is no part of what it can hold.
-        Assert.Equal([4, 3, 4, 3], after.Configurations.Where(c => c.Made > 0).Select(c => c.CorrectnessChecks));
-        Assert.All(after.Configurations.Where(c => c.Name is "shipped-b" or "rewritten-b"), c => Assert.Equal(3, c.Tries!.Rows[0].Of));
+        Assert.Equal([4, 4, 3, 3], after.Configurations.Where(c => c.Made > 0).Select(c => c.CorrectnessChecks));
+        Assert.All(after.Configurations.Where(c => c.Made > 0 && Scenarios.Split(c.Key).Scenario == "returns"), c => Assert.Equal(3, c.Tries!.Rows[0].Of));
         // The report says the standard moved, with what was withdrawn, and so does a comparison that reads those tries.
         var moved = Assert.Single(after.StandardMoved!);
         Assert.Equal(("cites-note", "narrowed", 2), (moved.Check, moved.Kind, moved.Stages));
         Assert.Equal(2, moved.Passed + moved.Failed);
         Assert.Contains("Nothing was re-run; these numbers moved because the standard did.", moved.Sentence);
         Assert.Contains("## The standard moved", Configurations.Markdown(after, new FrictionRollup("friction-rollup/1", exam.Id, [], null)));
-        var onB = Answers.Compare(repo.Root, exam, "prompt", "rewritten", null, new Dictionary<string, string> { ["assistant"] = "mock-b" }, null);
+        var onB = Answers.Compare(repo.Root, exam, "rewritten", null, "returns", null);
         Assert.Contains(onB.Cautions, c => c.StartsWith("The standard moved: cites-note no longer applies"));
         Assert.DoesNotContain("cites-note", onB.Cells.Single(c => c.State == "compared").Checks!.Select(k => k.Check));
         // A comparison that reads none of them carries no such caution.
-        Assert.DoesNotContain(Answers.Compare(repo.Root, exam, "prompt", "rewritten", null, new Dictionary<string, string> { ["assistant"] = "mock" }, null).Cautions, c => c.StartsWith("The standard moved"));
+        Assert.DoesNotContain(Answers.Compare(repo.Root, exam, "rewritten", null, "billing", null).Cautions, c => c.StartsWith("The standard moved"));
     }
 
     [Fact]
@@ -144,13 +146,16 @@ public class StandardTests
         using var repo = new TestRepo();
         repo.CopyExam("axes-answers");
         void When(string text) => repo.EditJson("axes-answers/exam.json", e => e["grading"]!["checks"]!["cites-note"]!["when"] = text);
-        When("assistant != gone");
-        Assert.Contains(repo.Problems("axes-answers"), p => p.Field == "grading.checks.cites-note.when" && p.Message.Contains("'gone' is not a value of axis 'assistant'"));
+        When("configuration != gone");
+        Assert.Contains(repo.Problems("axes-answers"), p => p.Field == "grading.checks.cites-note.when" && p.Message.Contains("'gone' is not a configuration of this exam"));
+        When("scenario = nowhere");
+        Assert.Contains(repo.Problems("axes-answers"), p => p.Field == "grading.checks.cites-note.when" && p.Message.Contains("'nowhere' is not a scenario of this exam; declared: billing, returns"));
+        // What was a condition on an axis's value is refused with what it becomes.
         When("colour = red");
-        Assert.Contains(repo.Problems("axes-answers"), p => p.Field == "grading.checks.cites-note.when" && p.Message.Contains("'colour' is not a declared axis"));
-        When("assistant >= 2");
+        Assert.Contains(repo.Problems("axes-answers"), p => p.Field == "grading.checks.cites-note.when" && p.Message.Contains("'colour' is not something a check's when can name"));
+        When("configuration >= 2");
         Assert.Contains(repo.Problems("axes-answers"), p => p.Message.Contains("only = and !="));
-        When("assistant = mock");
+        When("configuration = rewritten and scenario != returns");
         Assert.Empty(repo.Problems("axes-answers"));
     }
 

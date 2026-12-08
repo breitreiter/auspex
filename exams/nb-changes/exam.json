@@ -17,22 +17,18 @@
       "setup": "../code-change/hooks/ensure-model.sh"
     }
   },
-  "axes": {
-    "assistant": {
-      "about": "the agent and the model that make the change",
-      "values": {
-        "qwen": {
-          "note": "Qwen Code on the local model: the free shakedown",
-          "agent": "qwen-code",
-          "agent_version": "0.25.2",
-          "model": "qwen3-coder-next"
-        }
-      }
-    }
-  },
   "configurations": {
     "qwen": {
-      "assistant": "qwen"
+      "agent": "qwen-code",
+      "agent_version": "0.25.2",
+      "model": "qwen3-coder-next",
+      "note": "Qwen Code on the local model: the free shakedown",
+      "labels": {
+        "assistant": "qwen"
+      },
+      "was": [
+        "assistant=qwen"
+      ]
     }
   },
   "scenarios": {

@@ -53,10 +53,10 @@ static class Parts
     /// <summary>Today's record for a configuration, by its key.</summary>
     public static Met Of(Exam exam, string key)
     {
-        var c = exam.Axes.Of(key)!;
+        var c = exam.Configurations.Of(key)!;
         var a = exam.Assistants.First(v => v.Id == key);
         var stages = exam.StagesOf(key);
-        var fixture = stages.Count > 0 ? exam.FixtureOf(stages[0]) : exam.Axes.FixtureOf(c, exam.Def.Fixture) is { } id ? exam.Fixtures.GetValueOrDefault(id) : null;
+        var fixture = stages.Count > 0 ? exam.FixtureOf(stages[0]) : null;
         var parts = new SortedDictionary<string, string>(StringComparer.Ordinal) { [Who] = WhoOf(a) };
         if (SetsOf(exam, c, fixture) is { } sets) parts[Sets] = sets;
         if (LaysOf(exam, c, fixture) is { } lays) parts[Lays] = lays;
@@ -82,7 +82,7 @@ static class Parts
     {
         var who = new JsonObject();
         foreach (var (field, value) in new[] { ("agent", a.Agent ?? Assistant.Nb), ("agent_version", a.AgentVersion), ("harness", a.Harness), ("provider", a.Provider), ("model", a.Model),
-            ("route", a.IsAgent ? ValueDef.Harbor : ValueDef.Bare) })
+            ("route", a.IsAgent ? ConfigurationDef.Harbor : ConfigurationDef.Bare) })
             if (value is not null) who[field] = value;
         return Json(who);
     }
@@ -97,8 +97,7 @@ static class Parts
         foreach (var (name, p) in fixture?.Def.Params ?? []) declared[name] = p;
         foreach (var (name, p) in exam.Def.Params ?? []) declared[name] = p;
         var given = declared.ToDictionary(d => d.Key, d => d.Value.Default);
-        foreach (var (axis, value) in c.Values)
-            foreach (var (name, set) in exam.Axes.Value(axis, value).Set ?? []) given[name] = set;
+        foreach (var (name, set) in c.Whole.Set) given[name] = set;
         var text = new JsonObject();
         foreach (var (name, p) in declared.Where(d => d.Value.Tree != true))
             text[name] = given[name] is not { } v ? null : p.Secret == true ? "$" + v : v.ToString();
@@ -106,7 +105,7 @@ static class Parts
     }
 
     /// <summary>
-    /// What is laid over the checkout or handed over as a tree, in the order it is laid: each value's files (their
+    /// What is laid over the checkout or handed over as a tree, in the order it is laid: the configuration's files along its chain (their
     /// identity, and where they land), then each tree parameter by name with its identity. An identity is a tree's content
     /// hash or git:&lt;rev&gt;[:&lt;paths&gt;], as a value's hash takes it, so nothing of the machine is in it. None when nothing is laid.
     /// </summary>
@@ -116,14 +115,12 @@ static class Parts
             (f.Git is not null ? f.GitIdentity() : Path.GetFullPath(Path.Combine(dir, f.Path!)) is var d && Directory.Exists(d) ? Tree.Hash(d, new HashSet<string> { ".git" }) : "missing:" + f.Path)
             + (f.To is null ? "" : "@" + f.To.Trim('/'));
         var lines = new List<string>();
-        foreach (var (axis, value) in c.Values)
-            if (exam.Axes.Value(axis, value).Files is { } files) lines.Add($"files {axis}={value} {Identity(files, exam.Dir)}");
+        foreach (var (_, files) in c.Whole.Files) lines.Add($"files {Identity(files, exam.Dir)}");
         var trees = new SortedDictionary<string, (JsonNode? Given, string Dir)>(StringComparer.Ordinal);
         foreach (var (name, p) in fixture?.Def.Params ?? []) if (p.Tree == true) trees[name] = (p.Default, fixture!.Dir);
         foreach (var (name, p) in exam.Def.Params ?? []) if (p.Tree == true) trees[name] = (p.Default, exam.Dir);
-        foreach (var (axis, value) in c.Values)
-            foreach (var (name, set) in exam.Axes.Value(axis, value).Set ?? [])
-                if (trees.ContainsKey(name)) trees[name] = (set, exam.Dir);
+        foreach (var (name, set) in c.Whole.Set)
+            if (trees.ContainsKey(name)) trees[name] = (set, exam.Dir);
         foreach (var (name, (given, dir)) in trees)
             lines.Add($"tree {name} " + (given?.Deserialize<FilesSource>(Exam.JsonOptions) is { } t && (t.Path ?? t.Git) is not null ? Identity(t, dir) : "none"));
         return lines.Count == 0 ? null : Hash(string.Join("\n", lines));
@@ -218,78 +215,6 @@ static class Parts
     {
         if (v is null || !v.StartsWith('{')) return null;
         try { return JsonNode.Parse(v); } catch (JsonException) { return null; }
-    }
-
-    /// <summary>
-    /// A try made before parts were recorded, given a record: today's, with what can be read off the try and its run put
-    /// in its place, and the parts that could not be checked named. Null when it does not pass: the configuration's hash
-    /// or the earlier job's hash it was made under is not today's, and it is stale as it was before.
-    /// </summary>
-    public static Met? AdoptOne(string root, Exam exam, LogEntry entry, string key, string configurationHash, string stageHash, Manifest? manifest)
-    {
-        var assistant = exam.Assistants.FirstOrDefault(v => v.Id == key);
-        if (assistant is null || assistant.Hash != configurationHash || exam.EarlierJobHash != stageHash) return null;
-        var today = Of(exam, key);
-        var parts = new SortedDictionary<string, string>(today.Parts, StringComparer.Ordinal);
-        var taken = new List<string>();
-        // Read off the try: the fixture's source, which every stage's manifest records.
-        if (parts.ContainsKey(FixtureSource))
-        {
-            if (manifest?.Fixture is { } f) parts[FixtureSource] = f.Hash;
-            else taken.Add(FixtureSource);
-        }
-        // Read off the run: how its stages ran, from the exam as it stood, and the stages it set out to ask in this try.
-        var earlier = EarlierDef(root, entry.ExamHash);
-        foreach (var part in new[] { Chained, Limits, Oracle, NbMounts }) parts.Remove(part);
-        var stageIds = manifest?.Try is { } tryId ? entry.Attempts.Where(t => t.Id == tryId).Select(t => t.Stage).ToHashSet() : today.Stages.Select(s => s.Id).ToHashSet();
-        var refs = exam.Stages.Where(s => stageIds.Contains(s.Id!)).Select(s => new Ref(s.Id!, exam.StageHashes[s.Id!])).ToList();
-        // A stage no longer in the exam: the job's hash held, so this cannot be, but if it is, the stages are not today's.
-        if (refs.Count != stageIds.Count) return null;
-        parts[Stages] = StagesHash(refs);
-        foreach (var (part, value) in HowItRuns(earlier ?? exam.Def, assistant, exam.Stages.Any(s => stageIds.Contains(s.Id!) && s.Oracle is not null))) parts[part] = value;
-        // The stages are the entry's own list for the try; only how they ran needs the exam as it stood.
-        if (earlier is null) taken.AddRange([Chained, Limits, Oracle, NbMounts]);
-        // Held by the earlier hashes: who, the values' files, the program, the hooks and each stage's own hash were in them.
-        // Taken as today's: what no hash of then covered.
-        taken.Add(Sets);
-        if (exam.Def.Fixture is null) taken.Add(FixtureBuilt);
-        taken.AddRange([FixtureServices, NbRunner]);
-        var fixtureParams = exam.FixtureOf(exam.StagesOf(key).FirstOrDefault() ?? exam.Stages[0])?.Def.Params ?? [];
-        var trees = (exam.Def.Params ?? []).Values.Concat(fixtureParams.Values).Any(p => p.Tree == true && p.Default is not null);
-        if (trees) taken.Add(Lays);
-        taken = taken.Where(parts.ContainsKey).Distinct().Order(StringComparer.Ordinal).ToList();
-        return new Met(Met.SchemaName, parts, refs, Adopted: new Adopted(DateTime.UtcNow.ToString("yyyy-MM-dd"), taken));
-    }
-
-    static ExamDef? EarlierDef(string root, string examHash)
-    {
-        var file = Layout.ExamSeen(root, examHash);
-        if (!File.Exists(file)) return null;
-        try { return Runner.ReadJson<ExamSeen>(file)?.Def.Deserialize<ExamDef>(Exam.JsonOptions); }
-        catch (JsonException) { return null; }
-    }
-
-    /// <summary>
-    /// Writes the record each try made before parts were recorded has been given in memory, beside the try, so it is
-    /// matched like any other from now on. `run` and `grade` do this before they read the bank; `list`, `report` and
-    /// `publish` give the record in memory and write nothing. Says what it did, or nothing when there was nothing to do.
-    /// </summary>
-    public static string? Adopt(string root, Exam exam)
-    {
-        var given = Bank.Of(root, exam).Where(a => a.Met?.Adopted is not null).GroupBy(a => a.Try).Select(g => (Try: g.Key, g.First().Met!))
-            .Where(t => Directory.Exists(Layout.Try(root, exam.Id, t.Try)) && !File.Exists(Path.Combine(Layout.Try(root, exam.Id, t.Try), Layout.MetFile))).ToList();
-        foreach (var (tryId, met) in given) Runner.WriteJson(Path.Combine(Layout.Try(root, exam.Id, tryId), Layout.MetFile), met);
-        return Waiting(given.Select(g => g.Item2).ToList(), "was given a record", "were given a record");
-    }
-
-    /// <summary>How many tries from before parts were recorded have a record given, and which of their parts were taken as they are today.</summary>
-    public static string? Waiting(List<Met> adopted, string one, string many)
-    {
-        if (adopted.Count == 0) return null;
-        var taken = adopted.SelectMany(m => m.Adopted!.Taken).Distinct().Order(StringComparer.Ordinal).ToList();
-        var n = adopted.Count;
-        return $"{n} {(n == 1 ? "try" : "tries")} from before parts were recorded {(n == 1 ? one : many)}"
-            + (taken.Count == 0 ? "" : $"; {(taken.Count == 1 ? "1 part" : $"{taken.Count} parts")} of {(n == 1 ? "it" : "each")} could not be checked and {(taken.Count == 1 ? "was" : "were")} taken as {(taken.Count == 1 ? "it is" : "they are")} today: {string.Join(", ", taken)}");
     }
 
     static string Json(object value) => JsonSerializer.Serialize(value, CompactOptions);

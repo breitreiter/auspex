@@ -9,11 +9,11 @@ namespace Auspex.View;
 
 /// <summary>
 /// One stage of a try, as designed on the canvas (2026-11-26 and 27): the stages of the try as
-/// tabs, each right or wrong on an exam with axes; its checks by role, each with the steps its evidence points at as pills; its friction
+/// tabs, each right or wrong on an exam auspex reads; its checks by role, each with the steps its evidence points at as pills; its friction
 /// points likewise; and the transcript, a step a row that opens. It shows what the stage's files hold (checks.json,
 /// friction.json, trajectory.json, the diff) and what auspex says of the stage (right or wrong). A pill opens its
 /// step, which the browser marks as the target, so nothing here needs script. An attempt made before the exam
-/// was stages and axes is the same page with no word from auspex on right or wrong, since auspex reads none of those;
+/// was stages and configurations is the same page with no word from auspex on right or wrong, since auspex reads none of those;
 /// one that was a task's has one stage, and so no tabs.
 /// </summary>
 static class TryStagePage
@@ -22,8 +22,8 @@ static class TryStagePage
     {
         IReadOnlyList<Attempt> stages = stagesOfTry is { Count: > 1 } ? stagesOfTry : [];
         var (exam, _) = Measured.Load(root, a.Exam);
-        var report = exam?.Axes is null ? null : Measured.Report(root, exam).Report;
-        var configuration = exam?.Axes?.Of(a.Configuration);
+        var report = exam is null ? null : Measured.Report(root, exam).Report;
+        var configuration = exam?.Configurations.Of(a.Configuration);
         var name = Named(configuration?.Name, a.Configuration);
         // Auspex's word for each stage of this try: right, wrong, or why it is neither.
         var number = report?.TryIds.FirstOrDefault(t => t.Key.Configuration == a.Configuration && t.Value == a.N).Key.Try;
@@ -45,7 +45,7 @@ static class TryStagePage
         (string, string?)[] crumbs = a.ById ? [("exams", "/"), (a.Exam, $"/{a.Exam}"), (name, $"/{a.Exam}/configuration/{a.Configuration}"), (a.N, $"/{a.Exam}/try/{a.N}"), (a.Stage, null)]
             : a.Staged ? [("exams", "/"), (a.Exam, $"/{a.Exam}"), ($"{a.Configuration} · try {a.N}", $"/{a.Exam}/{a.Configuration}/{a.N}"), (a.Stage, null)]
             : [("exams", "/"), (a.Exam, $"/{a.Exam}"), ($"{a.Configuration} · {a.Stage} · try {a.N}", null)];
-        var page = Open($"{a.Stage} · {a.N}", crumbs, style: "one", share: exam?.Axes is null ? null : ExamJson(a.Exam));
+        var page = Open($"{a.Stage} · {a.N}", crumbs, style: "one", share: exam is null ? null : ExamJson(a.Exam));
         var core = a.Core;
         var exit = ExitOf(a);
         var answers = steps.Count(s => Bank.Str(s["extra"]?["source"]) == "oracle");
@@ -86,7 +86,7 @@ static class TryStagePage
         var diff = Bank.Read(System.IO.Path.Combine(a.Dir, P.Layout.DiffFile)) ?? "";
         page.Append("<section id=\"steps\" class=\"blk blk-top\" aria-label=\"Transcript\"><div class=\"tabs sub\" role=\"tablist\" aria-label=\"What to read\">");
         foreach (var (key, label) in new[] { ((string?)null, "Transcript"), ("prompt", "Prompt"), ("files", $"Files{(diff.Trim().Length == 0 ? " <span class=\"dim regular\">· no change</span>" : "")}") })
-            page.Append($"<a class=\"tab{(show == key ? " tab-on" : "")}\" role=\"tab\" aria-selected=\"{(show == key ? "true" : "false")}\" href=\"{AxesPages.Q(a.Path, ("show", key))}#steps\">{label}</a>");
+            page.Append($"<a class=\"tab{(show == key ? " tab-on" : "")}\" role=\"tab\" aria-selected=\"{(show == key ? "true" : "false")}\" href=\"{AnswerPages.Q(a.Path, ("show", key))}#steps\">{label}</a>");
         // Search is the component's input and a few lines of script (page.js): it leaves the steps that hold the words and says how many.
         if (show is null && steps.Count > 0)
             page.Append($"<span class=\"search\">{(points.Count > 0 ? "<wa-button id=\"open-flagged\" size=\"small\" appearance=\"outlined\">Open flagged steps</wa-button>" : "")}<span id=\"search-count\" class=\"small dim num\" aria-live=\"polite\"></span><wa-input id=\"search\" type=\"search\" size=\"small\" placeholder=\"Search this stage\" aria-label=\"Search this stage\" with-clear></wa-input></span>");

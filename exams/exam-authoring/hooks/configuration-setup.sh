@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Configuration setup prepares the machine: the model on the model box, proctor built at the revision the
-# configuration's docs value pins, and the runner's image. What the agent reads is that value's files, declared in
+# configuration's files pin, and the runner's image. What the agent reads is the configuration's files, declared in
 # exam.json and laid into the checkout at .bundle/ by proctor, so this hook changes nothing the agent sees: it
 # reads only which revision to build. The image is runners/Containerfile's, the package cache warmed for this
 # exam's workspaces.
 set -euo pipefail
-[ "${AUSPEX_AXIS_ASSISTANT:-}" != qcoder ] || "$AUSPEX_EXAM_DIR/../code-change/hooks/ensure-model.sh" qcoder
+"$AUSPEX_EXAM_DIR/../code-change/hooks/ensure-model.sh"
 root=$(cd "$AUSPEX_EXAM_DIR/../.." && pwd)
-files=$(jq -c --arg v "$AUSPEX_AXIS_DOCS" '.axes.docs.values[$v].files' "$AUSPEX_EXAM_DIR/exam.json")
+files=$(jq -c --arg c "$AUSPEX_CONFIGURATION" '.configurations[$c].files' "$AUSPEX_EXAM_DIR/exam.json")
 url=$(jq -r .git <<<"$files"); rev=$(jq -r .rev <<<"$files")
 
 # proctor as a user would have it, built once per revision on the host (it is our own source, not the model's).
-# The value's files hold only the documentation, so the build is from a clone of its own.
+# The configuration's files hold only the documentation, so the build is from a clone of its own.
 src="$root/.auspex/proctor-src/$rev"
 [ -d "$src/.git" ] || { rm -rf "$src" && git clone -q "$url" "$src" && git -C "$src" checkout -q "$rev"; }
 build="$root/.auspex/auspex-builds/$rev"

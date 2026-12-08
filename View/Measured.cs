@@ -5,21 +5,20 @@ using P = Auspex;
 namespace Auspex.View;
 
 /// <summary>
-/// What only auspex may work out, asked of auspex's own code: an exam's axes and the configurations it carries, where
-/// it has tries (coverage), and one change against another (a comparison). The viewer renders these and computes none
-/// of them, so a number on a page is the number `auspex compare` gives (auspex's plans/axes-build.md, slices 3c and
-/// 3d). Nothing here calls a model: a hosted viewer has no key, and needs none.
+/// What only auspex may work out, asked of auspex's own code: an exam's configurations, where
+/// it has tries (coverage), and one configuration against another (a comparison). The viewer renders these and computes none
+/// of them, so a number on a page is the number `auspex compare` gives (auspex's plans/whole-configurations.md). Nothing here calls a model: a hosted viewer has no key, and needs none.
 /// </summary>
 static class Measured
 {
-    /// <summary>The exam as auspex loads it, when it declares axes; otherwise why not, in auspex's words.</summary>
+    /// <summary>The exam as auspex loads it; otherwise why not, in auspex's words.</summary>
     public static (P.Exam? Exam, string? Problem) Load(string root, string id)
     {
         var problems = new List<P.Problem>();
         try
         {
             var exam = P.Exam.Load(root, id, problems);
-            return exam?.Axes is not null ? (exam, null) : (null, problems.Count > 0 ? string.Join("\n", problems) : "this exam declares no axes");
+            return exam is not null ? (exam, null) : (null, problems.Count > 0 ? string.Join("\n", problems) : "this exam does not load");
         }
         catch (Exception e) when (e is P.AuspexException or IOException or JsonException or UnauthorizedAccessException) { return (null, e.Message); }
     }
@@ -27,32 +26,18 @@ static class Measured
     public static (P.CoverageAnswer? Answer, string? Problem) Coverage(string root, P.Exam exam, string? asOf) =>
         Asked(() => P.Answers.Coverage(root, exam, asOf is null ? null : P.Answers.ParseAsOf(asOf)));
 
-    /// <summary>
-    /// A comparison by its address: `change` and `against` as axis=value lists, `within` likewise, `as_of`; or
-    /// `configuration` (a name or a key) with an optional `against` configuration, as `auspex compare --configuration` takes it.
-    /// </summary>
-    public static (P.ComparisonAnswer? Answer, string? Problem) Compare(string root, P.Exam exam, Func<string, string?> query, bool now = false)
+    /// <summary>A comparison by its address, as `auspex compare` writes it: `configuration` and `against` by name (against absent, what the first was made from), `scenario`, `as_of`.</summary>
+    public static (P.ComparisonAnswer? Answer, string? Problem) Compare(string root, P.Exam exam, Func<string, string?> query, bool now = false) => Asked(() =>
     {
-        var axes = exam.Axes!;
-        return Asked(() =>
-        {
-            DateTime? asOf = now || query("as_of") is not { Length: > 0 } text ? null : P.Answers.ParseAsOf(text);
-            var within = Values(query("within"));
-            if (query("configuration") is { Length: > 0 } asked)
-            {
-                P.Configuration Named(string given) => axes.Named.FirstOrDefault(c => c.Name == given) ?? axes.Of(given) ?? throw new P.AuspexException($"'{given}' is not a configuration of this exam");
-                return P.Answers.Compare(root, exam, Named(asked), query("against") is { Length: > 0 } other ? Named(other) : null, within.Count > 0 ? within : null, asOf);
-            }
-            var (change, against) = (Values(query("change")), Values(query("against")));
-            if (change.Count == 0 || !change.Keys.Order().SequenceEqual(against.Keys.Order())) throw new P.AuspexException("a comparison names what changed and what it is compared with, on the same axes: ?change=axis=value&against=axis=value");
-            foreach (var (axis, value) in change.Concat(against).Concat(within))
-                if (!axes.Def.TryGetValue(axis, out var def) || !def.Values!.ContainsKey(value)) throw new P.AuspexException($"{axis}={value} is not a value this exam declares");
-            return P.Answers.Compare(root, exam, change, against, within.Count > 0 ? within : null, asOf, null);
-        });
-    }
+        DateTime? asOf = now || query("as_of") is not { Length: > 0 } text ? null : P.Answers.ParseAsOf(text);
+        if (query("configuration") is not { Length: > 0 } asked) throw new P.AuspexException("a comparison names two configurations: ?configuration=<name>&against=<name>");
+        var scenario = query("scenario") is { Length: > 0 } place ? place : null;
+        if (scenario is not null && exam.Scenarios.All(s => s.Id != scenario)) throw new P.AuspexException($"'{scenario}' is not a scenario of this exam");
+        return P.Answers.Compare(root, exam, asked, query("against") is { Length: > 0 } other ? other : null, scenario, asOf);
+    });
 
     /// <summary>
-    /// An exam's report as `auspex report` computes it, from the bank as it is now: its named configurations with their
+    /// An exam's report as `auspex report` computes it, from the bank as it is now: its configurations with their
     /// tries, its stages and each check's role, its predictions and how each change came out, what is lost.
     /// </summary>
     public static (P.ConfigurationsFile? Stats, string? Problem) Stats(string root, P.Exam exam) => Report(root, exam) is var (report, problem) ? (report?.Stats, problem) : default;
@@ -80,10 +65,6 @@ static class Measured
         try { return (ask(), null); }
         catch (Exception e) when (e is P.AuspexException or IOException or JsonException or UnauthorizedAccessException) { return (null, e.Message); }
     }
-
-    /// <summary>axis=value,axis=value as a map; empty when there is none.</summary>
-    static Dictionary<string, string> Values(string? list) =>
-        (list ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(p => p.Split('=', 2)).Where(p => p.Length == 2).ToDictionary(p => p[0], p => p[1]);
 
     public static string PValue(double p) => p < 0.001 ? "<0.001" : p.ToString("0.###", CultureInfo.InvariantCulture);
 }

@@ -7,40 +7,42 @@
   "limits": {
     "wall_ms": 120000
   },
-  "axes": {
-    "assistant": {
-      "about": "the vendor's agent at its pin, each on the stub's endpoint in its own wire shape",
-      "values": {
-        "claude-code": {
-          "note": "Claude Code at code-change's pin, on the stub's Anthropic Messages endpoint",
-          "agent": "claude-code",
-          "agent_version": "2.1.301",
-          "model": "claude-haiku-5-5"
-        },
-        "codex": {
-          "note": "Codex at code-change's pin, on the stub's OpenAI Responses endpoint",
-          "agent": "codex",
-          "agent_version": "0.163.0",
-          "model": "gpt-5-mini"
-        },
-        "qwen-code": {
-          "note": "Qwen Code at code-change's pin, on the stub's OpenAI Chat Completions endpoint",
-          "agent": "qwen-code",
-          "agent_version": "0.25.2",
-          "model": "qwen3-coder-next"
-        }
-      }
-    }
-  },
   "configurations": {
     "claude-code": {
-      "assistant": "claude-code"
+      "agent": "claude-code",
+      "agent_version": "2.1.301",
+      "model": "claude-haiku-5-5",
+      "note": "Claude Code at code-change's pin, on the stub's Anthropic Messages endpoint",
+      "labels": {
+        "assistant": "claude-code"
+      },
+      "was": [
+        "assistant=claude-code"
+      ]
     },
     "codex": {
-      "assistant": "codex"
+      "agent": "codex",
+      "agent_version": "0.163.0",
+      "model": "gpt-5-mini",
+      "note": "Codex at code-change's pin, on the stub's OpenAI Responses endpoint",
+      "labels": {
+        "assistant": "codex"
+      },
+      "was": [
+        "assistant=codex"
+      ]
     },
     "qwen-code": {
-      "assistant": "qwen-code"
+      "agent": "qwen-code",
+      "agent_version": "0.25.2",
+      "model": "qwen3-coder-next",
+      "note": "Qwen Code at code-change's pin, on the stub's OpenAI Chat Completions endpoint",
+      "labels": {
+        "assistant": "qwen-code"
+      },
+      "was": [
+        "assistant=qwen-code"
+      ]
     }
   },
   "scenarios": {

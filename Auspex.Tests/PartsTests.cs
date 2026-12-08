@@ -152,7 +152,7 @@ public class PartsTests
             repo.EditStage("smoke", "plain", s => s["expect"] = JsonNode.Parse("""{"answer_contains": "world"}"""));
             File.AppendAllText(Path.Combine(repo.Root, "exams", "smoke", "checks", "answer-nonempty.sh"), "\n# one more line\n");
             repo.EditJson("smoke/exam.json", e => { e["description"] = "Another"; e["tries"] = 5; e["labels"] = JsonNode.Parse("""{"kind": "x"}"""); });
-            repo.EditJson("smoke/exam.json", e => e["axes"]!["assistant"]!["values"]!["mock"]!["note"] = "another note");
+            repo.EditJson("smoke/exam.json", e => { e["configurations"]!["a"]!["note"] = "another note"; e["configurations"]!["a"]!["labels"] = JsonNode.Parse("""{"other": "label"}"""); });
         });
         Assert.All(moved.Values, Assert.Empty);
     }
@@ -174,7 +174,7 @@ public class PartsTests
     {
         using var repo = Smoke();
         var then = repo.LoadExam("smoke").MetOf(A);
-        repo.EditJson("smoke/exam.json", e => e["axes"]!["assistant"]!["values"]!["mock"]!["model"] = "mock-2");
+        repo.EditJson("smoke/exam.json", e => e["configurations"]!["a"]!["model"] = "mock-2");
         repo.EditJson("smoke/exam.json", e => e["chained"] = true);
         File.WriteAllText(Path.Combine(repo.Root, "fixtures", "note", "repo", "another.txt"), "another file\n");
         var now = repo.LoadExam("smoke").MetOf(A);
@@ -287,96 +287,29 @@ public class PartsTests
 
     // Tries made before parts were recorded.
 
-    /// <summary>Make the bank look as a run before slice 0 left it: no met.json, no record in the entry, and every stage under the one job hash.</summary>
+    /// <summary>Make the bank look as a run before slice 0 left it: no met.json and no record in the entry.</summary>
     static void AsMadeBefore(TestRepo repo)
     {
-        var exam = repo.LoadExam("smoke");
         foreach (var entry in Bank.Entries(repo.Root, "smoke"))
         {
             var file = Layout.LogEntryFileIn(repo.Root, entry.Id);
             var node = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
             foreach (var c in node["configurations"]!.AsArray()) c!.AsObject().Remove("met");
-            foreach (var s in node["stage_hashes"]!.AsArray()) s!["hash"] = exam.EarlierJobHash;
             File.WriteAllText(file, node.ToJsonString());
-            foreach (var tryId in entry.Attempts.Select(a => a.Id!).Distinct())
-            {
-                File.Delete(Path.Combine(Layout.Try(repo.Root, "smoke", tryId), Layout.MetFile));
-                foreach (var manifest in Directory.GetFiles(Layout.Try(repo.Root, "smoke", tryId), Layout.ManifestFile, SearchOption.AllDirectories))
-                {
-                    var m = JsonNode.Parse(File.ReadAllText(manifest))!.AsObject();
-                    m["stage"]!["hash"] = exam.EarlierJobHash;
-                    File.WriteAllText(manifest, m.ToJsonString());
-                }
-            }
+            foreach (var tryId in entry.Attempts.Select(a => a.Id!).Distinct()) File.Delete(Path.Combine(Layout.Try(repo.Root, "smoke", tryId), Layout.MetFile));
         }
     }
 
-    static string MetFile(TestRepo repo) => Path.Combine(repo.TryDir("smoke", A, 1), Layout.MetFile);
-
     [Fact]
-    public void ATryMadeBefore_IsGivenARecord_NamingWhatCouldNotBeChecked_AndListWritesNothing()
+    public void ATryMadeBeforePartsWereRecorded_WithNoRecordOnDisk_IsStale_AndSaysSo()
     {
-        using var repo = Smoke();
-        repo.OneConfiguration();
-        repo.EditJson("smoke/exam.json", e => e["params"] = JsonNode.Parse("""{"GREETING": {"default": "hello"}}"""));
-        repo.Run("smoke");
-        AsMadeBefore(repo);
-
-        var exam = repo.LoadExam("smoke");
-        var selection = Bank.Select(repo.Root, exam);
-        Assert.Equal(4, selection.Current.Count);
-        Assert.Equal([Parts.Sets], selection.Current[0].Met!.Adopted!.Taken);
-        Verbs.List(repo.Root, "smoke");
-        Assert.False(File.Exists(MetFile(repo)));
-
-        var log = new StringWriter();
-        Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", log);
-        Assert.StartsWith("1 try from before parts were recorded was given a record; 1 part of it could not be checked and was taken as it is today: sets\n", log.ToString());
-        Assert.Equal([Parts.Sets], Runner.ReadJson<Met>(MetFile(repo))!.Adopted!.Taken);
-
-        // From then on it is matched like any other: a later edit to a part that was taken is caught.
-        repo.EditJson("smoke/exam.json", e => e["params"]!["GREETING"]!["default"] = "goodbye");
-        Assert.All(Bank.Select(repo.Root, repo.LoadExam("smoke")).Stale, s => Assert.StartsWith("sets changed (GREETING: hello then, goodbye now)", s.Why));
-    }
-
-    [Fact]
-    public void ATryMadeBefore_WithoutTheExamAsItStood_TakesHowItsStagesRan_AndStillReadsItsStagesOffItsRun()
-    {
+        // Such a try was given a record while axes made the hashes it was matched by; one that never was cannot be held against anything now.
         using var repo = Made();
         AsMadeBefore(repo);
-        Directory.Delete(Path.Combine(repo.Root, "exams-seen"), recursive: true);
-        var a = Bank.Of(repo.Root, repo.LoadExam("smoke")).First();
-        Assert.Equal([Parts.Chained], a.Met!.Adopted!.Taken);
-        Assert.Equal(["plain", "uses-bash", "loops", "writes-a-file"], a.Met.Stages.Select(s => s.Id));
-    }
-
-    [Fact]
-    public void ATryMadeBefore_WhoseFixtureMovedUnderIt_IsStaleByFixtureSource_AtOnce()
-    {
-        // The audit issue 22 asks for: the fixture's source is read off the try's own manifests.
-        using var repo = Made();
-        AsMadeBefore(repo);
-        foreach (var manifest in Directory.GetFiles(repo.TryDir("smoke", A, 1), Layout.ManifestFile, SearchOption.AllDirectories))
-        {
-            var m = JsonNode.Parse(File.ReadAllText(manifest))!.AsObject();
-            m["fixture"]!["hash"] = "sha256:00000000aaaaaaaa";
-            File.WriteAllText(manifest, m.ToJsonString());
-        }
-        var stale = Bank.Select(repo.Root, repo.LoadExam("smoke")).Stale;
-        Assert.Equal(4, stale.Count);
-        Assert.All(stale, s => Assert.StartsWith("fixture.source of note changed (00000000 then, ", s.Why));
-    }
-
-    [Fact]
-    public void ATryMadeBefore_WhoseEarlierHashesMoved_StaysStale_AndSaysSo()
-    {
-        using var repo = Made();
-        AsMadeBefore(repo);
-        repo.EditStage("smoke", "plain", s => s["prompt"] = "MOCK:response=hello again");
         var exam = repo.LoadExam("smoke");
         Assert.Null(Bank.Of(repo.Root, exam).First().Met);
-        Assert.All(Bank.Select(repo.Root, exam).Stale, s => Assert.StartsWith("made before parts were recorded, and the stages changed (", s.Why));
-        Assert.Null(Parts.Adopt(repo.Root, exam));
-        Assert.False(File.Exists(MetFile(repo)));
+        var selection = Bank.Select(repo.Root, exam);
+        Assert.Empty(selection.Current);
+        Assert.All(selection.Stale, s => Assert.Equal("made before parts were recorded, so what it met cannot be held against what the exam is now", s.Why));
     }
 }

@@ -25,7 +25,7 @@ if (search) {
 }
 
 // Any two configurations compared: tick two on the exam's page and the button names the pair, "X vs Y", and goes there.
-// X is the one ticked first, unless that one is live: what is live is what the other is compared with.
+// X is the one ticked first, unless the second was made from it: what a configuration was made from is what it is compared with.
 const compare = document.getElementById("compare");
 if (compare) {
   const hint = document.getElementById("compare-hint");
@@ -36,7 +36,7 @@ if (compare) {
     picked = picked.filter(other => other !== box);
     if (box.checked) picked.push(box);
     if (picked.length === 2) {
-      const [x, y] = picked[0].hasAttribute("data-live") ? [picked[1], picked[0]] : picked;
+      const [x, y] = picked[1].dataset.from === picked[0].dataset.pick ? [picked[1], picked[0]] : picked;
       compare.textContent = `Compare ${x.dataset.pick} vs ${y.dataset.pick}`;
       // Served, the pair is an address the server answers; in an exported folder every pair is a file, listed on the button.
       compare.href = compare.dataset.pairs

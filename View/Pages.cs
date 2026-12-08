@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 
 namespace Auspex.View;
 
-/// <summary>What a bank holds, listed and not counted: the attempts made before an exam was stages and axes, or
+/// <summary>What a bank holds, listed and not counted: the attempts made before an exam was stages and configurations, or
 /// everything in the bank of an exam auspex cannot read as it stands. Plain links, by the name each is filed under;
 /// each opens the stage page (TryStagePage.cs). The helpers every page shares are here too.</summary>
 public static class Pages
@@ -18,13 +18,13 @@ public static class Pages
 
     /// <summary>
     /// The bank's contents for one exam. With <paramref name="earlier"/>, only what was made before it was stages and
-    /// axes; with <paramref name="practice"/>, only the practice tries (`auspex run --practice`); each reached from the exam's own page.
+    /// configurations; with <paramref name="practice"/>, only the practice tries (`auspex run --practice`); each reached from the exam's own page.
     /// </summary>
     public static string Held(Exam e, bool earlier, IReadOnlyList<Attempt>? practice = null)
     {
         var held = practice ?? (earlier ? e.Earlier : e.Attempts);
         var kind = practice is not null ? "practice tries" : earlier ? "earlier attempts" : "bank";
-        var page = Open(e.Id, earlier || practice is not null ? [("exams", "/"), (e.Id, $"/{e.Id}"), (kind, null)] : [("exams", "/"), (e.Id, null)], style: "one", share: (earlier || practice is not null) && e.Axes ? ExamJson(e.Id) : null);
+        var page = Open(e.Id, earlier || practice is not null ? [("exams", "/"), (e.Id, $"/{e.Id}"), (kind, null)] : [("exams", "/"), (e.Id, null)], style: "one", share: (earlier || practice is not null) && e.Readable ? ExamJson(e.Id) : null);
         var tries = held.Select(a => (a.Configuration, a.Staged ? "" : a.Stage, a.N)).Distinct().Count();
         page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">{kind}</span>")
             .Append($"<h1 class=\"title\">{E(e.Id)}</h1>").Append(e.Description is { } d ? $"<p class=\"desc\">{E(d)}</p>" : "")

@@ -27,8 +27,8 @@ checkout (`/srv/aiwork/auspex`): `project/trials/`, the throwaway
 scripts and their outputs, which quote transcripts; and `datasets/`.
 
 **It may call auspex's code for what only auspex may work out**
-(`Measured.cs`): which configurations an exam carries, where it has
-tries, one change against another. The rule is unchanged, the viewer
+(`Measured.cs`): an Exam's Configurations, where it has
+Tries, one Configuration against another. The rule is unchanged, the viewer
 renders and auspex codes: the viewer computes no rate, no test and no
 count of its own, and makes no model call. A hosted viewer has no model
 key, so anything a model does is done on a person's own machine by the
@@ -58,8 +58,8 @@ holding `bank/` and `exams/`.
   kept. Every asset is embedded in the assembly and served by one
   handler. No development mode (`project/workbench.md`, "Packaging").
   `?format=json` (`project/plans/share-link.md`) answers Auspex's own JSON
-  through the same gate: an exam's `configurations/1` (`Measured.Stats`),
-  a comparison's and coverage's `answer/1`, serialized with the CLI's
+  through the same gate: an exam's `configurations/2` (`Measured.Stats`),
+  a comparison's and coverage's `answer/2`, serialized with the CLI's
   `Verbs.AnswerJson`; a refusal is Auspex's words as text (422); a page with
   no schema yet (a configuration, a try, a stage) says where the exam's is
   (404). Run locally, a request carrying the start's token and
@@ -107,43 +107,55 @@ holding `bank/` and `exams/`.
   the checks as they are now, `grades/<standard>.json`, whose path is
   `Standard.FileOf`; `checks.json` only for an attempt of the earlier shape), and
   from `exams/<exam>/` the description. It also reads what was made
-  before stages and axes, by the earlier layout
+  before stages and configurations, by the earlier layout
   (`bank/<exam>/<filed>/<task>/<n>/` and `bank/<exam>/<filed>/<n>/stages/…`),
   kept apart as `Exam.Earlier`: auspex reads none of it, so nothing of
-  it is counted. Auspex's file names live here only.
+  it is counted. `Exam.Readable` says whether `exam.json` is of the form
+  Auspex reads (`configurations`, and no `axes`). Auspex's file names live here only.
 - `Pages.cs`: what a bank holds as plain links, nothing counted
   (`Pages.Held`): at `/<exam>/earlier`, the attempts made before the
-  exam was stages and axes, which `ExamPage.EarlierLink` points at, and
+  exam was stages and configurations, which `ExamPage.EarlierLink` points at, and
   at `/<exam>` an exam auspex cannot load; the shared page helpers. `Open` is the one page head:
   every page is in the designed style (since 2026-11-27) and none loads
   a script.
-- `ExamPage.cs`: the page of an exam with axes, `/<exam>`, the first of
+- `ExamPage.cs`: the page of an Exam, `/<exam>`, the first of
   the pages designed on the canvas to be built (2026-11-27). Sections are vocabulary words:
-  Configurations (each named one against what is live on five measures,
-  a strip centred on live's median), Predictions, Axes, Stages, Checks
-  with their roles. It reads `Measured.Stats` and, per configuration,
+  Configurations (a row for each in each Scenario: its name, what it was
+  made `from`, its labels as tags, what it says as the name's title, and
+  five measures against the one it was made from, a strip centred on
+  that one's median), Predictions, Stages, Checks with their roles. It
+  reads `Measured.Stats` and, per Configuration made from another,
   `Measured.Compare`. No form and no button: the viewer changes nothing
-  in v1.
-- `ConfigurationPage.cs`: one configuration, `/<exam>/configuration/<key
-  or name>`, the second designed page (2026-11-27): against live on the
-  five measures, its predictions, each stage as shares of correctness
-  checks held (average, lowest, highest) and what did not hold, each
-  check's rate beside live's, friction by kind, and every try with its
-  stages as squares that open that stage. It reads `Measured.Report`
-  (the stats, the friction rollup, each try's id).
-- `ComparePage.cs`: one configuration against another in one setting,
-  `/<exam>/compare?configuration=<name>[&against=<name>]`, the third
-  designed page (2026-11-27): "X vs Y", the name before vs the subject
-  of every number. Predictions about the pair, the five measures as two
-  lanes on one scale, each check's rate, each stage as plain
-  statistics, friction by label. `AxesPages.Compare` hands over to it
-  when one setting is the subject, and draws every setting of a change
-  itself (`&settings=all`): a row a setting, both sides' tries, what
-  was found, and auspex's reading of them as one.
-- `AxesPages.cs`: coverage, `/<exam>/coverage` (each value's tries, the
-  configurations named or run, what is live across an axis nobody
-  chooses), and the every-setting comparison. Neither was drawn on the
-  canvas; both use the designed pages' parts.
+  in v1. The Axes section went with Axes (slice 6, 2026-12-07) and
+  nothing took its place; a table by Scenario and a label filter are
+  slice 7's.
+- `ConfigurationPage.cs`: one Configuration in one Scenario,
+  `/<exam>/configuration/<key>`, where the key is the unit's key as the
+  core holds it, `<name>@<scenario>`, or the name alone (then the first
+  Scenario); the second designed page (2026-11-27): against the one it
+  was made from on the five measures, its Predictions, each Stage as
+  shares of correctness Checks held (average, lowest, highest) and what
+  did not hold, each Check's rate beside the other's, friction by kind,
+  every Try with its Stages as squares that open that Stage, and "Made
+  of", the chain of `from` link by link as `exam.json` writes it. It
+  reads `Measured.Report` (the stats, the friction rollup, each Try's id).
+- `ComparePage.cs`: one Configuration against another in one Scenario,
+  `/<exam>/compare?configuration=<name>[&against=<name>][&scenario=<id>][&as_of=…]`,
+  the third designed page (2026-11-27), at the address `auspex compare`
+  writes: "X vs Y", the name before vs the subject of every number.
+  "Differs in" is the answer's `differs`. Predictions about the pair,
+  the five measures as two lanes on one scale, each Check's rate, each
+  Stage as plain statistics, friction by label. `AnswerPages.Compare`
+  hands over to it when the answer holds one Scenario compared, and
+  draws every Scenario itself otherwise (or with `&scenarios=all`): a
+  row a Scenario, each a link to the page of that one, both sides'
+  Tries, what was found, and Auspex's reading of them as one.
+- `AnswerPages.cs` (`AxesPages.cs` until slice 6): coverage,
+  `/<exam>/coverage[?as_of=]` (every Configuration in every Scenario
+  with its Tries, what it was made from, its labels and what `build`
+  measured), and the every-Scenario comparison. Neither was drawn on the
+  canvas; both use the designed pages' parts. No page holds an agent's
+  prose; each says what to ask one. `Q` builds an address with a query.
 - `TryStagePage.cs`: one stage of a try, the fourth designed page
   (2026-11-27), at `/<exam>/try/<id>/<stage>`, and at the bank's path
   for an earlier attempt (`/<exam>/<filed>/<try>/<stage>`, or
@@ -157,14 +169,13 @@ holding `bank/` and `exams/`.
   step (`:target` marks it, no script), each step a native `details`,
   and `?show=prompt|files`. It replaced the first pass's `StagePage.cs`
   and `stage.js`; search and selecting a check went with the script.
-- **A mark beside a configuration's name is about its own tries** (the user,
-  2026-11-27; `ExamPage.Own`, `ExamPage.Light`). Auspex's answer about a
-  configuration compares the change in every setting that has it and pools
-  them; the mark on the index, the exam page and the configuration page reads
-  only the cell that is the configuration itself, on correctness checks held,
-  as the comparison page does. A model is an axis, so tries on another model
-  are another configuration's. The pooled verdict is on the comparison page's
-  "Every setting".
+- **A mark beside a row is about its own Tries** (the user,
+  2026-11-27; `ExamPage.Own`). A row is one Configuration in one Scenario,
+  and the mark on the index, the exam page and the configuration page reads
+  only the cell of Auspex's answer that is that Scenario, on correctness
+  Checks held, as the comparison page does. The reading across Scenarios is
+  on the comparison page's "every scenario". No verdict is a badge beside a
+  name (the user, 2026-11-30), and nothing is Live, so there is no live mark.
 - **A retired configuration** (`ConfigurationRow.Retired`, from auspex's
   `retired.json`) is left out of the exam page's Configurations rows and the
   index's list, and counted beneath them: on the exam page a `<details
@@ -172,7 +183,7 @@ holding `bank/` and `exams/`.
   index's "N retired" links to. Its own page says it is retired and why.
 - `IndexPage.cs`: the exams, `/`, the fifth designed page (2026-11-27):
   a row an exam, most recently tried first, with its
-  named configurations and the marks `ExamPage.Standing` gives them,
+  Configurations and the marks `ExamPage.Standing` gives them,
   its predictions and its tries; an exam auspex cannot load is a plain row. It
   lists exams that have a bank, as before.
 - **Type is six roles and nothing else** (the canvas's board "6 · Type",
@@ -199,7 +210,7 @@ holding `bank/` and `exams/`.
   each configuration with counted tries has a `wa-checkbox`
   (`data-pick`), and `page.js` turns two ticks into the Compare
   button's label and address, `X vs Y`, the first ticked first unless
-  it is live. The button goes to a page and submits nothing, which is
+  the second was made from it (`data-from`). The button goes to a page and submits nothing, which is
   what "read-only" means here: buttons and scripts are fine, writes
   are not.
 - **Interactive parts are Web Awesome components** (the user,
@@ -235,30 +246,21 @@ holding `bank/` and `exams/`.
   `Auspex.Answers.Compare` and `Coverage`, and `Stats`, an exam's
   report as `auspex report` computes it). What it gives is rendered
   as given; what auspex refuses is shown in auspex's words.
-- `AxesPages.cs`: an exam with axes (auspex's `axes-build.md`, slice
-  3d; `project/exam-page-axes.md`). The exam as the configurations it
-  names or has tries of, `/<exam>`, and as of a time,
-  `/<exam>/coverage?as_of=`; one configuration,
-  `/<exam>/configuration/<key>`; one comparison,
-  `/<exam>/compare?change=…&against=…&within=…&as_of=…` or
-  `?configuration=<name>`. These are the addresses `auspex compare`
-  and `auspex coverage` put in their answers. A try of such an exam is
-  `/<exam>/try/<id>/<stage>`. A comparison pinned to a time shows the
-  numbers as they stood then, and as they are now when tries were made
-  since. No page holds an agent's prose; each says what to ask one.
 - The stage page takes `?check=<name>` (and, with script, `?point=<id>`),
   so a link can point at one verdict or one friction point.
 - `Auspex.View.Tests/`: starts the real server on a free port and crawls it.
-  `AxesBank` is an auspex root with an exam of axes whose bank the
-  auspex built beside the tests made; `AxesPagesTests` holds each page
-  against what `auspex compare` and `auspex coverage` answer.
+  `AnswersBank` is an Auspex root with `Auspex.Tests/exams/axes-answers`
+  (five Configurations in two Scenarios) whose Bank the Auspex built
+  beside the tests made: `shipped`, `rewritten` and `long` in each
+  Scenario; `AnswerPagesTests` holds each page against what
+  `auspex compare` and `auspex coverage` answer.
 
 ```
 dotnet build                                   # at the repository's root: auspex and the viewer
-dotnet test View/Auspex.View.Tests --no-build       # AxesPagesTests makes a bank with the auspex just built, so nb must be built too
+dotnet test View/Auspex.View.Tests --no-build       # AnswerPagesTests makes a bank with the auspex just built, so nb must be built too
 AUSPEX_VIEW_TEST_PUBLISH=1 AUSPEX_VIEW_TEST_ROOT=<auspex root> dotnet test View/Auspex.View.Tests --no-build
 dotnet View/bin/Debug/net10.0/auspex-view.dll <auspex root>
-# no bank on hand: Auspex.Tests/exams/axes-answers/make.sh <empty dir> makes one, with axes, on Mock
+# no bank on hand: Auspex.Tests/exams/axes-answers/make.sh <empty dir> makes one, on Mock
 ```
 
 Not built: the person's disposition on a point and the treatment record
@@ -305,8 +307,8 @@ The model and the direction:
 - `project/model.md`: the data model from first principles (2026-11-15,
   agreed), in the words of that day; the two modes of
   use (finding a first pass, changing something live). Superseded by
-  auspex's `project/plans/axes.md`: an exam is stages and axes, and what
-  is under test is a configuration (2026-11-27).
+  auspex's `project/plans/whole-configurations.md`: an exam is stages
+  and configurations, each whole (2026-12-07).
 - `project/loop.md`: the current direction (2026-11-14). The loop from
   coded friction to a check to a treatment, the file contract with
   auspex (`friction.json` per attempt), and what the viewer owns: the
@@ -380,25 +382,28 @@ Auspex's, fixed in its `CLAUDE.md` and `docs/configuration.md`, and
 used here the same way:
 
 - An **exam** is one question, the stages that ask it and the checks
-  that grade them, with what is under test declared as axes.
+  that grade them, with what is under test declared as configurations.
 - A **stage** is one prompt and one desired outcome, in a **fixture**,
   the repository the work is done in.
 - A **check** is one yes-or-no grading question asked of a finished
   stage; where it is listed sets its role (`correctness`, `integrity`,
   `quality`, or in no list an observation).
-- An **axis** is one thing that is varied, a **value** one choice on it,
-  and a **configuration** one value on every axis: what a try ran as.
-- A **try** is one configuration run once through every stage that
-  applies in it; an **attempt** is one stage of it. Several tries per
+- A **configuration** is what a try ran as, whole and under a name: who
+  does the work, what it sets and the files it lays. One made `from`
+  another is compared with it. A **label** on one is for finding it, and
+  is never interpreted. A **scenario** is where a try runs: a fixture and
+  the stages asked there.
+- A **try** is one configuration in one scenario, run once through that
+  scenario's stages; an **attempt** is one stage of it. Several tries per
   configuration, because the agent is stochastic.
 - The **bank** is every try of an exam (`bank/<exam>/<try id>/`). What
   one `auspex run` did is a **log entry**, a record, never a grouping a
   person reads results by.
-- **Live** marks the value of an axis in use now, which the other values
-  of that axis are compared with. A **prediction** is what should change
-  in a configuration, said before its tries are made.
+- Nothing is live: what a configuration is compared with is what it was
+  made from, or the second name given. A **prediction** is what should
+  change in a configuration, said before its tries are made.
 
-The old words (suite, arm, experiment, sample, cell, baseline, batch, variant)
+The old words (suite, arm, experiment, sample, cell, baseline, batch, variant, axis, value, live)
 name the old layout only: `datasets/`, the viewer's code and its pages
 until they move. Use them for those paths and nothing else, and write
 nothing new in them.

@@ -9,9 +9,9 @@ namespace Auspex.View.View.Tests;
 /// leads to a file in the folder, relative and with no query string, so the folder works under any path of a server
 /// that serves only files; the exam's JSON is the served viewer's; and nothing of the rest of the site is in it.
 /// </summary>
-public class ExportTests(AxesBank bank) : IClassFixture<AxesBank>
+public class ExportTests(AnswersBank bank) : IClassFixture<AnswersBank>
 {
-    const string Exam = AxesBank.Exam;
+    const string Exam = AnswersBank.Exam;
 
     [Fact]
     public async Task TheFolder_HoldsEveryPageOfTheExam_AndEveryLinkLeadsToAFileInIt()

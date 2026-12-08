@@ -7,8 +7,8 @@ using static Auspex.View.ExamPage;
 namespace Auspex.View;
 
 /// <summary>
-/// The page of one named configuration, as designed on the canvas (2026-11-26 and 27): against what is live on five
-/// measures, what was predicted of it, each stage as outcomes and plain statistics, each check's rate, what recurs as
+/// The page of one configuration in one scenario, as designed on the canvas (2026-11-26 and 27): against the one it was
+/// made from on five measures, what was predicted of it, each stage as outcomes and plain statistics, each check's rate, what recurs as
 /// friction, and every try with the shape of its stages. Every number is auspex's (Measured.cs). A try's squares open
 /// that stage of that try, which is how a person gets from here to what happened.
 /// </summary>
@@ -17,34 +17,34 @@ static class ConfigurationPage
     public static string Render(string root, Exam e, string key)
     {
         var (exam, problem) = Measured.Load(root, e.Id);
-        var c = exam?.Axes!.Of(key) ?? exam?.Axes!.Named.FirstOrDefault(k => k.Name == key);
+        // By the unit's key, by name@scenario as a file names it, or by the name alone (then in the first scenario).
+        var c = exam?.Configurations.Of(key) ?? (key.Split('@', 2) is [var name_, var place] ? exam?.Configurations.Of(P.Scenarios.Unit(name_, place)) : null) ?? exam?.Configurations.Named(key).FirstOrDefault();
         var (report, reportProblem) = exam is null ? (null, problem) : Measured.Report(root, exam);
         var row = c is null ? null : report?.Stats.Configurations.FirstOrDefault(r => r.Key == c.Key);
-        var page = Open($"{Named(c?.Name, key)} · {e.Id}", [("exams", "/"), (e.Id, e.Path), (c?.Name ?? "configuration", null)], style: "one", share: ExamJson(e.Id));
+        var page = Open($"{Named(c?.Name, key)} · {e.Id}", [("exams", "/"), (e.Id, e.Path), (c?.Said ?? "configuration", null)], style: "one", share: ExamJson(e.Id));
         if (exam is null || c is null || report is null || row is null)
         {
             page.Append($"<header><span class=\"kind\">configuration</span><h1 class=\"title\">{E(key)}</h1></header><div class=\"said\"><b>")
-                .Append(exam is null || report is null ? "Auspex cannot read this exam as it stands." : "Not a configuration this exam names or has tries of now.")
+                .Append(exam is null || report is null ? "Auspex cannot read this exam as it stands." : "Not a configuration of this exam now.")
                 .Append($"</b></div><pre class=\"mono small soft\">{E(problem ?? reportProblem ?? "")}</pre>");
             return Close(page);
         }
         var stats = report.Stats;
-        var named = stats.Configurations.Where(k => k.Name is not null).ToList();
-        var live = ExamPage.LiveOf(stats, row);
+        var named = stats.Configurations;
+        var from = ExamPage.FromOf(stats, row);
+        var whole = row.From is null;
         var tries = row.Tries;
         var counted = tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
         var name = Named(c.Name, c.Key);
-        var (answer, refused) = row.Live || live is null || counted.Count == 0 ? (null, null) : Measured.Compare(root, exam, q => q == "configuration" ? c.Name ?? c.Key : null, now: true);
+        var (answer, refused) = whole || from is null || counted.Count == 0 ? (null, null) : Measured.Compare(root, exam, q => q == "configuration" ? c.Name : null, now: true);
         var cell = ExamPage.Own(answer, c.Key);
-        var against = cell?.Against.Name ?? live?.Name ?? "live";
+        var against = row.From ?? c.Name;
 
-        var mark = row.Live ? ExamPage.LiveBadge(stats)
-            : refused is not null ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\" title=\"{E(refused)}\">not compared{(row.NotGraded > 0 ? $" · {row.NotGraded} not yet graded" : "")}</wa-badge>"
-            : "";
+        var mark = refused is not null ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\" title=\"{E(refused)}\">not compared{(row.NotGraded > 0 ? $" · {row.NotGraded} not yet graded" : "")}</wa-badge>" : "";
         var made = (tries?.Rows ?? []).Select(t => t.Made).Where(m => m is not null).Select(m => m![..Math.Min(10, m!.Length)]).Distinct().Order().ToList();
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">configuration</span>")
             .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(name)}</h1>{mark}{(row.Retired is null ? "" : "<wa-badge class=\"tag tag-none\" appearance=\"outlined\">retired</wa-badge>")}</div>")
-            .Append($"<p class=\"desc\"><span class=\"mono\">{E(c.Label)}</span></p><dl class=\"facts\">")
+            .Append($"<p class=\"desc\">{E(row.Says)} {ExamPage.Labels(row)}</p><dl class=\"facts\">")
             .Append(Fact("Tries", $"{row.Made} of {row.Wanted}{(row.Lost > 0 ? $" <span class=\"dim regular\">· {row.Lost} lost</span>" : "")}{(row.NotGraded > 0 ? $" <span class=\"dim regular\">· {row.NotGraded} not yet graded</span>" : "")}"))
             .Append(tries is null ? "" : Fact("Tries passed", $"{tries.Passed} of {tries.Tries}"))
             .Append(made.Count == 0 ? "" : Fact("Made", E(made.Count == 1 ? made[0] : $"{made[0]} to {made[^1]}")))
@@ -61,19 +61,18 @@ static class ConfigurationPage
             return Close(page);
         }
 
-        // Against what is live, or alone when this is live or nothing is.
-        var compare = AxesPages.Q($"/{e.Id}/compare", ("configuration", c.Name ?? c.Key));
-        page.Append($"<section class=\"sec\" aria-label=\"Compared with live\"><div class=\"sec-head\"><h2>{(row.Live ? "Measures" : live is null ? "Measures" : $"vs {E(against)}")}</h2><span class=\"note\">")
-            .Append(row.Live ? "This configuration is live: the others are compared with it."
-                : live is null ? "Nothing is live with tries of its own, so nothing is compared."
-                : $"<a href=\"{U($"/{e.Id}/configuration/{live.Key}")}\">{E(against)}</a> is live. <a href=\"{compare}\">Open {E(name)} vs {E(against)}</a>")
+        // Against the one it was made from, or alone when it was made from nothing or that one has no tries.
+        var compare = AnswerPages.Q($"/{e.Id}/compare", ("configuration", c.Name), ("scenario", c.Scenario));
+        page.Append($"<section class=\"sec\" aria-label=\"Measures\"><div class=\"sec-head\"><h2>{(whole || from is null ? "Measures" : $"vs {E(against)}")}</h2><span class=\"note\">")
+            .Append(whole ? "" : from is null ? $"{E(against)}, which it was made from, has no tries here, so nothing is compared."
+                : $"Made from <a href=\"{U($"/{e.Id}/configuration/{from.Key}")}\">{E(against)}</a>. <a href=\"{compare}\">Open {E(c.Name)} vs {E(against)}</a>")
             .Append("</span></div><div class=\"sec-body\"><div class=\"five\" style=\"min-width:820px\">")
-            .Append(string.Concat(Columns.Select(column => Cell(column, counted, live, row.Live, cell, against, labelled: true))))
+            .Append(string.Concat(Columns.Select(column => Cell(column, counted, from, whole, cell, against, labelled: true))))
             .Append("</div></div></section>");
 
         Predictions(page, e, (stats.Predictions ?? []).Where(p => p.Configuration == c.Key).ToList(), named, "What was predicted for this configuration, and how that turned out.", "No predictions for this configuration.");
         Stages(page, e, stats, tries!);
-        Checks(page, exam, tries!, row.Live ? null : live, name);
+        Checks(page, exam, tries!, whole ? null : from, name);
         Friction(page, e, report, c.Key, tries!);
         Tries(page, e, report, c.Key, tries!, stats);
         Values(page, exam, c);
@@ -99,7 +98,7 @@ static class ConfigurationPage
         page.Append("</div></div></section>");
     }
 
-    /// <summary>Each check's rate here and, beside it, in what is live: how often it held of the times it was asked.</summary>
+    /// <summary>Each check's rate here and, beside it, in the one it was made from: how often it held of the times it was asked.</summary>
     static void Checks(StringBuilder page, P.Exam exam, P.ConfigurationTries tries, P.ConfigurationRow? live, string name)
     {
         Section(page, "Checks", "Checks are small tests that verify the agent's work. Correctness checks fail the stage, integrity invalidates the run. Each number is how often the check held, of the times it was asked.");
@@ -177,21 +176,21 @@ static class ConfigurationPage
         page.Append("</div></div></section>");
     }
 
-    /// <summary>What the configuration is made of: each axis's value, what its author says it changes, and what it carries.</summary>
+    /// <summary>What the configuration is made of, link by link along what it was made from: what its author says each changes, and what each says itself.</summary>
     static void Values(StringBuilder page, P.Exam exam, P.Configuration c)
     {
-        var axes = exam.Axes!;
-        Section(page, "Axes", "The value this configuration has on each axis. What a value changes is its author's account, not auspex's finding.");
-        page.Append("<div style=\"min-width:760px\"><div class=\"row row-head values\"><span>Axis</span><span>Value</span><span>What its author says it changes</span><span>What it carries</span></div>");
-        foreach (var (axis, value) in c.Values)
+        var set = exam.Configurations;
+        Section(page, "Made of", "This configuration as exam.json writes it, from the one it starts as to itself. What one changes is its author's account, not auspex's finding.");
+        page.Append("<div style=\"min-width:760px\"><div class=\"row row-head values\"><span>Configuration</span><span>Made from</span><span>What its author says it changes</span><span>What it says</span></div>");
+        foreach (var link in c.Whole.Chain)
         {
-            var def = axes.Value(axis, value);
+            var def = set.Def[link];
             var carries = new List<string>();
+            foreach (var (field, given) in def.Who()) if (given is not null) carries.Add($"{field} {given}");
+            foreach (var (param, given) in def.Set ?? []) carries.Add(given is null ? $"takes back {param}" : $"sets {param} = {(given is System.Text.Json.Nodes.JsonValue ? given.ToString() : given.ToJsonString())}");
             if (def.Files?.Path is { } path) carries.Add($"files from {path}");
             if (def.Files?.Git is { } git) carries.Add($"files from {git} at {def.Files.Rev}");
-            foreach (var (param, given) in def.Set ?? []) carries.Add($"sets {param} = {(given is System.Text.Json.Nodes.JsonValue ? given.ToString() : given?.ToJsonString() ?? "")}");
-            foreach (var (field, given) in def.Own()) if (given is not null) carries.Add($"{field} {given}");
-            page.Append($"<div class=\"row values\"><span class=\"mono\">{E(axis)}</span><span><span class=\"mono\">{E(value)}</span>{(axes.Def[axis].Live == value ? " <wa-badge class=\"tag tag-live\" appearance=\"outlined\">live</wa-badge>" : "")}</span>")
+            page.Append($"<div class=\"row values\"><span class=\"mono\">{E(link)}</span><span class=\"mono\">{E(def.From ?? "")}</span>")
                 .Append($"<span class=\"soft\">{E(def.Note ?? "")}</span><span class=\"small dim mono\">{E(string.Join("; ", carries))}</span></div>");
         }
         page.Append("</div></div></section>");

@@ -152,7 +152,7 @@ static class Ingest
             return $"agent exited without a trajectory: {exceptionLine}";
         if (manifest.Agent.Version != expectedVersion)
             return assistant.IsVendor
-                ? $"agent_version_mismatch: the trial ran {assistant.Agent} {manifest.Agent.Version ?? "unknown"}, the value pins {assistant.AgentVersion}"
+                ? $"agent_version_mismatch: the trial ran {assistant.Agent} {manifest.Agent.Version ?? "unknown"}, the configuration pins {assistant.AgentVersion}"
                 : $"agent_version_mismatch: the image ran nb {manifest.Agent.Version ?? "unknown"}, the host nb that compiled the program is {expectedVersion}";
         if (!assistant.IsVendor)
         {

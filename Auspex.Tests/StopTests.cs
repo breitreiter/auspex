@@ -43,7 +43,8 @@ public class StopTests
         Assert.Single(repo.TryDirs("smoke"));
 
         // A practice try never stops.
-        var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("smoke"), null, null, "a");
+        var exam = repo.LoadExam("smoke");
+        var keys = Verbs.ForRun(exam, "a");
         Assert.NotNull(Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys, null, practice: true));
         Assert.Throws<AuspexStop>(() => repo.Run("smoke"));
 
@@ -63,8 +64,8 @@ public class StopTests
         File.AppendAllText(Path.Combine(repo.Root, "exams", "smoke", "values", "extra", "smoke", "README.md"), "\nmore\n");
         var stop = Assert.Throws<AuspexStop>(() => repo.Run("smoke")).Message;
         Assert.Contains("lays changed (", stop);
-        Assert.Contains(B, stop);
-        Assert.DoesNotContain(A, stop);
+        Assert.Contains($"    {B}  1 try", stop);
+        Assert.DoesNotContain($"    {A}  1 try", stop);
         Assert.Contains("nothing to make", repo.Run("smoke", configuration: "a").Log);
         Assert.Throws<AuspexStop>(() => repo.Run("smoke", configuration: "b"));
     }
@@ -98,7 +99,7 @@ public class StopTests
         Assert.Equal([A, B], stats.Kept!.Select(k => k.Configuration));
         Assert.Contains($"hook.try.setup, on the author's word, {entry.Date}: \"a comment, nothing run\"", stats.Kept![0].Sentence);
         Assert.Contains("## Kept as the same thing", Configurations.Markdown(stats, friction));
-        var compared = Answers.Compare(repo.Root, exam, exam.Axes.Named.Single(c => c.Name == "b"), exam.Axes.Named.Single(c => c.Name == "a"), null, null);
+        var compared = Answers.Compare(repo.Root, exam, "b", "a", null, null);
         Assert.Equal(2, compared.Cautions.Count(c => c.Contains("counted as the same thing: hook.try.setup, on the author's word")));
 
         // kept.json is the exam's own file: in no hash, and not asked to be committed before a run.
@@ -218,13 +219,13 @@ public class StopTests
         Assert.True(File.Exists(Path.Combine(dest, "exams", "smoke", Layout.KeptFile)));
     }
 
-    /// <summary>The value's README moved into the fixture, at the place the value laid it: what a try of b starts from is the same.</summary>
+    /// <summary>The README b lays moved into the fixture, at the place b laid it: what a try of b starts from is the same.</summary>
     static void MoveTheValuesFilesIntoTheFixture(TestRepo repo)
     {
         var into = Path.Combine(repo.Root, "fixtures", "note", "repo", "extra");
         Directory.CreateDirectory(into);
         File.Move(Path.Combine(repo.Root, "exams", "smoke", "values", "extra", "smoke", "README.md"), Path.Combine(into, "README.md"));
-        repo.EditJson("smoke/exam.json", e => ((JsonObject)e["axes"]!["extra"]!["values"]!["smoke"]!).Remove("files"));
+        repo.EditJson("smoke/exam.json", e => ((JsonObject)e["configurations"]!["b"]!).Remove("files"));
     }
 
     static List<string> Build(TestRepo repo) => Verbs.Measuring(repo.Root, repo.LoadExam("smoke"), Exam.LoadConfig(repo.Root, []));

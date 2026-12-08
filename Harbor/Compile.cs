@@ -119,14 +119,14 @@ static class HarborCompile
     {
         if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
         var fixture = exam.FixtureOf(task)!;
-        var configuration = exam.Axes.Of(assistant.Id!)!;
+        var configuration = exam.Configurations.Of(assistant.Id!)!;
         Directory.CreateDirectory(Path.Combine(dir, "environment"));
         File.WriteAllText(Path.Combine(dir, "instruction.md"), task.Prompt!.Replace("\r\n", "\n").TrimEnd() + "\n");
         // The ports of this machine the task's agent reaches at its own localhost, when the run holds a relay (a local engine).
         var relayed = relayDir is null ? [] : RelayPorts(fixture, route);
         File.WriteAllText(Path.Combine(dir, "task.toml"), TaskToml(exam, task, Reached(fixture, route, relayDir), bridged: task.Oracle is not null));
         CopyRepo(fixture, Path.Combine(dir, "environment", "repo"));
-        foreach (var (from, to) in exam.Axes.Overlays(configuration, exam.Dir))
+        foreach (var (from, to) in exam.Configurations.Overlays(configuration, exam.Dir))
             CopyTree(from, Path.Combine(dir, "environment", "repo", to ?? ""), [Path.Combine(from, ".git")]);
         File.WriteAllText(Path.Combine(dir, "environment", "Dockerfile"), Dockerfile(fixture, assistant, nbImage, BuildArgs(exam, fixture, configuration), bridged: task.Oracle is not null));
         if (fixture.Def.Image!.Services is { } services) CopyTree(Path.Combine(fixture.Dir, services), Path.Combine(dir, "environment"), []);
@@ -274,7 +274,7 @@ static class HarborCompile
     /// </summary>
     static List<(string Name, string Value)> BuildArgs(Exam exam, Fixture fixture, Configuration configuration)
     {
-        var values = exam.Axes.Params(configuration, exam.Def, fixture, exam.Dir);
+        var values = exam.Configurations.Params(configuration, exam.Def, fixture, exam.Dir);
         return (fixture.Def.Params ?? []).Where(p => p.Value.Tree != true && p.Value.Secret != true && (fixture.Def.Image?.Params is not { } listed || listed.Contains(p.Key)))
             .Select(p => (p.Key, values.GetValueOrDefault(p.Key) ?? "")).ToList();
     }
@@ -282,7 +282,7 @@ static class HarborCompile
     /// <summary>Each tree parameter the fixture declares, with the directory a configuration gives it on the host, or empty for none.</summary>
     static List<(string Name, string Dir)> TreeParams(Exam exam, Fixture fixture, Configuration configuration)
     {
-        var values = exam.Axes.Params(configuration, exam.Def, fixture, exam.Dir);
+        var values = exam.Configurations.Params(configuration, exam.Def, fixture, exam.Dir);
         return (fixture.Def.Params ?? []).Where(p => p.Value.Tree == true).Select(p => (p.Key, values.GetValueOrDefault(p.Key) ?? "")).ToList();
     }
 
@@ -549,11 +549,11 @@ static class HarborCompile
         // What the fixture's services handed over, where Harbor put it in this container: the path it had in the service.
         foreach (var collect in exam.FixtureOf(task)?.Def.Image?.Collect ?? []) values[collect.Variable] = collect.Path!;
         // Declared axes and text parameters, as a hook or a check has them on the bare path. A tree is files and a secret is kept out of files.
-        if (exam.Axes.Of(key) is { } configuration)
+        if (exam.Configurations.Of(key) is { } configuration)
         {
-            Scenarios.Tell(values, key, configuration.Values.Select(v => KeyValuePair.Create(v.Axis, v.Value)));
+            Scenarios.Tell(values, key);
             var fixture = exam.FixtureOf(task);
-            var given = exam.Axes.Params(configuration, exam.Def, fixture, exam.Dir);
+            var given = exam.Configurations.Params(configuration, exam.Def, fixture, exam.Dir);
             foreach (var (name, declared) in (exam.Def.Params ?? []).Concat(fixture?.Def.Params ?? []))
                 if (declared.Tree != true && declared.Secret != true) values["AUSPEX_PARAM_" + name] = given.GetValueOrDefault(name) ?? "";
         }
@@ -664,7 +664,7 @@ static class HarborCompile
 
     /// <summary>What auspex reads from an exam directory itself; a script sees its checks and expected values through the environment, and the rest is in the task's hash.</summary>
     static bool ExamDefinition(string relative) =>
-        relative is Layout.ExamFile or Layout.CombinationsFile or Layout.RetiredFile or Layout.KeptFile or Readme
+        relative is Layout.ExamFile or Layout.CombinationsFile or Layout.BuiltFile or Layout.RetiredFile or Layout.KeptFile or Readme
         || relative.StartsWith(Layout.PredictionsDir + "/", StringComparison.Ordinal) && relative.EndsWith(".json", StringComparison.Ordinal);
 
     /// <summary>What auspex reads from a fixture directory itself, and its source, which reaches the verifier as the image's commit and not as a file under tests/.</summary>

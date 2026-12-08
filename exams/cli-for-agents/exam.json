@@ -9,21 +9,17 @@
     "kind": "feature"
   },
   "fixture": "jotcli",
-  "axes": {
-    "assistant": {
-      "about": "the agent and model that make the change",
-      "values": {
-        "local": {
-          "note": "nb bare on the local qwen3-coder model; the free floor",
-          "provider": "local-qcoder",
-          "model": "qwen3-coder-next"
-        }
-      }
-    }
-  },
   "configurations": {
     "local": {
-      "assistant": "local"
+      "provider": "local-qcoder",
+      "model": "qwen3-coder-next",
+      "note": "nb bare on the local qwen3-coder model; the free floor",
+      "labels": {
+        "assistant": "local"
+      },
+      "was": [
+        "assistant=local"
+      ]
     }
   },
   "stages": [

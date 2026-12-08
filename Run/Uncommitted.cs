@@ -30,7 +30,7 @@ static class Uncommitted
 
         static IEnumerable<string> Names(string output) => output.Split('\0', StringSplitOptions.RemoveEmptyEntries);
         var held = Names(tracked.Stdout).ToHashSet(StringComparer.Ordinal);
-        var own = new[] { Layout.CombinationsFile, Layout.RetiredFile, Layout.KeptFile }.Select(name => Rel(Path.Combine(exam.Dir, name))).ToHashSet();
+        var own = new[] { Layout.CombinationsFile, Layout.BuiltFile, Layout.RetiredFile, Layout.KeptFile }.Select(name => Rel(Path.Combine(exam.Dir, name))).ToHashSet();
         return dirs.SelectMany(d => Tree.Files(d.Dir, d.Excluded).Select(f => Rel(f.Full))).Where(f => !held.Contains(f))
             .Concat(Names(changed.Stdout).Where(f => !f.StartsWith(Rel(Path.Combine(exam.Dir, Layout.PredictionsDir)) + "/", StringComparison.Ordinal)))
             .Where(f => !own.Contains(f)).Distinct().Order(StringComparer.Ordinal).ToList();
@@ -48,7 +48,7 @@ static class Uncommitted
             {
                 var tries = g.Select(a => a.TryNumber).Distinct().Order().ToList();
                 var files = g.SelectMany(a => a.Entry.Uncommitted!).Distinct().Order(StringComparer.Ordinal).ToList();
-                var name = exam.Axes.Of(g.Key) is { } c ? c.Said : g.Key;
+                var name = exam.Configurations.Of(g.Key) is { } c ? c.Said : g.Key;
                 // A run's snapshot holds what its tries met; a try from a run with none cannot be made again as it was.
                 var snapshots = g.Select(a => a.Entry.Snapshot?.Ref).Distinct().ToList();
                 var again = snapshots.All(r => r is not null)

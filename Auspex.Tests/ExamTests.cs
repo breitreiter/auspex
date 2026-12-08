@@ -205,7 +205,7 @@ public class ExamTests
     }
 
     [Theory]
-    [InlineData("configurations", "[\"a\", \"b\"]", "configurations", "expected an object of names, each to an object of names, each to a string, found a list")]
+    [InlineData("configurations", "[\"a\", \"b\"]", "configurations", "expected an object of names, each to an object, found a list")]
     [InlineData("tries", "\"four\"", "tries", "expected a whole number, found the string \"four\"")]
     [InlineData("chained", "1", "chained", "expected true or false, found the number 1")]
     [InlineData("stages", "{\"a\": {}}", "stages", "expected a list, each item an object, found an object")]

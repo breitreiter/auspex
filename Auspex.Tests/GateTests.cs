@@ -47,7 +47,8 @@ public class GateTests
         var config = Exam.LoadConfig(repo.Root, problems);
         Assert.Empty(problems);
         // The configurations the exam names, as `auspex run` makes them.
-        var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam(examId), null, null, null);
+        var exam = repo.LoadExam(examId);
+        var keys = Verbs.ForRun(exam, null);
         var id = Runner.Run(repo.Root, exam, config, null, null, "gate", TextWriter.Null, keys)!;
         Grade.Attempts(repo.Root, exam, Bank.Select(repo.Root, exam).Current, TextWriter.Null);
         return (exam, id);

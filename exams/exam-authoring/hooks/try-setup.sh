@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Try setup: the try's container, with the proctor build of the docs value's revision (configuration-setup.sh)
+# Try setup: the try's container, with the proctor build of the revision the configuration's files pin (configuration-setup.sh)
 # at .bundle/proctor in the checkout, beside the documentation proctor laid there, read-only. It sits inside the
 # work mount since nb's file tools read nothing outside the working directory. What this leaves in the checkout
 # (an empty mount point, or on a bare run a link to the build) is in the try's starting commit or invisible to
 # git, so it is in no stage's diff.
 set -euo pipefail
 root=$(cd "$AUSPEX_EXAM_DIR/../.." && pwd)
-rev=$(jq -r --arg v "$AUSPEX_AXIS_DOCS" '.axes.docs.values[$v].files.rev' "$AUSPEX_EXAM_DIR/exam.json")
+rev=$(jq -r --arg c "$AUSPEX_CONFIGURATION" '.configurations[$c].files.rev' "$AUSPEX_EXAM_DIR/exam.json")
 build="$root/.auspex/auspex-builds/$rev"
 [ -f "$build/proctor.dll" ] || { echo "no proctor build at $build: the configuration's setup did not run"; exit 1; }
 mkdir -p "$AUSPEX_WORK/.bundle"

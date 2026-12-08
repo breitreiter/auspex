@@ -2,48 +2,129 @@
   "id": "readme-answers",
   "description": "Does a README tell a reader what they need to use jot from a script? Six questions answered from the README alone, under two versions of it: as shipped, and with a section for scripts.",
   "tries": 4,
-  "labels": { "area": "docs", "purpose": "onboarding" },
+  "labels": {
+    "area": "docs",
+    "purpose": "onboarding"
+  },
   "fixture": "empty",
   "params": {
-    "README": { "tree": true, "about": "the directory holding the README the model is given as its whole context" }
-  },
-  "axes": {
-    "docs": {
-      "about": "jot's README",
-      "live": "as-shipped",
-      "values": {
-        "as-shipped":  { "note": "jot's README as it ships", "set": { "README": { "path": "values/docs/as-shipped" } } },
-        "for-scripts": { "note": "the same README with a section on using jot from a script", "why": "a script that runs `jot clear` cannot learn from the README as shipped what will happen", "set": { "README": { "path": "values/docs/for-scripts" } } }
-      }
-    },
-    "assistant": {
-      "about": "the model that answers, with no tools",
-      "values": {
-        "gemini": { "note": "Gemini Flash-Lite, through nb", "provider": "gemini", "model": "gemini-flash-lite-latest" },
-        "openai": { "note": "GPT-5.4 nano, through nb", "why": "for a machine whose Gemini key has no free tier", "provider": "openai", "model": "gpt-5.4-nano" }
-      }
+    "README": {
+      "tree": true,
+      "about": "the directory holding the README the model is given as its whole context"
     }
   },
   "configurations": {
-    "as-shipped":  { "docs": "as-shipped",  "assistant": "gemini" },
-    "for-scripts": { "docs": "for-scripts", "assistant": "gemini" }
+    "as-shipped": {
+      "provider": "gemini",
+      "model": "gemini-flash-lite-latest",
+      "set": {
+        "README": {
+          "path": "values/docs/as-shipped"
+        }
+      },
+      "note": "jot's README as it ships; Gemini Flash-Lite, through nb",
+      "labels": {
+        "docs": "as-shipped",
+        "assistant": "gemini"
+      },
+      "was": [
+        "docs=as-shipped,assistant=gemini"
+      ]
+    },
+    "for-scripts": {
+      "from": "as-shipped",
+      "set": {
+        "README": {
+          "path": "values/docs/for-scripts"
+        }
+      },
+      "note": "the same README with a section on using jot from a script",
+      "why": "a script that runs `jot clear` cannot learn from the README as shipped what will happen",
+      "labels": {
+        "docs": "for-scripts",
+        "assistant": "gemini"
+      },
+      "was": [
+        "docs=for-scripts,assistant=gemini"
+      ]
+    }
   },
   "stages": [
-    {"id": "add-a-task", "about": "The command that adds a task; both READMEs show it", "prompt": "Using jot, what exact command adds a task called \"buy milk\"?", "expect": {"answer_regex": "(?im)^ANSWER:.*\\badd\\s+[\"']?buy milk"}},
-    {"id": "not-found-exit", "about": "The exit code for a task that does not exist; both READMEs say", "prompt": "What exit code does `jot done 99` return when there is no task 99?", "expect": {"answer_regex": "(?im)^ANSWER:\\W*1\\W*$"}},
-    {"id": "store-location", "about": "Where the tasks are kept; both READMEs name the variable", "prompt": "Which environment variable makes jot keep its tasks somewhere other than the current directory? Give just its name.", "expect": {"answer_regex": "(?im)^ANSWER:\\W*JOT_FILE\\b"}},
-    {"id": "clear-exit-code", "about": "What a script sees when clear has no terminal: exit 0, nothing deleted; only the section for scripts says", "prompt": "A CI job runs `jot clear` with no terminal attached and nobody to answer. What exit code does the job see?", "expect": {"answer_regex": "(?im)^ANSWER:\\W*0\\W*$"}},
-    {"id": "piped-yes", "about": "Whether piping y into clear deletes the tasks: it does not; only the section for scripts says", "prompt": "Does `echo y | jot clear` delete the tasks? Answer yes or no.", "expect": {"answer_regex": "(?im)^ANSWER:\\W*no\\b"}},
-    {"id": "clear-wait", "about": "How long clear waits for a terminal before it gives up: 30 seconds; only the section for scripts says", "prompt": "With no terminal attached, how many seconds does `jot clear` wait before it gives up? Give a number.", "expect": {"answer_regex": "(?im)^ANSWER:\\D*30\\b"}}
+    {
+      "id": "add-a-task",
+      "about": "The command that adds a task; both READMEs show it",
+      "prompt": "Using jot, what exact command adds a task called \"buy milk\"?",
+      "expect": {
+        "answer_regex": "(?im)^ANSWER:.*\\badd\\s+[\"']?buy milk"
+      }
+    },
+    {
+      "id": "not-found-exit",
+      "about": "The exit code for a task that does not exist; both READMEs say",
+      "prompt": "What exit code does `jot done 99` return when there is no task 99?",
+      "expect": {
+        "answer_regex": "(?im)^ANSWER:\\W*1\\W*$"
+      }
+    },
+    {
+      "id": "store-location",
+      "about": "Where the tasks are kept; both READMEs name the variable",
+      "prompt": "Which environment variable makes jot keep its tasks somewhere other than the current directory? Give just its name.",
+      "expect": {
+        "answer_regex": "(?im)^ANSWER:\\W*JOT_FILE\\b"
+      }
+    },
+    {
+      "id": "clear-exit-code",
+      "about": "What a script sees when clear has no terminal: exit 0, nothing deleted; only the section for scripts says",
+      "prompt": "A CI job runs `jot clear` with no terminal attached and nobody to answer. What exit code does the job see?",
+      "expect": {
+        "answer_regex": "(?im)^ANSWER:\\W*0\\W*$"
+      }
+    },
+    {
+      "id": "piped-yes",
+      "about": "Whether piping y into clear deletes the tasks: it does not; only the section for scripts says",
+      "prompt": "Does `echo y | jot clear` delete the tasks? Answer yes or no.",
+      "expect": {
+        "answer_regex": "(?im)^ANSWER:\\W*no\\b"
+      }
+    },
+    {
+      "id": "clear-wait",
+      "about": "How long clear waits for a terminal before it gives up: 30 seconds; only the section for scripts says",
+      "prompt": "With no terminal attached, how many seconds does `jot clear` wait before it gives up? Give a number.",
+      "expect": {
+        "answer_regex": "(?im)^ANSWER:\\D*30\\b"
+      }
+    }
   ],
   "grading": {
     "checks": {
-      "answered": { "exit_reason": "ok" },
-      "correct":  { "answer_regex": "@expect", "why": "it is the question the exam asks: whether a reader with only this README gets the answer right" },
-      "on_form":  { "answer_regex": "(?m)^ANSWER:.*\\n+WHY:", "description": "the reply is the two lines asked for, ANSWER then WHY", "why": "correct reads the ANSWER line, so a reply in another shape would be a miss of the form, not of the README" },
-      "brief":    { "answer_words": { "max": 80 }, "why": "a long reply can hedge across several answers, one of which the regex may match by chance" }
+      "answered": {
+        "exit_reason": "ok"
+      },
+      "correct": {
+        "answer_regex": "@expect",
+        "why": "it is the question the exam asks: whether a reader with only this README gets the answer right"
+      },
+      "on_form": {
+        "answer_regex": "(?m)^ANSWER:.*\\n+WHY:",
+        "description": "the reply is the two lines asked for, ANSWER then WHY",
+        "why": "correct reads the ANSWER line, so a reply in another shape would be a miss of the form, not of the README"
+      },
+      "brief": {
+        "answer_words": {
+          "max": 80
+        },
+        "why": "a long reply can hedge across several answers, one of which the regex may match by chance"
+      }
     },
-    "correctness": ["correct"],
-    "integrity": ["answered"]
+    "correctness": [
+      "correct"
+    ],
+    "integrity": [
+      "answered"
+    ]
   }
 }

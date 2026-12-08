@@ -4,20 +4,22 @@ using System.Text.Json.Nodes;
 namespace Auspex.View.View.Tests;
 
 /// <summary>
-/// An auspex root with an exam of axes and a real bank, made once for the tests that share it: auspex's own scripted
-/// exam with known answers (Auspex.Tests/exams/axes-answers), one try each of four configurations, run and graded by
+/// An auspex root with an exam and a real bank, made once for the tests that share it: auspex's own scripted
+/// exam with known answers (Auspex.Tests/exams/axes-answers), one try of three of its configurations in each of its two scenarios, run and graded by
 /// the auspex built beside these tests. No model: nb's Mock provider, as auspex's own tests use it.
 /// </summary>
-public sealed class AxesBank : IDisposable
+public sealed class AnswersBank : IDisposable
 {
     public const string Exam = "axes-answers";
-    readonly string _temp = Directory.CreateTempSubdirectory("auspex-axes-").FullName;
+    readonly string _temp = Directory.CreateTempSubdirectory("auspex-answers-").FullName;
 
     public string Root { get; }
-    /// <summary>The id of each configuration's one try, by the configuration's name.</summary>
+    public static readonly string[] Scenarios = ["billing", "returns"];
+
+    /// <summary>The id of each configuration's one try in each scenario, by name@scenario.</summary>
     public Dictionary<string, string> Tries { get; } = [];
 
-    public AxesBank()
+    public AnswersBank()
     {
         Root = Path.Combine(_temp, "auspex");
         var repo = RepoRoot();
@@ -35,15 +37,17 @@ public sealed class AxesBank : IDisposable
         Git("add", "-A");
         Git("-c", "user.name=test", "-c", "user.email=test@example.invalid", "commit", "-q", "-m", "test");
 
-        foreach (var name in new[] { "shipped", "shipped-b", "rewritten", "rewritten-b" })
-        {
-            var before = Made();
-            Cli("run", Exam, "--configuration", name);
-            Tries[name] = Made().Except(before).Single();
-        }
+        // shipped, rewritten (made from it) and long, each in both scenarios; terse-two and rewritten-long are never run.
+        foreach (var name in new[] { "shipped", "rewritten", "long" })
+            foreach (var scenario in Scenarios)
+            {
+                var before = Made();
+                Cli("run", Exam, "--configuration", name, "--scenario", scenario);
+                Tries[$"{name}@{scenario}"] = Made().Except(before).Single();
+            }
         // A practice try of one of them: made to be read, in no number.
         var made = Made();
-        Cli("run", Exam, "--configuration", "shipped", "--practice");
+        Cli("run", Exam, "--configuration", "shipped", "--scenario", "billing", "--practice");
         Practice = Made().Except(made).Single();
         Cli("grade", Exam);
     }

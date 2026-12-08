@@ -54,7 +54,8 @@ public class ConformanceTests
             harbor = new { uv, engine },
         }));
         var config = Exam.LoadConfig(repo.Root, []);
-        var (exam, keys) = Verbs.ForRun(repo.Root, repo.LoadExam("conformance"), null, null, null);
+        var exam = repo.LoadExam("conformance");
+        var keys = Verbs.ForRun(exam, null);
         Runner.Run(repo.Root, exam, config, null, null, "conformance", TextWriter.Null, keys);
         Grade.Attempts(repo.Root, exam, Bank.Select(repo.Root, exam).Current, TextWriter.Null);
 
@@ -76,7 +77,7 @@ public class ConformanceTests
         var (uv, engine) = MachineHarbor();
         var entryDir = Path.Combine(repo.Root, "log", "oracle");
         // One vendor's agent in each repository: the image is the fixture's, whoever the assistant is.
-        var pairs = exam.Assistants.Where(v => v.IsVendor).GroupBy(v => exam.Axes!.Of(v.Id!)![exam.Axes.WorldAxis!]).Select(g => g.First())
+        var pairs = exam.Assistants.Where(v => v.IsVendor).GroupBy(v => Scenarios.Split(v.Id!).Scenario).Select(g => g.First())
             .Select(v => (Configuration: v, Stage: exam.StagesOf(v.Id!).Single())).ToList();
         Assert.Equal(exam.Stages.Count, pairs.Count);
         HarborCompile.Tasks(entryDir, exam, _ => new AgentRoute(null, null), pairs: pairs);
@@ -112,12 +113,12 @@ public class ConformanceTests
     {
         var misses = new List<string>();
         var bank = Bank.Of(root, exam);
-        foreach (var assistant in exam.Axes!.Def["assistant"].Values!.Keys)
+        foreach (var assistant in exam.Configurations.Names)
         {
-            var agent = exam.Axes.Value("assistant", assistant).Agent!;
+            var agent = exam.Configurations.Wholes[assistant].Agent!;
             void Miss(string script, string what) => misses.Add($"{assistant}/{script}: {what}");
             // A try is one script's stage alone: this assistant in that script's scenario.
-            string Attempt(string script) => bank.Single(a => a.Configuration == Scenarios.Unit($"assistant={assistant}", script) && a.Stage == script).Dir(root);
+            string Attempt(string script) => bank.Single(a => a.Configuration == Scenarios.Unit(assistant, script) && a.Stage == script).Dir(root);
             string Reason(string script) => Runner.ReadManifest(Path.Combine(Attempt(script), Layout.ManifestFile)).StatusReason ?? "";
             CountedCore? Core(string script) => File.Exists(Path.Combine(Attempt(script), Layout.CoreFile)) ? Runner.ReadJson<CountedCore>(Path.Combine(Attempt(script), Layout.CoreFile)) : null;
 

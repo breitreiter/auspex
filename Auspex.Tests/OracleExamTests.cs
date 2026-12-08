@@ -82,8 +82,7 @@ public class OracleExamTests
         using var repo = GateWithOracle();
         repo.EditJson("gate/exam.json", e =>
         {
-            e["axes"]!["route"]!["values"]!["cc"] = JsonNode.Parse("""{"note": "Claude Code", "agent": "claude-code", "model": "claude-haiku-5-5", "agent_version": "2.1.290"}""");
-            e["configurations"]!["cc"] = JsonNode.Parse("""{"route": "cc"}""");
+            e["configurations"]!["cc"] = JsonNode.Parse("""{"note": "Claude Code", "agent": "claude-code", "model": "claude-haiku-5-5", "agent_version": "2.1.290"}""");
         });
         var problem = Assert.Single(repo.Problems("gate"));
 
@@ -121,8 +120,7 @@ public class OracleExamTests
         using var bare = GateWithOracle();
         bare.EditJson("gate/exam.json", s =>
         {
-            s["axes"]!["route"]!["values"]!.AsObject().Remove("harbor");
-            s["configurations"]!.AsObject().Remove("harbor");
+            s["configurations"]!.AsObject().Remove("nb-harbor");
             s.Remove("harbor");
             s.Remove("limits");
         });

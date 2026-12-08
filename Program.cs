@@ -5,34 +5,34 @@ static class Program
     const string Usage = """
         usage: auspex <verb> [args] [--root <dir>]
 
-          list [exam]            validate; the exam's axes, and per configuration it names or has tries of, its current
-                                 tries against those wanted
-          run <exam>             make the tries the exam lacks: of the configurations it names, or of the one asked for
-                                 with --configuration or --value. A try that was lost or never finished is made again, whole.
+          list [exam]            validate; the exam's scenarios, its configurations with what each says and the labels
+                                 they carry, and per configuration in each scenario its current tries against those wanted
+          run <exam>             make the tries the exam lacks: of every configuration not retired, in every scenario, or of
+                                 those --configuration, --label and --scenario narrow it to. A try that was lost or never finished is made again, whole.
                                  Stops (exit 3) when a configuration's every try no longer matches what the exam is now, and
                                  asks which it is: a new thing, the same thing (keep), or a reason to start over (--start-over)
           keep <exam> --part <part> --reason "..."  say that a part that moved is the same thing: the tries stale by it
                                  count again, on your word, and every report and comparison that reads them says so. Kept
                                  in exams/<exam>/kept.json; commit it. Exit 1 when no try is stale by that part
-          build <exam>           nothing run and no model: build the starting workspace of each value alone and say what it
-                                 changes, every other axis held; check each configuration of several values against its values
-                                 alone; --value for one value with its text
+          build <exam>           nothing run and no model: build the starting workspace of each configuration in each
+                                 scenario and say what it changes against the one it was made from; one made from nothing
+                                 is built twice. Kept in exams/<exam>/built.json; --configuration for one with its text
           grade <exam>           run the checks over every stage of every current try; a model check's verdict is kept beside it
           friction <exam>        write friction.json beside each stage's trajectory: where it paid a cost the stage did not ask for; rules only, no model
           report <exam>          write reports/<exam>/explore/: results.jsonl, stats.json, friction.json and summary.md, stamped with what they were built from
-          compare <exam> <axis=value>  as JSON: that value against its axis's live value (or --against <value>), every
-                                 other axis held; what was found, in which settings, what was not run, when the tries
-                                 were made and what so few could have shown.
-                                 With --configuration <name> in place of the value: everything that configuration
-                                 changes, together, against what is live (or --against <name>)
-          coverage <exam>        as JSON: the tries of each value and configuration, and of every configuration live spans
+          compare <exam> <configuration> [<other>]  as JSON (answer/2): one configuration against another, the other
+                                 defaulting to what the first was made from; scenario by scenario and read as one,
+                                 what the two say differently, what was not run, when the tries were made and what
+                                 so few could have shown. With --label <key=value> in place of a name: each
+                                 configuration so labelled against what it was made from, as a list of answers
+          coverage <exam>        as JSON: every configuration in every scenario with the tries it has
           predict <exam> [name]  pin a prediction (exams/<exam>/predictions/<name>.json), recording the checks it was made
                                  under (when it was made is its own "written", required); run does this for a prediction
                                  whose configuration it is about to make tries of. The report says how each change it expects came out
           retire <exam> [configuration]  retire a named configuration with --reason "..." (kept in
                                  exams/<exam>/retired.json; commit it), or bring one back with --bring-back; with no
                                  configuration, list the retired. Nothing is deleted: `run` makes no new tries of it.
-                                 A configuration the report compares another with, and only it, is refused unless --anyway
+                                 One that another configuration, not retired, was made from is refused unless --anyway
           publish <exam> --dir <directory>  the exam as a viewer reads it, as a root of its own: its definition, fixtures,
                                  current tries' evidence and grades, this machine taken out of the records. A key's
                                  shape, or text auspex.json's publish.refuse names, refuses it (exit 1). Stops (exit 3)
@@ -40,26 +40,21 @@ static class Program
           setup                  set up providers and keys for this machine, job by job (needs a terminal)
 
         A try is current while every part of what it met is as it is today; one made before a part moved is stale, listed
-        and never counted. What is live is declared on an axis in exam.json ("live": "<value>"). run commits the exam,
+        and never counted. A configuration is whole and named in exam.json; one made "from" another is compared with it. run commits the exam,
         its fixtures and its runner as they are on disk under refs/auspex/<exam>/<log id> when the root is a git
         repository; tries made while some of those files are not committed are marked, and left out by publish.
 
         --root <dir>          the repository root holding exams/ (default: current directory)
         --config <file>       list, run, grade: this machine's config in place of exams/auspex.json
-        --label <k[=glob]>    list: only exams carrying the label, or the label with a matching value (repeatable)
+        --label <k[=glob]>    list: only exams carrying the label, or the label with a matching value (repeatable).
+                              run, build, grade, friction, report, keep, compare: only the configurations carrying it
         --nb <path>           the nb binary (default: exams/auspex.json nb.path, else PATH)
         --runner <script>     the script that runs nb (default: the exam's nb.runner); none runs nb bare
-        --value <axis=value>  run: make this value with every other axis held (at its live value, or the
-                              first value when none is live). build: this value only. grade, friction, report: only the configurations
-                              holding it (repeatable)
-        --configuration <name>  only the configuration the exam gives this name; without either, run makes the
-                              configurations the exam names
+        --configuration <name>  only the configuration of this name; without it or --label, run makes every
+                              configuration not retired, in every scenario
         --scenario <id>       only this scenario, in an exam that has several; a configuration is otherwise run,
                               graded and read in every one
-        --against <value>     compare: the value to compare with, in place of the axis's live value (required on an
-                              axis with none); with
-                              --configuration, the configuration to compare with, by name
-        --within <axis=value> compare: only the settings of the other axes that hold this value (repeatable)
+        --against <name>      compare: the configuration to compare with, as a second name does
         --as-of <time>        compare, coverage: the answer as it stood then (a date, or a UTC time as an answer gives it)
         --judge <a=b>         grade: compare judge b against judge a on the checks that name a; writes b's verdicts beside, never into checks.json (repeatable)
         --rejudge             grade: call the judges again instead of reusing the verdict files; friction --reader: ask the reader again
@@ -72,9 +67,9 @@ static class Program
         --practice            run: a practice try of each configuration asked for, to be read: nothing stops it, and it is never counted
                               (graded and read for friction, listed by list, in no report, comparison or prediction)
                               publish: take the practice tries too, marked as such by their log entries
-        --anyway              retire: even when a configuration not retired is compared with this one and nothing else
-        --json                retire: answer as JSON (retire/1): what was done and what is retired now; publish: as publish/1;
-                              keep: as keep/1
+        --anyway              retire: even when a configuration not retired was made from this one
+        --json                list: as list/1, each exam's scenarios, configurations and labels; retire: as retire/1, what was done
+                              and what is retired now; publish: as publish/1; keep: as keep/1
         --dir <directory>     publish: where the published root is written; it may hold other published exams
         --version             print auspex's version (see CHANGELOG.md for what changed between versions)
         --check               setup: print what is set up and what is missing, plain lines for an agent; exit 1 on a problem
@@ -82,10 +77,12 @@ static class Program
         """;
 
     /// <summary>Flags and a verb of the earlier shape, each refused with what stands in its place.</summary>
-    const string NoArms = "--arm went with arms: what is under test is an axis's values now. Narrow with --configuration <name> or --value <axis=value>",
+    const string NoArms = "--arm went with arms: what is under test is the configurations an exam names. Narrow with --configuration <name> or --label <key=value>",
+        NoValue = "--value went with axes: a configuration is whole and has a name. Narrow with --configuration <name>, or with --label <key=value> for every configuration carrying a label",
+        NoWithin = "--within went with axes: a comparison is two configurations, made in each scenario. Hold it to one with --scenario <id>",
         NoResume = "there is no resume: `auspex run <exam>` makes the tries each configuration lacks, and a try a run lost is made again whole",
         NoTasks = "--tasks went with tasks: an exam is one job of stages, and a stage is never run alone",
-        NoLive = "`baseline` and --live went with arms: what is live is declared on an axis in exam.json (\"live\": \"<value>\"), and `auspex list <exam>` says which configuration that makes live";
+        NoLive = "`baseline` and --live went with arms, and nothing is live now: a configuration is compared with the one it was made `from`, or with the one named (`auspex compare <exam> <one> <other>`)";
 
     const string NoTo = "publish --to <viewer> is not built yet: `auspex publish <exam> --dir <directory>` writes the published root as files";
 
@@ -95,7 +92,6 @@ static class Program
         string? nbPath = null, runner = null, configFile = null, reader = null, against = null, asOf = null, reason = null, dir = null, part = null;
         var (bringBack, anyway, uncommitted, practice, startOver) = (false, false, false, false, false);
         var json = false;
-        List<string>? within = null;
         List<string>? labels = null, judges = null;
         var rejudge = false;
         var check = false;
@@ -112,11 +108,11 @@ static class Program
                 case "--arm": return Fail(NoArms);
                 case "--live": return Fail(NoLive);
                 case "--tasks": return Fail(NoTasks);
-                case "--value" when i + 1 < args.Length: (Verbs.ValueFilters ??= []).Add(args[++i]); break;
+                case "--value": return Fail(NoValue);
                 case "--configuration" when i + 1 < args.Length: Verbs.ConfigurationName = args[++i]; break;
                 case "--scenario" when i + 1 < args.Length: Verbs.ScenarioName = args[++i]; break;
                 case "--against" when i + 1 < args.Length: against = args[++i]; break;
-                case "--within" when i + 1 < args.Length: (within ??= []).Add(args[++i]); break;
+                case "--within": return Fail(NoWithin);
                 case "--as-of" when i + 1 < args.Length: asOf = args[++i]; break;
                 case "--label" when i + 1 < args.Length: (labels ??= []).Add(args[++i]); break;
                 case "--judge" when i + 1 < args.Length: (judges ??= []).Add(args[++i]); break;
@@ -141,6 +137,8 @@ static class Program
             }
         }
         if (positional.Count == 0) { Console.Error.WriteLine(Usage); return 1; }
+        // On list a label finds exams; on every other verb, the configurations that carry it.
+        if (positional[0] != "list") Verbs.LabelFilters = labels;
 
         try
         {
@@ -151,11 +149,12 @@ static class Program
                 throw new AuspexException($"{old} is set: every PROCTOR_ variable is AUSPEX_ now, so set AUSPEX_{old["PROCTOR_".Length..]} and unset this one");
             return (positional[0], positional.Skip(1).ToList()) switch
             {
-                ("list", var rest) => Verbs.List(root, rest.FirstOrDefault(), labels, configFile),
+                ("list", var rest) => Verbs.List(root, rest.FirstOrDefault(), labels, configFile, json),
                 ("run", [var exam]) => Verbs.Run(root, exam, nbPath, runner, configFile, uncommitted, practice, startOver),
                 ("build", [var exam]) => Verbs.Build(root, exam, nbPath, runner, configFile),
-                ("compare", [var exam, var what]) => Verbs.Compare(root, exam, what, against, within, asOf),
-                ("compare", [var exam]) => Verbs.Compare(root, exam, null, against, within, asOf),
+                ("compare", [var exam, var one, var other]) => Verbs.Compare(root, exam, one, other, asOf),
+                ("compare", [var exam, var one]) => Verbs.Compare(root, exam, one, against, asOf),
+                ("compare", [var exam]) => Verbs.Compare(root, exam, null, against, asOf),
                 ("coverage", [var exam]) => Verbs.Coverage(root, exam, asOf),
                 ("predict", [var exam]) => Verbs.Predict(root, exam, null),
                 ("predict", [var exam, var prediction]) => Verbs.Predict(root, exam, prediction),
