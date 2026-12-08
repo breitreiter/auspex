@@ -152,7 +152,8 @@ judge. The model wrote no Exam in 21 of 24, so every Try held 0 to 2 of
    Configuration's name.
 4. Whether a Try being made should be told apart from a lost one, which
    needs the Log Entry to record that its run ended.
-5. **When is it "better here, worse there"?** Today, when any Scenario
+5. **When is it "better here, worse there"?** (A rule is proposed
+   below, "A comparison summarized by its pairings".) Today, when any Scenario
    leans one way and any other leans the other, however slightly: one
    Try in sixteen pairings is enough, and the Scenarios are then not
    read as one. The alternative is to call it that only when a
@@ -192,3 +193,71 @@ Labels, `from`).
 Of the choices under "For the user", 1 (one Scenario at a time or a
 wide table) and 2 (where the filter runs) are part of that work and are
 not decided apart from it.
+
+## Proposed: a comparison summarized by its pairings (2026-12-08)
+
+Proposed by Claude at the user's asking, and put here as the proposed
+rule. Not built. It answers choice 5 under "For the user".
+
+**The summary of a comparison is its tally of pairings.** Every Try of
+one Configuration is paired with every Try of the other, inside a
+Scenario and never across two, and each pairing is higher, lower or
+tied on the measure. The counts are added over the Scenarios compared.
+A cell already carries them (`higher`, `lower`, `tied`, `pairings`).
+
+On the Tries of 2026-12-08, `qwen` against `qwen-revised`, correctness
+Checks held:
+
+| Scenario | higher | lower | tied | of |
+|---|---|---|---|---|
+| toolshed | 4 | 0 | 12 | 16 |
+| allotment | 4 | 0 | 12 | 16 |
+| bikekitchen | 0 | 4 | 12 | 16 |
+| all three | 8 | 4 | 36 | 48 |
+
+The sentence: "higher in 8 of 48 pairings, lower in 4, tied in 36; not
+confirmed."
+
+**Beside it, two things and no more:**
+
+1. Confirmed or not, by the exact p as now (Mann–Whitney in one
+   Scenario, van Elteren across them), with whether these Tries could
+   have confirmed anything.
+2. How the Scenarios lean: how many each way. A comparison **reverses**
+   only when a difference is confirmed in each direction. Otherwise the
+   Scenarios are read as one, and the tally shows any split.
+
+So "better here, worse there" from any lean each way goes, and with it
+the refusal to read such Scenarios as one.
+
+**Why it holds up:**
+
+- It is the quantity Mann–Whitney ranks: wins plus half the ties over
+  all pairings is the probability of superiority (0.54 above), wins
+  less losses over all pairings is Cliff's delta (0.08).
+- Van Elteren tests this same tally within Scenarios, so the summary
+  and the p describe one thing.
+- Three counts do not cancel as a net number does: a real reversal is
+  many wins and many losses, and reads so.
+- No threshold is printed. The bands for Cliff's delta (negligible to
+  large) are conventions of other fields.
+
+**What the page and the methods text must say:**
+
+- The pairings come from far fewer Tries (48 from 24 above) and are not
+  independent observations. The tally describes; only the p confirms.
+- One line for each measure (Checks held, flagged steps, tool calls,
+  tokens, time). Nothing folds correctness and cost into one score:
+  that would be a recommendation, which Auspex does not make.
+
+**What it changes:** the verdict's rule and the sentence in
+`Configurations.Compare`, the tally across Scenarios as a field of the
+answer (so `answer/3` and `configurations/3`, a minor version and the
+CHANGELOG), the skill's rule 4, `docs/cli.md`, and the comparison page.
+
+**To settle before building:** whether the tally across Scenarios
+weighs each pairing alike (as above) or each Scenario as van Elteren
+does, 1/(n+m+1), which differ only where Scenarios have unequal
+numbers of Tries; and what the verdict's values become
+(`better_here_worse_there` to `reverses`, kept only for the confirmed
+case).
