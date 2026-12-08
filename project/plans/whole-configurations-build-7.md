@@ -311,3 +311,54 @@ disagree. `qwen` against `qwen-revised` in toolshed, tokens: direction
 `better` (lower in 9 of 16 pairings, higher in 7) with a median 6%
 higher. A line that reads "better: +6%" would be wrong to a reader, so
 the word and the number shown beside it must come from one quantity.
+
+## Proposed: a Prediction says how big, and Auspex says how many Tries (the user, 2026-12-08)
+
+The user, rewriting the Predictions text, on what a Prediction is good
+for: a modest record of who proposes changes well; a good statement of
+what a new Configuration is for; and, most of all, the case for making
+enough Tries to settle a hypothesis. For the last, either the author
+names the number of Tries or Auspex estimates it. Proposed: neither
+alone.
+
+- **The author cannot name the number.** It depends on how big the
+  difference is and how much the agent varies, and a guess runs low.
+- **Auspex cannot estimate it alone.** Before any Try there is no size
+  to estimate from. After a few there is one, a rough one, and "run
+  until it confirms" is a look taken again and again: each is another
+  chance at p < 0.05 by luck.
+
+**Proposed, not built:**
+
+- **A Prediction's change may say how big.** In the terms of the
+  pairings tally: of one Try of each, set side by side, how often this
+  Configuration's is the better ("3 times in 4"). Optional; a change
+  with only `more` or `less` is as now.
+- **Auspex computes the Tries a side that size needs** to be confirmed
+  with a stated chance, for the comparison it already makes
+  (Mann–Whitney). By Noether's approximation, two-sided 0.05 and an 80%
+  chance, equal sides: n = 1.31 / (p − 0.5)², so about 8 a side at 9 in
+  10, about 21 at 3 in 4, about 130 at 6 in 10. It assumes few ties;
+  near the ceiling more are needed, which `Tries.MinP` over the values
+  already measures for "cannot confirm".
+- **The Prediction keeps that number as its plan,** and its outcome is
+  read at that number. So the count was written before the Tries, as
+  the Prediction was, and stopping when a result looks good is visible.
+- **Once there are Tries, the page says the rate seen beside the rate
+  expected.** A description; it sets no new target.
+
+**What it changes:** how many Tries are wanted stops being one number
+for the Exam. The user, the same day: an Exam-wide count had seemed
+wrong before, and this is why; sometimes one thing needs more
+repetitions. So `tries` in `exam.json` becomes the least any
+Configuration gets, and a Configuration with a planned Prediction wants
+what the plan says (it and what it is measured against). `Bank.Missing`
+reads that.
+
+**To settle before building:** the field's name and form (a rate, or
+the words); the chance to aim for (80% is convention, not Auspex's);
+whether the plan is per change or per Prediction when its changes ask
+for different counts; whether the side measured against must match the
+count or may stay smaller (unequal sides need more in total); and
+whether a cost is said beside the count (Auspex has the tokens of the
+Tries made, and no prices).
