@@ -47,6 +47,13 @@ configuration that changes one and not the others, which may not exist.
 - **`labels` and `note` are what somebody typed.** A label finds a
   configuration; it does not say what the configuration is. Never infer
   what two configurations differ in from their labels: read `differs`.
+  `differs` is often terse ("DOCS: one directory against another"), so
+  also give the configuration's `note` from `auspex list <exam> --json`,
+  marked as what its author says it changes.
+- **`sentence` is safe to quote only with `power` beside it.** "The
+  same" from tries that could have confirmed nothing
+  (`power.could_confirm` false) is not a finding of no difference, and
+  the sentence says so; keep that half when you quote it.
 - **A label is not a comparison.** `--label change=terse` gives one
   answer for each configuration so labelled. There is no number across
   them: "did it help on all three agents" is three answers, and you say
@@ -79,7 +86,11 @@ configuration that changes one and not the others, which may not exist.
 7. **Link the evidence.** Each answer has an `address`, and each try has
    an `address` and a `path`. Put the address beside the claim it
    supports, so the person can check it. The address includes `as_of`:
-   the numbers are as they stood then.
+   the numbers are as they stood then. An address is a path in the
+   viewer: `auspex-view <the repository root>` prints the URL it serves
+   at, and the address goes after its host
+   (`http://127.0.0.1:<port>/<exam>/compare?…`). If the person has a
+   hosted viewer, ask for its URL once and use that.
 8. **Ask for what auspex cannot know.** How many users are on each
    configuration, how far a bad release reaches, how easily it is undone, what
    a bad outcome costs. A recommendation to ship, to ship behind a flag

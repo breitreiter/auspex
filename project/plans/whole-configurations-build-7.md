@@ -59,6 +59,47 @@ No paid Try is made in this slice.
   `qwen@toolshed/5/exact-answers` as a Try goes by; both printed the key
   the code holds (`scenario=toolshed,qwen`) until now.
 
+### An agent's read (2026-12-07)
+
+A fresh agent with `skills/auspex-answers` and the CLI, and no source,
+plan or Bank file, was asked of `tern-docs`: "did restructuring the docs
+help or hurt, and what about having no docs at all? How sure are we?" It
+ran `list --json`, `coverage` and two `compare`s, and its answer was
+right: no docs worse and confirmed at the smallest p four against four
+give; the restructure not shown to differ and not shown harmless, both
+sides at the ceiling. It kept Auspex's findings apart from its own
+recommendation and asked for what Auspex cannot know.
+
+Changed from what it reported:
+
+- **The top sentence said "the same" of Tries that could have confirmed
+  nothing.** It now ends "which tries this much alike could not have
+  shown to differ" (or "this many tries").
+- **A Prediction's measure called more flagged steps `better`** where
+  the same measure in the cell was `worse`: there it only meant higher.
+  It now reads by the measure's own sense, as the cell's does.
+- **`methods` defines** `change`, a measure's `direction`,
+  `start_not_compared` and each friction label.
+- **The skill says** how an address becomes a link (the viewer's URL),
+  to give a Configuration's `note` from `list --json` beside `differs`,
+  and to quote `sentence` with `power`.
+
+Reported and left, for the user:
+
+- **Two `compare` answers were 54 KB.** Most is `checks`, `by_check` and
+  `by_stage`, identical on both sides where nothing differed. A brief
+  form, or leaving out rows where the sides are equal, would be a change
+  of the answer's form.
+- **`compare` does not carry a Configuration's `note`;** `list` does.
+- **The caution on several comparisons counts Configurations compared,**
+  not the measures and Stages inside each.
+- **`labels` is three things:** a Configuration's labels, a Prediction's
+  caution sentences, a friction label.
+- **`standard_changed` does not say which Check moved.**
+- **The agent could check that an answer agrees with itself,** not that
+  it matches the evidence: the skill tells it not to read the Bank, and
+  it had no viewer to open an address in.
+
 ### Not built in this round
 
 - **Paging.** The filter is the answer to a long list for now; a page of

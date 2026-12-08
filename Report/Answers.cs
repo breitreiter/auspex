@@ -226,7 +226,11 @@ static class Answers
             + "flagged is a try's steps inside any friction point, when friction was run. checks in a cell counts, per correctness check, the tries of each side that held it; it tests nothing. "
             + "A scenario not run is not run, never no difference. tries_since counts tries made after as_of in these configurations: the numbers are as they stood at as_of. "
             + "by_check and by_stage give each check and each stage on both sides, compared the same way (a check on the stages of a try in which it held, a stage on the share of its correctness checks a try held); both sides go through the same stages of a scenario; "
-            + "friction is flagged steps a try by label. "
+            + "friction is flagged steps a try by label: " + string.Join("; ", Friction.LabelDefs.Select(l => $"{l.Name}, {l.Describes}")) + ". "
+            + "In a measure, median and other_median are each side's median over its tries and change is the first less the second, as a share of the second (0.29 is 29% more); "
+            + "direction is better or worse by the measure's own sense (more checks held is better; more flagged steps, tool calls, tokens or time is worse), and for a check with no preferred answer better only means more often. "
+            + "A prediction's direction is what its author expected (more or less) and its measure reads like any other. "
+            + "start_not_compared in a cell is why the two sides' starts could not be held against each other (a try made before starts were recorded, or a side with several), which is not a finding that they were the same. "
             + "An address opens the same thing in the viewer; path is its directory under the repository root. Nothing here recommends anything.",
             predicted.Count > 0 ? predicted : null);
     }

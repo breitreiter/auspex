@@ -14,6 +14,13 @@ formats or the vocabulary; a patch bump does not.
   `/<exam>/configuration/<name>?scenario=<id>`; the earlier
   `<name>@<scenario>` is sent there. Counts of Configurations no longer
   count one in each Scenario.
+- **`compare`'s sentence says when it could have shown nothing.** "The
+  same on correctness checks held" from Tries too alike or too few to
+  confirm a difference now ends "which tries this much alike could not
+  have shown to differ". A Prediction's `measure.direction` reads by the
+  measure's own sense, as a cell's does (more flagged steps is `worse`);
+  it meant only "higher" before. `methods` defines `change`,
+  `direction`, `start_not_compared` and the friction labels.
 - **`run` names a Configuration and its Scenario** where it printed the
   key the code holds (`scenario=toolshed,qwen`): `qwen in toolshed`
   where each stands, `qwen@toolshed/5/<stage>` as each Stage ends.

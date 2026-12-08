@@ -46,10 +46,11 @@ static class PredictionOutcomes
                 if (a is null or { Count: 0 } || b is null or { Count: 0 })
                     return new ChangeOutcome(p.Check, p.Metric, p.Direction!, p.Because, NotRun, a?.Count ?? 0, b?.Count ?? 0, null, false,
                         $"Predicted {said}: not run yet ({(a is null or { Count: 0 } ? name : other)} has no graded try{(p.Metric == "flagged_steps" && (a is null || b is null) ? ", or friction has not been run on every stage" : "")}).");
-                var measure = Tries.Compare(a, b, higherIsBetter: true);   // "better" here only means higher
+                // The measure reads as the comparison's own does: more of a check or of checks held is better, more steps, calls, tokens or time worse.
+                var measure = Tries.Compare(a, b, higherIsBetter: p.Check is not null || p.Metric == "held");
                 var could = measure.Floor < Alpha;
                 var enough = Tries.MinP(a.Count, b.Count) < Alpha;   // the counts could; when the values cannot, it is because they are alike
-                var went = measure.Direction == "same" ? null : measure.Direction == "better" ? Predictions.More : Predictions.Less;
+                var went = measure.Direction == "same" ? null : measure.Higher > measure.Lower ? Predictions.More : Predictions.Less;
                 var outcome = went is null ? NoEffect : !measure.Confirmed ? Inconclusive : went == p.Direction ? Supported : Contradicted;
                 var tries = $"{a.Count} against {b.Count} {(a.Count + b.Count == 2 ? "try" : "tries")}";
                 var strength = measure.Confirmed ? $"confirmed (p = {P(measure.P)})" : could ? $"not confirmed (p = {P(measure.P)})" : $"which {tries} {(enough ? "this much alike " : "")}cannot confirm (p = {P(measure.P)})";

@@ -200,7 +200,8 @@ static class Configurations
     }
 
     static string Said(Measure m, string name, int n, int k, bool canConfirm) =>
-        m.Direction == "same" ? $"the same on {name}"
+        // "The same" read alone is a finding; where these tries could have confirmed nothing, the sentence says so itself.
+        m.Direction == "same" ? $"the same on {name}" + (canConfirm ? "" : $", which {(n + k > 0 && Tries.MinP(n, k) >= Alpha ? "this many tries" : "tries this much alike")} could not have shown to differ")
         : $"{m.Direction} on {name}, " + (m.Confirmed ? $"confirmed (p = {P(m.P)})" : canConfirm ? $"not confirmed (p = {P(m.P)})" : $"which {(Tries.MinP(n, k) < Alpha ? "tries this much alike" : "this many tries")} cannot confirm (p = {P(m.P)})");
 
     static string P(double p) => p < 0.001 ? "<0.001" : p.ToString("0.###", CultureInfo.InvariantCulture);
