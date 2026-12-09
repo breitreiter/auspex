@@ -2236,3 +2236,14 @@ or why anyone would care. Write better ones for the Exams that ship
 (`agent-onboarding`, `tern-docs`), and say in `skills/auspex-exam` and
 `docs/configuration.md` what a good name holds, since an agent writes
 most of them. A name is read first on the page, above the outcome.
+
+## Review where the viewer uses fixed-pitch type (the user, 2026-12-08)
+
+The viewer sets every named thing in fixed-pitch type: Stage ids, Check
+names, the measures in a Prediction, the breadcrumbs. The user, reading
+the working layout: it looks messy and tells the reader nothing useful.
+Nobody is typing these into a terminal, and nothing depends on the
+characters lining up. Go through the pages and keep it only where it
+earns its place (a command to copy, a path, a quoted line of output),
+and set names in the body face. The type roles are in
+`View/assets/one.css` (`--t-code`, `.mono`).
