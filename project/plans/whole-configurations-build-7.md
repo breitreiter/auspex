@@ -362,3 +362,32 @@ for different counts; whether the side measured against must match the
 count or may stay smaller (unequal sides need more in total); and
 whether a cost is said beside the count (Auspex has the tokens of the
 Tries made, and no prices).
+
+**A plan must not let later Tries reopen it** (the user's case, the
+same day). Prediction foo says A is better than B, and each has 8
+Tries. Prediction bar says A is better than C and plans 40 a side, so A
+comes to have 40. Read on every Try, foo is then 40 against 8: a fair
+comparison in itself (A's further Tries were made for bar, not for how
+foo was going), and still a second reading of foo that can turn a
+settled outcome over with no new Try of B.
+
+- **A Prediction with a plan is read on the first n Tries of each
+  side, by Try number,** and stays there. foo keeps A's 1 to 8 against
+  B's 1 to 8.
+- **Two answers for one pair may then stand side by side:** foo's at 8
+  a side, and the table's and `compare`'s on every Try, 40 against 8.
+  The Prediction says so ("settled at 8 a side; A has 32 more since").
+- **bar reads A's first 8 again,** which foo has read. That is what
+  sharing a baseline is, and it makes the two Predictions lean
+  together: weak Tries of A flatter B and C both. More Tries of A
+  lessen it.
+- **A Prediction with no size has no plan** and reads every Try as
+  now, so it moves whenever either side gains Tries. It does today.
+
+To settle with the rest: what the first n are when some of them are
+Stale or lost (the first n that count, or the Prediction waits).
+
+**On the page** (the working layout): a Prediction's outcome and its
+evidence are one column, and under them a line says what each side has
+and whether it is enough ("qwen-revised 4 runs · qwen 4 runs: too few
+to confirm"). With a plan that line reads against it.

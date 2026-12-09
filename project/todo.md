@@ -2226,3 +2226,13 @@ pair of Configurations across every Scenario; and the baseline proposed
 there gives every Configuration one thing to be measured against, so
 each could carry one line across Scenarios. Whether that line is enough
 to call one "strongest" is the open question.
+
+## Better names for Predictions (the user, 2026-12-08)
+
+Reading the Exam page, the user found the example Predictions' names
+opaque: "The revised skill on the local model, on the allotment
+project." says which Configuration and where, and not what is expected
+or why anyone would care. Write better ones for the Exams that ship
+(`agent-onboarding`, `tern-docs`), and say in `skills/auspex-exam` and
+`docs/configuration.md` what a good name holds, since an agent writes
+most of them. A name is read first on the page, above the outcome.
