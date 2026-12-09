@@ -194,6 +194,53 @@ Of the choices under "For the user", 1 (one Scenario at a time or a
 wide table) and 2 (where the filter runs) are part of that work and are
 not decided apart from it.
 
+## The Exam page, agreed (the user, 2026-12-08)
+
+Drawn with the user on the layout canvas (a private Design artifact,
+its artboard "Exam page, agreed") and agreed there. Not built: `View/`
+is as round 1 left it. Each of the eight points above is answered. Top
+to bottom:
+
+- **Scenarios**, a section above Configurations, left out when the Exam
+  has one Scenario: one line on what Scenarios are for, then each
+  Scenario's name and its one line.
+- **Configurations.** One bar over the table in place of the Scenario
+  tabs, the Label chips and the Compare row: search, the Scenario as a
+  select, one select for each Label key, and at the right the count
+  selected and Compare. Compare is never disabled; pressed with fewer
+  than two selected, it says to select two.
+- **A row is two lines.** First the checkbox, the name and the strips.
+  Second the run count ("4 runs", "not run yet") and, under each strip,
+  a comparison word with the change at the left and the row's own
+  median at the right: "unclear: +6%   229k". The word is "better" or
+  "worse" only when confirmed, and coloured then; otherwise "unclear".
+  Every row has a checkbox, disabled where there is nothing to compare.
+  `from`, the Label chips, the "no tries yet" badge and the paragraph
+  under the table are gone.
+- **The baseline comes first,** with the rows measured against it under
+  it. It says "baseline" after its run count and, lightly, in each cell
+  where the others give a change. This needs the baseline the author
+  marks (proposed below); until that is built there is nothing on the
+  row to say what a change is measured against.
+- **Predictions.** Outcome and evidence are one column: the outcome tag
+  and the numbers, and under them what each side has and whether it is
+  enough ("qwen-revised 4 runs · qwen 4 runs: too few to confirm").
+  With a plan of Tries (proposed below) that line reads against the
+  plan.
+- **Stages.** A group heading is the Scenario's name and the word
+  "scenario" in the description grey; the Scenario's description is not
+  repeated there.
+- **Checks** and **How this is counted** are as built.
+- **The helper text** of Scenarios, Configurations, Predictions and
+  Stages is the user's own wording, on the canvas; it is copied from
+  there, not rewritten.
+
+Owed before it can be built whole: the baseline mark, and one quantity
+that gives both the comparison word and the change (a Measure's
+direction and its change can disagree today). The Scenario select shows
+one Scenario at a time; a reading across Scenarios is a todo, not part
+of this page.
+
 ## Proposed: a comparison summarized by its pairings (2026-12-08)
 
 Proposed by Claude at the user's asking, and put here as the proposed
