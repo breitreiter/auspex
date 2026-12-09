@@ -241,6 +241,27 @@ direction and its change can disagree today). The Scenario select shows
 one Scenario at a time; a reading across Scenarios is a todo, not part
 of this page.
 
+## The Comparison page, as the user read it (2026-12-08)
+
+Next on the canvas after the Exam page, and not agreed yet.
+
+1. **"How this is counted"** could mostly be reduced to a link to the
+   docs.
+2. **The introductory wall of text** could be reduced to some KPIs.
+3. **The 1/4 links** will not scale to dozens of Tries.
+4. **The table is a grid, but every qwen-revised cell says
+   "qwen-revised".**
+5. **There is only checks held,** no other metric.
+
+The first pass on the canvas ("Comparison, working") reuses the Exam
+page's table: under each Scenario the baseline's row and the other's,
+with the same five columns, strips and second line, so a run is a dot
+and the page has every metric. The text at the top is a row of facts,
+"By check" is one section for all Scenarios, and "How this is counted"
+is a link. Open there: how the Scenarios lean when nothing is confirmed
+(the pairings tally below would say), and "confirmed differences" as a
+count, which the report does not give today.
+
 ## Proposed: a comparison summarized by its pairings (2026-12-08)
 
 Proposed by Claude at the user's asking, and put here as the proposed
