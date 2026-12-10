@@ -253,14 +253,25 @@ Next on the canvas after the Exam page, and not agreed yet.
    "qwen-revised".**
 5. **There is only checks held,** no other metric.
 
-The first pass on the canvas ("Comparison, working") reuses the Exam
-page's table: under each Scenario the baseline's row and the other's,
-with the same five columns, strips and second line, so a run is a dot
-and the page has every metric. The text at the top is a row of facts,
-"By check" is one section for all Scenarios, and "How this is counted"
-is a link. Open there: how the Scenarios lean when nothing is confirmed
-(the pairings tally below would say), and "confirmed differences" as a
-count, which the report does not give today.
+The first pass reused the Exam page's table under each Scenario. The
+user, on it (2026-12-09):
+
+6. **A pairwise diff should run in two columns, top to bottom,** with a
+   reliable identity for the left and the right.
+7. **Possibly a third column between them** to aid the comparison.
+8. **The small multiple charts are not helping here.**
+
+The second pass on the canvas ("Comparison, working") is that: the
+baseline on the left and the other on the right, named once at the top,
+and between them the right side's change against the left ("unclear:
++6%", or "better" and "worse" in colour when confirmed). No strips:
+each side gives its median and its lowest to highest run. Under each
+Scenario are its run counts, the five metrics, and the runs that passed
+each Check on each side. The text at the top is a row of facts and "How
+this is counted" is a link. Open there: how the Scenarios lean when
+nothing is confirmed (the pairings tally below would say), and
+"confirmed differences" as a count, which the report does not give
+today.
 
 ## Proposed: a comparison summarized by its pairings (2026-12-08)
 
