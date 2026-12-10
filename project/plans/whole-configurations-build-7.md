@@ -283,8 +283,9 @@ today.
 ## The Configuration page, as read on 2026-12-09
 
 Claude's ten points on the page as built, each with the user's answer.
-Not agreed yet; the first pass is on the canvas ("Configuration page,
-working").
+Agreed by the user on 2026-12-09 as it stands on the canvas
+("Configuration page, agreed 9 Dec"), after the two passes below, the
+Predictions section kept whole.
 
 1. **It says what it is last** ("Made of", at the foot). The user: the
    page relies on Labels for identity, because identity is too complex
