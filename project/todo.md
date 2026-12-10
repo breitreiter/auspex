@@ -2306,3 +2306,29 @@ Start: run it by hand on `camunda-skills` with the user, then write the
 skill (`skills/auspex-rewrite`, or the last step of `auspex-exam` run
 as a subagent). Waits on the entry above, or every rewrite makes the
 Exam's Tries ungraded.
+
+## The hosted viewer is a month behind (2026-12-10)
+
+`app.auspex.bot` serves the image of about 2026-11-30 and a root
+published then: `agent-onboarding` (48 Tries) and `tern-docs`, in the
+model before Scenarios, whole Configurations and the baseline ("3
+axes", rows marked "live", names like `qwen-revised.toolshed`). It
+answers and is consistent; it is old. Before a report is shared from
+it:
+
+- **`View/hosting/deploy.sh` publishes from this repository's root
+  only.** An Exam in a root of its own (the first is in
+  `/srv/aiwork/camunda`) cannot be named. It needs a root per Exam, or
+  `--root`.
+- **`publish` stops where a Configuration has Tries and none is
+  current.** `agent-onboarding` has 66 Stale Tries beside 24 current;
+  not run to see.
+- **A published root, the hosted modes (`--public`, `--sign-in`) and
+  the static export have not been looked at on the pages built from
+  2026-12-09.** The tests cover them. `deploy.sh` without `--push`
+  builds the image and checks every page on this machine.
+- **Which Exams are open to anyone is chosen per Exam** (`--public`),
+  and behind sign-in only the one Workspace domain gets in. A report
+  that names a real product and its defects is not to go in the public
+  list without the user deciding it.
+- For one report to hand over, the static export is the shorter path.
