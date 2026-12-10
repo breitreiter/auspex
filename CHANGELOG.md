@@ -8,6 +8,21 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **Breaking: an Exam names one baseline, and `from` no longer says what
+  is compared.** `"baseline": "<name>"` in `exam.json` names the one
+  Configuration every other is compared with by default: in the report,
+  by `auspex compare <exam> <name>` with no second name, by `compare
+  --label`, and by a Prediction with no `against`. Until now each
+  Configuration was compared with the one it was made `from`. An Exam
+  that names no baseline compares nothing by default: add the line. A
+  Prediction that relied on `from` and is about anything but the
+  baseline needs its `against` written out. `stats.json` is
+  `configurations/3`: it names the `baseline`, and `comparisons` is
+  every other Configuration against it. The baseline changes nothing a
+  Try meets, so adding or moving it costs no Tries. `retire` refuses the
+  baseline and no longer refuses a Configuration another was made
+  `from`; `--anyway` is accepted and does nothing. A retired
+  Configuration cannot be named as the baseline. `list` prints it.
 - **The viewer's Exam page shows one Scenario at a time** (tabs,
   `/<exam>?scenario=<id>`), a Configuration a row, with a filter by
   label above the table. A Configuration's page is

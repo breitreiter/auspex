@@ -135,31 +135,43 @@ public class RetiredTests
     }
 
     [Fact]
-    public void AConfigurationOthersWereMadeFrom_IsRefused_UntilTheyAreRetiredToo_WithoutAnyway()
+    public void TheBaseline_IsNeverRetired_AndWhatOthersWereMadeFromGoesFreely()
     {
         using var repo = Repo();
-        // rewritten, terse-two and long were made from shipped, so each is compared with it; rewritten-long was made from rewritten.
+        // Every other configuration is compared with shipped, the exam's baseline, so it goes on getting tries. --anyway passes nothing.
         var refused = Assert.Throws<AuspexException>(() => Verbs.Retire(repo.Root, Id, "shipped", "dropped", false)).Message;
-        Assert.Contains("shipped is entangled", refused);
-        Assert.Contains("long and rewritten and terse-two were made from it", refused);
-        Assert.DoesNotContain("rewritten-long", refused);
-        Assert.Contains("--anyway", refused);
+        Assert.Contains("shipped is the baseline", refused);
+        Assert.Contains("\"baseline\" in exam.json", refused);
+        Assert.Throws<AuspexException>(() => Verbs.Retire(repo.Root, Id, "shipped", "dropped", false, anyway: true));
         Assert.False(System.IO.File.Exists(File(repo)));
 
-        // Once nothing made from it is left running, it goes with no flag; nothing is refused for being what is in use.
-        Assert.Contains("rewritten-long was made from it", Assert.Throws<AuspexException>(() => Verbs.Retire(repo.Root, Id, "rewritten", "dropped", false)).Message);
-        Verbs.Retire(repo.Root, Id, "rewritten-long", "dropped", false);
-        Verbs.Retire(repo.Root, Id, "rewritten", "dropped", false);
-        Verbs.Retire(repo.Root, Id, "long", "dropped", false);
-        Assert.Throws<AuspexException>(() => Verbs.Retire(repo.Root, Id, "shipped", "dropped", false));
-        Assert.Equal(0, Verbs.Retire(repo.Root, Id, "shipped", "dropped", false, anyway: true));
+        // rewritten-long was made from rewritten, which is only how it is written: rewritten goes with no flag.
+        Assert.Equal(0, Verbs.Retire(repo.Root, Id, "rewritten", "dropped", false));
+
+        // With another named as the baseline, shipped goes too.
+        repo.EditJson($"{Id}/exam.json", exam => exam["baseline"] = "long");
+        Assert.Equal(0, Verbs.Retire(repo.Root, Id, "shipped", "dropped", false));
         Assert.Contains("shipped", Retired.Load(repo.LoadExam(Id)).Keys);
+    }
+
+    [Fact]
+    public void ARetiredConfiguration_CannotBeTheBaseline()
+    {
+        using var repo = Repo();
+        Verbs.Retire(repo.Root, Id, "long", "dropped", false);
+        repo.EditJson($"{Id}/exam.json", exam => exam["baseline"] = "long");
+        Assert.Contains(repo.Problems(Id), p => p.Field == "baseline" && p.Message.Contains("is retired") && p.Message.Contains("--bring-back"));
+
+        repo.EditJson($"{Id}/exam.json", exam => exam["baseline"] = "nobody");
+        Assert.Contains(repo.Problems(Id), p => p.Field == "baseline" && p.Message.Contains("'nobody' is not a configuration of this exam"));
     }
 
     [Fact]
     public void WithEveryNamedConfigurationRetiredRunSaysSo()
     {
         using var repo = Repo();
+        // An exam with no baseline: the baseline is never retired.
+        repo.EditJson($"{Id}/exam.json", e => e.Remove("baseline"));
         var exam = repo.LoadExam(Id);
         repo.Write($"{Id}/retired.json", "{\"schema\": \"retired/1\", \"configurations\": {" + string.Join(",", exam.Configurations.Names.Select(n => $"\"{n}\": {{ \"reason\": \"x\", \"since\": \"2026-01-02\" }}")) + "}}");
 

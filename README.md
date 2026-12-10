@@ -62,8 +62,8 @@ itself, never from the agent's own report.
 
 Numbers as files (`stats.json`, `results.jsonl`) and a plain markdown
 summary, with a viewer (`View/`) for reading tries, transcripts and
-comparisons on a page. A configuration made `from` another is
-compared with it, try against try, in each scenario and read across
+comparisons on a page. Every configuration is compared with the one
+the exam names as its baseline, try against try, in each scenario and read across
 them: better, worse or the same, and whether the tries made can confirm
 it. A comparison says what it could not have
 shown, so "no difference" can't stand in for "couldn't tell". No model

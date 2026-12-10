@@ -31,9 +31,9 @@ auspex grade <exam> --configuration <name>   # only those tries (also --label); 
 auspex friction <exam>       # friction.json beside each stage's trajectory again: where it paid a cost the stage did not ask for; rules only, no model, no key (grade runs them already)
 auspex friction <exam> --reader haiku   # a chat judge from auspex.json reads each stage too; one model call per stage, kept beside it and reused (--rejudge asks again)
 auspex report <exam>         # reports/<exam>/explore/{results.jsonl,stats.json,friction.json,summary.md}, stamped with what they were built from
-auspex compare <exam> <configuration>   # JSON (answer/2): that configuration against the one it was made from
+auspex compare <exam> <configuration>   # JSON (answer/2): that configuration against the exam's baseline
 auspex compare <exam> <one> <other>     # JSON: one configuration against another
-auspex compare <exam> --label change=terse   # JSON: each configuration so labelled against the one it was made from, as a list of answers
+auspex compare <exam> --label change=terse   # JSON: each configuration so labelled against the baseline, as a list of answers
 auspex coverage <exam>       # JSON: every configuration in every scenario, with the tries it has
 auspex predict <exam> [name] # pin a prediction: record the checks it was made under
 auspex publish <exam> --dir <directory>   # the exam as a viewer reads it, as a root of its own with this machine taken out of the records; --json answers as publish/1
@@ -397,12 +397,14 @@ Auspex does not look at that.
 
 ## What is compared
 
-Nothing is live: Auspex cannot know what ships today. What a
-Configuration is compared with is the one it was made `from`
-(`exam.json`), or the second name you give `compare`. Whoever wants a
-mark for "this is what ships" makes a label and carries it.
+An Exam names one Configuration as its `baseline` (`exam.json`): the
+current standard, however its author defines that, and the one to beat.
+What a Configuration is compared with is the baseline, or the second
+name you give `compare`. The baseline says nothing about what ships,
+which Auspex cannot know; whoever wants a mark for that makes a label
+and carries it.
 
-The report compares each Configuration made `from` another with it: try
+The report compares every other Configuration with the baseline: try
 against try, on the correctness checks each try held and on its flagged
 steps, by the Mann–Whitney test with an exact p. **Plan for at least 4
 tries of each configuration**, or 3 against 5: fewer can show a
@@ -414,8 +416,9 @@ shown, and they are also read as one, a try ranked only against tries
 made in its own Scenario. Where they point different ways the answer is
 "better here, worse there" and they are not read as one.
 
-A Configuration made from nothing is compared with nothing until you
-ask: `auspex compare <exam> <one> <other>`.
+In an Exam that names no baseline nothing is compared until you ask:
+`auspex compare <exam> <one> <other>`. What a Configuration was made
+`from` is how it is written, and is never what it is compared with.
 
 ## Asking a question
 
@@ -423,8 +426,8 @@ ask: `auspex compare <exam> <one> <other>`.
 that is answering a person.
 
 - **`auspex compare <exam> <one> [<other>]`** (`"schema": "answer/2"`):
-  one Configuration against another, the other defaulting to what the
-  first was made `from`. It says what was found, in which Scenarios,
+  one Configuration against another, the other defaulting to the
+  Exam's baseline. It says what was found, in which Scenarios,
   what was not run, when the tries were made, what so few tries could
   have shown, and any caution that goes with the answer. `differs` is
   what the two say differently, read from their definitions ("model:
@@ -435,7 +438,7 @@ that is answering a person.
   the `stages` a try goes through there; both sides are always asked the
   same ones.
 - **`auspex compare <exam> --label change=terse`**: each Configuration
-  carrying the label against what it was made `from`, as a list of
+  carrying the label against the baseline, as a list of
   answers. The label only selects. There is no number across the
   answers: "did it help on all three agents" is three answers, read
   together by whoever asked.
@@ -538,11 +541,11 @@ about the configuration. What changes is that `auspex run` makes no new
 tries of it (and refuses one asked for with `--configuration`), `list` and the report mark it, and the viewer lists it under
 "retired" with its reason, out of the main lists.
 
-One thing is refused: retiring a Configuration that another, still
-running, was made `from`. The report compares that one with it, so
-retiring it means the other's new tries are compared with its old ones.
-The refusal names each such Configuration. Retire those too, or say
-`--anyway` to retire it regardless. A prediction never stops a
+One thing is refused: retiring the Exam's baseline. Every other
+Configuration is compared with it, so retiring it means their new tries
+are compared with its old ones. Name another Configuration as
+`baseline` in `exam.json` first. (`--anyway` passed an earlier refusal,
+for a Configuration another was made `from`; it does nothing now.) A prediction never stops a
 retirement: it reads the tries its configurations have, retired or not.
 `--bring-back` removes the mark, and the next `run` makes whatever tries
 it lacks.
@@ -577,10 +580,10 @@ from before is moved into a directory of its own beside it, named by when
 it was built (`reports/<exam>/explore/20261115-183450/`), so a report is
 never overwritten.
 
-- `stats.json` (`"schema": "configurations/2"`): the scenarios, the
-  stages, each configuration in each scenario with what it was made
-  `from`, its labels, what it says and its tries, each configuration
-  made from another against it, the tries that were lost, how each
+- `stats.json` (`"schema": "configurations/3"`): the scenarios, the
+  stages, the `baseline`, each configuration in each scenario with what
+  it was made `from`, its labels, what it says and its tries, each
+  configuration against the baseline, the tries that were lost, how each
   prediction came out, the judges whose verdicts the tries hold, and
   `built_from`: when it was built, the runs that made its tries, how
   many current stages it read and how many stale ones it left out, each

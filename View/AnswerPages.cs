@@ -42,18 +42,18 @@ static class AnswerPages
 
         Section(page, "Configurations", "Every configuration the exam names, in every scenario. The list knows only what exists.");
         if (exam.Scenarios.Count > 0) Matrix(page, e.Id, exam, coverage.Configurations, coverage.AsOf);
-        else Rows(page, e.Id, coverage.Configurations, coverage.AsOf);
+        else Rows(page, e.Id, coverage.Configurations, coverage.AsOf, exam.Baseline);
         page.Append("</div></section>");
 
         page.Append("<section class=\"sec sec-plain\" aria-label=\"How this is counted\"><div class=\"sec-head\"><span class=\"label\">How this is counted</span></div>")
             .Append($"<div class=\"sec-body note\" style=\"display:flex;flex-direction:column;gap:6px;max-width:900px\"><div>{E(coverage.Methods)}</div>");
-        Ask(page, e.Id, exam.Configurations.Wholes.Values.FirstOrDefault(w => w.From is not null)?.Name);
+        Ask(page, e.Id, exam.Configurations.Wholes.Values.FirstOrDefault(w => exam.Baseline is { } b && w.Name != b)?.Name);
         return Close(page.Append("</div></section>"));
     }
 
     const string RowColumns = "grid-template-columns:minmax(260px,1.6fr) 110px minmax(150px,.8fr) minmax(200px,1.2fr)";
 
-    static void Rows(StringBuilder page, string exam, List<P.CoverageRow> rows, string asOf)
+    static void Rows(StringBuilder page, string exam, List<P.CoverageRow> rows, string asOf, string? baseline)
     {
         page.Append($"<div style=\"min-width:860px\"><div class=\"row row-head\" style=\"{RowColumns}\"><span>Configuration</span><span>Tries</span><span>Newest</span><span></span></div>");
         foreach (var (r, i) in rows.Select((r, i) => (r, i)))
@@ -64,7 +64,7 @@ static class AnswerPages
             {
                 r.Lost > 0 ? $"{r.Lost} lost" : null, r.Stale > 0 ? $"{r.Stale} stale" : null,
                 r.Built is { } built ? E(P.Built.Said(built)) : null,
-                r.From is { } from ? $"<a href=\"{Q($"/{exam}/compare", ("configuration", name), ("against", from), ("scenario", r.Scenario), ("as_of", asOf))}\">vs {E(from)}</a>" : null,
+                baseline is { } from && from != name ? $"<a href=\"{Q($"/{exam}/compare", ("configuration", name), ("against", from), ("scenario", r.Scenario), ("as_of", asOf))}\">vs {E(from)}</a>" : null,
             }.OfType<string>());
             page.Append($"<div class=\"row{(i == 0 ? " first" : "")}\" style=\"{RowColumns}\"><span class=\"stack\"><span style=\"display:flex;gap:10px;align-items:center;flex-wrap:wrap\"><a class=\"name\" href=\"{ConfigurationAt(exam, r.Configuration)}\">{E(Named(name, r.Configuration))}</a>{(r.From is { } made ? $"<span class=\"small dim\">from {E(made)}</span>" : "")}{labels}{(r.Retired is { } gone ? Tagged("tag tag-none", "retired", $"Retired {gone.Since}: {gone.Reason}") : "")}</span>")
                 .Append($"<span class=\"small dim mono\">{E(r.Says)}</span></span>")
@@ -88,7 +88,7 @@ static class AnswerPages
             var r = of.First();
             var labels = string.Concat(r.Labels.OrderBy(l => l.Key, StringComparer.Ordinal).SelectMany(l => l.Value.Select(v => $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\">{E(l.Key)}={E(v)}</wa-badge>")));
             page.Append($"<div class=\"row{(i == 0 ? " first" : "")}\" style=\"{columns};align-items:start\"><span class=\"stack\"><span style=\"display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap\"><span class=\"name\">{E(of.Key)}</span>")
-                .Append(r.From is { } from ? $"<a class=\"small\" href=\"{Q($"/{exam}/compare", ("configuration", of.Key), ("against", from), ("as_of", asOf))}\">vs {E(from)}</a>" : "")
+                .Append(loaded.Baseline is { } from && from != of.Key ? $"<a class=\"small\" href=\"{Q($"/{exam}/compare", ("configuration", of.Key), ("against", from), ("as_of", asOf))}\">vs {E(from)}</a>" : "")
                 .Append($"{labels}{(r.Retired is { } gone ? Tagged("tag tag-none", "retired", $"Retired {gone.Since}: {gone.Reason}") : "")}</span><span class=\"small dim mono\">{E(r.Says)}</span></span>");
             foreach (var s in loaded.Scenarios)
             {

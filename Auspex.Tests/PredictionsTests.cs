@@ -121,7 +121,7 @@ public class PredictionsTests
         { """{ "configuration": "rewritten", "against": "rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "metric": "held", "direction": "more" } ] }""", "against", "the same configuration" },
         // A configuration by its name, never by what it was under axes.
         { """{ "configuration": "prompt=rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "metric": "held", "direction": "more" } ] }""", "configuration", "is not a configuration of this exam" },
-        { """{ "configuration": "shipped", "scenario": "billing", "changes": [ { "metric": "held", "direction": "more" } ] }""", "against", "was made from nothing" },
+        { """{ "configuration": "shipped", "scenario": "billing", "changes": [ { "metric": "held", "direction": "more" } ] }""", "against", "is the exam's baseline" },
         { """{ "configuration": "rewritten", "scenario": "billing" }""", "changes", "at least one is required" },
         { """{ "configuration": "rewritten", "scenario": "billing", "changes": [ { "metric": "held", "direction": "more" } ] }""", "written", "required: when this prediction was made" },
         { """{ "configuration": "rewritten", "scenario": "billing", "written": "last Tuesday", "changes": [ { "metric": "held", "direction": "more" } ] }""", "written", "is not a date" },

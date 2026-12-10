@@ -138,8 +138,8 @@ static class Verbs
 
     /// <summary>
     /// One configuration against another, as JSON on standard output (answer/2): what an agent quotes when it answers for
-    /// a person. The other defaults to what the first was made from. With --label in place of a name, each configuration
-    /// so labelled against what it was made from, as a list of answers.
+    /// a person. The other defaults to the exam's baseline. With --label in place of a name, each configuration
+    /// so labelled against the baseline, as a list of answers.
     /// </summary>
     public static int Compare(string root, string examId, string? one, string? other, string? asOf)
     {
@@ -147,9 +147,9 @@ static class Verbs
         one ??= ConfigurationName;
         var (scenario, at) = (ScenarioGiven(exam, ScenarioName), asOf is null ? (DateTime?)null : Answers.ParseAsOf(asOf));
         if ((one is null) == (LabelFilters is null))
-            throw new AuspexException($"compare takes one thing to ask about: `auspex compare {exam.Id} <configuration> [<other>]`, the other defaulting to what the first was made from; "
-                + $"or `auspex compare {exam.Id} --label <key=value>` for each configuration so labelled against what it was made from ({string.Join(", ", exam.Configurations.Names)})");
-        if (one is null && other is not null) throw new AuspexException("--label compares each configuration with what it was made from; a second name goes with a first");
+            throw new AuspexException($"compare takes one thing to ask about: `auspex compare {exam.Id} <configuration> [<other>]`, the other defaulting to the exam's baseline; "
+                + $"or `auspex compare {exam.Id} --label <key=value>` for each configuration so labelled against the baseline ({string.Join(", ", exam.Configurations.Names)})");
+        if (one is null && other is not null) throw new AuspexException("--label compares each configuration with the exam's baseline; a second name goes with a first");
         Console.WriteLine(one is not null ? Scenarios.Json(Answers.Compare(root, exam, one, other, scenario, at), AnswerJson) : Scenarios.Json(Answers.CompareLabelled(root, exam, LabelFilters!, scenario, at), AnswerJson));
         return 0;
     }
@@ -340,12 +340,10 @@ static class Verbs
         }
         if (!Named(name)) throw new AuspexException($"exam '{exam.Id}' has no configuration '{name}' ({string.Join(", ", set.Names)})");
         if (string.IsNullOrWhiteSpace(reason)) throw new AuspexException($"retiring {name} needs its reason, which is kept with it: --reason \"...\"");
-        // The configurations, not retired, that were made from this one: each is compared with it, and with nothing else unless asked.
-        var leaning = set.Wholes.Values.Where(w => w.From == name && !marks.ContainsKey(w.Name)).Select(w => w.Name).Order(StringComparer.Ordinal).ToList();
-        if (leaning.Count > 0 && !anyway && !marks.ContainsKey(name))
-            throw new AuspexException($"{name} is entangled: {string.Join(" and ", leaning)} {(leaning.Count == 1 ? "was" : "were")} made from it, so the report compares {(leaning.Count == 1 ? "it" : "each")} with {name}. "
-                + "Retired, it gets no new tries while they go on getting theirs, "
-                + $"so their new tries are compared with its old ones. Retire {(leaning.Count == 1 ? "that one" : "those")} too, or say --anyway to retire {name} regardless");
+        // The baseline is what every other configuration is compared with, so it goes on getting tries: it is never retired.
+        if (exam.Baseline == name)
+            throw new AuspexException($"{name} is the baseline of exam '{exam.Id}': every other configuration is compared with it, and retired it would get no new tries while they go on getting theirs. "
+                + "Name another configuration as \"baseline\" in exam.json first, or take the line out");
         var before = marks.GetValueOrDefault(name);
         marks[name] = new RetiredMark(reason.Trim(), before?.Since ?? DateTime.UtcNow.ToString("yyyy-MM-dd"));
         Retired.Save(exam, marks);
@@ -511,6 +509,8 @@ static class Verbs
         }
         var retired = Retired.Load(exam);
         Console.WriteLine($"  {Count(set.Wholes.Count, "configuration")}; {TryCount(exam.Tries)} wanted of each{(exam.Scenarios.Count > 0 ? $" in each of {exam.Scenarios.Count} scenarios" : "")}");
+        if (exam.Baseline is { } baseline) Console.WriteLine($"  baseline: {baseline}; every other configuration is compared with it by default");
+        else if (set.Wholes.Count > 1) Console.WriteLine("  no baseline: nothing is compared by default (name one configuration as \"baseline\" in exam.json)");
         var wide = set.Names.Max(n => n.Length);
         foreach (var w in set.Wholes.Values)
             Console.WriteLine($"    {w.Name.PadRight(wide)}  {set.Says(w.Name)}{(w.Labels.Count > 0 ? $"  [{Labels.Format(w.Labels)}]" : "")}{(retired.ContainsKey(w.Name) ? "  retired" : "")}{(w.Note is null ? "" : $"  {w.Note}")}");

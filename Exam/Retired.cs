@@ -33,9 +33,12 @@ static class Retired
     public static string FileOf(Exam exam) => Path.Combine(exam.Dir, Layout.RetiredFile);
 
     /// <summary>The retired configurations by name; empty when there is no file.</summary>
-    public static Dictionary<string, RetiredMark> Load(Exam exam)
+    public static Dictionary<string, RetiredMark> Load(Exam exam) => Load(exam.Dir);
+
+    /// <summary>The same, by the exam's directory: what loading an exam reads, before there is an exam.</summary>
+    public static Dictionary<string, RetiredMark> Load(string dir)
     {
-        var file = FileOf(exam);
+        var file = Path.Combine(dir, Layout.RetiredFile);
         if (!File.Exists(file)) return [];
         try
         {

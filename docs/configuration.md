@@ -20,7 +20,7 @@ The words, which the report and every file use the same way:
 | **check** | One yes-or-no question asked of a finished stage, declared on the exam, a fixture or a stage. Where it is listed sets its role: `correctness`, `integrity`, `quality`, or in no list an observation. |
 | **fixture** | The repository the work is done in and what "done" looks like in it; reused across exams. |
 | **scenario** | Where a Try runs: a Fixture and the Stages asked there. An Exam's Stages are grouped into its Scenarios, every Configuration runs in every one, and nothing is compared along them. An Exam with `fixture` and `stages` at the top has one, which has no name. |
-| **configuration** | What a Try ran as, whole and under a name its author gives: who does the work, the parameters it sets and the files it lays over the checkout. One made `from` another says only what it changes, and is compared with it. Its identity is what it resolves to, by content. |
+| **configuration** | What a Try ran as, whole and under a name its author gives: who does the work, the parameters it sets and the files it lays over the checkout. One made `from` another says only what it changes. Each is compared with the one the Exam names as its `baseline`. Its identity is what it resolves to, by content. |
 | **label** | A key and a value on a Configuration, for finding it: stored, printed and filtered on, never interpreted. It is in no hash and reaches no hook, template or Check. |
 | **try** | One Configuration in one Scenario, run once through every Stage of that Scenario, with the evidence. Several per configuration, because the agent is stochastic. |
 | **attempt** | One stage of one try. |
@@ -196,6 +196,7 @@ has the map.
   "description": "Does a README tell a reader what they need to use jot from a script?",
   "tries": 4,
   "fixture": "empty",
+  "baseline": "as-shipped",
   "params": { "README": { "tree": true, "about": "the directory holding the README the model is given" } },
   "configurations": {
     "as-shipped":  { "provider": "gemini", "model": "gemini-flash-lite-latest",
@@ -222,6 +223,16 @@ has the map.
 
 `tries` is how many tries every configuration should have, in each
 Scenario (1 if absent).
+
+`baseline` names one Configuration of the Exam: the current standard,
+however you define that for this Exam, and the one to beat. Every other
+Configuration is compared with it by default, whatever the two differ
+in: in the report, by `auspex compare <exam> <name>` with no second
+name, and by a Prediction that names no `against`. There is exactly
+one. Measuring a server on two agents, pick one of the two; that says
+nothing about what ships. An Exam that names none compares nothing by
+default. It changes nothing a Try meets, so changing it costs no Tries.
+A retired Configuration cannot be the baseline.
 
 ### Stages
 
@@ -296,10 +307,11 @@ is written: everything the other says, then this one's own on top.
 - `note` is required on a Configuration made `from` another: it says
   what this one changes, and is what `auspex build` holds the measured
   change against. `note`, `why` and `was` are never inherited.
-- **A Configuration made `from` another is compared with it**: in the
-  report, and by `auspex compare <exam> <name>` when no second name is
-  given. `from` is the only thing that says what to compare with;
-  nothing is live.
+- **`from` is how a Configuration is written, never what it is
+  compared with.** Each Configuration is compared with the Exam's
+  `baseline` (above): in the report, and by `auspex compare <exam>
+  <name>` when no second name is given. Any other pair is asked for by
+  name.
 - **Its identity is what it resolves to, by content**: who does the
   work, what it sets, and its files by content in the order laid. Not
   `from`, `note`, `why`, `labels` or `was`. So folding a chain into one
@@ -473,8 +485,11 @@ before the tries it is about:
 ```
 
 `configuration` is one of the exam's; `against` names another to
-compare with (absent, what the configuration was made `from`; required
-for one made from nothing). In an exam with Scenarios, `scenario` says
+compare with (absent, the Exam's `baseline`; required when the Exam
+names none, or the prediction is about the baseline itself). Write it
+out when the prediction is about a narrower change than "better than
+the current standard", such as the revised docs on one agent against
+the old docs on that agent. In an exam with Scenarios, `scenario` says
 which one the prediction is about. A change is a `check` or a `metric`
 (`held`, `flagged_steps`, `tool_calls`, `tokens`, `duration`) with
 `more` or `less`. `written` is yours to state and required. `auspex

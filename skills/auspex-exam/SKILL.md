@@ -63,8 +63,10 @@ read and let the user correct you.
    configuration is whole and has a name: who does the work, the
    parameters it sets and the files it lays. Write the one in use today
    whole, and each change as `{"from": "<that one>", …}` with only what
-   changes and a `note` saying what that is: a configuration made `from`
-   another is compared with it. Several agents or models are a
+   changes and a `note` saying what that is. Name one configuration as
+   the exam's `"baseline"`: the current standard, the one to beat, which
+   every other is compared with by default. There is exactly one; with
+   several agents, pick one of them. Several agents or models are a
    configuration each, and a change tried on each of them is written
    once for each (`cc-terse` from `cc`, `qc-terse` from `qc`). Give each
    configuration `labels` for what a person would look for it by
@@ -131,7 +133,7 @@ marked wherever they are read, and never published. Never pass it for a
 run the user is paying for.
 
 ```
-exams/<id>/exam.json      description, attempts, fixture, stages (id, about, prompt, expect, its own checks), configurations (each whole, or `from` another with what it changes), grading (checks, correctness, integrity, quality), labels
+exams/<id>/exam.json      description, attempts, fixture, stages (id, about, prompt, expect, its own checks), baseline (the one configuration the others are compared with), configurations (each whole, or `from` another with what it changes), grading (checks, correctness, integrity, quality), labels
 exams/<id>/files/<name>/   the files a configuration lays or sets, wherever you like inside the exam
 exams/<id>/program.nb      the nb program template (for a configuration that runs nb)
 exams/<id>/checks/*.sh     script checks

@@ -94,23 +94,23 @@ public class AnswersTests
         Assert.Equal(["no long there"], Answers.Compare(repo.Root, exam, "shipped", "long", null, null).NotRun.Select(n => n[(n.IndexOf('(') + 1)..^1]).Distinct());
 
         // Refused where the question has no meaning.
-        Assert.Contains("was made from nothing", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, "shipped", null, null, null)).Message);
+        Assert.Contains("shipped is the baseline of exam 'axes-answers'", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, "shipped", null, null, null)).Message);
         Assert.Contains("against itself", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, "rewritten", "rewritten", null, null)).Message);
         Assert.Contains("not a configuration of exam 'axes-answers' (shipped, rewritten, terse-two, long, rewritten-long)", Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, exam, "prompt=rewritten", null, null, null)).Message);
     }
 
     [Fact]
-    public void ALabel_SelectsConfigurations_EachComparedWithWhatItWasMadeFrom_AndNoNumberIsTakenAcross()
+    public void ALabel_SelectsConfigurations_EachComparedWithTheBaseline_AndNoNumberIsTakenAcross()
     {
         var (repo, exam) = Graded();
         // length=long is carried by long and by rewritten-long (its own); guide=shipped is inherited by terse-two and long.
         var labelled = Answers.CompareLabelled(repo.Root, exam, ["length=long"], null, null);
-        Assert.Equal([("long", "shipped"), ("rewritten-long", "rewritten")], labelled.Comparisons.Select(c => (c.Configuration, c.Against)));
+        Assert.Equal([("long", "shipped"), ("rewritten-long", "shipped")], labelled.Comparisons.Select(c => (c.Configuration, c.Against)));
         Assert.Empty(labelled.NotCompared);
         var shipped = Answers.CompareLabelled(repo.Root, exam, ["guide=shipped"], "returns", null);
         Assert.Equal(["terse-two", "long"], shipped.Comparisons.Select(c => c.Configuration));
         Assert.All(shipped.Comparisons, c => Assert.Equal("returns", c.Scenario));
-        Assert.StartsWith("shipped: made from nothing", Assert.Single(shipped.NotCompared));
+        Assert.StartsWith("shipped: the exam's baseline", Assert.Single(shipped.NotCompared));
         Assert.Contains("no configuration of exam 'axes-answers' carries guide=none", Assert.Throws<AuspexException>(() => Answers.CompareLabelled(repo.Root, exam, ["guide=none"], null, null)).Message);
 
         // As it is written out: each answer whole, and nothing beside them but which label and what was not compared.

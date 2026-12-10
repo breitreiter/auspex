@@ -36,9 +36,8 @@ static class ComparePage
         };
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">comparison</span>")
             .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\"><a href=\"{E(cell.Configuration.Address)}\" style=\"color:inherit;text-decoration:none\">{E(mine)}</a> <span class=\"dim regular\">vs</span> <a href=\"{E(cell.Against.Address)}\" style=\"color:inherit;text-decoration:none\">{E(other)}</a></h1>{light}</div>");
-        // Where neither was made from the other there is no given order: the same page, read from the other side.
-        var wholes = exam.Configurations.Wholes;
-        if (wholes[mine].From != other && wholes[other].From != mine)
+        // Where neither is the exam's baseline there is no given order: the same page, read from the other side.
+        if (exam.Baseline != other && exam.Baseline != mine)
             page.Append($"<a class=\"small\" href=\"{AnswerPages.Q($"/{e.Id}/compare", ("configuration", other), ("against", mine), ("scenario", cell.Scenario))}\">Read it the other way: {E(other)} vs {E(mine)}</a>");
         page.Append("<dl class=\"facts\">")
             .Append(answer.Differs.Count == 0 ? "" : Fact("Differs in", $"<span class=\"mono\">{E(string.Join("; ", answer.Differs))}</span>"))

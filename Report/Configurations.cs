@@ -37,18 +37,18 @@ record Comparison(string Configuration, string Against, List<ComparedCell> Cells
 
 /// <summary>
 /// stats.json. Configurations are the exam's, each in each scenario; Labels is each label key with its values and how many
-/// configurations carry each. Comparisons are each configuration made from another, against it. Judges are the endpoints
+/// configurations carry each. Comparisons are each configuration against the exam's baseline, which Baseline names (none when the exam names none). Judges are the endpoints
 /// whose verdicts the tries hold, each with the checks it graded, when any check asks a model.
 /// </summary>
 record ConfigurationsFile(string Schema, string Exam, bool Chained, List<Scenario> Scenarios, Dictionary<string, Dictionary<string, int>> Labels, List<StageInfo> Stages, List<ConfigurationRow> Configurations,
-    List<Comparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null, List<UncommittedTries>? Uncommitted = null, List<StartedDifferently>? StartedDifferently = null, PracticeMade? Practice = null, List<KeptTries>? Kept = null, List<OtherRunnerTries>? OtherRunner = null);
+    List<Comparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null, List<UncommittedTries>? Uncommitted = null, List<StartedDifferently>? StartedDifferently = null, PracticeMade? Practice = null, List<KeptTries>? Kept = null, List<OtherRunnerTries>? OtherRunner = null, string? Baseline = null);
 
 /// <summary>The practice tries (`run --practice`) the exam has: how many tries, and of which configurations. In no number; said so that nobody wonders where they went.</summary>
 record PracticeMade(int Tries, List<string> Configurations);
 
 static class Configurations
 {
-    public const string Schema = "configurations/2";
+    public const string Schema = "configurations/3";
     const double Alpha = 0.05;
 
     /// <summary>Each label key the exam's configurations carry, with its values and how many configurations carry each: a mistyped label shows here as a value of one.</summary>
@@ -87,13 +87,13 @@ static class Configurations
                 standing.GetValueOrDefault(c.Key), ungraded.Count(u => u.Configuration == c.Key), retired.GetValueOrDefault(c.Name));
         }).ToList();
 
-        // Each configuration made from another, against it: the one comparison its author asked for by writing `from`.
-        var comparisons = set.Wholes.Values.Where(w => w.From is not null)
-            .Select(w => Compare(exam, byKey, w.Name, w.From!, moves: moves, uncommitted: uncommitted, starts: starts, kept: kept, otherRunner: otherRunner)).ToList();
+        // Each configuration against the exam's baseline, whatever the two differ in; none when the exam names no baseline.
+        var comparisons = set.Wholes.Values.Where(w => exam.Baseline is not null && w.Name != exam.Baseline)
+            .Select(w => Compare(exam, byKey, w.Name, exam.Baseline!, moves: moves, uncommitted: uncommitted, starts: starts, kept: kept, otherRunner: otherRunner)).ToList();
 
         var methods = "A configuration is whole: who does the work, what it sets and the files it lays, under one name. A try is one configuration in one scenario, once through that scenario's stages in one workspace, and gives two numbers: "
             + "the correctness checks it held, and its flagged steps (the steps inside any friction point). "
-            + "A configuration made from another is compared with it, try against try, in each scenario, by the Mann–Whitney test with an exact two-sided p. "
+            + "Every configuration is compared with the exam's baseline, the one configuration its author named as the standard to beat, try against try, in each scenario, by the Mann–Whitney test with an exact two-sided p. "
             + "Where more than one scenario was compared they are also read as one, by the van Elteren test: a try is ranked only against tries made in the same scenario, "
             + "so the scenarios may differ from each other without that counting as a difference between the configurations. Reading them as one assumes the difference is the same kind of thing in each; the scenarios are always shown. "
             + "Where the scenarios point different ways the comparison is better here, worse there, and they are not read as one. "
@@ -105,7 +105,7 @@ static class Configurations
                 predictions is { Count: > 0 } ? PredictionOutcomes.Compute(exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null,
                 uncommitted.Count > 0 ? uncommitted : null, starts.Spread.Count > 0 ? starts.Spread : null,
                 Bank.Practice(root, exam) is { Count: > 0 } practice ? new PracticeMade(practice.Select(a => a.Try).Distinct().Count(), practice.Select(a => a.Configuration).Distinct().ToList()) : null,
-                kept.Count > 0 ? kept : null, otherRunner.Count > 0 ? otherRunner : null), friction);
+                kept.Count > 0 ? kept : null, otherRunner.Count > 0 ? otherRunner : null, exam.Baseline), friction);
     }
 
     /// <summary>The tries, by configuration and number, with a completed stage that holds no grade under the standard as it is now.</summary>
@@ -362,7 +362,7 @@ static class Configurations
         }
         if (stats.Comparisons.Count > 0)
         {
-            md.AppendLine().AppendLine("## Against what each was made from").AppendLine();
+            md.AppendLine().AppendLine($"## Against the baseline, {stats.Baseline}").AppendLine();
             foreach (var c in stats.Comparisons)
             {
                 md.AppendLine($"**{c.Sentence}**").AppendLine();

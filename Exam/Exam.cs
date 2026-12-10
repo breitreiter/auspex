@@ -127,7 +127,7 @@ record OracleDef(string? Judge = null, int? Turns = null)
 /// </summary>
 record ExamDef(string? Id, JsonNode? Arms, Hooks? Hooks, Grading? Grading, ExamNb? Nb = null, Dictionary<string, JsonNode?>? Labels = null, JsonNode? Tags = null, string? Description = null, HarborDef? Harbor = null, Limits? Limits = null, OracleDef? Oracle = null, SurfaceDef? Surface = null, int? Tries = null, string? Fixture = null, List<StageDef>? Stages = null, bool? Chained = null,
     JsonNode? Axes = null, Dictionary<string, ConfigurationDef?>? Configurations = null, JsonNode? Exclude = null, Dictionary<string, ParamDef>? Params = null,
-    Dictionary<string, ScenarioDef?>? Scenarios = null);
+    Dictionary<string, ScenarioDef?>? Scenarios = null, string? Baseline = null);
 
 /// <summary>
 /// What the exam is testing, inside a fixture that holds much else: the tools, commands, docs and hosts that are the
@@ -265,6 +265,8 @@ sealed class Exam
     public Grading Grading => Def.Grading!;
     /// <summary>How many tries every configuration the exam names should have.</summary>
     public int Tries => Def.Tries ?? 1;
+    /// <summary>The one configuration every other is measured against by default: the current standard, however the author defines it for this exam. Null when the exam names none, and then nothing is compared by default. In no part of a try's record.</summary>
+    public string? Baseline => Def.Baseline;
 
     /// <summary>An exam is judged when any check an attempt can carry asks a model (decide or judge); there is no marker to declare.</summary>
     public bool Judged => AllChecks().Any(c => Checks.AsksAModel(c.Spec));
@@ -441,6 +443,12 @@ sealed class Exam
                 if (who.Count == 0) ValidateWho(configurations!.AssistantOf(configurations.Named(w.Name)[0]), Add);
             }
             if (problems.Count == before) assistants.AddRange(configurations!.Units.Select(configurations.AssistantOf));
+        }
+        // The baseline is one configuration of the exam, and one still being run.
+        if (def.Baseline is { } baseline && def.Configurations is { } declared)
+        {
+            if (!declared.ContainsKey(baseline)) problems.Add(new Problem(rel(examFile), "baseline", $"'{baseline}' is not a configuration of this exam; declared: {string.Join(", ", declared.Keys)}. The baseline is the one configuration every other is compared with by default"));
+            else if (Retired.Load(dir).TryGetValue(baseline, out var gone)) problems.Add(new Problem(rel(examFile), "baseline", $"'{baseline}' is retired ({gone.Since}: {gone.Reason}), so it gets no new tries and cannot be what the others are compared with: name another as the baseline; or take this line out, bring it back (`auspex retire {examId} {baseline} --bring-back`) and name it again"));
         }
         // A check's `when` says which configurations and scenarios it applies in: it names only what the exam declares.
         var conditioned = (def.Grading?.Checks ?? []).Select(k => (File: rel(examFile), Field: $"grading.checks.{k.Key}.when", k.Value))

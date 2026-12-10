@@ -25,8 +25,8 @@ auspex report readme-answers     # then open reports/readme-answers/explore/summ
 What to expect: both configurations get the first three right. On the last three,
 `as-shipped` can only guess, and the report shows how often a guess is
 wrong. That gap is the point: a change to the documentation, measured
-try against try, as how many of a try's six answers were right. `for-scripts` is made `from` `as-shipped`,
-so the report gives it against `as-shipped` from the first run.
+try against try, as how many of a try's six answers were right. `as-shipped` is the exam's `baseline`,
+so the report gives `for-scripts` against it from the first run.
 
 **Cost.** 48 requests, each a few thousand tokens. On Gemini's free tier
 that is free; free-tier requests may be used by Google to improve its

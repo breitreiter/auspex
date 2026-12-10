@@ -17,6 +17,7 @@
       "setup": "../code-change/hooks/ensure-model.sh"
     }
   },
+  "baseline": "qwen",
   "configurations": {
     "qwen": {
       "from": "qwen-revised",

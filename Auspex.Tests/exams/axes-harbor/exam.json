@@ -21,6 +21,7 @@
    "prompt": "MOCK:tool=bash cat /etc/toolchain"
   }
  ],
+ "baseline": "shipped",
  "configurations": {
   "shipped": {
    "route": "harbor",

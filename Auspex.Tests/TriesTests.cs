@@ -62,6 +62,7 @@ public class TriesTests
                 { "a": { "provider": "Mock", "model": "mock" },
                   "b": { "from": "a", "harness": "nb", "note": "the same as a in all it does, with nb's harness said outright" } }
                 """);
+            e["baseline"] = "a";
         });
         repo.Run("smoke");
         var exam = repo.LoadExam("smoke");
@@ -98,7 +99,7 @@ public class TriesTests
 
         // As run, the two are the same: every try holds every correctness check, with the same friction.
         var (same, friction) = Report(repo, exam);
-        Assert.Equal(("configurations/2", 4, "a"), (same.Schema, same.Configurations[0].CorrectnessChecks, same.Configurations[1].From));
+        Assert.Equal(("configurations/3", 4, "a"), (same.Schema, same.Configurations[0].CorrectnessChecks, same.Configurations[1].From));
         Assert.Equal(["exit_ok", "says-expected"], same.Stages[0].CorrectnessChecks);
         Assert.All(same.Configurations, c => Assert.Equal((4, 4, 0, new Spread(4, 4, 4)), (c.Tries!.Tries, c.Tries.Passed, c.Tries.Lost, c.Tries.Held)));
         var cell = Assert.Single(Assert.Single(same.Comparisons).Cells);
@@ -167,7 +168,7 @@ public class TriesTests
         var dir = Path.Combine(repo.Root, "reports", "smoke", "explore");
         Assert.Equal(["friction.json", "results.jsonl", "stats.json", "summary.md"], Directory.GetFiles(dir).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         var stats = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "stats.json")))!;
-        Assert.Equal("configurations/2", stats["schema"]!.GetValue<string>());
+        Assert.Equal("configurations/3", stats["schema"]!.GetValue<string>());
         Assert.Equal(2, stats["configurations"]![0]!["tries"]!["rows"]![0]!["stages"]!.AsArray().Count);
         Assert.Equal("friction-rollup/1", JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "friction.json")))!["schema"]!.GetValue<string>());
         Assert.Equal(4, File.ReadAllLines(Path.Combine(dir, "results.jsonl")).Length);

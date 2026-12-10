@@ -106,14 +106,14 @@ static class ExamPage
         {
             var counted = c.Tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
             var from = FromOf(stats, c);
-            var whole = c.From is null;
+            var whole = AgainstOf(stats, c) is null;
             var (mark, answer, cell, against) = Standing(root, exam, stats, c);
             var made = $"{c.Made} of {c.Wanted} {(c.Wanted == 1 ? "try" : "tries")}{(c.Lost > 0 ? $" · {c.Lost} lost" : "")}{(c.NotGraded > 0 && counted.Count > 0 ? $" · {c.NotGraded} not yet graded" : "")}";
             page.Append($"<div class=\"row ra{(i == 0 ? " first" : "")}\" style=\"padding:14px 0\" data-labels=\"{E(System.Text.Json.JsonSerializer.Serialize(c.Labels.SelectMany(l => l.Value.Select(v => $"{l.Key}={v}"))))}\"><span class=\"who\">")
                 // Ticked, a configuration is one side of a comparison of the reader's choosing (page.js); one with no counted try has nothing to compare.
                 // What it was made from and its labels follow the name; what it says in words is the name's title. Auspex's verdict is not marked here:
                 // the cells colour a confirmed change and the ticks open any comparison; a mark saying why there is nothing to compare stays.
-                .Append($"<span class=\"pick\">{(counted.Count > 0 ? $"<wa-checkbox size=\"small\" data-pick=\"{E(c.Name)}\"{(c.From is { } parent ? $" data-from=\"{E(parent)}\"" : "")} aria-label=\"Compare {E(c.Name)}\"></wa-checkbox>" : "")}<a class=\"name\" href=\"{ConfigurationAt(e.Id, c.Key)}\" title=\"{E(c.Says)}\">{Breakable(c.Name)}</a></span>{mark}")
+                .Append($"<span class=\"pick\">{(counted.Count > 0 ? $"<wa-checkbox size=\"small\" data-pick=\"{E(c.Name)}\"{(AgainstOf(stats, c) is { } parent ? $" data-from=\"{E(parent)}\"" : "")} aria-label=\"Compare {E(c.Name)}\"></wa-checkbox>" : "")}<a class=\"name\" href=\"{ConfigurationAt(e.Id, c.Key)}\" title=\"{E(c.Says)}\">{Breakable(c.Name)}</a></span>{mark}")
                 .Append(c.From is null && c.Labels.Count == 0 ? "" : $"<span class=\"made\">{(c.From is { } made_ ? $"<span class=\"small dim nowrap\">from {E(made_)}</span>" : "")}{Labels(c)}</span>")
                 .Append($"<span class=\"small dim num\">{made}</span>")
                 .Append("</span>");
@@ -123,8 +123,8 @@ static class ExamPage
         }
         if (named.Count(c => c.Retired is null && c.Tries?.Rows.Any(t => t.Invalid is null) == true) > 1)
             page.Append($"<div class=\"row\" style=\"display:flex;gap:14px;align-items:center;border-top-color:var(--rule)\"><wa-button id=\"compare\" size=\"small\" appearance=\"outlined\" disabled data-to=\"{U($"/{e.Id}/compare")}\">Compare</wa-button><span id=\"compare-hint\" class=\"small dim\" aria-live=\"polite\">Tick two configurations to compare them.</span></div>");
-        if (named.Any(c => c.From is not null))
-            page.Append("<div class=\"row note\" style=\"border-top-color:var(--rule)\">Each cell is the change vs the configuration it was made from, in the same scenario, then the median. The strip is centred on that configuration's median: a dot is one try, placed by how far it is from that median, from 200% less to 200% more, and a hollow dot is further out than that. The band is that configuration's own spread. Colour means the change is confirmed.</div>");
+        if (stats.Baseline is not null)
+            page.Append("<div class=\"row note\" style=\"border-top-color:var(--rule)\">Each cell is the change vs the exam's baseline, in the same scenario, then the median. The strip is centred on the baseline's median: a dot is one try, placed by how far it is from that median, from 200% less to 200% more, and a hollow dot is further out than that. The band is that configuration's own spread. Colour means the change is confirmed.</div>");
         // The retired ones are out of the main list and one click away, each with its reason: nothing about them is deleted.
         if (named.Where(c => c.Retired is not null).ToList() is { Count: > 0 } retired)
         {
@@ -163,17 +163,20 @@ static class ExamPage
         name.Contains('.') ? string.Join(".<wbr>", name.Split('.').Select(part => $"<span class=\"nowrap\">{E(part)}</span>")) : E(name);
 
     /// <summary>
-    /// A configuration's standing against the one it was made from, as auspex compares them: the mark (no tries yet, or
+    /// A configuration's standing against the exam's baseline, as auspex compares them: the mark (no tries yet, or
     /// why it is not compared; never the verdict), auspex's answer, this row's scenario of it, and the other's name.
     /// </summary>
+    /// <summary>What a configuration is compared with by default: the exam's baseline. Null for the baseline itself and when the exam names none.</summary>
+    internal static string? AgainstOf(P.ConfigurationsFile stats, P.ConfigurationRow c) => stats.Baseline is { } baseline && baseline != c.Name ? baseline : null;
+
     internal static (string Mark, P.ComparisonAnswer? Answer, P.CellAnswer? Cell, string Against) Standing(string root, P.Exam exam, P.ConfigurationsFile stats, P.ConfigurationRow c)
     {
         var from = FromOf(stats, c);
         var counted = c.Tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
-        // Auspex's own comparison of this configuration with the one it was made from: the verdict, and each measure.
-        var (answer, refused) = c.From is null || from is null || counted.Count == 0 ? (null, null) : Measured.Compare(root, exam, key => key == "configuration" ? c.Name : null, now: true);
+        // Auspex's own comparison of this configuration with the baseline: the verdict, and each measure.
+        var (answer, refused) = AgainstOf(stats, c) is null || from is null || counted.Count == 0 ? (null, null) : Measured.Compare(root, exam, key => key == "configuration" ? c.Name : null, now: true);
         var cell = Own(answer, c.Key);
-        var against = c.From ?? c.Name;
+        var against = AgainstOf(stats, c) ?? c.Name;
 
         var mark = counted.Count == 0 ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\">{(c.NotGraded > 0 ? "not yet graded" : "no tries yet")}</wa-badge>"
         : refused is not null ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\" title=\"{E(refused)}\">not compared{(c.NotGraded > 0 ? $" · {c.NotGraded} not yet graded" : "")}</wa-badge>"
@@ -183,13 +186,13 @@ static class ExamPage
     }
 
     /// <summary>
-    /// The row a configuration's strips are centred on: the one it was made from, in the same scenario, or itself when
-    /// it was made from nothing. Null when that one has no tries.
+    /// The row a configuration's strips are centred on: the exam's baseline, in the same scenario, or itself when
+    /// it is the baseline or the exam names none. Null when that one has no tries.
     /// </summary>
     internal static P.ConfigurationRow? FromOf(P.ConfigurationsFile stats, P.ConfigurationRow c) =>
-        stats.Configurations.FirstOrDefault(k => k.Name == (c.From ?? c.Name) && P.Scenarios.Split(k.Key).Scenario == P.Scenarios.Split(c.Key).Scenario && k.Tries is { Tries: > 0 });
+        stats.Configurations.FirstOrDefault(k => k.Name == (AgainstOf(stats, c) ?? c.Name) && P.Scenarios.Split(k.Key).Scenario == P.Scenarios.Split(c.Key).Scenario && k.Tries is { Tries: > 0 });
 
-    /// <summary>One measure of one configuration: the change against the one it was made from and the median, over a strip centred on that one's median; with none, the median and the range.</summary>
+    /// <summary>One measure of one configuration: the change against the baseline and the median, over a strip centred on that one's median; with none, the median and the range.</summary>
     internal static string Cell(Column column, List<P.TryRow> counted, P.ConfigurationRow? live, bool isLive, P.CellAnswer? cell, string against, bool labelled = false)
     {
         var head = labelled ? $"<span class=\"label\">{E(column.Name)}</span>" : "";

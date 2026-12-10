@@ -24,7 +24,7 @@ and what each part becomes.
 | a variant's bundle | an arm's bundle | the configuration's `files`, or a tree parameter it sets |
 | attempt | sample, cell | a try is every stage once; an attempt is one stage of it |
 | the bank | experiment, `runs/<id>/` | the bank, `bank/<exam>/tries/<try id>/` |
-| the live variant | baseline | nothing is live: a configuration is compared with the one it was made `from` |
+| the live variant | baseline | the exam's `baseline`: the one configuration every other is compared with |
 
 ## The files
 
@@ -42,7 +42,7 @@ and what each part becomes.
 | `bundle: {path}` or `{git, rev, paths}` | `files: {…}` (laid over the checkout), or `set: {NAME: {…}}` for a tree a service or the program reads |
 | `attempts` | `tries`: how many tries every configuration should have |
 | `hooks.variant`, `hooks.attempt` | `hooks.configuration`, `hooks.try` |
-| `live.json`, `auspex live` | `"from": "<the one it is compared with>"` on each configuration that was compared with the live one |
+| `live.json`, `auspex live` | `"baseline": "<the one the others are compared with>"` on the exam |
 | `--variant`, `--tasks` | `--configuration <name>`, `--label key=value`; a stage is never run alone |
 
 In `program.nb`, `{{variant}}` is `{{configuration}}`, and `{{bundle}}`
@@ -71,10 +71,11 @@ and the files it lays, under the name it had.
 - **They differed in one thing** (two versions of the docs, on one
   agent): write the one that ships whole, and the other
   `{"from": "<the first>", …}` with only what changes and a `note`
-  saying what that is.
+  saying what that is. Name the one that ships as the exam's `baseline`.
 - **They were different agents and models:** a configuration each, whole.
-  None is made `from` another, and `auspex compare <exam> <one> <other>`
-  compares any two.
+  None is made `from` another. Name one as the `baseline` and the others
+  are compared with it; `auspex compare <exam> <one> <other>` compares
+  any two.
 - **They were a hand-written grid** (two doc sets on two models): four
   configurations, each changed one `from` its own model's unchanged one.
   A label says which share a change (`"labels": {"docs": "rewritten"}`),
@@ -98,7 +99,7 @@ configurations as one value on every axis. `auspex list <exam>` refuses
 | `axis: value` as a way to find it | `"labels": {"docs": "restructure"}` |
 | `exclude` | gone: an exam runs what it names |
 | `--value axis=value`, `--within` | `--configuration <name>`, `--label key=value`, `--scenario <id>` |
-| `auspex compare <exam> docs=restructure` | `auspex compare <exam> restructure`, against what it was made `from`, or a second name |
+| `auspex compare <exam> docs=restructure` | `auspex compare <exam> restructure`, against the exam's `baseline`, or a second name |
 | `AUSPEX_AXIS_<NAME>`, `{{axis.<name>}}` | a parameter the configuration sets (`AUSPEX_PARAM_<NAME>`, `{{param.NAME}}`), or its name (`AUSPEX_CONFIGURATION`) |
 | a check's `"when": "docs = none"` | `"when": "configuration = no-docs"` |
 | `combinations.json` | `built.json`: each configuration against the one it was made `from` |
@@ -149,8 +150,8 @@ Then two questions:
   fixture or the stage's own block.
 - **`run` makes what is named.** It no longer continues an interrupted
   run: a try that was lost is made again, whole.
-- **The report is by configuration**, each one made `from` another
-  against it. `auspex compare` and `auspex coverage` answer the same as JSON.
+- **The report is by configuration**, each one against the exam's
+  `baseline`. `auspex compare` and `auspex coverage` answer the same as JSON.
 
 ## The tries already made
 

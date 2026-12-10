@@ -5,7 +5,7 @@ Does a restructure of an API's documentation change what a coding agent builds f
 Claude Code on Sonnet implements one function at a time in a small shop's Python backend
 (`fixtures/tern-shop`), against Tern, an invented parcel carrier. Tern's sandbox API runs beside the agent at
 `localhost:8081`, the same in every configuration. Tern's docs site runs at `localhost:8080` and serves what the
-configuration sets (the fixture's `DOCS` parameter, a tree of pages under `values/docs/`). `restructure` and `no-docs` are made `from` `as-shipped`.
+configuration sets (the fixture's `DOCS` parameter, a tree of pages under `values/docs/`). `restructure` and `no-docs` are made `from` `as-shipped`, which is the exam's `baseline`.
 The three configurations differ only in that parameter:
 
 | `docs` | Docs |

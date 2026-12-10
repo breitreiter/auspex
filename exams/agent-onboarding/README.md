@@ -26,7 +26,7 @@ solve the onboarding in advance.
 | | |
 |---|---|
 | scenarios | three chatbot projects, each a fixture, with one request each (below): `toolshed`, `allotment`, `bikekitchen` |
-| configurations | `qwen-revised`: Qwen Code 0.25.2 on the local `qwen3-coder-next`, the free shakedown (`../code-change/hooks/ensure-model.sh` loads the model), given the revised skill. `sonnet-revised`: Claude Code 2.1.301 on `claude-sonnet-5-5`, hosted, its spend agreed first. `qwen` and `sonnet` are made from those with the skill as it was at the pinned revision (`SKILL_REV`). Labels: `assistant`, `skill`. Each runs in every scenario; a try is the one stage of its project |
+| configurations | `qwen-revised`: Qwen Code 0.25.2 on the local `qwen3-coder-next`, the free shakedown (`../code-change/hooks/ensure-model.sh` loads the model), given the revised skill. `sonnet-revised`: Claude Code 2.1.301 on `claude-sonnet-5-5`, hosted, its spend agreed first. `qwen` and `sonnet` are made from those with the skill as it was at the pinned revision (`SKILL_REV`). `qwen` is the exam's `baseline`: the pinned skill on the free model, which every other is compared with by default; each prediction names its own `against`. Labels: `assistant`, `skill`. Each runs in every scenario; a try is the one stage of its project |
 | tries | `tries: 3` in `exam.json`: 9 for each assistant |
 | wall | 45 minutes per stage (`limits.wall_ms`) |
 

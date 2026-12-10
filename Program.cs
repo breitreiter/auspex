@@ -21,10 +21,10 @@ static class Program
           friction <exam>        write friction.json beside each stage's trajectory: where it paid a cost the stage did not ask for; rules only, no model
           report <exam>          write reports/<exam>/explore/: results.jsonl, stats.json, friction.json and summary.md, stamped with what they were built from
           compare <exam> <configuration> [<other>]  as JSON (answer/2): one configuration against another, the other
-                                 defaulting to what the first was made from; scenario by scenario and read as one,
+                                 defaulting to the exam's "baseline"; scenario by scenario and read as one,
                                  what the two say differently, what was not run, when the tries were made and what
                                  so few could have shown. With --label <key=value> in place of a name: each
-                                 configuration so labelled against what it was made from, as a list of answers
+                                 configuration so labelled against the baseline, as a list of answers
           coverage <exam>        as JSON: every configuration in every scenario with the tries it has
           predict <exam> [name]  pin a prediction (exams/<exam>/predictions/<name>.json), recording the checks it was made
                                  under (when it was made is its own "written", required); run does this for a prediction
@@ -32,7 +32,7 @@ static class Program
           retire <exam> [configuration]  retire a named configuration with --reason "..." (kept in
                                  exams/<exam>/retired.json; commit it), or bring one back with --bring-back; with no
                                  configuration, list the retired. Nothing is deleted: `run` makes no new tries of it.
-                                 One that another configuration, not retired, was made from is refused unless --anyway
+                                 The exam's baseline is refused: name another first
           publish <exam> --dir <directory>  the exam as a viewer reads it, as a root of its own: its definition, fixtures,
                                  current tries' evidence and grades, this machine taken out of the records. A key's
                                  shape, or text auspex.json's publish.refuse names, refuses it (exit 1). Stops (exit 3)
@@ -40,7 +40,7 @@ static class Program
           setup                  set up providers and keys for this machine, job by job (needs a terminal)
 
         A try is current while every part of what it met is as it is today; one made before a part moved is stale, listed
-        and never counted. A configuration is whole and named in exam.json; one made "from" another is compared with it. run commits the exam,
+        and never counted. A configuration is whole and named in exam.json; each is compared with the one the exam names as its "baseline". run commits the exam,
         its fixtures and its runner as they are on disk under refs/auspex/<exam>/<log id> when the root is a git
         repository; tries made while some of those files are not committed are marked, and left out by publish.
 
@@ -67,7 +67,7 @@ static class Program
         --practice            run: a practice try of each configuration asked for, to be read: nothing stops it, and it is never counted
                               (graded and read for friction, listed by list, in no report, comparison or prediction)
                               publish: take the practice tries too, marked as such by their log entries
-        --anyway              retire: even when a configuration not retired was made from this one
+        --anyway              retire: does nothing now; the refusal it passed went when comparisons moved to the baseline
         --json                list: as list/1, each exam's scenarios, configurations and labels; retire: as retire/1, what was done
                               and what is retired now; publish: as publish/1; keep: as keep/1
         --dir <directory>     publish: where the published root is written; it may hold other published exams
@@ -82,7 +82,7 @@ static class Program
         NoWithin = "--within went with axes: a comparison is two configurations, made in each scenario. Hold it to one with --scenario <id>",
         NoResume = "there is no resume: `auspex run <exam>` makes the tries each configuration lacks, and a try a run lost is made again whole",
         NoTasks = "--tasks went with tasks: an exam is one job of stages, and a stage is never run alone",
-        NoLive = "`baseline` and --live went with arms, and nothing is live now: a configuration is compared with the one it was made `from`, or with the one named (`auspex compare <exam> <one> <other>`)";
+        NoLive = "`baseline` and --live went with arms, and nothing is live now: a configuration is compared with the one exam.json names as \"baseline\", or with the one named (`auspex compare <exam> <one> <other>`)";
 
     const string NoTo = "publish --to <viewer> is not built yet: `auspex publish <exam> --dir <directory>` writes the published root as files";
 

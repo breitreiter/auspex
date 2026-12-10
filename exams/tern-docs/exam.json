@@ -30,6 +30,7 @@
     }
   },
   "fixture": "tern-shop",
+  "baseline": "as-shipped",
   "configurations": {
     "as-shipped": {
       "agent": "claude-code",

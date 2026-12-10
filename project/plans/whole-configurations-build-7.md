@@ -520,6 +520,20 @@ tree of `from`, or by a Label, each with a cost).
   Prediction that relies on that needs the line.
 - **A retired Configuration cannot be the baseline.**
 
+**Built (2026-12-09).** `Exam.Baseline`, validated at load (a
+Configuration of the Exam, and not retired). The report, `compare`,
+`compare --label`, a Prediction's `against` and the viewer's rows as
+they stand all go by it, and `stats.json` names it
+(`configurations/3`). `retire` refuses the baseline; its refusal of a
+Configuration another was made `from` went, since nothing compares by
+`from` now, and `--anyway` does nothing. `agent-onboarding` names
+`qwen`, `tern-docs` and `readme-answers` name `as-shipped`; no Try of
+any went Stale. The other Exams name none yet, and so compare nothing
+by default: `code-change` (five agents, none made `from` another, so
+nothing was compared before either), and the gates and controls. Not
+done: `baseline` in `list --json`, which waits for the answers' next
+version with the tally.
+
 It moves the report's default comparisons, so `configurations/3`. On
 the canvas the Exam and Comparison artboards are redrawn with `qwen` as
 the baseline and the real numbers of `qwen-revised` against it. Seen

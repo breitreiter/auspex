@@ -45,6 +45,7 @@
    ]
   }
  },
+ "baseline": "shipped",
  "configurations": {
   "shipped": {
    "provider": "Mock",

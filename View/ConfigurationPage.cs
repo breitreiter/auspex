@@ -37,13 +37,13 @@ static class ConfigurationPage
         var stats = report.Stats;
         var named = stats.Configurations;
         var from = ExamPage.FromOf(stats, row);
-        var whole = row.From is null;
+        var whole = ExamPage.AgainstOf(stats, row) is null;
         var tries = row.Tries;
         var counted = tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
         var name = Named(c.Name, c.Key);
         var (answer, refused) = whole || from is null || counted.Count == 0 ? (null, null) : Measured.Compare(root, exam, q => q == "configuration" ? c.Name : null, now: true);
         var cell = ExamPage.Own(answer, c.Key);
-        var against = row.From ?? c.Name;
+        var against = ExamPage.AgainstOf(stats, row) ?? c.Name;
 
         var mark = refused is not null ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\" title=\"{E(refused)}\">not compared{(row.NotGraded > 0 ? $" · {row.NotGraded} not yet graded" : "")}</wa-badge>" : "";
         var made = (tries?.Rows ?? []).Select(t => t.Made).Where(m => m is not null).Select(m => m![..Math.Min(10, m!.Length)]).Distinct().Order().ToList();

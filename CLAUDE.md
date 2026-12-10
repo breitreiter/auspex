@@ -40,7 +40,7 @@ words in code, files, prose and the report, and no others for these things:
 | **check** | One yes-or-no grading question asked of a finished stage, declared on the exam, a fixture or a stage (a stage carries the union). Where it is listed sets its role: `correctness`, `integrity`, `quality`, or in no list an observation. |
 | **fixture** | The repository the work is done in and what "done" looks like in it; reused across exams. |
 | **scenario** | Where a Try runs: a Fixture and the Stages asked there. An Exam's Stages are grouped into its Scenarios, every Configuration runs in every one, and nothing is compared along them. An Exam with `fixture` and `stages` at the top has one, which has no name. |
-| **configuration** | What a try ran as, whole and under a name its author gives: who does the work, the parameters it sets, the files it lays. One made `from` another says only what it changes and is compared with it. Its identity is what it resolves to, by content. The exam runs the ones it names, each in every Scenario. |
+| **configuration** | What a try ran as, whole and under a name its author gives: who does the work, the parameters it sets, the files it lays. One made `from` another says only what it changes. Each is compared with the one the exam names as its `baseline`. Its identity is what it resolves to, by content. The exam runs the ones it names, each in every Scenario. |
 | **label** | A key and a value on a Configuration, for finding it: stored, printed, filtered on, never interpreted. In no hash, no hook, no template and no Check. |
 | **try** | One Configuration in one Scenario, run once through every Stage of that Scenario, with the evidence. Several per configuration, because the agent is stochastic. |
 | **attempt** | One stage of one try (`bank/<exam>/tries/<try id>/stages/<i>-<stage>/`). |
@@ -71,7 +71,7 @@ with what each becomes, since 0.4 to 0.6 were public; `AUSPEX_AXIS_*` is
 not set. A Try filed under a key of that time (`docs=none,assistant=sonnet`)
 is read as the Configuration that lists the key under `was`
 (`Scenarios.Reader`). Nothing is Live: what a Configuration is compared
-with is what it was made `from`, or the second name given.
+with is the Exam's baseline (below), or the second name given.
 
 **There is one shape** (slice 7 of `axes-build.md`, 2026-11-27). Tasks as files, variants, bundles, `live.json`, `--variant`,
 `--tasks`, `auspex live`, the continuation of an interrupted run, and the
@@ -156,10 +156,10 @@ in the order the verbs run them. Every file is one concern:
 | `Exam/Tree.cs` | a directory's files minus excluded names, and their content hash (fixtures and a value's files); `Tree.Litter`, the tool caches (`__pycache__`, `.pytest_cache`, …) no walk, hash or compile copy ever takes, since git ignores them and they differ by machine |
 | `Exam/Configuration.cs` | an exam's `configurations` in `exam.json` (`project/plans/whole-configurations.md`): each as written (`ConfigurationDef`: who does the work, `set`, `files`, `from`, `note`, `why`, `labels`, `was`), resolved along its chain of `from` (`Whole`, with the hash that is its identity), and as a unit in each Scenario (`Configuration`: `Name`, `Scenario`, `Key`); the refusals; parameters (`ConfigurationSet.Params`) and the files a configuration lays over the checkout (`Overlays`); who does the work (`AssistantOf`); what one says in words (`Says`) and what two say differently (`Differs`); a check's `when` (`When`: `configuration` or `scenario`) |
 | `Exam/Built.cs` | `exams/<exam>/built.json` (`built/1`), written by `build` and nothing else: for each configuration in each scenario, the paths its starting workspace adds, changes and removes against the one it was made `from` (for one made from nothing, the paths two builds of it disagree on); what holds today (`Built.Stand`). Committed with the exam and in no hash. Whether anyone read a change against the configuration's note is recorded nowhere, on purpose |
-| `Exam/Predictions.cs` | `exams/<exam>/predictions/<name>.json`: one configuration of the exam, what it is compared with (`against`, or what it was made `from`), and the changes expected, each a check or a metric (`held`, `flagged_steps`, `tool_calls`, `tokens`, `duration`) with `more` or `less`; validation; when it was made (`written`, its author's, required: a date or a time in UTC); the pin (`Predictions.Stamp`: each stage's standard when Auspex first saw it, set once). Committed with the exam and in no hash |
+| `Exam/Predictions.cs` | `exams/<exam>/predictions/<name>.json`: one configuration of the exam, what it is compared with (`against`, or the exam's baseline), and the changes expected, each a check or a metric (`held`, `flagged_steps`, `tool_calls`, `tokens`, `duration`) with `more` or `less`; validation; when it was made (`written`, its author's, required: a date or a time in UTC); the pin (`Predictions.Stamp`: each stage's standard when Auspex first saw it, set once). Committed with the exam and in no hash |
 | `Exam/Kept.cs` | `exams/<exam>/kept.json` (`kept/1`), written by `auspex keep` (the author's word, with a reason) and by `auspex build` (measurement): for a part of what a try met, a record that holds `then` matches an exam that holds `now`, for every configuration or for the one it names; entries chain (`Kept.Through`); the current tries matched only so, with the sentence that travels with them (`Kept.Of`); entries that no longer apply (`Kept.Idle`). Committed with the exam and in no hash |
 | `Run/Stop.cs` | the stop: what `run` and `publish` say, and exit 3 (`AuspexStop`), when a configuration asked for has tries and none matches what the exam is now (`Stop.Of`): the parts that moved with the tries by configuration, and the three answers |
-| `Exam/Retired.cs` | `exams/<exam>/retired.json`: the configurations retired, each with its reason and date (`auspex retire`, `--bring-back`). Committed with the exam and in no hash. Nothing is deleted: `run` makes no new tries of one (`Verbs.ForRun`) and the main lists leave it out; one that another, not retired, was made `from` is refused short of `--anyway`; `retire --json` answers as `retire/1` (`RetireAnswer`) |
+| `Exam/Retired.cs` | `exams/<exam>/retired.json`: the configurations retired, each with its reason and date (`auspex retire`, `--bring-back`). Committed with the exam and in no hash. Nothing is deleted: `run` makes no new tries of one (`Verbs.ForRun`) and the main lists leave it out; the exam's baseline is refused; `retire --json` answers as `retire/1` (`RetireAnswer`) |
 | `Run/Runner.cs` | `run`: where each configuration stands (`Standing`), then the tries it lacks made, each whole: every applicable stage in one workspace, restored between stages unless chained; a lost try made again under the next number, never continued; the log entry (`log/<id>/entry.json`), `exams-seen/` and each stage's manifest, hooks, nb as a subprocess, a try through Harbor |
 | `Run/Starts.cs` | where a try started (`start/1`): a checkout's committed files (`Starts.OfCheckout`) or a task's compiled `environment/` as one hash (`Starts.OfContext`, the relay's host directory read as a fixed word), each start's files kept once in `bank/<exam>/starts/`, the configurations whose current tries began from several (`Starts.Spread`), what differs between two (`Starts.Between`); `build` lists files through it too |
 | `Run/Snapshot.cs` | the run's snapshot: the exam's directory, its fixtures and its runner as they are on disk, committed under `refs/auspex/<exam>/<log id>` with an index of its own (`GIT_INDEX_FILE`), ignored files taken, `Tree.Litter` and `source.exclude` not; none outside a repository |
@@ -199,9 +199,9 @@ in the order the verbs run them. Every file is one concern:
 | `Report/Results.cs` | `results.jsonl` rows, one per stage of every current try read |
 | `Report/Stamp.cs` | the report's stamp (`built_from`: the runs' log entries, hashes, current and stale counts, mixed conditions) |
 | `Report/Tries.cs` | a configuration's tries as the unit: per try the correctness checks held and the flagged steps, per stage and per check the tallies, what recurs in friction (`friction-rollup/1`); Mann–Whitney exact (`MannWhitneyP`) and the smallest p two counts of tries allow (`MinP`) |
-| `Report/Configurations.cs` | the report (`stats.json` as `configurations/2`, `summary.md`): each configuration in each scenario, the labels they carry (`LabelCounts`), the judges whose verdicts the tries hold, and `Compare`, the one place a configuration is compared with another (Mann–Whitney in each scenario, van Elteren across them, "better here, worse there" when they disagree) |
+| `Report/Configurations.cs` | the report (`stats.json` as `configurations/3`, `summary.md`): each configuration in each scenario, the labels they carry (`LabelCounts`), the judges whose verdicts the tries hold, and `Compare`, the one place a configuration is compared with another (Mann–Whitney in each scenario, van Elteren across them, "better here, worse there" when they disagree) |
 | `Report/PredictionOutcomes.cs` | how each change a prediction expects came out against the tries, as a sentence, a miss as plainly as a hit; `post hoc` when tries were made before it was written, and whether the standard moved since |
-| `Report/Answers.cs` | `compare` and `coverage`: what Auspex answers an agent, as JSON (`answer/2`), from `Configurations.Compare` and the bank; `CompareLabelled`, each configuration carrying a label against what it was made from; an answer's cautions, its tries' addresses and its `as_of`. Auspex does no decision support (`project/plans/axes.md`, decision 17): these recommend nothing |
+| `Report/Answers.cs` | `compare` and `coverage`: what Auspex answers an agent, as JSON (`answer/2`), from `Configurations.Compare` and the bank; `CompareLabelled`, each configuration carrying a label against the exam's baseline; an answer's cautions, its tries' addresses and its `as_of`. Auspex does no decision support (`project/plans/axes.md`, decision 17): these recommend nothing |
 | `exams/smoke/` | Auspex's own exam: every stage scripts nb's Mock provider; two configurations (`a`, and `b`, which lays files over the checkout), configuration and try hooks |
 | `exams/code-change/` | the first real exam: three changes in three repositories (three Scenarios, each a Fixture and its one Stage), acceptance tests, reference solutions; five assistants through Harbor (nb, Qwen Code, Claude Code on Haiku and on Sonnet, Codex), each named in each repository |
 | `exams/gate/` | the deterministic gate: nb on Mock bare and through Harbor (two configurations, `nb-bare` and `nb-harbor`), five stages; `GateTests` (with `AUSPEX_GATE`) asserts they agree |
@@ -248,8 +248,16 @@ The directories are for reading, not for namespaces: everything is
 - **`from` is how a Configuration is written, never what it is** (slice 6). The chain is resolved once at load
   (`ConfigurationSet.Load` into `Whole`: who field by field, `set` name by name with `null` taking one back, `files`
   in chain order, labels key by key), and the hash, the record of parts, the hooks and the compiled task read the
-  `Whole`. `from` is read again only to say what to compare with (the report, `compare`'s default, a Prediction's
-  `against`, `build`'s base, `retire`'s refusal).
+  `Whole`. `from` is read again only by `build`, for its base. It never says what to compare with: that is the Exam's
+  baseline.
+- **An Exam has exactly one baseline** (the user, 2026-12-09; `project/plans/whole-configurations-build-7.md`).
+  `baseline` in `exam.json` names one Configuration: the current standard, however the author defines it, the one to
+  beat (`Exam.Baseline`). Every other Configuration is compared with it by default, whatever the two differ in: the
+  report's comparisons (`stats.json` names it, `configurations/3`), `compare`'s default and `compare --label`, a
+  Prediction's `against`, the viewer's rows (`ExamPage.AgainstOf`). An Exam that names none compares nothing by
+  default; there is no fallback to `from`. It is one field on the Exam and never a flag on a Configuration, so two
+  cannot be written. It is in no part of a Try's record, so changing it stales nothing. A retired Configuration
+  cannot be the baseline (`Exam.Load`), and `retire` refuses the baseline; `--anyway` does nothing now.
 - **`failed` is infrastructure; a bad transcript is `completed`.** A hook that
   exits non-zero or an nb startup error (exit 1, no `result` trailer) marks the
   stage's attempt failed with a reason, and a failed stage loses its try: nothing
@@ -515,7 +523,7 @@ The directories are for reading, not for namespaces: everything is
   compared with another, by name: try against try by Mann–Whitney on the correctness
   checks held and on flagged steps, in each Scenario and
   across them by van Elteren, "better here, worse there" when Scenarios
-  disagree. The report compares each Configuration made `from` another with it;
+  disagree. The report compares each Configuration with the Exam's baseline;
   `compare --label` is a list of such answers with no number across them. The report, `compare` and the viewer read that; nothing else
   compares. Fewer than 4 tries a side (or 3 against 5) can never confirm
   (`Tries.MinP` of two counts), and `run` says so. Once there are tries, what
@@ -832,7 +840,7 @@ The directories are for reading, not for namespaces: everything is
   Scenario of a comparison, `answer/2`) is its own word.
 - **Built to be built on** (`project/plans/remix.md`, 2026-11-27). Other people's code stands beside Auspex: it reads
   the files and calls the commands. Four rules keep what is built ready for that, before anything is promised: a new
-  file a person or a program may read carries a schema name and number (`answer/2`, `configurations/2`); a new verb can give
+  file a person or a program may read carries a schema name and number (`answer/2`, `configurations/3`); a new verb can give
   its answer as JSON and says what its exit codes mean; nothing new under `exams/` or `fixtures/` means something on
   this machine only (that belongs in `auspex.json`); and no new branch on `harbor.engine` outside `Run/Harbor.cs`,
   `Harbor/Compile.cs` and `Exam/Exam.cs`'s `HarborConfig`. The one engine is rootless podman on Arch and Ubuntu.

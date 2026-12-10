@@ -58,7 +58,7 @@ record ComparisonAnswer(string Schema, string Exam, string AsOf, string Address,
     string Verdict, bool? Confirmed, string Sentence, List<CellAnswer> Cells, Pooled? ReadAsOne, List<string> NotRun, Power? Power, Timing Timing,
     List<string> Cautions, List<string> OtherComparisons, int TriesSince, string Methods, List<PredictionReport>? Predictions = null);
 
-/// <summary>`auspex compare --label` (answer/2): each configuration carrying the label against what it was made from. The label only selects; no number is taken across the answers.</summary>
+/// <summary>`auspex compare --label` (answer/2): each configuration carrying the label against the exam's baseline. The label only selects; no number is taken across the answers.</summary>
 record ComparisonsAnswer(string Schema, string Exam, List<string> Label, List<ComparisonAnswer> Comparisons, List<string> NotCompared);
 
 /// <summary>One configuration in one scenario as `coverage` lists it: what it was made from, its labels, what it says, and its tries.</summary>
@@ -99,7 +99,7 @@ static class Answers
         current.Select(a => (a, Id: a.Entry.IdOf(a.Configuration, a.TryNumber))).Where(x => MadeAt(x.Id) is not null).Select(x => (x.a, x.Id!, MadeAt(x.Id)!.Value)).ToList();
 
     /// <summary>
-    /// One configuration against another, by name; against defaults to what the first was made from. In each scenario,
+    /// One configuration against another, by name; against defaults to the exam's baseline. In each scenario,
     /// or only the one given.
     /// </summary>
     public static ComparisonAnswer Compare(string root, Exam exam, string one, string? against, string? scenario, DateTime? asOf)
@@ -108,8 +108,10 @@ static class Answers
         string Known(string name) => set.Wholes.ContainsKey(name) ? name
             : throw new AuspexException($"{name}: not a configuration of exam '{exam.Id}' ({string.Join(", ", set.Names)})");
         one = Known(one);
-        against = against is not null ? Known(against) : set.Wholes[one].From
-            ?? throw new AuspexException($"{one} was made from nothing, so there is nothing it is compared with by default: say which, `auspex compare {exam.Id} {one} <other>` ({string.Join(", ", set.Names.Where(n => n != one))})");
+        against = against is not null ? Known(against)
+            : exam.Baseline is null ? throw new AuspexException($"exam '{exam.Id}' names no baseline, so there is nothing {one} is compared with by default: say which, `auspex compare {exam.Id} {one} <other>` ({string.Join(", ", set.Names.Where(n => n != one))}), or name one as \"baseline\" in exam.json")
+            : exam.Baseline == one ? throw new AuspexException($"{one} is the baseline of exam '{exam.Id}', which the others are compared with: say which, `auspex compare {exam.Id} {one} <other>` ({string.Join(", ", set.Names.Where(n => n != one))})")
+            : exam.Baseline;
         if (against == one) throw new AuspexException($"{one} against itself: there is nothing to compare");
         var now = DateTime.UtcNow;
         var at = asOf ?? now;
@@ -204,8 +206,8 @@ static class Answers
         if (power is { CouldConfirm: false }) cautions.Add(power.Note);
 
         // How many comparisons the exam's report holds beside this one: asked for one at a time, some will look confirmed by chance.
-        var others = set.Wholes.Values.Where(w => w.From is not null && !(w.Name == one && w.From == against))
-            .Where(w => Configurations.Compare(exam, byKey, w.Name, w.From!).Cells.Any(c => c.State == "compared")).Select(w => $"{w.Name} against {w.From}").ToList();
+        var others = set.Wholes.Values.Where(w => exam.Baseline is { } b && w.Name != b && !(w.Name == one && against == b))
+            .Where(w => Configurations.Compare(exam, byKey, w.Name, exam.Baseline!).Cells.Any(c => c.State == "compared")).Select(w => $"{w.Name} against {exam.Baseline}").ToList();
         if (others.Count > 0) cautions.Add($"The exam's report holds {others.Count} other comparison{(others.Count == 1 ? "" : "s")} with tries on both sides ({string.Join("; ", others)}). At p < 0.05 about one in twenty comparisons of things that do not differ is confirmed by chance.");
 
         var since = asOf is null ? 0 : all.Where(x => x.Made > at && keys.Contains(x.Attempt.Configuration)).Select(x => x.Id).Distinct().Count();
@@ -237,13 +239,13 @@ static class Answers
             predicted.Count > 0 ? predicted : null);
     }
 
-    /// <summary>Each configuration carrying every label given, against what it was made from: the label only selects, and each answer stands alone.</summary>
+    /// <summary>Each configuration carrying every label given, against the exam's baseline: the label only selects, and each answer stands alone.</summary>
     public static ComparisonsAnswer CompareLabelled(string root, Exam exam, List<string> labels, string? scenario, DateTime? asOf)
     {
         var chosen = exam.Configurations.Wholes.Values.Where(w => labels.All(f => Labels.Matches(w.Labels, f))).ToList();
         if (chosen.Count == 0) throw new AuspexException($"no configuration of exam '{exam.Id}' carries {string.Join(" and ", labels)}; `auspex list {exam.Id}` prints each label with its values");
-        return new ComparisonsAnswer(Schema, exam.Id, labels, chosen.Where(w => w.From is not null).Select(w => Compare(root, exam, w.Name, null, scenario, asOf)).ToList(),
-            chosen.Where(w => w.From is null).Select(w => $"{w.Name}: made from nothing, so compared with nothing by default").ToList());
+        return new ComparisonsAnswer(Schema, exam.Id, labels, chosen.Where(w => exam.Baseline is { } b && w.Name != b).Select(w => Compare(root, exam, w.Name, null, scenario, asOf)).ToList(),
+            chosen.Where(w => exam.Baseline is null || w.Name == exam.Baseline).Select(w => exam.Baseline is null ? $"{w.Name}: the exam names no baseline, so compared with nothing by default" : $"{w.Name}: the exam's baseline, which the others are compared with").ToList());
     }
 
     /// <summary>The exam's configurations by scenario, with the tries each has: where there is evidence and where there is none.</summary>
@@ -271,7 +273,7 @@ static class Answers
         return new CoverageAnswer(Schema, exam.Id, Iso(at), $"/{exam.Id}", rows, Configurations.LabelCounts(exam), stale,
             "Every configuration the exam names, in every scenario, with its counted tries as they stood at as_of: tries made, wanted, lost and stale, and when the first and the last were made. "
             + "A configuration with 0 tries is not run, never no difference. The list knows only what exists: a configuration nobody wrote is not a gap it can show. "
-            + "from is what a configuration was made from, and what it is compared with by default; says is derived from its definition; labels are what its author typed, for finding it, "
+            + "from is what a configuration was made from, which is how it is written and not what it is compared with (that is the exam's baseline); says is derived from its definition; labels are what its author typed, for finding it, "
             + "and labels at the top counts the configurations carrying each value, where a mistyped label shows as a value of one. "
             + "built is what `auspex build` measured it to add, change and remove in the starting workspace against what it was made from, absent when not built since either last changed. "
             + "retired on a configuration says it gets no new tries; the ones it has are still counted. "

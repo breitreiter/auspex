@@ -15,7 +15,7 @@ record ChangeDef(string? Check = null, string? Metric = null, string? Direction 
 
 /// <summary>
 /// A prediction as its file holds it. Configuration and Against name configurations of the exam; without Against it
-/// is what the configuration was made from.
+/// is the exam's baseline.
 /// Changes are what it expects. Written is its author's and required: when the prediction was made, a date or a time in UTC.
 /// Standard is auspex's pin, set once: each stage's standard when auspex first saw the prediction. Scenario is where both
 /// are run, in an exam that has several: a prediction is about one configuration in one scenario.
@@ -70,11 +70,13 @@ static class Predictions
             }
             if (def.Configuration is null) Add("configuration", "required: the configuration this prediction is about, by its name");
             var configuration = Named("configuration", def.Configuration);
-            // Compared with what it names, or with what the configuration was made from.
-            var against = Named("against", def.Against ?? configuration?.Whole.From);
-            if (configuration is not null && def.Against is null && configuration.Whole.From is null)
-                Add("against", $"required: {configuration.Name} was made from nothing, so say the configuration it is compared with");
-            if (configuration is not null && against is not null && configuration.Key == against.Key) Add("against", "the same configuration the prediction is about");
+            // Compared with what it names, or with the exam's baseline.
+            var against = Named("against", def.Against ?? exam.Baseline);
+            if (configuration is not null && def.Against is null && exam.Baseline is null)
+                Add("against", $"required: this exam names no baseline, so say the configuration {configuration.Name} is compared with");
+            else if (configuration is not null && def.Against is null && exam.Baseline == configuration.Name)
+                Add("against", $"required: {configuration.Name} is the exam's baseline, so say the configuration it is compared with");
+            if (configuration is not null && against is not null && def.Against is not null && configuration.Key == against.Key) Add("against", "the same configuration the prediction is about");
             // When it was made is the author's to say, and required: it is what "before the tries" is measured against.
             if (def.Written is null) Add("written", "required: when this prediction was made, as a date (2026-11-24) or a time in UTC (2026-11-24T21:05Z)");
             else if (WrittenAt(def.Written) is null) Add("written", $"'{def.Written}' is not a date (2026-11-24) or a time in UTC (2026-11-24T21:05Z)");
@@ -85,7 +87,7 @@ static class Predictions
                 var at = $"changes[{i}]";
                 if (p is null) { Add(at, "a change is an object: a check or a metric, and a direction"); continue; }
                 if ((p.Check is null) == (p.Metric is null)) Add(at, "names one thing: a check, or a metric");
-                if (p.Direction is not (More or Less)) Add($"{at}.direction", $"\"{More}\" or \"{Less}\": which way it will move against {(def.Against ?? "what it was made from")}; a size is not asked for");
+                if (p.Direction is not (More or Less)) Add($"{at}.direction", $"\"{More}\" or \"{Less}\": which way it will move against {(def.Against ?? "the baseline")}; a size is not asked for");
                 if (p.Metric is not null && !Metrics.ContainsKey(p.Metric)) Add($"{at}.metric", $"'{p.Metric}' is not a number a try gives; known: {string.Join(", ", Metrics.Keys)}");
                 if (p.Check is not null && configuration is not null && !exam.StagesOf(configuration.Key).Any(s => exam.ChecksFor(s).TryGetValue(p.Check, out var check) && Standard.Applies(exam, check, configuration.Key)))
                     Add($"{at}.check", $"'{p.Check}' is not a check any stage carries in {configuration.Name}");

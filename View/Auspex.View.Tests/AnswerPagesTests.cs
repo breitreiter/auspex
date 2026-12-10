@@ -68,7 +68,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         // What the exam is: each check with its role, and how its stages run.
         Assert.Contains("correctness", page);
         Assert.Contains("The agent starts every stage with a fresh context.", page);
-        // Any two configurations with tries can be ticked and compared, the one made from the other going first; one with no try has no box.
+        // Any two configurations with tries can be ticked and compared, the baseline going first; one with no try has no box.
         Assert.Contains("<wa-checkbox size=\"small\" data-pick=\"rewritten\" data-from=\"shipped\"", html);
         Assert.DoesNotContain("data-pick=\"terse-two\"", html);
         Assert.Contains($"<wa-button id=\"compare\" size=\"small\" appearance=\"outlined\" disabled data-to=\"/{Exam}/compare\">", html);
@@ -130,7 +130,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         Assert.Contains("long vs rewritten", Text(await Get($"/{Exam}/compare?configuration=long&against=rewritten")));
         // What auspex refuses, the page says in auspex's words.
         Assert.Contains("not a configuration of exam", Text(await Get($"/{Exam}/compare?configuration=nope&against=shipped")));
-        Assert.Contains("was made from nothing", Text(await Get($"/{Exam}/compare?configuration=shipped")));
+        Assert.Contains("shipped is the baseline of exam", Text(await Get($"/{Exam}/compare?configuration=shipped")));
         Assert.Contains("is not a scenario of this exam", Text(await Get($"/{Exam}/compare?configuration=rewritten&scenario=nowhere")));
     }
 

@@ -6,8 +6,8 @@ description: Answer a person's questions about an auspex exam from what auspex m
 # Answering from an auspex exam
 
 An auspex exam names configurations (a prompt, the docs, the agent,
-each under a name, most of them made `from` another with one change)
-and keeps every try of each. The person asking is
+each under a name, one of them the `baseline` the others are compared
+with) and keeps every try of each. The person asking is
 usually a product manager or someone building alone, looking at an exam
 they did not write or wrote months ago. They want a judgement. Auspex
 does not make judgements: it measures, and you make the recommendation.
@@ -22,17 +22,19 @@ with `methods`, which says what its fields mean.
 ```bash
 auspex list <exam> --json                  # the scenarios and the configurations: what each was made from, says and is labelled
 auspex coverage <exam>                     # every configuration in every scenario, with the tries it has
-auspex compare <exam> <configuration>      # that configuration against the one it was made from
+auspex compare <exam> <configuration>      # that configuration against the exam's baseline
 auspex compare <exam> <one> <other>        # one configuration against another
 auspex compare <exam> <one> --scenario <id>   # held to one scenario
-auspex compare <exam> --label change=terse    # each configuration so labelled against what it was made from: a list of answers
+auspex compare <exam> --label change=terse    # each configuration so labelled against the baseline: a list of answers
 ```
 
 Start with `list --json` and `coverage`. Ask `compare` once for each
 thing the person is asking about, and only for those.
 
 "What does X change, and how much evidence is there for it?" is one
-`compare` of X against what it was made from. A person rarely says a
+`compare` of X against the baseline (`"baseline"` in `exam.json`, and a
+line of `auspex list`), or against the one X was made `from` when the
+question is about that one change: name it as the second. A person rarely says a
 configuration's name: find it by its labels and by `says`, and tell them
 which one you took them to mean. `differs` in the answer says what the
 two configurations say differently. When they differ in several things
@@ -156,7 +158,7 @@ auspex predict <exam>          # pin the checks each prediction was made under, 
   that way, it did not happen, it went the other way, or it is not run
   yet. A miss is a finding. Report it as plainly as a hit.
 - **A prediction is about one configuration in one scenario,** against
-  the one it was made from unless it names another.
+  the exam's baseline unless it names another.
 - **If the checks changed after the prediction was pinned,** the answer
   says the standard changed. Pass that on with the outcome.
 

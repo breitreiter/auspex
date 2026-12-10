@@ -37,6 +37,7 @@ public class ConfigurationRunTests
                   "rewritten-terse": { "from": "rewritten", "set": { "TONE": "terse" }, "note": "tersely", "labels": { "tone": "terse" } }
                 }
                 """);
+            e["baseline"] = "shipped";
             e["grading"] = JsonNode.Parse("""
                 { "checks": { "exit_ok": { "exit_reason": "ok" }, "wrote": { "files_touched": { "paths": ["made.txt"], "mode": "exactly" } } }, "correctness": ["exit_ok"] }
                 """);
@@ -97,7 +98,7 @@ public class ConfigurationRunTests
     }
 
     [Fact]
-    public void TheReport_HasEveryConfigurationARow_AndEachOneMadeFromAnotherAgainstIt()
+    public void TheReport_HasEveryConfigurationARow_AndEachOneAgainstTheBaseline()
     {
         using var repo = Smoke();
         Run(repo);
@@ -115,7 +116,7 @@ public class ConfigurationRunTests
         // Labels are inherited key by key along the chain, and counted by value.
         Assert.Equal(["rewritten"], stats.Configurations[3].Labels["docs"]);
         Assert.Equal(2, stats.Labels["tone"]["terse"]);
-        Assert.Equal([("shipped-terse", "shipped"), ("rewritten", "shipped"), ("rewritten-terse", "rewritten")], stats.Comparisons.Select(c => (c.Configuration, c.Against)));
+        Assert.Equal([("shipped-terse", "shipped"), ("rewritten", "shipped"), ("rewritten-terse", "shipped")], stats.Comparisons.Select(c => (c.Configuration, c.Against)));
         var docs = stats.Comparisons[1];
         Assert.Null(Assert.Single(docs.Cells).Scenario);
         Assert.Null(docs.Pooled);
@@ -129,7 +130,7 @@ public class ConfigurationRunTests
         (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
         Assert.Equal(["rewritten-warm"], stats.Configurations.Where(c => c.State == "not_run").Select(c => c.Key));
         Assert.Equal(5, stats.Configurations.Count);
-        Assert.Contains("rewritten-warm against rewritten: nothing to compare yet. Not run: the one scenario.", stats.Comparisons[3].Sentence);
+        Assert.Contains("rewritten-warm against shipped: nothing to compare yet. Not run: the one scenario.", stats.Comparisons[3].Sentence);
     }
 
     [Fact]

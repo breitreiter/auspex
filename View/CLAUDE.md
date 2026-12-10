@@ -123,10 +123,10 @@ holding `bank/` and `exams/`.
   Configurations (one Scenario at a time, picked by the tabs above the
   table, `?scenario=<id>`, the first unless asked; a row a Configuration:
   its name, what it was made `from`, its labels as tags, what it says as
-  the name's title, and five measures against the one it was made from in
-  that Scenario, a strip centred on that one's median), Predictions,
+  the name's title, and five measures against the Exam's baseline in
+  that Scenario, a strip centred on the baseline's median), Predictions,
   Stages under the Scenario they are asked in, Checks with their roles. It
-  reads `Measured.Stats` and, per Configuration made from another,
+  reads `Measured.Stats` and, per Configuration that is not the baseline (`ExamPage.AgainstOf`),
   `Measured.Compare`. No form and no button: the viewer changes nothing
   in v1. The label filter (slice 7, round 1; `#labels` in the page,
   `page.js`) is each label key with its values and how many
@@ -143,8 +143,8 @@ holding `bank/` and `exams/`.
   `/<exam>/configuration/<name>?scenario=<id>` (`Pages.ConfigurationAt`;
   the name alone is the first Scenario, and `<name>@<scenario>` in the
   path, as a file names a unit, is sent there), with the Exam's Scenarios
-  as tabs (`ScenarioTabs`); the second designed page (2026-11-27): against the one it
-  was made from on the five measures, its Predictions, each Stage as
+  as tabs (`ScenarioTabs`); the second designed page (2026-11-27): against the Exam's
+  baseline on the five measures, its Predictions, each Stage as
   shares of correctness Checks held (average, lowest, highest) and what
   did not hold, each Check's rate beside the other's, friction by kind,
   every Try with its Stages as squares that open that Stage, and "Made
@@ -222,7 +222,7 @@ holding `bank/` and `exams/`.
   each configuration with counted tries has a `wa-checkbox`
   (`data-pick`), and `page.js` turns two ticks into the Compare
   button's label and address, `X vs Y`, the first ticked first unless
-  the second was made from it (`data-from`). The button goes to a page and submits nothing, which is
+  the second is the Exam's baseline (`data-from`). The button goes to a page and submits nothing, which is
   what "read-only" means here: buttons and scripts are fine, writes
   are not.
 - **Interactive parts are Web Awesome components** (the user,
@@ -401,8 +401,8 @@ used here the same way:
   stage; where it is listed sets its role (`correctness`, `integrity`,
   `quality`, or in no list an observation).
 - A **configuration** is what a try ran as, whole and under a name: who
-  does the work, what it sets and the files it lays. One made `from`
-  another is compared with it. A **label** on one is for finding it, and
+  does the work, what it sets and the files it lays. Each is compared with the one the Exam names
+  as its baseline. A **label** on one is for finding it, and
   is never interpreted. A **scenario** is where a try runs: a fixture and
   the stages asked there.
 - A **try** is one configuration in one scenario, run once through that
@@ -411,8 +411,8 @@ used here the same way:
 - The **bank** is every try of an exam (`bank/<exam>/<try id>/`). What
   one `auspex run` did is a **log entry**, a record, never a grouping a
   person reads results by.
-- Nothing is live: what a configuration is compared with is what it was
-  made from, or the second name given. A **prediction** is what should
+- Nothing is live: what a configuration is compared with is the exam's
+  baseline, or the second name given. A **prediction** is what should
   change in a configuration, said before its tries are made.
 
 The old words (suite, arm, experiment, sample, cell, baseline, batch, variant, axis, value, live)

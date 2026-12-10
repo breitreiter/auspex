@@ -13,6 +13,7 @@
       "about": "the directory holding the README the model is given as its whole context"
     }
   },
+  "baseline": "as-shipped",
   "configurations": {
     "as-shipped": {
       "provider": "gemini",
