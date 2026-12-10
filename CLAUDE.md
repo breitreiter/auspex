@@ -201,6 +201,8 @@ in the order the verbs run them. Every file is one concern:
 | `Report/Tries.cs` | a configuration's tries as the unit: per try the correctness checks held and the flagged steps, per stage and per check the tallies, what recurs in friction (`friction-rollup/2`); Mann–Whitney exact (`MannWhitneyP`) and the smallest p two counts of tries allow (`MinP`) |
 | `Report/Configurations.cs` | the report (`stats.json` as `configurations/3`, `summary.md`): each configuration in each scenario, the labels they carry (`LabelCounts`), the judges whose verdicts the tries hold, and `Compare`, the one place a configuration is compared with another (Mann–Whitney in each scenario, van Elteren across them, "better here, worse there" when they disagree) |
 | `Report/PredictionOutcomes.cs` | how each change a prediction expects came out against the tries, as a sentence, a miss as plainly as a hit; `post hoc` when tries were made before it was written, and whether the standard moved since |
+| `Report/Errored.cs` | the correctness checks that errored in current tries and left a stage undecided, each with the tries it took out and its first reason (`Errored.Of`), and the sentence that flags it wherever the tries are read |
+| `Report/AgentErrors.cs` | a configuration's current tries in which a vendor's agent exited on an error of its own (`agent_error`), counted and said |
 | `Report/Analysis.cs` | the Analysis (`project/plans/analysis.md`): `exams/<exam>/analysis.md`, an agent's account of the exam in Markdown, read with Markdig (CommonMark, tables, raw HTML off; `Analysis.Pipeline`, which the viewer renders with too); a link's target as a viewer address (`AddressOf`), a quote held to its step (`Quoted`), the check (`Check`, `analysis-check/1`), the stamp `auspex analysis --stamp` writes (`analysis.json`, `analysis/1`: the byline, the Markdown's hash, a pin per cited comparison and Try) and what has moved since (`Moved`). Auspex writes none of the prose and calls no model for it |
 | `Grade/Quote.cs` | where a quote sits in a text under the judge's rule (a substring with all whitespace removed); the viewer marks a span with it and the Analysis holds a quote to a step with it |
 | `Report/Answers.cs` | `compare` and `coverage`: what Auspex answers an agent, as JSON (`answer/3`), from `Configurations.Compare` and the bank; `CompareLabelled`, each configuration carrying a label against the exam's baseline; an answer's cautions, its tries' addresses and its `as_of`. Auspex does no decision support (`project/plans/axes.md`, decision 17): these recommend nothing |
@@ -567,10 +569,22 @@ The directories are for reading, not for namespaces: everything is
   falls back to the first prompt line (`Exam.Describe`). `grade` writes each
   check's description, `why` and script path into every verdict.
 - **An undecided stage is a third outcome.** `Grade.Pass` is `bool?`:
-  false when a correctness check failed, errored or is missing; null when nothing
-  failed but a check is `needs-judge` or `outdated`. A check that
+  false when a correctness check failed; null when nothing
+  failed but a check is `needs-judge`, `outdated`, `error` or missing. A check that
   cannot decide is the check's weakness, not the configuration's: the try's
   stage reads `undecided` in the report (`Tries.cs`), never wrong.
+- **A correctness check that errored takes its try out of every number, and is flagged** (the user, 2026-12-10;
+  until then an `error` made the stage wrong). The try is not counted by the one rule every reader already has:
+  `TryRow.Invalid`, which is now why a try is not counted, an integrity check failed or a correctness check errored
+  ("<stage>: <check> errored and decided nothing"). So nothing new filters tries. `Errored.Of` (`Report/Errored.cs`)
+  names each such check with its tries and first reason, and its sentence is printed by `grade`, `list` and `run`
+  (before any try is made), is `errored_checks` in `stats.json` and a section of `summary.md`, and is a caution on
+  every comparison that reads the configurations concerned. The try still counts toward `tries` wanted, so `run` makes
+  no more of them into the same fault. A stage with a `fail` beside the error is wrong, and its try is counted unless
+  another stage is undecided by an error. `needs-judge` and `outdated` are as before: the stage is undecided and the
+  try stays counted, holding one check fewer. Beside it, `AgentErrorTries` (`Report/AgentErrors.cs`): tries a vendor's
+  agent ended with `agent_error`, which can be its endpoint failing mid-work, are counted and said (`agent_errors`,
+  a section, a caution), never excluded.
 - **Every number is computed once, in `Report/Configurations.cs` and `Report/Tries.cs`.**
   `summary.md` and the viewer format; they never compute. If a number looks
   wrong, fix it in `stats.json` first. The unit is the try: each gives the

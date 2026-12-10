@@ -8,6 +8,26 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A correctness Check that errors no longer counts against the agent,
+  and is flagged until it is fixed.** A script that crashed or exited
+  with something other than 0, 1 or 2, a built-in that could not read
+  what it needs, or through Harbor a verifier that left no verdict, made
+  the Stage wrong. Now, with no `fail` beside it, the Stage is undecided
+  and its Try is listed and in no number, as a Try that failed an
+  integrity Check is. `grade`, `list` and `run` name the Check, how many
+  Tries it took out and its first reason; `stats.json` carries them as
+  `errored_checks`, `summary.md` has a section, and every comparison
+  that reads those Configurations has a caution. `run` says it before
+  making anything, so nobody makes more Tries into the same fault.
+  **Numbers can move:** a Try that was counted as wrong for an errored
+  Check is now out of the count. A script that should count the agent's
+  own doing as wrong exits 1 for it.
+- **A vendor's agent that exited on an error of its own is said.** Such
+  a Try (`agent_error`) can be the model's endpoint failing in the
+  middle of the work. It is graded and counted as before; the report
+  (`agent_errors` in `stats.json`, a section of `summary.md`) and every
+  comparison's cautions now name the Tries, so a reader opens them.
+
 - **A Fixture says when its services are ready, and a Try whose services
   are not is lost.** `image.ready` in `fixture.json` is a command and a
   `timeout_s`, run in the agent's container: waited on before the first

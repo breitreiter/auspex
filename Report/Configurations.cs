@@ -63,7 +63,8 @@ record Comparison(string Configuration, string Against, List<ComparedCell> Cells
 /// whose verdicts the tries hold, each with the checks it graded, when any check asks a model.
 /// </summary>
 record ConfigurationsFile(string Schema, string Exam, bool Chained, List<Scenario> Scenarios, Dictionary<string, Dictionary<string, int>> Labels, List<StageInfo> Stages, List<ConfigurationRow> Configurations,
-    List<Comparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null, List<UncommittedTries>? Uncommitted = null, List<StartedDifferently>? StartedDifferently = null, PracticeMade? Practice = null, List<KeptTries>? Kept = null, List<OtherRunnerTries>? OtherRunner = null, string? Baseline = null, List<ConfigurationTotal>? Totals = null, int StaleTries = 0);
+    List<Comparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null, List<UncommittedTries>? Uncommitted = null, List<StartedDifferently>? StartedDifferently = null, PracticeMade? Practice = null, List<KeptTries>? Kept = null, List<OtherRunnerTries>? OtherRunner = null, string? Baseline = null, List<ConfigurationTotal>? Totals = null, int StaleTries = 0,
+    List<ErroredCheck>? ErroredChecks = null, List<AgentErrorTries>? AgentErrors = null);
 
 /// <summary>The practice tries (`run --practice`) the exam has: how many tries, and of which configurations. In no number; said so that nobody wonders where they went.</summary>
 record PracticeMade(int Tries, List<string> Configurations);
@@ -90,6 +91,8 @@ static class Configurations
         var uncommitted = Auspex.Uncommitted.Of(exam, current);
         var kept = Auspex.Kept.Of(exam, current);
         var otherRunner = Auspex.OtherRunner.Of(exam, current);
+        var errored = Auspex.Errored.Of(root, exam, current);
+        var agentErrors = AgentErrorTries.Of(rows, current);
         var starts = Starts.Read(root, exam, current);
         var (tries, friction) = Tries.Compute(root, exam, current, bank, rows, built);
         var byKey = tries.Configurations.ToDictionary(v => v.Id);
@@ -111,7 +114,7 @@ static class Configurations
 
         // Each configuration against the exam's baseline, whatever the two differ in; none when the exam names no baseline.
         var comparisons = set.Wholes.Values.Where(w => exam.Baseline is not null && w.Name != exam.Baseline)
-            .Select(w => Compare(exam, byKey, w.Name, exam.Baseline!, moves: moves, uncommitted: uncommitted, starts: starts, kept: kept, otherRunner: otherRunner, rows: rows)).ToList();
+            .Select(w => Compare(exam, byKey, w.Name, exam.Baseline!, moves: moves, uncommitted: uncommitted, starts: starts, kept: kept, otherRunner: otherRunner, rows: rows, errored: errored, agentErrors: agentErrors)).ToList();
 
         var methods = "A configuration is whole: who does the work, what it sets and the files it lays, under one name. A try is one configuration in one scenario, once through that scenario's stages in one workspace, and gives two numbers: "
             + "the correctness checks it held, and its flagged steps (the steps inside any friction point). "
@@ -121,7 +124,7 @@ static class Configurations
             + "Where the scenarios point different ways the comparison is better here, worse there, and they are not read as one. "
             + "A difference is confirmed at p < 0.05. Each measure also carries one word, its assessment, read from the same pairings: better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; unclear for anything nearer to even. A lean describes the tries on file and is no finding. A configuration with no counted try is not run, never no change. "
             + "A label is what its author typed, for finding a configuration; no number is worked out from one. "
-            + "A try in which a stage did not run is lost and is in no number; a try with a stage that failed a validity check is listed and not counted.";
+            + "A try in which a stage did not run is lost and is in no number; a try with a stage that failed a validity check is listed and not counted, and so is one in which a correctness check errored, since a check that errors decided nothing.";
         return (new ConfigurationsFile(Schema, exam.Id, exam.Chained, exam.Scenarios, LabelCounts(exam),
                 tries.Stages, configurations, comparisons, tries.Lost, methods, built, moves.Count > 0 ? moves : null,
                 predictions is { Count: > 0 } ? PredictionOutcomes.Compute(exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null,
@@ -129,7 +132,8 @@ static class Configurations
                 Bank.Practice(root, exam) is { Count: > 0 } practice ? new PracticeMade(practice.Select(a => a.Try).Distinct().Count(), practice.Select(a => a.Configuration).Distinct().ToList()) : null,
                 kept.Count > 0 ? kept : null, otherRunner.Count > 0 ? otherRunner : null, exam.Baseline,
                 configurations.GroupBy(c => c.Name).Select(g => new ConfigurationTotal(g.Key, g.Sum(c => c.Tries?.Tries ?? 0), g.Sum(c => c.Tries?.Passed ?? 0), g.Sum(c => c.Stale))).ToList(),
-                bank.Where(a => Bank.Stale(exam, a) is not null).Select(a => a.Try).Distinct().Count()), friction);
+                bank.Where(a => Bank.Stale(exam, a) is not null).Select(a => a.Try).Distinct().Count(),
+                errored.Count > 0 ? errored : null, agentErrors.Count > 0 ? agentErrors : null), friction);
     }
 
     /// <summary>The tries, by configuration and number, with a completed stage that holds no grade under the standard as it is now.</summary>
@@ -143,7 +147,8 @@ static class Configurations
     /// read as one: opposite differences would cancel into "the same".
     /// </summary>
     public static Comparison Compare(Exam exam, IReadOnlyDictionary<string, ConfigurationTries> byKey, string one, string against, string? scenario = null, IReadOnlyList<StandardMove>? moves = null,
-        IReadOnlyList<UncommittedTries>? uncommitted = null, StartsRead? starts = null, IReadOnlyList<KeptTries>? kept = null, IReadOnlyList<OtherRunnerTries>? otherRunner = null, IReadOnlyList<ResultRow>? rows = null)
+        IReadOnlyList<UncommittedTries>? uncommitted = null, StartsRead? starts = null, IReadOnlyList<KeptTries>? kept = null, IReadOnlyList<OtherRunnerTries>? otherRunner = null, IReadOnlyList<ResultRow>? rows = null,
+        IReadOnlyList<ErroredCheck>? errored = null, IReadOnlyList<AgentErrorTries>? agentErrors = null)
     {
         var set = exam.Configurations;
         var cells = new List<ComparedCell>();
@@ -176,6 +181,12 @@ static class Configurations
         var notRun = cells.Where(c => c.State != "compared").Select(c => Place(c.Scenario) + c.State switch { "not_run" => "", "other_not_run" => $" (no {against} there)", _ => " (neither side)" }).ToList();
         var inIt = cells.SelectMany(k => new[] { k.Key, k.OtherKey }).Distinct().ToList();
         var cautions = new List<string>();
+        // Where a correctness check errored: the tries it took out are in none of these numbers, and the check is broken until someone fixes it.
+        foreach (var broke in (errored ?? []).Where(e => e.Configurations.Any(inIt.Contains)))
+            cautions.Add("A check errored: " + broke.Sentence);
+        // Where a vendor's agent exited on an error of its own: counted, and possibly its endpoint's failure.
+        foreach (var exited in (agentErrors ?? []).Where(e => inIt.Contains(e.Configuration)))
+            cautions.Add(exited.Sentence);
         // Where the checks changed after these tries were graded: a number here may have moved with nothing re-run.
         foreach (var move in (moves ?? []).Where(m => m.Configurations.Any(inIt.Contains)))
             cautions.Add("The standard moved: " + move.Sentence);
@@ -392,6 +403,17 @@ static class Configurations
             md.AppendLine().AppendLine("## Kept as the same thing").AppendLine();
             md.AppendLine("A part of what these tries met changed after they were made, and the change was said to make no difference (`auspex keep`, in the exam's `kept.json`). They are counted here like any other try.").AppendLine();
             foreach (var k in same) md.AppendLine($"- {k.Sentence}");
+        }
+        if (stats.ErroredChecks is { Count: > 0 } broken)
+        {
+            md.AppendLine().AppendLine("## A check errored").AppendLine();
+            md.AppendLine("A correctness check that errors decided nothing: its stage is undecided and its try is in no number above. Fix the check, or what it runs in, before making more tries.").AppendLine();
+            foreach (var b in broken) md.AppendLine($"- {b.Sentence}");
+        }
+        if (stats.AgentErrors is { Count: > 0 } exits)
+        {
+            md.AppendLine().AppendLine("## The agent exited on an error").AppendLine();
+            foreach (var x in exits) md.AppendLine($"- {x.Sentence}");
         }
         if (stats.OtherRunner is { Count: > 0 } others)
         {

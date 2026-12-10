@@ -157,6 +157,36 @@ public class StagesTests
     }
 
     [Fact]
+    public void ACorrectnessCheckThatErrors_DecidesNothing_ItsTryIsNotCounted_AndItIsSaidUntilItIsFixed()
+    {
+        // The user, 2026-12-10: a check that broke is the check's failure, not the agent's, and it is flagged so that nobody makes more tries that will meet the same.
+        using var repo = Smoke();
+        repo.EditJson("smoke/exam.json", e => e["grading"]!["correctness"]!.AsArray().Add("answer-nonempty"));
+        repo.Run("smoke");
+        var working = File.ReadAllText(Path.Combine(repo.Root, "exams", "smoke", "checks", "answer-nonempty.sh"));
+        repo.WriteScript("smoke/checks/answer-nonempty.sh", "#!/bin/sh\necho 'the checker fell over' >&2\nexit 7\n");
+        Assert.Equal(0, Verbs.Grade(repo.Root, "smoke"));
+
+        var row = TheTry(repo);
+        Assert.Contains("answer-nonempty errored and decided nothing", row.Invalid);
+        // A stage where another correctness check failed is still wrong: a fail beside the error decides.
+        Assert.All(row.Stages, s => Assert.Equal(s.Id == "loops" ? "wrong" : "undecided", s.Result));
+        var exam = repo.LoadExam("smoke");
+        var current = Bank.Select(repo.Root, exam).Current;
+        var (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
+        Assert.Equal(0, stats.Configurations.Single(c => c.Key == A).Tries!.Tries);
+        var broke = Assert.Single(stats.ErroredChecks!);
+        Assert.Equal(("answer-nonempty", 1, false), (broke.Check, broke.Tries, broke.ThroughHarbor));
+        Assert.Contains("`answer-nonempty` errored in 1 try", broke.Sentence);
+        Assert.Contains("fix it before making more, then run `grade` again.", broke.Sentence);
+
+        File.WriteAllText(Path.Combine(repo.Root, "exams", "smoke", "checks", "answer-nonempty.sh"), working);
+        Assert.Equal(0, Verbs.Grade(repo.Root, "smoke"));
+        Assert.Null(TheTry(repo).Invalid);
+        Assert.Empty(Errored.Of(repo.Root, repo.LoadExam("smoke"), Bank.Select(repo.Root, repo.LoadExam("smoke")).Current));
+    }
+
+    [Fact]
     public void AnIntegrityCheckFailedInAStage_ThenTheStageRemoved_TheTryCounts()
     {
         using var repo = Smoke();

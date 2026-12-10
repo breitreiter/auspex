@@ -146,8 +146,9 @@ static class Grade
     }
 
     /// <summary>
-    /// Whether the attempt passed: true when every check named in grading.correctness passed; false when any failed, errored or is missing;
-    /// null (undecided) when none failed but one could not decide or is outdated. An undecided attempt is out of the pass rate
+    /// Whether the attempt passed: true when every check named in grading.correctness passed; false when any failed;
+    /// null (undecided) when none failed but one could not decide, is outdated, errored or is missing (an error is the
+    /// check's or the environment's failure, never the agent's: the user, 2026-12-10). An undecided attempt is out of the pass rate
     /// on both sides: a check that cannot decide is the check's weakness, not the configuration's, and an outdated one is the
     /// try's age, not the configuration's.
     /// </summary>
@@ -155,13 +156,18 @@ static class Grade
     {
         // A correctness check that does not apply here decides nothing for this attempt.
         var results = passChecks.Select(name => checks.TryGetValue(name, out var v) ? v.Result : Verdict.Error).Where(r => r != Verdict.NotApplicable).ToList();
-        if (results.Any(r => r is Verdict.Fail or Verdict.Error)) return false;
-        return results.Any(r => r is Verdict.NeedsJudge or Verdict.Outdated) ? null : true;
+        if (results.Any(r => r is Verdict.Fail)) return false;
+        return results.Any(r => r is Verdict.NeedsJudge or Verdict.Outdated or Verdict.Error) ? null : true;
     }
+
+    /// <summary>The correctness checks that errored or left no verdict at all, each with its reason: what could not be asked, whatever else the stage shows.</summary>
+    public static List<(string Check, string? Reason)> Errored(Dictionary<string, Verdict> checks, List<string> passChecks) =>
+        passChecks.Where(name => !checks.TryGetValue(name, out var v) || v.Result == Verdict.Error)
+            .Select(name => (name, checks.TryGetValue(name, out var v) ? v.Reason : "no verdict")).ToList();
 
     /// <summary>Why the attempt is undecided, or null: the first pass check that is outdated, else the first that needs a judge, as "check: reason", when nothing failed.</summary>
     public static string? Undecided(Dictionary<string, Verdict> checks, List<string> passChecks) =>
-        Pass(checks, passChecks) is null ? Outdated(checks, passChecks) ?? First(checks, passChecks, Verdict.NeedsJudge) : null;
+        Pass(checks, passChecks) is null ? Outdated(checks, passChecks) ?? Errored(checks, passChecks).Select(e => $"{e.Check}: {e.Reason}").FirstOrDefault() ?? First(checks, passChecks, Verdict.NeedsJudge) : null;
 
     /// <summary>Why the attempt is undecided because a pass check is outdated, or null: the first such check, as "check: reason", when nothing failed.</summary>
     public static string? Outdated(Dictionary<string, Verdict> checks, List<string> passChecks) =>

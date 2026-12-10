@@ -13,7 +13,8 @@ record TryStage(string Id, string Result, int? Held = null, int? Of = null);
 /// <summary>
 /// One try, as two numbers: the correctness checks it held, of every correctness check the job has (a stage not reached holds
 /// nothing), and its flagged steps, null until the friction rules (`grade`, or `auspex friction`) have read every stage it ran. <c>Invalid</c> is the
-/// first validity check a stage of it failed: the exam's author said such a try says nothing, so it is listed and not counted.
+/// why the try is not counted: the first integrity check a stage of it failed (the exam's author said such a try says nothing), or a
+/// correctness check that errored and left a stage undecided (the check's failure, not the agent's). Listed, and in no number.
 /// </summary>
 record TryRow(int N, string? Made, int Held, int Of, bool Passed, int? Flagged, string? BrokeAt, string? Invalid, int Undecided,
     List<TryStage> Stages, int? ToolCalls, long? TokensIn, long? DurationMs);
@@ -120,7 +121,7 @@ static class Tries
                 var perStage = stages.Select(s => (Stage: s, Attempt: group.FirstOrDefault(a => a.Stage == s.Id), Row: rows.FirstOrDefault(r => r.Configuration == key && r.TryNumber == n && r.Stage == s.Id))).ToList();
                 int held = 0, undecided = 0;
                 int? flagged = 0;
-                string? invalid = null;
+                string? invalid = null, errored = null;
                 var results = new List<TryStage>();
                 foreach (var (stage, attempt, row) in perStage)
                 {
@@ -129,6 +130,9 @@ static class Tries
                     held += pass.Count(c => row.Checks.GetValueOrDefault(c) == Verdict.Pass);
                     undecided += pass.Count(c => row.Checks.GetValueOrDefault(c) is Verdict.NeedsJudge or Verdict.Outdated);
                     invalid ??= row.Invalid is null ? null : $"{stage.Id}: {row.Invalid}";
+                    // A correctness check that errored decided nothing, so the stage is undecided and the try says nothing: not counted, as a try an integrity check failed is not, with why.
+                    if (row.Pass is null && pass.FirstOrDefault(c => row.Checks.GetValueOrDefault(c) is null or Verdict.Error) is { } broke)
+                        errored ??= $"{stage.Id}: {broke} errored and decided nothing ({row.Reasons?.GetValueOrDefault(broke) ?? "no verdict"})";
                     results.Add(new TryStage(stage.Id!, row.Invalid is not null ? "invalid" : row.Pass switch { true => "right", false => "wrong", null => "undecided" },
                         pass.Count(c => row.Checks.GetValueOrDefault(c) == Verdict.Pass), pass.Count));
                     var points = ReadFriction(root, attempt!, surface);
@@ -140,7 +144,7 @@ static class Tries
                 var ran = perStage.Where(p => p.Row is { Status: AttemptStatus.Completed }).Select(p => p.Row!).ToList();
                 tryRows.Add(new TryRow(n, manifests.Select(m => m.Started).Where(s => s is not null).Min(), held, of, held == of, flagged,
                     perStage.Any(p => p.Row?.Status == AttemptStatus.Skipped) ? perStage.Last(p => p.Row?.Status == AttemptStatus.Completed).Stage.Id : null,
-                    invalid, undecided, results, ran.Sum(r => r.ToolCalls ?? 0), ran.Sum(r => r.Usage?.Input ?? 0), manifests.Sum(m => m.DurationMs ?? 0)));
+                    invalid ?? errored, undecided, results, ran.Sum(r => r.ToolCalls ?? 0), ran.Sum(r => r.Usage?.Input ?? 0), manifests.Sum(m => m.DurationMs ?? 0)));
             }
             var counted = tryRows.Where(t => t.Invalid is null).ToList();
             var lost = bank.Where(a => a.Lost && a.Configuration == key && Bank.Stale(exam, a) is null).Select(a => a.TryNumber).Distinct().Count();

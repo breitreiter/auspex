@@ -774,7 +774,14 @@ configuration hook, which runs once and not per try, gets `AUSPEX_EXAM`,
 `AUSPEX_CONFIGURATION`, `AUSPEX_SCENARIO`,
 `AUSPEX_EXAM_DIR` and `AUSPEX_RUNNER`, once for each Scenario. A script exits 0, 1 or 2 for pass, fail or
 needs-judge, and its first line of output is the reason; any other exit
-is `error`, never a fail. A script is any executable file with a
+is `error`, never a fail. An `error` on a correctness check, with no
+fail beside it, leaves the stage undecided and its try out of every
+number: a check that broke is the check's failure, or the
+environment's, and not the agent's. `grade`, `list`, `run`, the report
+and every comparison then say which check errored, in how many tries
+and with what reason, until it is fixed. So where the agent's own doing
+should count as wrong (it deleted the file the check builds, say), have
+the script exit 1 for it. A script is any executable file with a
 `#!` line, a shell script or not; through Harbor it runs in the
 fixture's image, so its interpreter must be there.
 

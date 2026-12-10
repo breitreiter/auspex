@@ -105,7 +105,7 @@ public class GradeTests
     }
 
     [Fact]
-    public void Pass_IsTheConjunctionOfNamedChecks_ErrorIsNotAPass()
+    public void Pass_IsTheConjunctionOfNamedChecks_AndACheckThatErroredDecidesNothing()
     {
         var checks = new Dictionary<string, Verdict>
         {
@@ -113,7 +113,11 @@ public class GradeTests
         };
         Assert.True(Grade.Pass(checks, ["a"]));
         Assert.False(Grade.Pass(checks, ["a", "b"]));
-        Assert.False(Grade.Pass(checks, ["a", "c"]));
+        Assert.Null(Grade.Pass(checks, ["a", "c"]));            // undecided: a check that errored is its own failure, not the agent's
+        Assert.Null(Grade.Pass(checks, ["a", "missing"]));      // and so is one that left no verdict at all
+        Assert.False(Grade.Pass(checks, ["b", "c"]));           // a fail beside it still decides
+        Assert.Equal([("c", ""), ("missing", "no verdict")], Grade.Errored(checks, ["a", "c", "missing"]));
+        Assert.Equal("c: ", Grade.Undecided(checks, ["a", "c"]));
         Assert.Null(Grade.Pass(checks, ["a", "d"]));            // undecided: nothing failed, one check needs a judge
         Assert.False(Grade.Pass(checks, ["b", "d"]));           // a fail decides it, whatever else is undecided
         Assert.Equal("d: ", Grade.Undecided(checks, ["a", "d"]));

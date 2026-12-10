@@ -109,6 +109,8 @@ static class Verbs
         // nothing is refused: --uncommitted is accepted and does nothing, for one version.
         var files = Uncommitted.Files(root, exam);
         if (files.Count > 0) Console.WriteLine(Uncommitted.Said(files));
+        // A correctness check that errored in the tries already made is likely to error in the next ones too: said before any is made.
+        foreach (var broke in Errored.Of(root, exam, Bank.All(root, exam).Where(a => !a.Orphaned && Bank.Stale(exam, a) is null))) Console.WriteLine($"a check errored: {broke.Sentence}");
         Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files, practice, startOver);
         return 0;
     }
@@ -420,6 +422,7 @@ static class Verbs
         Console.WriteLine($"graded {graded} of {grades.Count} stages{(grades.Count(g => g.Status == AttemptStatus.Skipped) is > 0 and var skipped ? $" ({skipped} not reached)" : "")}; {grades.Count(g => g.Pass == true && g.Invalid is null)} pass{(invalid > 0 ? $", {invalid} invalid" : "")}{(undecided.Count > outdated ? $", {undecided.Count - outdated} undecided" : "")}{(outdated > 0 ? $", {outdated} outdated" : "")}{(untouched > 0 ? $"; {untouched} outside --configuration/--label left as they were" : "")}");
         foreach (var line in Auspex.Grade.ByCheck(grades, before)) Console.WriteLine(line);
         if (Auspex.Grade.OutdatedSummary(exam.Id, grades) is { } summary) Console.WriteLine(summary);
+        foreach (var broke in Errored.Of(root, exam, selection.Read)) Console.WriteLine($"a check errored: {broke.Sentence}");
         foreach (var move in Standard.Moves(root, exam, selection.Current)) Console.WriteLine($"  the standard moved: {move.Sentence}");
         foreach (var spread in Starts.Spread(root, exam, selection.Current.Where(a => a.Counts))) Console.WriteLine($"  {spread.Sentence}");
         if (PracticeSaid(exam, selection.Practice) is { } practised) Console.WriteLine($"  {practised}, graded with the rest and in no number");
@@ -579,6 +582,7 @@ static class Verbs
             Console.WriteLine($"  {Scenarios.Said(e.Configuration, e.Scenario)}: {Built.Said(e)}, so its setup does not give the same workspace each time");
         foreach (var u in Uncommitted.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
         foreach (var o in OtherRunner.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {o.Sentence}");
+        foreach (var broke in Errored.Of(root, exam, bank.Where(a => Bank.Stale(exam, a) is null))) Console.WriteLine($"  a check errored: {broke.Sentence}");
         foreach (var u in Starts.Spread(root, exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {u.Sentence}");
         if (PracticeSaid(exam, Bank.Practice(root, exam), ids: true) is { } practised) Console.WriteLine($"  {practised}: made to be read, graded, and never counted");
         // Counted in tries, one line for each thing that moved, since a try is matched whole.

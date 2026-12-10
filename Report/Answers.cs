@@ -123,7 +123,7 @@ static class Answers
         var (tries, rollup) = Tries.Compute(root, exam, current, Bank.Of(root, exam), rows, null);
         var byKey = tries.Configurations.ToDictionary(v => v.Id);
         var moves = Standard.Moves(root, exam, current);
-        var comparison = Configurations.Compare(exam, byKey, one, against, scenario, moves, Uncommitted.Of(exam, current), Starts.Read(root, exam, current), Kept.Of(exam, current), OtherRunner.Of(exam, current), rows);
+        var comparison = Configurations.Compare(exam, byKey, one, against, scenario, moves, Uncommitted.Of(exam, current), Starts.Read(root, exam, current), Kept.Of(exam, current), OtherRunner.Of(exam, current), rows, Errored.Of(root, exam, current), AgentErrorTries.Of(rows, current));
 
         // Both sides under the checks as they are now. A try with no grade, or one graded only under earlier checks, is not yet graded;
         // the rest of the exam may stay that way, and this comparison may not.
