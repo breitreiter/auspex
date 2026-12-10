@@ -32,16 +32,29 @@ record ComparedCell(string? Scenario, string Key, string OtherKey, string State,
 /// </summary>
 record Pooled(int Covered, int Of, bool CanConfirm, Measure Held, Measure? Flagged, Measure? ToolCalls = null, Measure? Tokens = null, Measure? Duration = null);
 
+/// <summary>
+/// How many of a comparison's measures are confirmed differences, of those compared: five in each scenario compared
+/// (checks held, flagged steps, tool calls, tokens, time), fewer where a try on either side lacks the number. A count
+/// for a page to show; each measure says its own p, and with many measures some are confirmed by chance.
+/// </summary>
+record Differences(int Confirmed, int Of)
+{
+    public static Differences Count(IEnumerable<Measure?> measures) => measures.OfType<Measure>().ToList() is var read ? new(read.Count(m => m.Confirmed), read.Count) : new(0, 0);
+}
+
+/// <summary>One configuration by name, over every scenario: its counted tries, how many of them passed (held every correctness check in every stage), and its stale tries. Sums of what each scenario's row says; nothing is compared across scenarios.</summary>
+record ConfigurationTotal(string Name, int Tries, int Passed, int Stale);
+
 /// <summary>One configuration against another, by name: scenario by scenario, read as one when more than one was compared, and in a sentence. Differs is what the two say differently.</summary>
-record Comparison(string Configuration, string Against, List<ComparedCell> Cells, Pooled? Pooled, List<string> NotRun, string Sentence, List<string>? Cautions = null, string? Verdict = null, List<string>? Differs = null);
+record Comparison(string Configuration, string Against, List<ComparedCell> Cells, Pooled? Pooled, List<string> NotRun, string Sentence, List<string>? Cautions = null, string? Verdict = null, List<string>? Differs = null, Differences? ConfirmedDifferences = null);
 
 /// <summary>
 /// stats.json. Configurations are the exam's, each in each scenario; Labels is each label key with its values and how many
-/// configurations carry each. Comparisons are each configuration against the exam's baseline, which Baseline names (none when the exam names none). Judges are the endpoints
+/// configurations carry each. Comparisons are each configuration against the exam's baseline, which Baseline names (none when the exam names none). Totals is each configuration by name over every scenario, and StaleTries every stale try in the bank, those of configurations the exam no longer names included. Judges are the endpoints
 /// whose verdicts the tries hold, each with the checks it graded, when any check asks a model.
 /// </summary>
 record ConfigurationsFile(string Schema, string Exam, bool Chained, List<Scenario> Scenarios, Dictionary<string, Dictionary<string, int>> Labels, List<StageInfo> Stages, List<ConfigurationRow> Configurations,
-    List<Comparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null, List<UncommittedTries>? Uncommitted = null, List<StartedDifferently>? StartedDifferently = null, PracticeMade? Practice = null, List<KeptTries>? Kept = null, List<OtherRunnerTries>? OtherRunner = null, string? Baseline = null);
+    List<Comparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null, List<UncommittedTries>? Uncommitted = null, List<StartedDifferently>? StartedDifferently = null, PracticeMade? Practice = null, List<KeptTries>? Kept = null, List<OtherRunnerTries>? OtherRunner = null, string? Baseline = null, List<ConfigurationTotal>? Totals = null, int StaleTries = 0);
 
 /// <summary>The practice tries (`run --practice`) the exam has: how many tries, and of which configurations. In no number; said so that nobody wonders where they went.</summary>
 record PracticeMade(int Tries, List<string> Configurations);
@@ -105,7 +118,9 @@ static class Configurations
                 predictions is { Count: > 0 } ? PredictionOutcomes.Compute(exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null,
                 uncommitted.Count > 0 ? uncommitted : null, starts.Spread.Count > 0 ? starts.Spread : null,
                 Bank.Practice(root, exam) is { Count: > 0 } practice ? new PracticeMade(practice.Select(a => a.Try).Distinct().Count(), practice.Select(a => a.Configuration).Distinct().ToList()) : null,
-                kept.Count > 0 ? kept : null, otherRunner.Count > 0 ? otherRunner : null, exam.Baseline), friction);
+                kept.Count > 0 ? kept : null, otherRunner.Count > 0 ? otherRunner : null, exam.Baseline,
+                configurations.GroupBy(c => c.Name).Select(g => new ConfigurationTotal(g.Key, g.Sum(c => c.Tries?.Tries ?? 0), g.Sum(c => c.Tries?.Passed ?? 0), g.Sum(c => c.Stale))).ToList(),
+                bank.Where(a => Bank.Stale(exam, a) is not null).Select(a => a.Try).Distinct().Count()), friction);
     }
 
     /// <summary>The tries, by configuration and number, with a completed stage that holds no grade under the standard as it is now.</summary>
@@ -169,7 +184,8 @@ static class Configurations
             cautions.Add($"Not all from one start: {spread.Sentence}.");
         var verdict = compared.Count == 0 ? "nothing_to_compare" : disagree ? "better_here_worse_there" : (pooled?.Held ?? compared[0].Held!).Direction;
         var sentence = Sentence($"{one} against {against}", cells, compared, pooled, notRun, disagree);
-        return new Comparison(one, against, cells, pooled, notRun, sentence + string.Concat(cautions.Select(c => " " + c)), cautions.Count > 0 ? cautions : null, verdict, set.Differs(one, against));
+        return new Comparison(one, against, cells, pooled, notRun, sentence + string.Concat(cautions.Select(c => " " + c)), cautions.Count > 0 ? cautions : null, verdict, set.Differs(one, against),
+            Differences.Count(cells.SelectMany(c => new[] { c.Held, c.Flagged, c.ToolCalls, c.Tokens, c.Duration })));
 
         // A count of a try's work (tool calls, tokens read, time): fewer is better, and it is compared only when every counted try on both sides has it.
         static List<double>? Numbers(ConfigurationTries v, Func<TryRow, double?> of) => v.Rows.Where(r => r.Invalid is null).ToList() is var counted && counted.All(r => of(r) is not null) ? counted.Select(r => of(r)!.Value).ToList() : null;

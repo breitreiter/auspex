@@ -17,6 +17,12 @@ formats or the vocabulary; a patch bump does not.
   as `answer/3` (coverage names the `baseline`), and `list --json` as
   `list/2` (each Exam names its `baseline`). Nothing was removed from
   either.
+- **Three counts a page used to lack**, so the viewer works none out.
+  A comparison says its `confirmed_differences`: how many of its
+  measures are confirmed, of those compared (`compare`, and each of the
+  report's `comparisons`). `stats.json` has `totals`, each Configuration
+  by name over every Scenario (counted Tries, how many passed, Stale
+  Tries), and `stale_tries`, every Stale Try in the Bank.
 - **Breaking: an Exam names one baseline, and `from` no longer says what
   is compared.** `"baseline": "<name>"` in `exam.json` names the one
   Configuration every other is compared with by default: in the report,

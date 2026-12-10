@@ -28,6 +28,16 @@ public class TriesTests
     }
 
     [Fact]
+    public void ConfirmedDifferences_CountTheMeasuresCompared_AndThoseConfirmed()
+    {
+        var confirmed = Tries.Compare([5, 6, 7, 8], [1, 2, 3, 4], higherIsBetter: false);
+        var not = Tries.Compare([2, 4, 7, 8], [1, 3, 5, 6], higherIsBetter: false);
+        // A measure a try lacked the number for is null, and is not counted as compared.
+        Assert.Equal(new Differences(1, 3), Differences.Count([confirmed, not, null, not]));
+        Assert.Equal(new Differences(0, 0), Differences.Count([null]));
+    }
+
+    [Fact]
     public void MannWhitney_IsExact_AndSaysWhichCountsOfTriesCanConfirm()
     {
         // Every try of one above every try of the other: the smallest p the sizes allow, 2 over the ways to choose.

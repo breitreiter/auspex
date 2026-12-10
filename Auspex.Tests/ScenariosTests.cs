@@ -168,6 +168,10 @@ public class ScenariosTests
         Assert.Equal(("rewritten", "shipped"), (docs.Configuration, docs.Against));
         Assert.Equal(["here", "there"], docs.Cells.Select(c => c.Scenario));
         Assert.Contains("over 2 of 2 scenarios", docs.Sentence);
+        // A configuration by name is its rows in every scenario, summed.
+        Assert.Equal(["shipped", "rewritten"], stats.Totals!.Select(t => t.Name));
+        Assert.All(stats.Totals!, t => Assert.Equal(2 * exam.Tries, t.Tries));
+        Assert.Equal(docs.Cells.Sum(c => new[] { c.Held, c.Flagged, c.ToolCalls, c.Tokens, c.Duration }.Count(m => m is not null)), docs.ConfirmedDifferences!.Of);
 
         // As written: the configuration's name, the scenario beside it, and the unit's one string nowhere.
         var file = JsonNode.Parse(Scenarios.Json(stats, Exam.JsonOptions))!;

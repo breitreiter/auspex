@@ -396,6 +396,15 @@ the canvas shows: 2 worse, 6 leans worse, 7 unclear. `list --json` is
 `list/2` and names the baseline, as coverage's answer does. The pages
 do not show the word yet.
 
+**The counts the agreed pages show, built the same day.** A comparison
+carries `confirmed_differences` (confirmed, of the measures compared):
+2 of 15 for `qwen-revised` against `qwen`. `stats.json` carries
+`totals`, each Configuration by name over every Scenario (counted
+Tries, how many passed, Stale Tries: `qwen` 12, 0 and 12), and
+`stale_tries` for the Exam (66, which counts Tries of Configurations
+the Exam no longer names too). Stale Tries by Configuration in one
+Scenario were already each row's `stale`.
+
 **To investigate (the user): a sixth state, "needs data".** "Unclear"
 covers two things: the Tries are there and come out even, and there are
 too few Tries to say. The second is "unclear, and here is what is

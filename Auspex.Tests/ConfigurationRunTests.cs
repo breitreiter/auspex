@@ -117,6 +117,11 @@ public class ConfigurationRunTests
         Assert.Equal(["rewritten"], stats.Configurations[3].Labels["docs"]);
         Assert.Equal(2, stats.Labels["tone"]["terse"]);
         Assert.Equal([("shipped-terse", "shipped"), ("rewritten", "shipped"), ("rewritten-terse", "shipped")], stats.Comparisons.Select(c => (c.Configuration, c.Against)));
+        // By name over every scenario, and how many of a comparison's measures are confirmed, of those compared: counts for a page, which works out none.
+        Assert.Equal(["shipped", "shipped-terse", "rewritten", "rewritten-terse"], stats.Totals!.Select(t => t.Name));
+        Assert.All(stats.Totals!, t => Assert.Equal((exam.Tries, 0), (t.Tries, t.Stale)));
+        Assert.Equal(0, stats.StaleTries);
+        Assert.All(stats.Comparisons, c => Assert.True(c.ConfirmedDifferences is { Of: >= 2 } d && d.Confirmed <= d.Of));
         var docs = stats.Comparisons[1];
         Assert.Null(Assert.Single(docs.Cells).Scenario);
         Assert.Null(docs.Pooled);

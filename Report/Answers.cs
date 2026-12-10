@@ -56,7 +56,7 @@ record Power(bool CouldConfirm, double SmallestP, string Note);
 /// </summary>
 record ComparisonAnswer(string Schema, string Exam, string AsOf, string Address, string Configuration, string Against, string? Scenario, List<string> Differs,
     string Verdict, bool? Confirmed, string Sentence, List<CellAnswer> Cells, Pooled? ReadAsOne, List<string> NotRun, Power? Power, Timing Timing,
-    List<string> Cautions, List<string> OtherComparisons, int TriesSince, string Methods, List<PredictionReport>? Predictions = null);
+    List<string> Cautions, List<string> OtherComparisons, int TriesSince, string Methods, List<PredictionReport>? Predictions = null, Differences? ConfirmedDifferences = null);
 
 /// <summary>`auspex compare --label` (answer/3): each configuration carrying the label against the exam's baseline. The label only selects; no number is taken across the answers.</summary>
 record ComparisonsAnswer(string Schema, string Exam, List<string> Label, List<ComparisonAnswer> Comparisons, List<string> NotCompared);
@@ -234,10 +234,12 @@ static class Answers
             + "In a measure, median and other_median are each side's median over its tries and change is the first less the second, as a share of the second (0.29 is 29% more); "
             + "direction is better or worse by the measure's own sense (more checks held is better; more flagged steps, tool calls, tokens or time is worse), and for a check with no preferred answer better only means more often. "
             + "assessment is the one word for a measure, read from its pairings (higher, lower, tied): better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; unclear for anything nearer to even. A lean describes the tries on file and is no finding. "
+            + "confirmed_differences counts the measures in these cells that are confirmed, of those compared; with many measures some are confirmed by chance. "
             + "A prediction's direction is what its author expected (more or less) and its measure reads like any other. "
             + "start_not_compared in a cell is why the two sides' starts could not be held against each other (a try made before starts were recorded, or a side with several), which is not a finding that they were the same. "
             + "An address opens the same thing in the viewer; path is its directory under the repository root. Nothing here recommends anything.",
-            predicted.Count > 0 ? predicted : null);
+            predicted.Count > 0 ? predicted : null,
+            Differences.Count(cells.SelectMany(c => new[] { c.Held, c.Flagged, c.ToolCalls, c.Tokens, c.Duration })));
     }
 
     /// <summary>Each configuration carrying every label given, against the exam's baseline: the label only selects, and each answer stands alone.</summary>

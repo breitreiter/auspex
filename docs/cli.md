@@ -436,7 +436,9 @@ that is answering a person.
   `leans_better` or `leans_worse` when not confirmed and one side is
   ahead by at least half of all pairings (12 to 4 of 16, or 8 to 0 with
   8 tied); `unclear` for anything nearer to even. A lean describes the
-  tries on file and is no finding. `differs` is
+  tries on file and is no finding. `confirmed_differences` counts the
+  measures in the answer's cells that are confirmed, of those compared.
+  `differs` is
   what the two say differently, read from their definitions ("model:
   claude-sonnet-5-5 against qwen3-coder-next", "DOCS: values/docs/restructure
   against not set");
@@ -590,7 +592,10 @@ never overwritten.
 - `stats.json` (`"schema": "configurations/3"`): the scenarios, the
   stages, the `baseline`, each configuration in each scenario with what
   it was made `from`, its labels, what it says and its tries, each
-  configuration against the baseline, the tries that were lost, how each
+  configuration against the baseline with its `confirmed_differences`,
+  `totals` (each configuration by name over every scenario: counted
+  tries, how many passed, stale tries), `stale_tries` (every stale try
+  in the bank), the tries that were lost, how each
   prediction came out, the judges whose verdicts the tries hold, and
   `built_from`: when it was built, the runs that made its tries, how
   many current stages it read and how many stale ones it left out, each
