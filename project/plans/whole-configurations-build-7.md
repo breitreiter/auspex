@@ -210,7 +210,7 @@ to bottom:
   selected and Compare. Compare is never disabled; pressed with fewer
   than two selected, it says to select two.
 - **A row is two lines.** First the checkbox, the name and the strips.
-  Second the run count ("4 runs", "not run yet") and, under each strip,
+  Second the count of Tries ("4 tries", "not run yet") and, under each strip,
   a comparison word with the change at the left and the row's own
   median at the right: "unclear: +6%   229k". The word is "better" or
   "worse" only when confirmed, and coloured then; otherwise "unclear".
@@ -224,7 +224,7 @@ to bottom:
   row to say what a change is measured against.
 - **Predictions.** Outcome and evidence are one column: the outcome tag
   and the numbers, and under them what each side has and whether it is
-  enough ("qwen-revised 4 runs · qwen 4 runs: too few to confirm").
+  enough ("qwen-revised 4 tries · qwen 4 tries: too few to confirm").
   With a plan of Tries (proposed below) that line reads against the
   plan.
 - **Stages.** A group heading is the Scenario's name and the word
@@ -279,6 +279,47 @@ this is counted" is a link. Left open when it was agreed: how the Scenarios lean
 nothing is confirmed (the pairings tally below would say), and
 "confirmed differences" as a count, which the report does not give
 today.
+
+## The Configuration page, as read on 2026-12-09
+
+Claude's ten points on the page as built, each with the user's answer.
+Not agreed yet; the first pass is on the canvas ("Configuration page,
+working").
+
+1. **It says what it is last** ("Made of", at the foot). The user: the
+   page relies on Labels for identity, because identity is too complex
+   to unpack.
+2. **The main finding is buried** (why Checks failed, small, in the
+   Stages table). The user: more concerned that the page takes the
+   difference from the ancestor as the thing to show and not, at best,
+   the difference from what is live. So everything here is measured
+   against the baseline the author marks, as on the other pages.
+3. **The Scenario tabs are back,** and the facts above them belong to
+   the tab.
+4. **"No predictions for this configuration"** though three name it.
+   The user: a Configuration named on either side of a Prediction is a
+   participant in it. The page lists every Prediction that names it.
+5. **The "vs" block is the old cell.**
+6. **Colour marks categories and things that are not outcomes** (role
+   badges, friction in purple, an observation at 0% as if bad).
+7. **The Friction table's only rows are folded.** The user: unrolled by
+   default; nobody clicks a dim grey label.
+8. **Helper texts.** The user: rewritten for the final, as on the other
+   pages.
+9. **The words drift between pages.** The user: "run" is a word for
+   helper text and never for the product's own UI, since a person who
+   asks their agent about "run 3" makes it translate, and "try 3" is
+   Auspex's word. The agreed Exam and Comparison artboards were brought
+   over on the same day: "4 tries"; "not run yet" stays, being the verb.
+10. **"Stages, in order" is noise on a Scenario of one Stage.** The
+    user: fair, and modest.
+
+The first pass: the top carries the author's sentence, who does the
+work, what it sets, the Labels as plain text and the baseline; one row
+for each Scenario in place of the tabs; Stages says each reason once
+with the Checks it failed; Checks are grouped by role with a column for
+each Scenario; Friction is unrolled; the Tries are grouped by Scenario;
+"Made of" is gone.
 
 ## Proposed: a comparison summarized by its pairings (2026-12-08)
 
