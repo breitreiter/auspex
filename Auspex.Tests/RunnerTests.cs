@@ -358,6 +358,44 @@ public class RunnerTests
     }
 
     [Fact]
+    public void AnAgentThatCommitsItsWork_IsStillSeenToHaveChangedIt_AndTheNextStageStartsWhereTheTryBegan()
+    {
+        // Issue 23: against HEAD, work the agent committed is no change at all, and a fresh stage would start from it.
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        var fixture = repo.LoadExam("smoke").Fixtures["note"];
+        var work = Path.Combine(repo.Root, ".auspex/work/x");
+        var attempt = Path.Combine(repo.Root, "attempts/x");
+        Directory.CreateDirectory(attempt);
+        static void Git(string dir, params string[] args) => Assert.Equal(0, Subprocess.Run("git", args, dir).ExitCode);
+
+        Assert.Null(Checkout.Materialise(fixture, work));
+        Assert.Null(Checkout.CommitSetup(work, Path.Combine(attempt, "setup.patch"), out _));
+        var original = File.ReadAllText(Path.Combine(work, "note.txt"));
+        File.WriteAllText(Path.Combine(work, "note.txt"), "edited\n");
+        File.WriteAllText(Path.Combine(work, "new.txt"), "added\n");
+        Git(work, "add", "-A");
+        Git(work, "-c", "user.name=agent", "-c", "user.email=agent@localhost", "commit", "-q", "-m", "my work");
+        File.WriteAllText(Path.Combine(work, "later.txt"), "not committed\n");
+
+        Assert.Null(Checkout.CollectDiff(work, attempt));
+        var diff = File.ReadAllText(Path.Combine(attempt, "diff.patch"));
+        Assert.Contains("+edited", diff);
+        Assert.Contains("+added", diff);
+        Assert.Contains("+not committed", diff);
+
+        Assert.Null(Checkout.Reset(work));
+        Assert.Equal(original, File.ReadAllText(Path.Combine(work, "note.txt")));
+        Assert.False(File.Exists(Path.Combine(work, "new.txt")));
+        Assert.False(File.Exists(Path.Combine(work, "later.txt")));
+
+        // And the diff is what a regrade rebuilds the workspace from.
+        Directory.Delete(work, recursive: true);
+        Assert.Null(Checkout.Restore(fixture, work, attempt));
+        Assert.Equal("added", File.ReadAllText(Path.Combine(work, "new.txt")).Trim());
+    }
+
+    [Fact]
     public void ATryMadeWithAnotherRunnerThanTheExamNames_Matches_IsCounted_AndIsSaidWhereItIsRead()
     {
         using var repo = new TestRepo();

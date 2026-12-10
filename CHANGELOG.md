@@ -8,6 +8,17 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **An agent that commits its work is no longer graded as having changed
+  nothing** (issue 23). A Stage's diff was taken against `HEAD`, which the
+  agent's own `git commit` moves: `diff.patch` came out empty, and through
+  Harbor every script Check was asked about the Fixture as it began. The
+  diff is now taken against the commit the Try began from, and a Stage
+  that starts fresh is restored to it, bare and through Harbor. Nothing
+  in an image or a record changed, so no Try goes Stale. A Try already
+  made in which the agent committed is still wrong: its empty diff is
+  the evidence, and only making the Try again corrects it. The signs are
+  an empty `diff.patch` beside a transcript with edits.
+
 - **The Analysis: an agent's account of an Exam, kept beside it and
   held to its evidence.** `exams/<exam>/analysis.md` is plain Markdown
   written by the person's agent; every claim links the comparison, Try

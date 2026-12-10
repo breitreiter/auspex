@@ -333,7 +333,9 @@ The directories are for reading, not for namespaces: everything is
   the checkout once per try, lays the configuration's files over it
   (`ConfigurationSet.Overlays`), runs the try's setup hook and commits; before each stage
   it restores that commit unless the exam is chained, and after each it
-  collects `diff.patch`. A value's `files` and a tree parameter are a
+  collects `diff.patch`. Both go by the commit the try began from, never `HEAD`, which an agent that
+  commits its work moves (issue 23): bare it is `refs/auspex/start` in the checkout (`Checkout.Mark`), through Harbor
+  the repository's root commit, found in the container (`HarborCompile.StartCommit`), so nothing was added to the image. A value's `files` and a tree parameter are a
   directory in the exam or a git revision (`GitFiles`; the `rev` a full
   commit id, as a fixture's `source.rev` is, anything else refused), and are part of the
   value's hash by content or by `git:<rev>[:<paths>]`; Auspex never reads

@@ -275,7 +275,7 @@ total over five cc trials, 18 gateway requests.
   (the same machine), imp's IP and public hosts get nothing. The suite must
   name the gateway host exactly as the agent's base URL spells it.
 - **The separate verifier fits proctor's checkout.** A `[[verifier.collect]]`
-  command writes `git diff --cached --binary HEAD` to `/logs/artifacts/`,
+  command writes `git diff --cached --binary` against the repository's root commit (against `HEAD` until 2026-12-10, issue 23) to `/logs/artifacts/`,
   which Harbor collects by convention (an explicit `[[artifacts]]` entry for
   it is redundant and logged as skipped) and re-materialises in a fresh copy
   of the task image, where the verifier applies it to the clean commit.

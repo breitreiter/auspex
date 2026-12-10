@@ -37,6 +37,13 @@ static class HarborCompile
     public const string Workdir = "/app";
     /// <summary>What Harbor's verifier collect step writes and the verifier applies: the attempt's change against the fixture commit.</summary>
     const string DiffInContainer = "/logs/artifacts/diff.patch";
+
+    /// <summary>
+    /// The commit a try through Harbor began from, as a shell word: the root of the repository the image made, which is
+    /// the fixture's commit. A diff is taken against it and a fresh stage restored to it, never HEAD, which an agent that
+    /// commits its work moves (issue 23). Worked out in the container, so nothing is added to the image and no start changes.
+    /// </summary>
+    const string StartCommit = "$(git rev-list --max-parents=0 HEAD | tail -n 1)";
     /// <summary>
     /// The agents auspex brings itself, as Harbor imports them from the log entry's harbor/agents/ on PYTHONPATH: nb,
     /// and Qwen Code, whose Harbor agent reinstalls from the network on every trial (auspex's checks the image's pin
@@ -192,7 +199,7 @@ static class HarborCompile
             // and git then refuses the repository as not its user's, for this script and for the agent after it. .git is not
             // uploaded over, so it still says whose the repository is.
             Directory.CreateDirectory(Path.Combine(step, "workdir"));
-            File.WriteAllText(Path.Combine(step, "workdir", "setup.sh"), $"#!/bin/bash\n# Compiled by auspex: this stage starts fresh.\ncd {Workdir} && chown --reference=.git . && chmod --reference=.git . && git reset -q --hard HEAD && git clean -fdq\n");
+            File.WriteAllText(Path.Combine(step, "workdir", "setup.sh"), $"#!/bin/bash\n# Compiled by auspex: this stage starts fresh.\ncd {Workdir} && chown --reference=.git . && chmod --reference=.git . && git reset -q --hard {StartCommit} && git clean -fdq\n");
         }
     }
 
@@ -437,7 +444,7 @@ static class HarborCompile
         network_mode = "no-network"
 
         [[verifier.collect]]
-        command = {Toml($"cd {Workdir} && git add -A{(bridged ? " -- . ':(exclude).acpxrc.json'" : "")} && git diff --cached --binary HEAD > {DiffInContainer}")}
+        command = {Toml($"cd {Workdir} && git add -A{(bridged ? " -- . ':(exclude).acpxrc.json'" : "")} && git diff --cached --binary {StartCommit} > {DiffInContainer}")}
 
         """ + Evidence(exam.FixtureOf(c)!);
 

@@ -174,7 +174,7 @@ public class HarborTests
         Assert.Contains("build_timeout_sec = 1800.0\nnetwork_mode = \"allowlist\"\nallowed_hosts = [\"library\"]", toml);
         Assert.DoesNotContain("public", toml);
         Assert.Contains("environment_mode = \"separate\"\nnetwork_mode = \"no-network\"", toml);
-        Assert.Contains("git diff --cached --binary HEAD > /logs/artifacts/diff.patch", toml);
+        Assert.Contains("git diff --cached --binary $(git rev-list --max-parents=0 HEAD | tail -n 1) > /logs/artifacts/diff.patch", toml);
 
         var dockerfile = File.ReadAllText(Path.Combine(task, "environment", "Dockerfile"));
         Assert.Contains("FROM mcr.microsoft.com/dotnet/sdk:10.0\n", dockerfile);
@@ -1028,7 +1028,9 @@ public class HarborTests
         Assert.DoesNotContain("claude", dockerfile);
         Assert.Contains("check 'new-file' '/tests/exam/checks/new-file.sh'\n", File.ReadAllText(Path.Combine(task, "steps", "writes", "tests", "test.sh")));
         // A stage after the first starts from the workspace as the try began: its step puts it back before the agent runs.
-        Assert.Contains("git reset -q --hard HEAD && git clean -fdq", File.ReadAllText(Path.Combine(task, "steps", "writes", "workdir", "setup.sh")));
+        // To the commit the try began from, never HEAD: an agent that committed in an earlier stage moved HEAD (issue 23).
+        Assert.Contains("git reset -q --hard $(git rev-list --max-parents=0 HEAD | tail -n 1) && git clean -fdq", File.ReadAllText(Path.Combine(task, "steps", "writes", "workdir", "setup.sh")));
+        Assert.Contains("git diff --cached --binary $(git rev-list --max-parents=0 HEAD | tail -n 1) > /logs/artifacts/diff.patch", toml);
         Assert.False(Directory.Exists(Path.Combine(task, "steps", "plain", "workdir")));
 
         // The agent is compiled beside the tasks, and a changed agent is a changed tree.

@@ -5,7 +5,15 @@ static class Checkout
 {
     /// <summary>A fresh checkout of the fixture in workDir, committed so the diff has a base. Null on success, else why not.</summary>
     public static string? Materialise(Fixture fixture, string workDir, IReadOnlyList<(string Dir, string? To)>? overlays = null) =>
-        Base(fixture, workDir) ?? Overlay(workDir, overlays);
+        Base(fixture, workDir) ?? Overlay(workDir, overlays) ?? Mark(workDir);
+
+    /// <summary>
+    /// Where the try began, as a ref of its own. A diff is taken against it and a fresh stage is restored to it, never
+    /// HEAD: an agent that commits its work moves HEAD, and against HEAD its work is no change at all (issue 23).
+    /// </summary>
+    const string StartRef = "refs/auspex/start";
+
+    static string? Mark(string workDir) => Git(workDir, "update-ref", StartRef, "HEAD");
 
     /// <summary>
     /// The files a configuration's values carry, laid over the checkout and committed, so they are part of what every
@@ -41,7 +49,7 @@ static class Checkout
         var parsed = Subprocess.Run("git", ["rev-parse", "HEAD^{tree}"], workDir);
         if (!parsed.Started || parsed.ExitCode != 0) return $"git rev-parse: {parsed.FirstStderrLine}";
         tree = "git:" + parsed.Stdout.Trim();
-        return null;
+        return Mark(workDir);
     }
 
     static string? Base(Fixture fixture, string workDir)
@@ -74,7 +82,7 @@ static class Checkout
     /// </summary>
     public static string? Reset(string workDir) =>
         !Directory.Exists(Path.Combine(workDir, ".git")) ? "work directory is not a git checkout"
-        : Git(workDir, "reset", "-q", "--hard", "HEAD") ?? Git(workDir, "clean", "-fdq");
+        : Git(workDir, "reset", "-q", "--hard", StartRef) ?? Git(workDir, "clean", "-fdq");
 
     /// <summary>
     /// What a stage itself changed, given the diff so far before it and after it: the files whose part of the diff is
@@ -89,12 +97,15 @@ static class Checkout
         return string.Concat(Files(after).Where(file => !earlier.Contains(file)));
     }
 
-    /// <summary>Everything the attempt changed, new files included, as one unified diff in the attempt. Null on success.</summary>
+    /// <summary>
+    /// Everything changed since the try began, new files included and whatever the agent committed, as one unified diff in
+    /// the attempt. Null on success.
+    /// </summary>
     public static string? CollectDiff(string workDir, string attemptDir)
     {
         if (!Directory.Exists(Path.Combine(workDir, ".git"))) return "work directory is not a git checkout";
         if (Git(workDir, "add", "-A", "-N", ".") is { } addError) return addError;
-        var result = Subprocess.Run("git", ["diff", "--no-color"], workDir, stdoutFile: Path.Combine(attemptDir, Layout.DiffFile));
+        var result = Subprocess.Run("git", ["diff", "--no-color", StartRef], workDir, stdoutFile: Path.Combine(attemptDir, Layout.DiffFile));
         return result.Started && result.ExitCode == 0 ? null : $"git diff: {result.FirstStderrLine}";
     }
 
