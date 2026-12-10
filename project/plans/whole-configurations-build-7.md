@@ -454,12 +454,27 @@ tree of `from`, or by a Label, each with a cost).
   one agent ("the revised skill on Sonnet against the pinned one on
   Sonnet") is asked that way, and is no default.
 
-Claude's proposals for the rest, not yet agreed: the mark is one field
-on the Exam (`baseline`, a Configuration's name, in no hash), so there
-cannot be two; an Exam that names none compares nothing by default; a
-Prediction's `against` must be written when it is not the baseline; a
-retired Configuration cannot be the baseline. It moves the report's
-default comparisons, so `configurations/3`.
+**The rest, agreed the same day:**
+
+- **The mark is one field on the Exam** (`baseline`, a Configuration's
+  name, in no hash), never a flag on a Configuration, so two cannot be
+  written.
+- **An Exam that names none compares nothing by default.** There is no
+  fallback to `from`; an Exam written before this shows each
+  Configuration's own numbers until its author adds the line.
+- **A Prediction's `against` defaults to the baseline and is written
+  out when it is anything else.** That is where an author says "I am
+  predicting this moves the needle for Codex", and not "this improves on
+  the current standard" (the user). Today it defaults to `from`, so a
+  Prediction that relies on that needs the line.
+- **A retired Configuration cannot be the baseline.**
+
+It moves the report's default comparisons, so `configurations/3`. On
+the canvas the Exam and Comparison artboards are redrawn with `qwen` as
+the baseline and the real numbers of `qwen-revised` against it. Seen
+there: where the baseline's median is 0 a Measure has no `change`, and
+the line beside the comparison word needs something else to say (the
+artboard's "unclear: 0 to 5" is a stand-in).
 
 **The working layout assumes it** (the Design canvas of 2026-12-08): a
 row is two lines, the strips beside the name and, under each strip, one
