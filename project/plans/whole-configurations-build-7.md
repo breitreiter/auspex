@@ -674,3 +674,80 @@ Stale or lost (the first n that count, or the Prediction waits).
 evidence are one column, and under them a line says what each side has
 and whether it is enough ("qwen-revised 4 runs · qwen 4 runs: too few
 to confirm"). With a plan that line reads against it.
+
+## The first Exam written outside the repository (the user, 2026-12-10)
+
+`camunda-skills`, written by an agent in a root of its own, and read by
+the user on the pages built on 2026-12-09. The agent's own notes are
+`auspex_issues.md` in that root; what is taken from them is below the
+user's.
+
+### As the user read its pages. Not built.
+
+- **An Exam's description was a wall of text** saying what the agent
+  had lately changed in the Exam, where it should say in a sentence or
+  two what the Exam exists to find out. Wanted: writing guidance for a
+  description (the skill, `docs/configuration.md`).
+- **The pair a Prediction is about is hard to find.** The Predictions
+  themselves are the most visible thing in the section, and the two
+  Configurations each compares are not. The pair is to be made
+  prominent.
+- **"1 of 2 changes supported" reads wrongly:** as "the data supports
+  1 of 2 of the changes you propose to make", when it means 1 of the 2
+  changes predicted. The words are to be worked out with the user.
+- **A Prediction's name is nowhere on the page.** An agent names it in
+  conversation (`skills-user`), which is fine, and the reader has to
+  guess which one is meant. The name is to be shown.
+- **A Prediction's text held its rationale too,** which made it hard to
+  read. Wanted: authoring guidance that a Prediction's statement reads
+  as the end of a sentence that begins "I predict that…", with the
+  reasons kept in each change's `because`.
+- **The sentence explaining each role makes the list of Checks hard to
+  read.** The headings become the role alone: "Correctness",
+  "Quality", and so on.
+
+### A comparison names every confirmed measure (decided, not built)
+
+From the agent's item 9. `compare camunda-skills skills`, 12 Tries a
+side, answers `same` on correctness Checks held and counts 5 confirmed
+differences of 10, all of them cost (tokens, duration, tool calls). The
+Exam's finding is in the same answer under `by_check`: `missing-amount`,
+a quality Check, held in 8 of 12 against 0 of 12, p = 0.0007,
+confirmed. So the top of the answer, and the Exam page's row, read as
+"changes nothing and costs more".
+
+- **The sentence names every confirmed measure** after its reading of
+  correctness: "Confirmed: `missing-amount` better in as-a-user-asks;
+  tokens and duration worse in both."
+- **`confirmed_differences` counts the per-Check measures too.** What
+  a field means changes, so the schema numbers go up.
+- **The verdict stays on correctness.** A quality Check is preferred,
+  not required. And this Exam then counts 24 measures at p < 0.05 each,
+  where it counted 10: more of them will be confirmed by luck, which is
+  why they are named and do not move the verdict.
+
+### A Check is read across Scenarios; a Scenario is still not compared with another (decided, not built)
+
+From the agent's item 6, which the user had raised. The Exam's question
+is how the skills' effect differs between two phrasings of one task,
+each a Scenario:
+
+    as-camunda-asks   missing-amount   skills 12/12   bare 12/12   unclear
+    as-a-user-asks    missing-amount   skills  8/12   bare  0/12   better
+
+- **Built next: a line for each Check saying where it was confirmed
+  and where it was not,** as "better here, worse there" says for
+  correctness Checks held. It stays inside the rule that nothing is
+  compared along Scenarios.
+- **Not built, and noted as the case that raised it: one Configuration
+  compared with itself in another Scenario** (bare, 12/12 under
+  Camunda's prompt and 0/12 under a user's, is the prompt's own
+  effect). It means something only where two Scenarios share a Fixture
+  and Checks. The phrasing cannot be a Configuration today, since a
+  vendor's agent is handed the Stage's prompt and no template.
+- **Neither tests the interaction.** Confirmed in one Scenario and not
+  in the other is two results side by side, and does not confirm that
+  the Scenarios differ.
+- 12/12 against 12/12 reads "unclear": Auspex has no word for "no
+  difference seen", which is also why a Prediction cannot say "no
+  change" (the agent's item 5).
