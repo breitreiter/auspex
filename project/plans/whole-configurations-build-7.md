@@ -162,6 +162,35 @@ judge. The model wrote no Exam in 21 of 24, so every Try held 0 to 2 of
    behind a pooled "the same"; the second does not make a verdict of
    noise.
 
+## The agreed pages, built in the viewer (2026-12-09)
+
+After the layouts were agreed and Auspex gave the numbers they show
+(the baseline, the assessment, `confirmed_differences`, `totals`,
+`stale_tries`), the three pages were built in `View/` from the
+artboards, with a page for Stale Tries, and the Coverage page went.
+`View/CLAUDE.md` says what each page holds now.
+
+- **Held to the artboards,** on `agent-onboarding`'s real Tries: the
+  Exam page, `qwen` against `qwen-revised`, and each Configuration's
+  page render as drawn.
+- **Where the build went past the artboard:** the bar's Scenario and
+  label selects are Web Awesome dropdowns (no select is vendored). A
+  comparison's cautions are listed under the docs link, since an answer
+  carries them and the artboard had no place for them. "Differs in"
+  shows each name, with the values as its title. On a comparison an
+  observation reads "differs" or "unclear", never better or worse. A
+  Stage's reasons are grouped by their first line. On a Configuration's
+  page a friction label is said in the words Auspex defines it by.
+- **Settled on the way:** Friction is on file for every Scenario; the
+  artboard's `qwen` had rows for toolshed alone because it had no
+  flagged step elsewhere.
+- **Still the user's:** the helper texts and the tooltip sentences
+  (Claude's placeholders); whether "needs data" is a sixth state; the
+  lean's threshold.
+- **Not done:** the bad-outcome colour is still faint at normal weight;
+  lost, Kept and Practice Tries are where they were; `--scenario` on
+  `list` and `publish`.
+
 ## The Exam page, as the user read it (2026-12-08)
 
 Round 1's Exam page is not kept as it is. These are noted and not

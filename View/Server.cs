@@ -162,13 +162,19 @@ public static class Server
             Bank.FindExam(root, exam) is { Readable: true } e && Measured.Load(root, e.Id).Exam is { } x && Measured.Practice(root, x).Ids is { Count: > 0 } ids
                 ? AsJson(request) ? NoJson(exam) : Page(exam, Pages.Held(e, earlier: false, practice: [.. e.Attempts.Where(a => a.ById && ids.Contains(a.N))]))
                 : Results.NotFound());
+        // The stale tries: made before the exam changed, in no number; narrowed to one configuration in one scenario by the row that links here.
+        app.MapGet("/{exam}/stale", (string exam, HttpRequest request) =>
+            Bank.FindExam(root, exam) is { Readable: true } e && Measured.Load(root, e.Id).Exam is { } x
+                ? AsJson(request) ? NoJson(exam) : Page(exam, StalePage.Render(root, e, x, request.Query["configuration"], request.Query["scenario"]))
+                : Results.NotFound());
         // The addresses `auspex compare` and `auspex coverage` give in their answers .
         // A try sits under its own id; a comparison and coverage carry the time they were answered (as_of).
         // With ?format=json, each is the answer the CLI gives (answer/3).
         app.MapGet("/{exam}/coverage", (string exam, HttpRequest request) =>
             Bank.FindExam(root, exam) is not { Readable: true } e ? Results.NotFound()
             : AsJson(request) ? Json(Asked(root, e.Id, x => Measured.Coverage(root, x, request.Query["as_of"])))
-            : Page(exam, AnswerPages.Exam(root, e, request.Query["as_of"])));
+            // Coverage has no page of its own since 2026-12-09: the exam's page says which configurations have tries, and which are stale.
+            : Results.Redirect($"/{Uri.EscapeDataString(exam)}"));
         app.MapGet("/{exam}/compare", (string exam, HttpRequest request) =>
             Bank.FindExam(root, exam) is not { Readable: true } e ? Results.NotFound()
             : AsJson(request) ? Json(Asked(root, e.Id, x => Measured.Compare(root, x, key => request.Query[key])))

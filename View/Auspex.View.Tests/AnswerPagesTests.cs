@@ -31,72 +31,73 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
     const string Exam = AnswersBank.Exam;
 
     [Fact]
-    public async Task TheExamPage_IsItsConfigurations_EachWithWhatItWasMadeFromAndItsLabels_ItsPredictions_AndWhatTheExamIs()
+    public async Task TheExamPage_IsItsScenarios_ItsConfigurationsAgainstTheBaseline_ItsPredictions_AndWhatTheExamIs()
     {
         var html = await Get($"/{Exam}");
         var page = Text(html);
         // Each section is a word of the vocabulary, and every configuration is a row, run or not, in one scenario at a time: the first unless asked.
-        foreach (var heading in new[] { "Configurations", "Predictions", "Stages", "Checks", "How this is counted" }) Assert.Contains(heading, page);
+        foreach (var heading in new[] { "Scenarios", "Configurations", "Predictions", "Stages", "Checks", "How this is counted" }) Assert.Contains(heading, page);
         Assert.DoesNotContain("Axes", page);
         foreach (var name in new[] { "shipped", "rewritten", "terse-two" }) Assert.Contains($">{name}</a>", html);
         Assert.DoesNotContain(" in billing</a>", html);
-        Assert.Contains($"<a class=\"tab tab-on\" href=\"/{Exam}?scenario=billing#configurations\" aria-current=\"page\"", html);
         Assert.Contains($"href=\"/{Exam}/configuration/rewritten?scenario=billing\"", html);
         Assert.Contains("Configurations 5", page);
-        // Asked for another scenario, the same rows there; one the exam lacks is the first.
+        // The scenario is chosen in the bar over the table, each choice an address; asked for another, the same rows there; one the exam lacks is the first.
+        Assert.Contains("<span class=\"dim regular\">Scenario</span> billing</wa-button>", html);
+        Assert.Contains($"<wa-dropdown-item value=\"returns\" href=\"/{Exam}?scenario=returns#configurations\">returns</wa-dropdown-item>", html);
         var returns = await Get($"/{Exam}?scenario=returns");
-        Assert.Contains($"<a class=\"tab tab-on\" href=\"/{Exam}?scenario=returns#configurations\"", returns);
+        Assert.Contains("<span class=\"dim regular\">Scenario</span> returns</wa-button>", returns);
         Assert.Contains($"href=\"/{Exam}/configuration/rewritten?scenario=returns\"", returns);
         Assert.DoesNotContain($"href=\"/{Exam}/configuration/rewritten?scenario=billing\"", returns);
-        Assert.Contains("tab tab-on\" href=\"/" + Exam + "?scenario=billing", await Get($"/{Exam}?scenario=nowhere"));
-        // Labels are a filter: each key with its values and how many configurations carry each, and each row says which it carries.
-        Assert.Contains("<wa-button class=\"chip\" size=\"small\" appearance=\"outlined\" pill aria-pressed=\"false\" data-label=\"guide=rewritten\">rewritten <span class=\"dim num\">", html);
+        Assert.Contains("<span class=\"dim regular\">Scenario</span> billing</wa-button>", await Get($"/{Exam}?scenario=nowhere"));
+        // Labels are a filter in the same bar: each key with its values and how many configurations carry each, and each row says which it carries.
+        Assert.Contains("<wa-dropdown class=\"by-label\" data-key=\"guide\">", html);
+        Assert.Contains("<wa-dropdown-item type=\"checkbox\" value=\"guide=rewritten\">rewritten <span class=\"dim num\">", html);
         Assert.Contains("data-labels=\"[&quot;guide=rewritten&quot;", html);
-        // The stages are under the scenario they are asked in.
-        Assert.Matches("<div class=\"row stage-in first\"><span class=\"strong\">billing</span>", html);
-        Assert.Contains("no tries yet", page);
-        // What it was made from and its labels follow the name; what it says in words is the name's title. Nothing is live.
-        Assert.Contains("<span class=\"small dim nowrap\">from shipped</span>", html);
-        Assert.Contains("<wa-badge class=\"tag tag-none\" appearance=\"outlined\">guide=rewritten</wa-badge>", html);
+        // What each scenario is, once; and the stages under the scenario they are asked in.
+        Assert.Contains("<div class=\"row scenarios first\"><span class=\"strong\">billing</span>", html);
+        Assert.Contains("<div class=\"row stage-in first\"><span><span class=\"strong\">billing</span> <span class=\"soft\">scenario</span>", html);
+        // The baseline is named at the top and is the first row; every other row is measured against it, in one word with what it rests on a hover away.
+        Assert.Contains("Baseline shipped", page);
+        Assert.True(html.IndexOf("data-name=\"shipped\"", StringComparison.Ordinal) < html.IndexOf("data-name=\"rewritten\"", StringComparison.Ordinal));
+        Assert.Contains("· baseline</span>", html);
+        Assert.Matches("<span class=\"tip[^\"]*\" id=\"tip\\d+\" tabindex=\"0\">(better|leans better|unclear|leans worse|worse)</span><wa-tooltip for=\"tip\\d+\">Each rewritten try set beside each shipped try, ", html);
+        Assert.Contains("not run yet", page);
+        // A row is its name and its numbers: what it was made from and its labels are not on it; what it says in words is the name's title. Nothing is live.
+        Assert.DoesNotContain("from shipped</span>", html);
+        Assert.DoesNotContain("guide=rewritten</wa-badge>", html);
         Assert.Contains("title=\"from shipped; lays files over the checkout\"", html);
         Assert.DoesNotContain("light-live", html);
-        // No verdict badge beside a name (the user, 2026-11-30): not on the index, not on the exam page, not on a
-        // configuration's page. The comparison page says it; the exam page's cells colour a confirmed change.
+        // No verdict badge beside a name (the user, 2026-11-30): not on the index, not on the exam page, not on a configuration's page.
         Assert.DoesNotContain("appearance=\"accent\"", await Get("/"));
         Assert.DoesNotContain("appearance=\"accent\"", await Get($"/{Exam}/configuration/rewritten"));
         Assert.DoesNotContain("appearance=\"accent\"", html);
-        // What the exam is: each check with its role, and how its stages run.
-        Assert.Contains("correctness", page);
-        Assert.Contains("The agent starts every stage with a fresh context.", page);
-        // Any two configurations with tries can be ticked and compared, the baseline going first; one with no try has no box.
+        // What the exam is: each check under what its role decides, with no badge for the role.
+        Assert.Contains("Correctness checks decide whether a try got it right", page);
+        Assert.DoesNotContain("tag-live", html);
+        // Every row has a box. Any two with tries can be ticked and compared, the baseline named on the others; one with no try has a box that says why it is disabled.
         Assert.Contains("<wa-checkbox size=\"small\" data-pick=\"rewritten\" data-from=\"shipped\"", html);
         Assert.DoesNotContain("data-pick=\"terse-two\"", html);
-        Assert.Contains($"<wa-button id=\"compare\" size=\"small\" appearance=\"outlined\" disabled data-to=\"/{Exam}/compare\">", html);
+        Assert.Contains("<wa-checkbox size=\"small\" disabled aria-label=\"terse-two has no tries to compare\">", html);
+        // Compare is never disabled: pressed with fewer than two ticked, it says to select two (page.js).
+        Assert.Contains($"<wa-button id=\"compare\" size=\"small\" appearance=\"outlined\" data-to=\"/{Exam}/compare\">", html);
         // A read-only page: nothing on it submits anything, and the button only goes to another page.
         Assert.DoesNotContain("<form", html);
         Assert.DoesNotContain("<button", html);
     }
 
     [Fact]
-    public async Task TheCoveragePage_IsEveryConfigurationInEveryScenario_AndSaysWhatToAskAnAgent()
+    public async Task Coverage_HasNoPage_TheExamPageSaysWhatHasTries_AndStaleTriesHaveTheirOwn()
     {
-        var html = await Get($"/{Exam}/coverage");
-        var page = Text(html);
-        // Auspex's rows: five configurations in two scenarios, run or never run.
-        var coverage = JsonNode.Parse(bank.Cli("coverage", Exam))!;
-        Assert.Equal(10, coverage["configurations"]!.AsArray().Count);
-        // A row a configuration and a column a scenario, each cell opening the configuration there.
-        Assert.Matches(@"Configuration billing returns", page);
-        Assert.Matches(@"rewritten vs shipped guide=rewritten .*?1 of 1 .*?1 of 1", page);
-        Assert.Contains($"<a class=\"num\" href=\"/{Exam}/configuration/rewritten?scenario=returns\">1 of 1</a>", html);
-        // Labels are inherited key by key.
-        Assert.Matches(@"terse-two vs shipped guide=shipped length=short tone=terse .*?not run 0 of 1 .*?not run 0 of 1", page);
-        Assert.Contains("The list knows only what exists.", page);
-        // A configuration made from another is one link from its comparison, scenario by scenario.
-        Assert.Contains($"href=\"/{Exam}/compare?configuration=rewritten&amp;against=shipped&amp;as_of=", html);
-        // No finding of an agent's is on the page; it says what to ask one, and of what.
-        Assert.Contains("This page shows what was measured, and no more.", page);
-        Assert.Contains("auspex compare axes-answers rewritten", page);
+        // The address `auspex coverage` used to open goes to the exam's page, where each row says its tries made against those wanted.
+        var page = Text(await Get($"/{Exam}/coverage"));
+        Assert.Contains("Configurations 5", page);
+        Assert.Contains("not run yet", page);
+        Assert.Matches(@"\d+ (try|tries) · baseline", page);
+        // Nothing is stale in this bank: no fact for it on the exam's page, and the stale tries' own page says so.
+        Assert.DoesNotContain("Stale tries", page);
+        Assert.Contains("No stale tries here.", Text(await Get($"/{Exam}/stale")));
+        Assert.Contains("No stale tries here.", Text(await Get($"/{Exam}/stale?configuration=rewritten&scenario=billing")));
     }
 
     [Fact]
@@ -107,27 +108,34 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         var html = await Get(address);
         var page = Text(html);
 
-        // Made in two scenarios, it is the page of every scenario, each a link to the page of that one.
-        Assert.Contains("comparison · every scenario", page);
-        Assert.Contains(Regex.Replace(answer["sentence"]!.GetValue<string>(), @"\s+", " "), page);
+        // Two columns: what it is measured against on the left, here the baseline, and the title follows the columns.
+        Assert.Contains("comparison shipped vs rewritten", page);
+        Assert.Contains("Baseline shipped", page);
         Assert.Contains($"As it stood at {answer["as_of"]!.GetValue<string>()}", page);
-        Assert.Contains("scenario=billing", html);
-        // Each try behind a number is on the page with what it held, linked to its own page.
+        Assert.Contains($"Confirmed differences {answer["confirmed_differences"]!["confirmed"]} of {answer["confirmed_differences"]!["of"]}", page);
+        // Every scenario top to bottom, each side's tries one link away, and each measure auspex compared as its one word with the pairings behind it.
         foreach (var cell in answer["cells"]!.AsArray().Where(c => c!["state"]!.GetValue<string>() == "compared"))
-            foreach (var side in new[] { "configuration", "against" })
-                foreach (var t in cell![side]!["tries"]!.AsArray())
-                    Assert.Contains($"href=\"/{Exam}/try/{t!["id"]!.GetValue<string>()}\" title=\"{t["id"]!.GetValue<string>()}, made {t["made"]!.GetValue<string>()}\">{t["held"]}/{t["of"]}</a>", html);
-        Assert.Contains("these tries cannot confirm anything", page);
+        {
+            var scenario = cell!["scenario"]!.GetValue<string>();
+            Assert.Contains($"<span class=\"strong\">{scenario}</span> <span class=\"soft\">scenario</span>", html);
+            Assert.Contains($"href=\"/{Exam}/configuration/rewritten?scenario={scenario}#tries\"", html);
+            var held = cell["held"]!;
+            Assert.Contains($">{held["assessment"]!.GetValue<string>().Replace('_', ' ')}</span><wa-tooltip", html);
+            Assert.Contains($"{held["pairings"]} pairings: higher in {held["higher"]}, lower in {held["lower"]}", page);
+        }
+        Assert.Contains("How a comparison is worked out", page);
 
-        // Pinned before any try was made, it shows that time's nothing, and what it is now beside it.
+        // Pinned before any try was made, it shows that time's nothing, and what it is now is one link away.
         var earlier = Text(await Get($"/{Exam}/compare?configuration=rewritten&against=shipped&as_of=2020-01-01"));
         Assert.Contains("As it stood at 2020-01-01T23:59Z", earlier);
         Assert.Contains("4 tries have been made in these configurations since", earlier);
-        Assert.Contains("nothing to compare yet", earlier);
+        Assert.Contains("not run yet", earlier);
 
-        // With no second name, a configuration is compared with the one it was made from; any two may be named.
-        Assert.Contains("rewritten vs shipped", Text(await Get($"/{Exam}/compare?configuration=rewritten")));
-        Assert.Contains("long vs rewritten", Text(await Get($"/{Exam}/compare?configuration=long&against=rewritten")));
+        // With no second name, a configuration is compared with the exam's baseline; any two may be named, and then either may be read against the other.
+        Assert.Contains("shipped vs rewritten", Text(await Get($"/{Exam}/compare?configuration=rewritten")));
+        var named = Text(await Get($"/{Exam}/compare?configuration=long&against=rewritten"));
+        Assert.Contains("rewritten vs long", named);
+        Assert.Contains("Read it the other way: long vs rewritten", named);
         // What auspex refuses, the page says in auspex's words.
         Assert.Contains("not a configuration of exam", Text(await Get($"/{Exam}/compare?configuration=nope&against=shipped")));
         Assert.Contains("shipped is the baseline of exam", Text(await Get($"/{Exam}/compare?configuration=shipped")));
@@ -177,57 +185,57 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
     }
 
     [Fact]
-    public async Task AComparisonInOneScenario_IsXVsY_TheSubjectFirst_WithAuspexsNumbers()
+    public async Task AComparisonHeldToOneScenario_IsTheSamePage_WithThatScenarioAlone()
     {
         foreach (var scenario in AnswersBank.Scenarios)
         {
             var answer = JsonNode.Parse(bank.Cli("compare", Exam, "rewritten", "shipped", "--scenario", scenario))!;
             var cell = Assert.Single(answer["cells"]!.AsArray());
             Assert.Equal("compared", cell!["state"]!.GetValue<string>());
-            // The address auspex gave names the scenario, and opens the designed page of that one.
+            // The address auspex gave names the scenario, and the page holds that one.
             var html = await Get(answer["address"]!.GetValue<string>());
             var page = Text(html);
-            Assert.Contains("rewritten vs shipped", page);
-            Assert.Contains($"Scenario {scenario}", page);
+            Assert.Contains("shipped vs rewritten", page);
+            Assert.Contains($"Scenarios compared {scenario}", page);
             Assert.Contains("Differs in lays", page);
-            foreach (var heading in new[] { "Tries", "Checks", "Stages", "Friction", "How this is counted" }) Assert.Contains(heading, page);
-            Assert.Contains("Every number and direction describes rewritten, the name before vs.", page);
-            // Each check auspex compared is a row, with the rate auspex gives.
+            foreach (var heading in new[] { "Scenarios", "Checks held", "Tokens read", "How this is counted" }) Assert.Contains(heading, page);
+            Assert.DoesNotContain($"<span class=\"strong\">{AnswersBank.Scenarios.First(s => s != scenario)}</span>", html);
+            // Each check auspex compared is a row under its role, the baseline's count on the left and the other's on the right.
+            Assert.Contains("Correctness checks · tries that passed", page);
             foreach (var check in cell["by_check"]!.AsArray())
-                Assert.Contains($"title=\"{check!["held"]} of {check["asked"]}\"", html);
+                Assert.Matches($"<span class=\"num\">{check!["other_held"]}/{check["other_asked"]}</span>.*?<span class=\"num\">{check["held"]}/{check["asked"]}</span></div>", html);
             Assert.DoesNotContain("<form", html);
-            // Every scenario of the same comparison is one link away, with auspex's reading of them as one.
-            Assert.Contains("scenarios=all", html);
-            Assert.Contains("comparison · every scenario", Text(await Get($"/{Exam}/compare?configuration=rewritten&against=shipped&scenarios=all")));
         }
     }
 
     [Fact]
-    public async Task AConfigurationsPage_SaysWhatItIsMadeOf_AndListsItsTries()
+    public async Task AConfigurationsPage_SaysWhatItIs_HowItDidInEachScenario_AndListsItsTries()
     {
-        // By its name and the scenario beside it; the name alone is the configuration in the first scenario, and
-        // name@scenario, as a file names a unit, is sent to the same page.
-        var html = await Get($"/{Exam}/configuration/rewritten?scenario=returns");
+        // One page a configuration, every scenario on it: the name alone, the name with a scenario beside it, and
+        // name@scenario, as a file names a unit, are all that page.
+        var html = await Get($"/{Exam}/configuration/rewritten");
         var page = Text(html);
+        Assert.Equal(page, Text(await Get($"/{Exam}/configuration/rewritten?scenario=returns")));
         Assert.Equal(page, Text(await Get($"/{Exam}/configuration/rewritten@returns")));
-        Assert.Contains("rewritten in returns", page);
-        // Its scenarios are tabs, each the same configuration there.
-        Assert.Contains($"<a class=\"tab tab-on\" href=\"/{Exam}/configuration/rewritten?scenario=returns\"", html);
-        Assert.Contains($"<a class=\"tab\" href=\"/{Exam}/configuration/rewritten?scenario=billing\"", html);
+        // The top says what it is: its author's sentence, who does the work, the files it lays, its labels as plain words.
         Assert.Contains("the guide rewritten: read note.txt first", page);
-        Assert.Contains("files from values/prompt/rewritten", page);
-        Assert.Contains("files from values/prompt/shipped", page);   // the link of its chain it was made from
-        Assert.Contains("What one changes is its author's account, not auspex's finding.", page);
-        Assert.Contains("guide=rewritten", page);
-        Assert.Contains("vs shipped", page);
-        // The sections the canvas drew, each a word of the vocabulary, and each try's stages as squares that open a stage.
-        foreach (var heading in new[] { "Predictions", "Stages", "Checks", "Friction", "Tries", "Made of" }) Assert.Contains(heading, page);
-        Assert.Matches($"<a class=\"sq sq-(right|wrong)\" href=\"/{Exam}/try/{bank.Tries["rewritten@returns"]}/", html);
+        Assert.Contains("Who does the work nb on", page);
+        Assert.Contains("values/prompt/rewritten", page);
+        Assert.Contains("Labels guide rewritten", page);
+        Assert.DoesNotContain("guide=rewritten</wa-badge>", html);
+        Assert.Matches(@"Tries that got it right \d+ of \d+", page);
+        // A report on this one, and no comparison: the sections the canvas drew, a row a scenario, and nothing measured against another.
+        foreach (var heading in new[] { "Results", "Stages", "Predictions", "Checks", "Friction", "Tries" }) Assert.Contains(heading, page);
+        Assert.DoesNotContain("Made of", page);
+        Assert.DoesNotContain("<wa-tooltip", html);
+        Assert.Contains("<div class=\"sub ra\"><span class=\"strong\">billing</span>", html);
+        Assert.Contains("<div class=\"sub ra\"><span class=\"strong\">returns</span>", html);
+        Assert.Contains("Correctness checks decide whether a try got it right", page);
         Assert.DoesNotContain("<form", html);
-        Assert.Contains(bank.Tries["rewritten@returns"], page);
-        Assert.DoesNotContain(bank.Tries["rewritten@billing"], page);
+        // Every try of it, under the scenario it ran in, each a link to the try; no other configuration's.
+        Assert.Contains($"href=\"/{Exam}/try/{bank.Tries["rewritten@returns"]}\"", html);
+        Assert.Contains($"href=\"/{Exam}/try/{bank.Tries["rewritten@billing"]}\"", html);
         Assert.DoesNotContain(bank.Tries["shipped@returns"], page);
-        Assert.Contains(bank.Tries["rewritten@billing"], Text(await Get($"/{Exam}/configuration/rewritten")));
 
         var gone = Text(await Get($"/{Exam}/configuration/{Uri.EscapeDataString("prompt=gone,tone=plain")}"));
         Assert.Contains("Not a configuration of this exam now.", gone);

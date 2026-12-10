@@ -154,6 +154,13 @@ public static class Pages
     }
 
     /// <summary>The address of a configuration's page by its unit's key: the name in the path and, in an exam with scenarios, the scenario beside it.</summary>
+    /// <summary>Words with what they rest on one hover or one tab away: Web Awesome's tooltip pointed at them. For an assessment, never for a link.</summary>
+    internal static string Tipped(string html, string says, string? classes = null)
+    {
+        var id = $"tip{Interlocked.Increment(ref tips)}";
+        return $"<span class=\"tip{(classes is null ? "" : " " + classes)}\" id=\"{id}\" tabindex=\"0\">{html}</span><wa-tooltip for=\"{id}\">{E(says)}</wa-tooltip>";
+    }
+
     internal static string ConfigurationAt(string exam, string key) =>
         Auspex.Scenarios.Split(key) is var (name, scenario) ? AnswerPages.Q($"/{exam}/configuration/{name}", ("scenario", scenario)) : U($"/{exam}/configuration/{key}");
 

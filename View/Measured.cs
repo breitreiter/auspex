@@ -58,6 +58,14 @@ static class Measured
     public static (HashSet<string>? Ids, string? Problem) Practice(string root, P.Exam exam) =>
         Asked(() => P.Bank.Practice(root, exam).Select(a => a.Try).ToHashSet());
 
+    /// <summary>One stale try: its id, the configuration it ran as (the unit's key), and what moved since it was made, in auspex's words.</summary>
+    public sealed record StaleTry(string Try, string Configuration, string Why);
+
+    /// <summary>The exam's stale tries, as auspex's bank says them: every try with an attempt that no longer matches what the exam is now.</summary>
+    public static (List<StaleTry>? Tries, string? Problem) Stale(string root, P.Exam exam) =>
+        Asked(() => P.Bank.Of(root, exam).Select(a => (a, Why: P.Bank.Stale(exam, a))).Where(x => x.Why is not null)
+            .GroupBy(x => x.a.Try).Select(g => new StaleTry(g.Key, g.First().a.Configuration, g.First().Why!)).ToList());
+
     public sealed record Reported(P.ConfigurationsFile Stats, P.FrictionRollup Friction, Dictionary<(string Configuration, int Try), string> TryIds);
 
     static (T? Answer, string? Problem) Asked<T>(Func<T> ask) where T : class

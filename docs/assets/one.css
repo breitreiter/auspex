@@ -246,6 +246,33 @@ wa-details.step[hidden]{display:none}
   wa-details.quiet:not(:defined)>[slot=summary]{padding:10px 0;font:var(--t-small);color:var(--soft)}
 }
 .pick{display:flex;gap:10px;align-items:center}
+/* The exam's page as agreed on the canvas (2026-12-08 and 09): one bar over the table, a configuration a row of two lines. */
+.row.scenarios{grid-template-columns:160px minmax(0,1fr);align-items:baseline;padding:8px 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 0 14px}
+.bar-input{width:240px}
+.bar-end{margin-left:auto;display:inline-flex;align-items:center;gap:12px}
+.row.cfg{display:block;padding:14px 0;min-height:0}
+.row.cfg.first{padding-top:0}
+.row.cfg[hidden]{display:none}
+.cfg .sub{display:grid;align-items:center}
+.cfg .sub+.sub{margin-top:6px}
+.cfg .runs{padding-left:26px}
+.row.cfg .sub a:not(.name){color:var(--link)}
+.met{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 3px;font:var(--t-small);color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.met b{color:var(--text);font-weight:600}
+.met .typical{font:var(--t-body);font-weight:600;color:var(--text)}
+.pred{grid-template-columns:minmax(200px,1fr) minmax(300px,1.3fr) minmax(0,1.7fr)}
+.outcome{display:flex;flex-direction:column;gap:4px}
+.outcome-line{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+/* A comparison as agreed on the canvas (2026-12-09): two columns top to bottom, the word between them. */
+.c2{grid-template-columns:minmax(240px,1.3fr) minmax(170px,1fr) minmax(170px,1fr) minmax(170px,1fr);align-items:baseline;padding:8px 0}
+.c2.row-head{align-items:end;padding-bottom:10px}
+.c2.row-head .name{font:var(--t-lead);font-weight:600}
+.c2-scn{border-top:2px solid var(--rule);margin-top:18px;padding-top:14px}
+.c2-role{border-top:1px solid var(--hair);padding:14px 0 2px}
+.c2-chk{border-top:none;padding:4px 0}
+/* Words with a tooltip that are no link: an assessment, with what it rests on one hover away. */
+.tip{border-bottom:1px dotted currentColor;cursor:help}
 /* Weight, last so that it holds over any role above. */
 .strong{font-weight:600}
 .regular{font-weight:400}

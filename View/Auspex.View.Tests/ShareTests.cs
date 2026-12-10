@@ -85,9 +85,8 @@ public class ShareTests(AnswersBank bank) : IClassFixture<AnswersBank>
             using var client = Client();
             Assert.Contains($"id=\"share\" size=\"small\" appearance=\"outlined\" data-url=\"/{Exam}\"", await client.GetStringAsync($"{url}/{Exam}"));
             Assert.Contains($"data-url=\"/{Exam}\"", await client.GetStringAsync($"{url}/{Exam}/configuration/rewritten"));
-            // A comparison and coverage have JSON of their own: the button copies the page's own address.
+            // A comparison has JSON of its own: the button copies the page's own address.
             Assert.Contains("data-url=\"\" data-what=\"this comparison\"", await client.GetStringAsync($"{url}/{Exam}/compare?configuration=rewritten"));
-            Assert.Contains("data-url=\"\" data-what=\"where this exam has tries\"", await client.GetStringAsync($"{url}/{Exam}/coverage"));
             Assert.Contains("<wa-toast id=\"toast\"", await client.GetStringAsync($"{url}/{Exam}"));
             // The index belongs to no exam, and published, a link carries no token.
             Assert.DoesNotContain("id=\"share\"", await client.GetStringAsync(url + "/"));

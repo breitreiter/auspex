@@ -24,70 +24,79 @@ if (search) {
   });
 }
 
-// Any two configurations compared: tick two on the exam's page and the button names the pair, "X vs Y", and goes there.
-// X is the one ticked first, unless the second was made from it: what a configuration was made from is what it is compared with.
-const compare = document.getElementById("compare");
-if (compare) {
+// The bar over an exam's configurations: find by name, pick the scenario, narrow by label, compare the two ticked.
+const bar = document.getElementById("bar");
+if (bar) {
+  const compare = document.getElementById("compare");
   const hint = document.getElementById("compare-hint");
+  const find = document.getElementById("find");
+  const rows = [...document.querySelectorAll(".row.cfg[data-name]")].map(row => [row, new Set(JSON.parse(row.dataset.labels))]);
+  const filters = [...bar.querySelectorAll("wa-dropdown.by-label")];
+  const scenarios = [...bar.querySelectorAll("#scenario wa-dropdown-item")].map(item => [item, item.getAttribute("href").split("#")[0]]);
   let picked = [];
+
+  // Any two configurations compared, "X vs Y" as the comparison's page is titled: X is what Y is measured against, so the
+  // exam's baseline when it is one of the two (data-from names it on every other row), and otherwise the one ticked first.
+  const pair = () => picked[0].dataset.from === picked[1].dataset.pick ? [picked[1], picked[0]] : picked;
+  const say = () => {
+    const shown = rows.filter(([row]) => !row.hidden).length;
+    const of = shown === rows.length ? `${rows.length} ${rows.length === 1 ? "configuration" : "configurations"}` : `${shown} of ${rows.length} configurations`;
+    hint.textContent = `${of}, ${picked.length === 0 ? "none" : picked.length} selected`;
+    compare.textContent = picked.length === 2 ? `Compare ${pair()[0].dataset.pick} vs ${pair()[1].dataset.pick}` : "Compare";
+  };
   document.addEventListener("change", event => {
     const box = event.target.closest?.("wa-checkbox[data-pick]");
     if (!box) return;
     picked = picked.filter(other => other !== box);
     if (box.checked) picked.push(box);
-    if (picked.length === 2) {
-      const [x, y] = picked[1].dataset.from === picked[0].dataset.pick ? [picked[1], picked[0]] : picked;
-      compare.textContent = `Compare ${x.dataset.pick} vs ${y.dataset.pick}`;
-      // Served, the pair is an address the server answers; in an exported folder every pair is a file, listed on the button.
-      compare.href = compare.dataset.pairs
-        ? JSON.parse(compare.dataset.pairs)[`${x.dataset.pick}\n${y.dataset.pick}`]
-        : `${compare.dataset.to}?configuration=${encodeURIComponent(x.dataset.pick)}&against=${encodeURIComponent(y.dataset.pick)}`;
-      compare.disabled = false;
-      hint.textContent = "";
-    } else {
-      compare.textContent = "Compare";
-      compare.removeAttribute("href");
-      compare.disabled = true;
-      hint.textContent = picked.length > 2 ? "Two at a time: untick one." : picked.length === 1 ? "Tick one more." : "Tick two configurations to compare them.";
-    }
+    say();
   });
-}
+  // Never disabled: pressed with anything but two ticked, it says what it needs.
+  compare.addEventListener("click", () => {
+    if (picked.length !== 2) { hint.textContent = picked.length > 2 ? "Two at a time: untick one." : "Select two configurations to compare."; return; }
+    const [against, configuration] = pair().map(box => box.dataset.pick);
+    // Served, the pair is an address the server answers; in an exported folder every pair is a file, listed on the button.
+    location.href = compare.dataset.pairs
+      ? JSON.parse(compare.dataset.pairs)[`${configuration}\n${against}`]
+      : `${compare.dataset.to}?configuration=${encodeURIComponent(configuration)}&against=${encodeURIComponent(against)}`;
+  });
 
-// Labels find configurations: a chip pressed keeps the rows that carry its label. Values of one key are alternatives,
-// keys narrow each other, as `--label` does. What is pressed is kept in the address (#labels=…), so a link holds the
-// filter and the scenario tabs carry it along.
-const labels = document.getElementById("labels");
-if (labels) {
-  const chips = [...labels.querySelectorAll(".chip")];
-  const rows = [...document.querySelectorAll(".row[data-labels]")].map(row => [row, new Set(JSON.parse(row.dataset.labels))]);
-  const count = document.getElementById("labels-count");
-  const tabs = [...document.querySelectorAll("#configurations .tab")].map(tab => [tab, tab.getAttribute("href").split("#")[0]]);
+  // Labels find configurations. Values of one key are alternatives, keys narrow each other, as `--label` does; the name
+  // typed narrows further. What is chosen is kept in the address (#labels=…), so a link holds it and the scenarios carry it along.
+  const chosen = () => filters.flatMap(filter => [...filter.querySelectorAll("wa-dropdown-item")].filter(item => item.checked).map(item => item.value));
   const apply = () => {
-    const pressed = chips.filter(chip => chip.getAttribute("aria-pressed") === "true").map(chip => chip.dataset.label);
+    const pressed = chosen();
     const byKey = Map.groupBy(pressed, label => label.split("=")[0]);
-    let shown = 0;
+    const words = (find.value || "").toLowerCase().split(/\s+/).filter(Boolean);
     for (const [row, has] of rows) {
-      row.hidden = ![...byKey.values()].every(values => values.some(label => has.has(label)));
-      if (!row.hidden) shown++;
+      row.hidden = ![...byKey.values()].every(values => values.some(label => has.has(label))) || !words.every(word => row.dataset.name.toLowerCase().includes(word));
       // A row filtered out is no side of a comparison.
       const box = row.querySelector("wa-checkbox[data-pick]");
-      if (row.hidden && box?.checked) { box.checked = false; box.dispatchEvent(new Event("change", { bubbles: true })); }
+      if (row.hidden && box?.checked) { box.checked = false; picked = picked.filter(other => other !== box); }
     }
-    count.textContent = pressed.length ? `${shown} of ${rows.length} configurations` : "";
+    for (const filter of filters) {
+      const values = (byKey.get(filter.dataset.key) || []).map(label => label.slice(label.indexOf("=") + 1));
+      filter.querySelector("[data-says]").textContent = values.length ? values.join(", ") : "any";
+    }
     const hash = pressed.length ? "#labels=" + pressed.map(encodeURIComponent).join(",") : "#configurations";
-    for (const [tab, to] of tabs) tab.setAttribute("href", to + hash);
+    for (const [item, to] of scenarios) item.setAttribute("href", to + hash);
+    say();
     return hash;
   };
-  labels.addEventListener("click", event => {
-    const chip = event.target.closest(".chip");
-    if (!chip) return;
-    chip.setAttribute("aria-pressed", chip.getAttribute("aria-pressed") === "true" ? "false" : "true");
+  bar.addEventListener("wa-select", event => {
+    const item = event.detail.item;
+    if (item.closest("#scenario")) { location.href = item.getAttribute("href"); return; }
+    // A label's values are ticked one after another, so the list stays open; the dropdown has ticked the item already.
+    event.preventDefault();
     history.replaceState(null, "", location.pathname + location.search + apply());
   });
+  find.addEventListener("input", apply);
   if (location.hash.startsWith("#labels=")) {
     const asked = new Set(location.hash.slice(8).split(",").map(decodeURIComponent));
-    for (const chip of chips) if (asked.has(chip.dataset.label)) chip.setAttribute("aria-pressed", "true");
-    apply();
+    customElements.whenDefined("wa-dropdown-item").then(() => {
+      for (const filter of filters) for (const item of filter.querySelectorAll("wa-dropdown-item")) if (asked.has(item.getAttribute("value"))) item.checked = true;
+      apply();
+    });
   }
 }
 

@@ -118,56 +118,70 @@ holding `bank/` and `exams/`.
   at `/<exam>` an exam auspex cannot load; the shared page helpers. `Open` is the one page head:
   every page is in the designed style (since 2026-11-27) and none loads
   a script.
-- `ExamPage.cs`: the page of an Exam, `/<exam>`, the first of
-  the pages designed on the canvas to be built (2026-11-27). Sections are vocabulary words:
-  Configurations (one Scenario at a time, picked by the tabs above the
-  table, `?scenario=<id>`, the first unless asked; a row a Configuration:
-  its name, what it was made `from`, its labels as tags, what it says as
-  the name's title, and five measures against the Exam's baseline in
-  that Scenario, a strip centred on the baseline's median), Predictions,
-  Stages under the Scenario they are asked in, Checks with their roles. It
-  reads `Measured.Stats` and, per Configuration that is not the baseline (`ExamPage.AgainstOf`),
-  `Measured.Compare`. No form and no button: the viewer changes nothing
-  in v1. The label filter (slice 7, round 1; `#labels` in the page,
-  `page.js`) is each label key with its values and how many
-  Configurations carry each, from the report's `labels`: a value pressed
-  keeps the rows that carry it (`data-labels` on a row), values of one key
-  alternatives and keys narrowing each other, as `--label` does; what is
-  pressed is in the address (`#labels=k%3Dv,…`) and the tabs carry it. It
-  is in the script so that a static export has no page per combination.
-  No number is taken over a Configuration's Tries in several Scenarios:
-  the line across Scenarios is a comparison's. What was built in each
-  round and what waits for the user is
-  `project/plans/whole-configurations-build-7.md`.
-- `ConfigurationPage.cs`: one Configuration in one Scenario,
-  `/<exam>/configuration/<name>?scenario=<id>` (`Pages.ConfigurationAt`;
-  the name alone is the first Scenario, and `<name>@<scenario>` in the
-  path, as a file names a unit, is sent there), with the Exam's Scenarios
-  as tabs (`ScenarioTabs`); the second designed page (2026-11-27): against the Exam's
-  baseline on the five measures, its Predictions, each Stage as
-  shares of correctness Checks held (average, lowest, highest) and what
-  did not hold, each Check's rate beside the other's, friction by kind,
-  every Try with its Stages as squares that open that Stage, and "Made
-  of", the chain of `from` link by link as `exam.json` writes it. It
-  reads `Measured.Report` (the stats, the friction rollup, each Try's id).
-- `ComparePage.cs`: one Configuration against another in one Scenario,
+- `ExamPage.cs`: the page of an Exam, `/<exam>`, as agreed on the
+  layout canvas (2026-12-08 and 09; the record is
+  `project/plans/whole-configurations-build-7.md`). The top names the
+  Exam's baseline and its Stale Tries, each a link. Sections are
+  vocabulary words: Scenarios (each with its one line; left out of an
+  Exam with one); Configurations; Predictions (the outcome and its
+  numbers in one column, then what each side has and whether that is
+  enough); Stages under the Scenario they are asked in; Checks grouped
+  under what each role decides, with no badge for the role. The
+  Configurations table shows one Scenario at a time, the baseline's row
+  first. A row is two lines: the name with a strip for each of five
+  measures, centred on the baseline's median; then its Tries made
+  against those wanted, its Stale Tries as a link, and under each strip
+  the assessment and the row's own median. It reads `Measured.Stats`
+  and, per row that is not the baseline (`ExamPage.AgainstOf`),
+  `Measured.Compare`.
+- **The bar over the table** (`#bar`, `page.js`): a search by name, the
+  Scenario as a dropdown whose items are addresses (`?scenario=<id>`),
+  one dropdown per label key (values of one key alternatives, keys
+  narrowing each other, as `--label` does; kept in the address as
+  `#labels=k%3Dv,…`, which the Scenario items carry), the count shown
+  and selected, and Compare. Every row has a checkbox, disabled where
+  there is no counted Try. Compare is never disabled: pressed with
+  anything but two ticked it says to select two. The filter is in the
+  script so that a static export has no page per combination.
+- **An assessment is a word with a tooltip** (`ExamPage.Assessed`,
+  `Pages.Tipped`): `Measure.Assessment` as Auspex gave it (better, leans
+  better, unclear, leans worse, worse), coloured only when confirmed,
+  with the pairings it rests on in Web Awesome's tooltip. No page shows
+  a percentage change. The viewer works out neither the word nor the
+  tally.
+- `ConfigurationPage.cs`: one Configuration, in every Scenario,
+  `/<exam>/configuration/<name>` (`?scenario=<id>` and `<name>@<scenario>`
+  open the same page), as agreed on the canvas (2026-12-09): a report on
+  how this one did, and no comparison. The top says what it is (its
+  author's sentence, who does the work, what it sets and lays, its
+  labels as plain words, its Tries and how many got it right, from the
+  report's `totals`). Then Results, a row a Scenario (the typical Try,
+  then the lowest and highest); Stages (what went wrong, once for each
+  reason, with the Checks that failed for it); the Predictions that
+  name it on either side; Checks under their roles, a column a Scenario,
+  as counts; Friction unrolled and uncoloured; every Try under its
+  Scenario, with squares for the Stages only where a Scenario has
+  several. It reads `Measured.Report`.
+- `ComparePage.cs`: one Configuration against another,
   `/<exam>/compare?configuration=<name>[&against=<name>][&scenario=<id>][&as_of=…]`,
-  the third designed page (2026-11-27), at the address `auspex compare`
-  writes: "X vs Y", the name before vs the subject of every number.
-  "Differs in" is the answer's `differs`. Predictions about the pair,
-  the five measures as two lanes on one scale, each Check's rate, each
-  Stage as plain statistics, friction by label. `AnswerPages.Compare`
-  hands over to it when the answer holds one Scenario compared, and
-  draws every Scenario itself otherwise (or with `&scenarios=all`): a
-  row a Scenario, each a link to the page of that one, both sides'
-  Tries, what was found, and Auspex's reading of them as one.
-- `AnswerPages.cs` (`AxesPages.cs` until slice 6): coverage,
-  `/<exam>/coverage[?as_of=]` (a row a Configuration, with what it was
-  made from, its labels and what it says, and a column a Scenario, each
-  cell its Tries there and what `build` measured; plain rows in an Exam
-  with one Scenario), and the every-Scenario comparison. Neither was drawn on the
-  canvas; both use the designed pages' parts. No page holds an agent's
-  prose; each says what to ask one. `Q` builds an address with a query.
+  at the address `auspex compare` writes, as agreed on the canvas
+  (2026-12-09): two columns top to bottom, what it is measured against
+  on the left (the baseline, when it is one of the two) and the title
+  in that order, so `configuration` is the right. Facts at the top
+  (`confirmed_differences` among them); under each Scenario each side's
+  Tries, the five measures (median, then lowest to highest) with the
+  assessment between, then each Check under its role as counts. An
+  observation is never better or worse: it differs, or it is unclear.
+  One page whether the answer holds one Scenario or all. "How this is
+  counted" is a link to the docs, then the answer's cautions.
+- `StalePage.cs`: an Exam's Stale Tries, `/<exam>/stale`, narrowed by
+  `?configuration=` and `&scenario=`: each Try under the Configuration
+  it ran as, with what moved since (`Measured.Stale`, Auspex's words).
+- `AnswerPages.cs` (`AxesPages.cs` until slice 6): the comparison's
+  entry (what Auspex refuses, said in its words) and `Q`, which builds
+  an address with a query. Coverage has no page since 2026-12-09:
+  `/<exam>/coverage` goes to the Exam's page, and still answers
+  `?format=json`.
 - `TryStagePage.cs`: one stage of a try, the fourth designed page
   (2026-11-27), at `/<exam>/try/<id>/<stage>`, and at the bank's path
   for an earlier attempt (`/<exam>/<filed>/<try>/<stage>`, or
@@ -221,8 +235,9 @@ holding `bank/` and `exams/`.
 - **Any two configurations compared** (2026-11-27): on the exam page
   each configuration with counted tries has a `wa-checkbox`
   (`data-pick`), and `page.js` turns two ticks into the Compare
-  button's label and address, `X vs Y`, the first ticked first unless
-  the second is the Exam's baseline (`data-from`). The button goes to a page and submits nothing, which is
+  button's label and address, `X vs Y` as the comparison's page is
+  titled: X is the Exam's baseline when it is one of the two
+  (`data-from` names it on the others), else the first ticked. The button goes to a page and submits nothing, which is
   what "read-only" means here: buttons and scripts are fine, writes
   are not.
 - **Interactive parts are Web Awesome components** (the user,

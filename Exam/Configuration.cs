@@ -147,6 +147,13 @@ sealed class ConfigurationSet
         return result;
     }
 
+    /// <summary>Who does the work in a configuration, in words derived from what it resolves to: the agent at its version on its model, or nb on its provider.</summary>
+    public string Who(string name)
+    {
+        var a = AssistantOf(Wholes[name], name);
+        return a.IsVendor ? $"{a.Agent} {a.AgentVersion} on {a.Model}" : $"nb on {a.Provider}{(a.Model is null ? "" : $" {a.Model}")}{(a.IsAgent ? " through Harbor" : "")}";
+    }
+
     /// <summary>
     /// What a configuration says, in words derived from its definition and never typed: who does the work, what it sets
     /// and where it lays files, and what it was made from. For wherever a configuration is named, so it is never opaque.
@@ -154,8 +161,7 @@ sealed class ConfigurationSet
     public string Says(string name)
     {
         var w = Wholes[name];
-        var a = AssistantOf(w, name);
-        var who = a.IsVendor ? $"{a.Agent} {a.AgentVersion} on {a.Model}" : $"nb on {a.Provider}{(a.Model is null ? "" : $" {a.Model}")}{(a.IsAgent ? " through Harbor" : "")}";
+        var who = Who(name);
         var own = Def[name];
         var parts = new List<string>();
         if (w.From is null) parts.Add(who);

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Json.Nodes;
 using P = Auspex;
 using static Auspex.View.Pages;
 using static Auspex.View.ExamPage;
@@ -7,202 +8,214 @@ using static Auspex.View.ExamPage;
 namespace Auspex.View;
 
 /// <summary>
-/// The page of one configuration in one scenario, as designed on the canvas (2026-11-26 and 27): against the one it was
-/// made from on five measures, what was predicted of it, each stage as outcomes and plain statistics, each check's rate, what recurs as
-/// friction, and every try with the shape of its stages. Every number is auspex's (Measured.cs). A try's squares open
-/// that stage of that try, which is how a person gets from here to what happened.
+/// The page of one configuration, as agreed on the canvas (2026-12-09): a report on how this one did, in every scenario,
+/// and no comparison (the comparison's page compares). What it is at the top; then its results a scenario a row, where
+/// its tries went wrong and why, the predictions that name it, each check's count by scenario, what recurs as friction,
+/// and every try. Every number is auspex's (Measured.cs).
 /// </summary>
 static class ConfigurationPage
 {
-    /// <summary>An exam's scenarios as tabs, each a link to the same thing there; nothing in an exam with one.</summary>
-    internal static string ScenarioTabs(P.Exam exam, Func<string, string> at, string? on) =>
-        exam.Scenarios.Count == 0 ? "" : "<nav class=\"tabs sub\" aria-label=\"Scenario\"><span class=\"tab-kind small dim\">Scenario</span>"
-            + string.Concat(exam.Scenarios.Select(s => $"<a class=\"tab{(s.Id == on ? " tab-on" : "")}\" href=\"{at(s.Id)}\"{(s.Id == on ? " aria-current=\"page\"" : "")} title=\"{E(s.About ?? "")}\">{E(s.Id)}</a>")) + "</nav>";
-
     public static string Render(string root, Exam e, string key, string? scenario = null)
     {
         var (exam, problem) = Measured.Load(root, e.Id);
-        // By its name and the scenario asked for; by the name alone, in the first scenario; or by a key nothing declared now answers to.
-        var c = (scenario is { Length: > 0 } ? exam?.Configurations.Of(P.Scenarios.Unit(key, scenario)) : null) ?? exam?.Configurations.Of(key) ?? (scenario is { Length: > 0 } ? null : exam?.Configurations.Named(key).FirstOrDefault());
+        // By its name; a unit's key (a name in one scenario) is read as the name.
+        var name = exam is null ? key : exam.Configurations.Wholes.ContainsKey(key) ? key : exam.Configurations.Of(key)?.Name ?? key;
+        var units = exam?.Configurations.Wholes.ContainsKey(name) == true ? exam.Configurations.Named(name) : [];
         var (report, reportProblem) = exam is null ? (null, problem) : Measured.Report(root, exam);
-        var row = c is null ? null : report?.Stats.Configurations.FirstOrDefault(r => r.Key == c.Key);
-        var page = Open($"{Named(c?.Name, key)} · {e.Id}", [("exams", "/"), (e.Id, e.Path), (c?.Said ?? "configuration", null)], style: "one", share: ExamJson(e.Id));
-        if (exam is null || c is null || report is null || row is null)
+        var page = Open($"{name} · {e.Id}", [("exams", "/"), (e.Id, e.Path), (name, null)], style: "one", share: ExamJson(e.Id));
+        if (exam is null || units.Count == 0 || report is null)
         {
-            page.Append($"<header><span class=\"kind\">configuration</span><h1 class=\"title\">{E(key)}</h1></header><div class=\"said\"><b>")
-                .Append(exam is null || report is null ? "Auspex cannot read this exam as it stands." : "Not a configuration of this exam now.")
-                .Append($"</b></div><pre class=\"mono small soft\">{E(problem ?? reportProblem ?? "")}</pre>");
+            page.Append($"<header><span class=\"kind\">configuration</span><h1 class=\"title\">{E(key)}</h1></header>")
+                .Append($"<div class=\"said\"><b>{(exam is not null && units.Count == 0 && problem is null ? "Not a configuration of this exam now." : "Auspex cannot read this exam as it stands, so nothing is counted here.")}</b></div><pre class=\"mono small soft\">{E(problem ?? reportProblem ?? "")}</pre>");
             return Close(page);
         }
         var stats = report.Stats;
-        var named = stats.Configurations;
-        var from = ExamPage.FromOf(stats, row);
-        var whole = ExamPage.AgainstOf(stats, row) is null;
-        var tries = row.Tries;
-        var counted = tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
-        var name = Named(c.Name, c.Key);
-        var (answer, refused) = whole || from is null || counted.Count == 0 ? (null, null) : Measured.Compare(root, exam, q => q == "configuration" ? c.Name : null, now: true);
-        var cell = ExamPage.Own(answer, c.Key);
-        var against = ExamPage.AgainstOf(stats, row) ?? c.Name;
+        var whole = exam.Configurations.Wholes[name];
+        // The configuration in each scenario, in the exam's order: a row of the report each.
+        var rows = units.Select(u => (Unit: u, Row: stats.Configurations.First(r => r.Key == u.Key))).ToList();
+        var total = stats.Totals?.FirstOrDefault(t => t.Name == name);
+        var made = rows.SelectMany(r => r.Row.Tries?.Rows ?? []).Select(t => Day(t.Made)).Where(d => d.Length > 0).Distinct().ToList();
+        var labels = string.Join(" · ", whole.Labels.OrderBy(l => l.Key, StringComparer.Ordinal).SelectMany(l => l.Value.Select(v => $"{E(l.Key)} {E(v)}")));
 
-        var mark = refused is not null ? $"<wa-badge class=\"tag tag-none\" appearance=\"outlined\" title=\"{E(refused)}\">not compared{(row.NotGraded > 0 ? $" · {row.NotGraded} not yet graded" : "")}</wa-badge>" : "";
-        var made = (tries?.Rows ?? []).Select(t => t.Made).Where(m => m is not null).Select(m => m![..Math.Min(10, m!.Length)]).Distinct().Order().ToList();
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">configuration</span>")
-            .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(c.Name)}</h1>{mark}{(row.Retired is null ? "" : "<wa-badge class=\"tag tag-none\" appearance=\"outlined\">retired</wa-badge>")}</div>")
-            .Append($"<p class=\"desc\">{E(row.Says)} {ExamPage.Labels(row)}</p><dl class=\"facts\">")
-            .Append(Fact("Tries", $"{row.Made} of {row.Wanted}{(row.Lost > 0 ? $" <span class=\"dim regular\">· {row.Lost} lost</span>" : "")}{(row.NotGraded > 0 ? $" <span class=\"dim regular\">· {row.NotGraded} not yet graded</span>" : "")}"))
-            .Append(tries is null ? "" : Fact("Tries passed", $"{tries.Passed} of {tries.Tries}"))
+            .Append($"<h1 class=\"title\">{E(name)}</h1>")
+            .Append(whole.Note is { } note ? $"<p class=\"desc\">{E(note)}</p>" : "")
+            .Append("<dl class=\"facts\">")
+            .Append(Fact("Who does the work", E(exam.Configurations.Who(name))))
+            .Append(whole.Set.Count == 0 ? "" : Fact("Sets", string.Join(" · ", whole.Set.Select(s => $"<span title=\"{E($"{s.Key} = {Whole(s.Value)}")}\">{E(s.Key)} {E(Short(s.Value))}</span>"))))
+            .Append(whole.Files.Count == 0 ? "" : Fact("Lays files", string.Join(" · ", whole.Files.Select(f => E(f.Files.Path ?? $"{f.Files.Git} at {f.Files.Rev?[..Math.Min(7, f.Files.Rev.Length)]}")))))
+            .Append(labels.Length == 0 ? "" : Fact("Labels", labels))
+            .Append(Fact("Tries", (total?.Tries ?? 0).ToString()))
+            .Append(total is { Tries: > 0 } ? Fact("Tries that got it right", $"{total.Passed} of {total.Tries}") : "")
             .Append(made.Count == 0 ? "" : Fact("Made", E(made.Count == 1 ? made[0] : $"{made[0]} to {made[^1]}")))
-            .Append("</dl>").Append(ScenarioTabs(exam, s => ConfigurationAt(e.Id, P.Scenarios.Unit(c.Name, s)), c.Scenario)).Append("</header>");
-        if (row.Retired is { } retired)
+            .Append("</dl></header>");
+        if (rows[0].Row.Retired is { } retired)
             page.Append($"<div class=\"said\"><b>Retired {E(retired.Since)}.</b> <span class=\"soft\">{E(retired.Reason)} Its tries, predictions and comparisons are kept, and auspex makes no new tries of it until it is brought back.</span></div>");
-        foreach (var move in (stats.StandardMoved ?? []).Where(m => m.Configurations.Contains(c.Key)))
+        foreach (var move in (stats.StandardMoved ?? []).Where(m => rows.Any(r => m.Configurations.Contains(r.Unit.Key))))
             page.Append($"<div class=\"said\"><b>The standard moved.</b> <span class=\"soft\">{E(move.Sentence)}</span></div>");
+        if (rows.Any(r => r.Row.NotGraded > 0))
+            page.Append("<div class=\"said soft\">Some of its tries are not yet graded under the checks as they are now, and are in no number here. Grading the exam brings them in; nothing has to be run again.</div>");
 
-        if (counted.Count == 0)
+        var ran = rows.Where(r => r.Row.Tries is { Tries: > 0 }).ToList();
+        Results(page, e, name, rows);
+        if (ran.Count > 0) Stages(page, e, ran);
+        Predictions(page, e, (stats.Predictions ?? []).Where(p => P.Scenarios.Split(p.Configuration).Configuration == name || P.Scenarios.Split(p.Against).Configuration == name).ToList(),
+            stats.Configurations, $"Every prediction that names {name}, on either side.", $"No prediction names {name}.");
+        if (ran.Count > 0)
         {
-            page.Append($"<div class=\"said soft\">{(row.NotGraded > 0 ? "Its tries are not yet graded under the checks as they are now, so nothing is counted. Grading the exam brings them in; nothing has to be run again." : "No tries yet.")}</div>");
-            Values(page, exam, c);
-            return Close(page);
+            Checks(page, exam, ran);
+            Friction(page, e, report, ran);
+            Tries(page, e, report, stats, ran);
         }
-
-        // Against the one it was made from, or alone when it was made from nothing or that one has no tries.
-        var compare = AnswerPages.Q($"/{e.Id}/compare", ("configuration", c.Name), ("scenario", c.Scenario));
-        page.Append($"<section class=\"sec\" aria-label=\"Measures\"><div class=\"sec-head\"><h2>{(whole || from is null ? "Measures" : $"vs {E(against)}")}</h2><span class=\"note\">")
-            .Append(whole ? "" : from is null ? $"{E(against)}, which it was made from, has no tries here, so nothing is compared."
-                : $"Made from <a href=\"{ConfigurationAt(e.Id, from.Key)}\">{E(against)}</a>. <a href=\"{compare}\">Open {E(c.Name)} vs {E(against)}</a>")
-            .Append("</span></div><div class=\"sec-body\"><div class=\"five\" style=\"min-width:820px\">")
-            .Append(string.Concat(Columns.Select(column => Cell(column, counted, from, whole, cell, against, labelled: true))))
-            .Append("</div></div></section>");
-
-        Predictions(page, e, (stats.Predictions ?? []).Where(p => p.Configuration == c.Key).ToList(), named, "What was predicted for this configuration, and how that turned out.", "No predictions for this configuration.");
-        Stages(page, e, stats, tries!);
-        Checks(page, exam, tries!, whole ? null : from, name);
-        Friction(page, e, report, c.Key, tries!);
-        Tries(page, e, report, c.Key, tries!, stats);
-        Values(page, exam, c);
         return Close(page);
     }
 
-    /// <summary>Each stage across the tries: the share of its correctness checks a try held, as average, lowest and highest, in how many tries it went right, and what did not hold.</summary>
-    static void Stages(StringBuilder page, Exam e, P.ConfigurationsFile stats, P.ConfigurationTries tries)
+    /// <summary>A scenario's name for a heading or a column; the one scenario of an exam with no names is said plainly.</summary>
+    static string Place(P.Configuration unit, string unnamed) => unit.Scenario is { } s ? E(s) : unnamed;
+
+    /// <summary>How it did in each scenario, a row each: its typical try, then its lowest and highest. Nothing is compared here.</summary>
+    static void Results(StringBuilder page, Exam e, string name, List<(P.Configuration Unit, P.ConfigurationRow Row)> rows)
     {
-        Section(page, "Stages", "Stages are defined by the exam. A try is one attempt at the exam by this configuration. Right means that all the stage's correctness checks passed. Each percentage is the share of the stage's correctness checks that held in a try: the average across tries, then the lowest and the highest try.");
-        page.Append("<div style=\"min-width:860px\"><div class=\"row row-head grid\"><span>Stage</span><span class=\"r\">Checks</span><span class=\"r\">Average</span><span class=\"r\">Lowest</span><span class=\"r\">Highest</span><span class=\"r\">Right in</span><span>Did not hold</span></div>");
-        foreach (var s in tries.Stages)
+        Section(page, "Results", $"How {name} did in each scenario: its typical try, then its lowest and highest.");
+        page.Append("<div style=\"min-width:880px\"><div class=\"row row-head ra\"><span>Scenario</span>").Append(string.Concat(Columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
+        foreach (var ((unit, row), i) in rows.Select((r, i) => (r, i)))
         {
-            var info = stats.Stages.FirstOrDefault(i => i.Id == s.Id);
-            var notHeld = s.DidNotHold is { Count: > 0 } failed
-                ? string.Concat(failed.Select(f => $"<span class=\"stack\"><span><span class=\"mono\">{E(f.Check)}</span> <span class=\"soft\">in {f.Tries} of {s.Graded} tries</span></span>{Reason(e.Id, s.Id, f.Check, f.Reason, f.Try)}</span>"))
-                : "<span class=\"soft\">all held</span>";
-            page.Append($"<div class=\"row grid\" style=\"padding:10px 0\"><span class=\"stack\"><span class=\"mono\">{info?.Place}. {E(s.Id)}</span><span class=\"small dim\">{E(info?.About ?? "")}</span></span>")
-                .Append($"<span class=\"r num soft\">{s.Checks}</span>")
-                .Append($"<span class=\"r num{(s.Right == 0 && s.Of > 0 ? " wrong" : "")} strong\">{Share(s.Average)}</span><span class=\"r num soft\">{Share(s.Share?.Min)}</span><span class=\"r num soft\">{Share(s.Share?.Max)}</span>")
-                .Append($"<span class=\"r num soft\">{s.Right} of {s.Of} tries</span><span class=\"stack\" style=\"gap:6px\">{notHeld}</span></div>");
+            var counted = row.Tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
+            string Typical(Column column) => Sorted(counted, column) is { } sorted ? $"<span class=\"met\"><span class=\"typical\">{E(column.Said(Middle(sorted)))}{OutOf(column, counted)}</span></span>" : "<span class=\"met\"><span>–</span></span>";
+            string Spread(Column column) => Sorted(counted, column) is { } sorted
+                ? $"<span class=\"met\"><span>{(sorted[0] == sorted[^1] ? $"{E(column.Said(sorted[0]))}{OutOf(column, counted)}" : $"{E(column.Said(sorted[0]))}{OutOf(column, counted)} to {E(column.Said(sorted[^1]))}{OutOf(column, counted)}")}</span></span>" : "<span class=\"met\"><span></span></span>";
+            var tries = row.Made == 0 ? "not run yet" : $"<a href=\"#tries-{E(unit.Scenario ?? "")}\">{(row.Made < row.Wanted ? $"{row.Made} of {row.Wanted} tries" : $"{row.Made} {(row.Made == 1 ? "try" : "tries")}")}</a>";
+            var stale = row.Stale > 0 ? $" · <a href=\"{AnswerPages.Q($"/{e.Id}/stale", ("configuration", name), ("scenario", unit.Scenario))}\">{row.Stale} stale</a>" : "";
+            page.Append($"<div class=\"row cfg{(i == 0 ? " first" : "")}\"><div class=\"sub ra\"><span class=\"strong\">{Place(unit, "Every try")}</span>{string.Concat(Columns.Select(Typical))}</div>")
+                .Append($"<div class=\"sub ra\"><span class=\"small dim\">{tries}{stale}</span>{string.Concat(Columns.Select(Spread))}</div></div>");
         }
         page.Append("</div></div></section>");
     }
 
-    /// <summary>Each check's rate here and, beside it, in the one it was made from: how often it held of the times it was asked.</summary>
-    static void Checks(StringBuilder page, P.Exam exam, P.ConfigurationTries tries, P.ConfigurationRow? live, string name)
+    static string OutOf(Column column, List<P.TryRow> counted) => column.OutOf is null ? "" : $"/{counted.Max(column.OutOf)}";
+
+    /// <summary>Where its tries went wrong, a stage a row: in how many tries the stage went right, and each reason once with the checks that gave it.</summary>
+    static void Stages(StringBuilder page, Exam e, List<(P.Configuration Unit, P.ConfigurationRow Row)> ran)
     {
-        Section(page, "Checks", "Checks are small tests that verify the agent's work. Correctness checks fail the stage, integrity invalidates the run. Each number is how often the check held, of the times it was asked.");
-        page.Append($"<div style=\"min-width:760px\"><div class=\"row row-head rates\"><span>Check</span><span></span><span class=\"r\">{E(name)}</span><span class=\"r\">{E(live?.Name ?? "")}</span><span></span></div>");
-        foreach (var k in (tries.Checks ?? []).OrderBy(k => Array.IndexOf(RoleOrder, k.Role)))
+        const string columns = "grid-template-columns:238px 130px minmax(0,1fr);align-items:baseline;padding:8px 0";
+        Section(page, "Stages", "Where tries went wrong, and why.");
+        page.Append($"<div style=\"min-width:760px\"><div class=\"row row-head\" style=\"{columns}\"><span>Stage</span><span>Right in</span><span>What went wrong</span></div>");
+        foreach (var ((unit, row), i) in ran.Select((r, i) => (r, i)))
         {
-            var (tag, says) = RoleTag[k.Role];
-            var other = live?.Tries?.Checks?.FirstOrDefault(o => o.Check == k.Check);
-            var spec = exam.Stages.Select(s => exam.ChecksFor(s).GetValueOrDefault(k.Check)).FirstOrDefault(s => s is not null);
-            // Only a correctness check that fell short is coloured: an observation has no preferred answer.
-            var fell = k.Role == P.Roles.Correctness && k.Held < k.Asked;
-            page.Append($"<div class=\"row rates\"><span class=\"mono\">{E(k.Check)}</span><span>{Tagged(tag, k.Role, says)}</span>")
-                .Append($"<span class=\"r num{(fell ? " wrong" : "")} strong\" title=\"{k.Held} of {k.Asked}\">{Share((double)k.Held / k.Asked)}</span>")
-                .Append(other is null ? "<span></span>" : $"<span class=\"r num soft\" title=\"{other.Held} of {other.Asked}\">{Share((double)other.Held / other.Asked)}</span>")
-                .Append($"<span class=\"small dim\">{E(spec is null ? "" : P.Checks.Describe(spec.Spec) ?? "")}</span></div>");
+            if (unit.Scenario is not null) page.Append($"<div class=\"row stage-in{(i == 0 ? " first" : "")}\"><span><span class=\"strong\">{E(unit.Scenario)}</span> <span class=\"soft\">scenario</span></span></div>");
+            foreach (var s in row.Tries!.Stages)
+            {
+                // One line a reason: the checks that failed for it, in how many tries, and a try to open. Each count is auspex's, by check.
+                var wrong = (s.DidNotHold ?? []).GroupBy(f => (f.Reason ?? "").Split('\n')[0].Trim()).Select(g =>
+                {
+                    var counts = g.Select(f => f.Tries).Distinct().ToList();
+                    var failed = counts.Count == 1 ? $"in {counts[0]} of {s.Graded} tries · failed {E(string.Join(", ", g.Select(f => f.Check)))}" : $"failed {E(string.Join(", ", g.Select(f => $"{f.Check} in {f.Tries}")))} of {s.Graded} tries";
+                    var first = g.First();
+                    var see = first.Try is { } id ? $" · <a href=\"{U($"/{e.Id}/try/{id}/{s.Id}")}?check={Uri.EscapeDataString(first.Check)}\">see a try</a>" : "";
+                    return $"<span class=\"stack\"><span>{E(g.Key.Length > 0 ? g.Key : "no reason given")}</span><span class=\"small dim\">{failed}{see}</span></span>";
+                }).ToList();
+                page.Append($"<div class=\"row\" style=\"{columns}\"><span class=\"mono\">{E(s.Id)}</span><span class=\"num{(s.Right < s.Of ? " wrong" : "")}\">{s.Right} of {s.Of} tries</span>")
+                    .Append($"<span class=\"stack\" style=\"gap:6px\">{(wrong.Count > 0 ? string.Concat(wrong) : "<span class=\"soft\">nothing: every check held</span>")}</span></div>");
+            }
         }
         page.Append("</div></div></section>");
     }
 
-    /// <summary>What recurs as friction across the tries, by kind, most flagged steps a try first; each opens a stage where it happened.</summary>
-    static void Friction(StringBuilder page, Exam e, Measured.Reported report, string key, P.ConfigurationTries tries)
+    /// <summary>Each check under its role, a column a scenario: the times it passed of the times it was asked. A failed correctness or integrity check is in the bad outcome's colour; an observation never is.</summary>
+    static void Checks(StringBuilder page, P.Exam exam, List<(P.Configuration Unit, P.ConfigurationRow Row)> ran)
     {
+        var columns = $"grid-template-columns:238px repeat({ran.Count},96px) minmax(0,1fr);align-items:baseline;padding:8px 0";
+        Section(page, "Checks", ran.Count > 1 ? "Tries that passed each check, in each scenario." : "Tries that passed each check.");
+        page.Append($"<div style=\"min-width:760px\"><div class=\"row row-head\" style=\"{columns}\"><span>Check</span>{string.Concat(ran.Select(r => $"<span>{Place(r.Unit, "Passed")}</span>"))}<span>What it asks</span></div>");
+        var checks = ran.SelectMany(r => r.Row.Tries!.Checks ?? []).GroupBy(k => k.Check).Select(g => (Check: g.Key, g.First().Role)).ToList();
+        var first = true;
+        foreach (var role in RoleOrder.Where(r => checks.Any(k => k.Role == r)))
+        {
+            var (heading, decides) = RoleHeading[role];
+            page.Append($"<div class=\"row stage-in{(first ? " first" : "")}\"><span style=\"grid-column:1/-1\"><span class=\"strong\">{heading}</span> <span class=\"soft\">{decides}</span></span></div>");
+            first = false;
+            foreach (var k in checks.Where(k => k.Role == role))
+            {
+                var spec = exam.Stages.Select(s => exam.ChecksFor(s).GetValueOrDefault(k.Check)).FirstOrDefault(s => s is not null);
+                page.Append($"<div class=\"row\" style=\"{columns}\"><span class=\"mono\">{E(k.Check)}</span>")
+                    .Append(string.Concat(ran.Select(r => r.Row.Tries!.Checks?.FirstOrDefault(o => o.Check == k.Check) is { } rate
+                        ? $"<span class=\"num{(role is P.Roles.Correctness or P.Roles.Integrity && rate.Held < rate.Asked ? " wrong" : "")}\">{rate.Held}/{rate.Asked}</span>" : "<span class=\"dim\">–</span>")))
+                    .Append($"<span class=\"small dim\">{E(spec is null ? "" : P.Checks.Describe(spec.Spec) ?? "")}</span></div>");
+            }
+        }
+        page.Append("</div></div></section>");
+    }
+
+    /// <summary>What recurs as friction across the tries, unrolled and uncoloured: what happened, where, and in how many tries; each opens a stage where it happened.</summary>
+    static void Friction(StringBuilder page, Exam e, Measured.Reported report, List<(P.Configuration Unit, P.ConfigurationRow Row)> ran)
+    {
+        const string columns = "grid-template-columns:minmax(0,1fr) 200px 110px;align-items:baseline;padding:8px 0";
         Section(page, "Friction", "Instances where the agent performed fruitless work, back-tracked, or otherwise appeared to be struggling with the environment or available tools.");
-        var friction = report.Friction.Configurations.FirstOrDefault(v => v.Id == key);
-        if (friction is null || tries.Flagged is null)
+        var read = ran.Select(r => (r.Unit, r.Row, Friction: report.Friction.Configurations.FirstOrDefault(v => v.Id == r.Unit.Key))).Where(r => r.Friction is not null && r.Row.Tries!.Flagged is not null).ToList();
+        if (read.Count == 0)
         {
             page.Append("<div class=\"said soft\">Friction has not been read on every stage of these tries.</div></div></section>");
             return;
         }
-        if (friction.Kinds.Count == 0) { page.Append("<div class=\"said soft\">None flagged.</div></div></section>"); return; }
-        page.Append($"<div style=\"min-width:780px\"><div class=\"row row-head kinds\"><span>What happened</span><span class=\"r\">in tries</span><span class=\"r\">min</span><span class=\"r\">median</span><span class=\"r\">max</span><span class=\"r\">Per try, over all {friction.Tries}</span></div>");
-        // The kinds worth a row each are those that cost a flagged step a try or more; the rest fold under one line.
-        var ordered = friction.Kinds.OrderByDescending(k => k.PerTry).ToList();
-        var minor = ordered.Count(k => k.PerTry < 1);
-        foreach (var (k, i) in ordered.Select((k, i) => (k, i)))
-        {
-            if (minor > 1 && i == ordered.Count - minor) page.Append($"<div class=\"row\" style=\"display:block\"><wa-details class=\"quiet\" appearance=\"plain\" summary=\"{minor} more, each under 1 flagged step a try\">");
-            // Example is try/stage: the try's number, which the bank knows by its id.
-            var parts = k.Example.Split('/', 2);
-            var href = parts.Length == 2 && int.TryParse(parts[0], out var n) && report.TryIds.TryGetValue((key, n), out var id) ? U($"/{e.Id}/try/{id}/{parts[1]}") : "";
-            var where = k.Stages.Count == report.Stats.Stages.Count ? $"all {k.Stages.Count} stages" : string.Join(", ", k.Stages);
-            page.Append($"<a class=\"row kinds\"{(href.Length > 0 ? $" href=\"{href}\"" : "")}><span class=\"stack\"><span><wa-badge class=\"tag tag-fr\" appearance=\"outlined\">{E(k.Label)}</wa-badge> <span class=\"mono\">{E(k.Detail ?? "")}</span></span><span class=\"small dim\">{E(where)}</span></span>")
-                .Append($"<span class=\"r num\">{k.In} of {k.Of}</span><span class=\"r num\">{Count(k.When.Min)}</span><span class=\"r num\">{Count(k.When.Median)}</span><span class=\"r num\">{Count(k.When.Max)}</span><span class=\"r fr\">{Number(k.PerTry)}</span></a>");
-        }
-        if (minor > 1) page.Append("</wa-details></div>");
-        page.Append("<div class=\"row kinds row-sum\"><span class=\"stack\"><span>Flagged steps per try</span><span class=\"small dim\">each step once, however many labels it carries</span></span><span></span>")
-            .Append($"<span class=\"r num\">{Count(tries.Flagged.Min)}</span><span class=\"r num\">{Count(tries.Flagged.Median)}</span><span class=\"r num\">{Count(tries.Flagged.Max)}</span><span class=\"r fr\">{Number(friction.PerTry)}</span></div>")
+        page.Append($"<div style=\"min-width:780px\"><div class=\"row row-head\" style=\"{columns}\"><span>What happened</span><span>Where</span><span class=\"r\">In tries</span></div>");
+        foreach (var (unit, _, friction) in read)
+            foreach (var k in friction!.Kinds.OrderByDescending(k => k.PerTry))
+            {
+                // Example is try/stage: the try's number, which the bank knows by its id.
+                var parts = k.Example.Split('/', 2);
+                var href = parts.Length == 2 && int.TryParse(parts[0], out var n) && report.TryIds.TryGetValue((unit.Key, n), out var id) ? U($"/{e.Id}/try/{id}/{parts[1]}") : "";
+                var where = string.Join(" · ", new[] { unit.Scenario, string.Join(", ", k.Stages) }.Where(x => x is { Length: > 0 }));
+                page.Append($"<a class=\"row\"{(href.Length > 0 ? $" href=\"{href}\"" : "")} style=\"{columns}\"><span>{E(Happened(k.Label))}{(k.Detail is { Length: > 0 } detail ? $": <span class=\"mono\">{E(detail)}</span>" : "")}</span>")
+                    .Append($"<span class=\"soft\">{E(where)}</span><span class=\"r num\">{k.In} of {k.Of}</span></a>");
+            }
+        if (read.All(r => r.Friction!.Kinds.Count == 0)) page.Append($"<div class=\"row\" style=\"{columns}\"><span class=\"soft\">None flagged.</span><span></span><span></span></div>");
+        page.Append($"<div class=\"row row-sum\" style=\"{columns}\"><span class=\"stack\"><span>Flagged steps per try</span><span class=\"small dim\">{string.Join(" · ", read.Select(r => $"{Place(r.Unit, "every try")} {Number(r.Friction!.PerTry)}"))}</span></span><span></span><span></span></div>")
             .Append("</div></div></section>");
     }
 
-    /// <summary>Every try, with its stages in order as squares: filled is right, hollow is wrong, dashed did not run. Each square opens that stage of that try.</summary>
-    static void Tries(StringBuilder page, Exam e, Measured.Reported report, string key, P.ConfigurationTries tries, P.ConfigurationsFile stats)
+    /// <summary>Every try, under the scenario it ran in; each opens the try. Where a scenario has several stages, each is a square that opens that stage: filled is right, hollow is wrong, dashed did not run.</summary>
+    static void Tries(StringBuilder page, Exam e, Measured.Reported report, P.ConfigurationsFile stats, List<(P.Configuration Unit, P.ConfigurationRow Row)> ran)
     {
-        Section(page, "Tries", "Each recorded attempt at this exam, for this configuration. A filled square is a stage that went right, a hollow one went wrong. Each opens that stage.");
-        page.Append("<div style=\"min-width:880px\"><div class=\"row row-head everytry\"><span>Try</span><span>Made</span><span>Stages, in order</span><span class=\"r\">Checks held</span><span class=\"r\">Friction</span><span class=\"r\">Tool calls</span><span class=\"r\">Tokens read</span><span class=\"r\">Time</span></div>");
-        foreach (var t in tries.Rows)
+        var staged = ran.Any(r => r.Row.Stages.Count > 1);
+        var columns = $"grid-template-columns:238px 130px {(staged ? "minmax(120px,1fr) " : "")}repeat(5,minmax(80px,1fr));align-items:baseline;padding:8px 0";
+        Section(page, "Tries", "Every try of this configuration. Each opens the try.", id: "tries");
+        page.Append($"<div style=\"min-width:880px\"><div class=\"row row-head\" style=\"{columns}\"><span>Try</span><span>Made</span>{(staged ? "<span>Stages, in order</span>" : "")}<span class=\"r\">Checks held</span><span class=\"r\">Flagged steps</span><span class=\"r\">Tool calls</span><span class=\"r\">Tokens read</span><span class=\"r\">Time</span></div>");
+        foreach (var ((unit, row), i) in ran.Select((r, i) => (r, i)))
         {
-            var id = report.TryIds.GetValueOrDefault((key, t.N));
-            string Href(string? stage) => id is null ? "" : $" href=\"{U(stage is null ? $"/{e.Id}/try/{id}" : $"/{e.Id}/try/{id}/{stage}")}\"";
-            var squares = string.Concat(t.Stages.Select((s, i) =>
+            page.Append($"<div class=\"row stage-in{(i == 0 ? " first" : "")}\" id=\"tries-{E(unit.Scenario ?? "")}\"><span>{(unit.Scenario is { } place ? $"<span class=\"strong\">{E(place)}</span> <span class=\"soft\">scenario</span>" : "")}</span></div>");
+            foreach (var t in row.Tries!.Rows)
             {
-                var (kind, word) = s.Result switch { "right" => ("sq-right", "right"), "wrong" => ("sq-wrong", "wrong"), "invalid" => ("sq-wrong", "not counted"), "not_reached" => ("sq-lost", "not reached"), _ => ("sq-lost", "undecided") };
-                var label = $"Try {t.N}, stage {i + 1}, {s.Id}: {word}";
-                return $"<a class=\"sq {kind}\"{Href(s.Id)} title=\"{E(label)}\" aria-label=\"{E(label)}\"></a>";
-            }));
-            var right = t.Stages.Count(s => s.Result == "right");
-            page.Append($"<div class=\"row everytry\"><a{Href(null)} class=\"mono strong\">{E(id ?? $"try {t.N}")}</a>")
-                .Append($"<span class=\"soft\">{E(When(t.Made))}</span>")
-                .Append($"<span style=\"display:flex;gap:10px;align-items:center\"><span class=\"sqs\">{squares}</span><span class=\"small soft num\">{right} of {t.Stages.Count} right{(t.Invalid is { } why ? $" · not counted: {E(why)}" : "")}</span></span>")
-                .Append($"<span class=\"r num\">{t.Held} of {t.Of}</span><span class=\"r fr\">{(t.Flagged is { } f ? f.ToString() : "–")}</span>")
-                .Append($"<span class=\"r num\">{(t.ToolCalls is { } calls ? calls.ToString() : "–")}</span><span class=\"r num\">{(t.TokensIn is { } tokens ? E(Tokens(tokens)) : "–")}</span><span class=\"r num\">{(t.DurationMs is { } ms ? E(Time(ms)) : "–")}</span></div>");
-        }
-        foreach (var l in stats.Lost.Where(l => l.Configuration == key))
-            page.Append($"<div class=\"row small dim\" style=\"display:block\">Try {l.N} is lost and counted nowhere, at {E(l.At)}: {E(l.Why)}</div>");
-        page.Append("</div></div></section>");
-    }
-
-    /// <summary>What the configuration is made of, link by link along what it was made from: what its author says each changes, and what each says itself.</summary>
-    static void Values(StringBuilder page, P.Exam exam, P.Configuration c)
-    {
-        var set = exam.Configurations;
-        Section(page, "Made of", "This configuration as exam.json writes it, from the one it starts as to itself. What one changes is its author's account, not auspex's finding.");
-        page.Append("<div style=\"min-width:760px\"><div class=\"row row-head values\"><span>Configuration</span><span>Made from</span><span>What its author says it changes</span><span>What it says</span></div>");
-        foreach (var link in c.Whole.Chain)
-        {
-            var def = set.Def[link];
-            var carries = new List<string>();
-            foreach (var (field, given) in def.Who()) if (given is not null) carries.Add($"{field} {given}");
-            foreach (var (param, given) in def.Set ?? []) carries.Add(given is null ? $"takes back {param}" : $"sets {param} = {(given is System.Text.Json.Nodes.JsonValue ? given.ToString() : given.ToJsonString())}");
-            if (def.Files?.Path is { } path) carries.Add($"files from {path}");
-            if (def.Files?.Git is { } git) carries.Add($"files from {git} at {def.Files.Rev}");
-            page.Append($"<div class=\"row values\"><span class=\"mono\">{E(link)}</span><span class=\"mono\">{E(def.From ?? "")}</span>")
-                .Append($"<span class=\"soft\">{E(def.Note ?? "")}</span><span class=\"small dim mono\">{E(string.Join("; ", carries))}</span></div>");
+                var id = report.TryIds.GetValueOrDefault((unit.Key, t.N));
+                string Href(string? stage) => id is null ? "" : $" href=\"{U(stage is null ? $"/{e.Id}/try/{id}" : $"/{e.Id}/try/{id}/{stage}")}\"";
+                var squares = !staged ? "" : "<span class=\"sqs\">" + string.Concat(t.Stages.Select((s, at) =>
+                {
+                    var (kind, word) = s.Result switch { "right" => ("sq-right", "right"), "wrong" => ("sq-wrong", "wrong"), "invalid" => ("sq-wrong", "not counted"), "not_reached" => ("sq-lost", "not reached"), _ => ("sq-lost", "undecided") };
+                    var label = $"Try {t.N}, stage {at + 1}, {s.Id}: {word}";
+                    return $"<a class=\"sq {kind}\"{Href(s.Id)} title=\"{E(label)}\" aria-label=\"{E(label)}\"></a>";
+                })) + "</span>";
+                page.Append($"<div class=\"row\" style=\"{columns}\"><a{Href(null)} class=\"mono\">{E(id ?? $"try {t.N}")}</a>")
+                    .Append($"<span class=\"soft\">{E(Day(t.Made))}{(t.Invalid is { } why ? $" <span class=\"small dim\" title=\"{E(why)}\">· not counted</span>" : "")}</span>{squares}")
+                    .Append($"<span class=\"r num\">{t.Held}/{t.Of}</span><span class=\"r num\">{(t.Flagged is { } f ? f.ToString() : "–")}</span>")
+                    .Append($"<span class=\"r num\">{(t.ToolCalls is { } calls ? calls.ToString() : "–")}</span><span class=\"r num\">{(t.TokensIn is { } tokens ? E(Tokens(tokens)) : "–")}</span><span class=\"r num\">{(t.DurationMs is { } ms ? E(Time(ms)) : "–")}</span></div>");
+            }
+            foreach (var l in stats.Lost.Where(l => l.Configuration == unit.Key))
+                page.Append($"<div class=\"row small dim\" style=\"display:block\">Try {l.N} is lost and counted nowhere, at {E(l.At)}: {E(l.Why)}</div>");
         }
         page.Append("</div></div></section>");
     }
 
-    static string Share(double? fraction) => fraction is { } f ? f.ToString("0%", CultureInfo.InvariantCulture) : "–";
+    /// <summary>A friction label in words, from the sentence auspex defines it by ("a step where the agent ran --help" as "ran --help"); a label with no definition is itself.</summary>
+    static string Happened(string label) =>
+        P.Friction.LabelDefs.FirstOrDefault(l => l.Name == label).Describes is { } says ? says.Replace("a step where the agent ", "").Replace("a step where ", "") : label;
 
-    static string When(string? made) =>
-        made is not null && DateTime.TryParse(made, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at) ? at.ToString("d MMM, HH:mm 'UTC'", CultureInfo.InvariantCulture) : made ?? "";
+    /// <summary>A parameter's value in full, as its author wrote it.</summary>
+    static string Whole(JsonNode? value) => value is JsonValue ? value.ToString() : value?.ToJsonString() ?? "";
+
+    /// <summary>The same for a fact: a tree by its path, a revision or other long word by its first seven characters.</summary>
+    static string Short(JsonNode? value) =>
+        value is JsonObject tree && (tree["path"] ?? tree["git"]) is { } source ? source.ToString()
+        : Whole(value) is var text && text.Length > 24 && !text.Contains(' ') ? text[..7] : Whole(value);
+
+    static string Day(string? made) =>
+        made is not null && DateTime.TryParse(made, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at) ? at.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : made ?? "";
 }

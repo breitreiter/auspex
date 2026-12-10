@@ -8,6 +8,18 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **The viewer's pages are laid out again**, as agreed page by page on
+  a layout canvas. The Exam page names the baseline and the Stale
+  Tries, has a Scenarios section, and shows each Configuration as two
+  lines under one bar (search, Scenario, a filter per label key,
+  Compare): strips centred on the baseline, then one word for each
+  measure against the baseline, with the pairings behind it in a
+  tooltip. No page shows a percentage change. A Configuration's page is
+  one page for every Scenario and compares nothing. A comparison is two
+  columns, the baseline on the left, for one Scenario or all. Checks are
+  grouped under what their role decides, with no badge. Stale Tries have
+  a page (`/<exam>/stale`). Coverage has none: `/<exam>/coverage` goes
+  to the Exam's page and still answers `?format=json`.
 - **Breaking: every measure carries one word, its `assessment`**, read
   from its pairings: `better` or `worse` when confirmed, `leans_better`
   or `leans_worse` when not confirmed and one side is ahead by at least

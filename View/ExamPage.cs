@@ -59,13 +59,18 @@ static class ExamPage
             .Append(Fact("Configurations", Names(named.Where(c => c.Retired is null)) + (Names(named.Where(c => c.Retired is not null)) is > 0 and var gone ? $" <span class=\"dim regular\">· {gone} retired</span>" : ""))).Append(Fact("Predictions", (stats.Predictions?.Count ?? 0).ToString()))
             .Append(stats.Scenarios.Count > 0 ? Fact("Scenarios", stats.Scenarios.Count.ToString()) : "").Append(Fact("Stages", stats.Stages.Count.ToString()))
             .Append(Fact("Tries", tries + (lost > 0 ? $" <span class=\"dim regular\">· {lost} lost</span>" : "")))
-            .Append(Fact("As of", asOf)).Append("</dl></header>");
+            .Append(stats.StaleTries > 0 ? Fact("Stale tries", $"<a href=\"{U($"/{e.Id}/stale")}\">{stats.StaleTries}</a>") : "")
+            .Append(stats.Baseline is { } baseline ? Fact("Baseline", $"<a href=\"{U($"/{e.Id}/configuration/{baseline}")}\">{E(baseline)}</a>") : "")
+            .Append(Fact("As of", asOf)).Append("</dl>")
+            .Append(stats.StaleTries > 0 ? "<p class=\"small dim\" style=\"margin:0\">Stale tries were made before the exam changed. The tries are still there, but do not count toward scoring.</p>" : "")
+            .Append("</header>");
 
         foreach (var move in stats.StandardMoved ?? [])
             page.Append($"<div class=\"said\"><b>The standard moved.</b> <span class=\"soft\">{E(move.Sentence)}</span></div>");
 
+        Scenarios(page, stats);
         Configurations(page, root, e, exam, stats!, named, scenario);
-        Predictions(page, e, stats.Predictions ?? [], named, "A prediction captures how you expect a new configuration to behave. Using them helps keep your experimentation focused and honest.", "No predictions for this exam.");
+        Predictions(page, e, stats.Predictions ?? [], named, "Running experiments can be expensive. Predictions can help manage cost by estimating the number of runs you'll need to see a given effect. They also help keep your work focused and honest.", "No predictions for this exam.");
         Stages(page, exam, stats);
         Checks(page, exam, stats);
 
@@ -80,51 +85,66 @@ static class ExamPage
     /// <summary>How many configurations a list of rows holds: a configuration has a row in each scenario.</summary>
     static int Names(IEnumerable<P.ConfigurationRow> rows) => rows.Select(c => c.Name).Distinct().Count();
 
+    /// <summary>What scenarios are for, then each with its one line. Left out of an exam with one scenario, which has no name.</summary>
+    static void Scenarios(StringBuilder page, P.ConfigurationsFile stats)
+    {
+        if (stats.Scenarios.Count == 0) return;
+        Section(page, "Scenarios", "Typically includes environment setup and tasks. Add scenarios to see how a configuration behaves in different situations.", id: "scenarios");
+        page.Append("<div style=\"min-width:620px\">");
+        foreach (var (s, i) in stats.Scenarios.Select((s, i) => (s, i)))
+            page.Append($"<div class=\"row scenarios{(i == 0 ? " first" : "")}\"><span class=\"strong\">{E(s.Id)}</span><span class=\"soft\">{E(s.About ?? "")}</span></div>");
+        page.Append("</div></div></section>");
+    }
+
     static void Configurations(StringBuilder page, string root, Exam e, P.Exam exam, P.ConfigurationsFile stats, List<P.ConfigurationRow> every, string? asked)
     {
         // One scenario at a time: a configuration's tries in two scenarios went through different stages, so no row holds both.
-        // The line across scenarios is a comparison's, where the two sides are paired in each.
         var scenario = stats.Scenarios.Count == 0 ? null : stats.Scenarios.FirstOrDefault(s => s.Id == asked)?.Id ?? stats.Scenarios[0].Id;
-        var named = every.Where(c => P.Scenarios.Split(c.Key).Scenario == scenario).ToList();
-        Section(page, "Configurations", "A configuration is what a try ran as, whole and under a name: who does the work, what it sets and the files it lays. One made from another is compared with it."
-            + (scenario is null ? "" : " Every configuration runs in every scenario; the table shows one scenario at a time."), id: "configurations");
+        // The baseline first, since every other row is measured against it; then the rows with tries, then the ones not run yet.
+        var named = every.Where(c => P.Scenarios.Split(c.Key).Scenario == scenario).OrderBy(c => c.Name == stats.Baseline ? 0 : c.Tries?.Rows.Any(t => t.Invalid is null) == true ? 1 : 2).ToList();
+        var shown = named.Where(c => c.Retired is null).ToList();
+        Section(page, "Configurations", "The variations you're trying to test. This can include things you control (docs, tools) and things you don't (model, harness).", id: "configurations");
         page.Append("<div style=\"min-width:880px\">");
-        page.Append(ConfigurationPage.ScenarioTabs(exam, s => AnswerPages.Q($"/{e.Id}", ("scenario", s)) + "#configurations", scenario));
-        // Labels find configurations: each key with its values and how many carry each, so a mistyped one shows. Ticked (page.js), the rows that carry it stay.
-        if (stats.Labels.Count > 0)
-        {
-            page.Append("<div class=\"filters\" id=\"labels\" role=\"group\" aria-label=\"Filter by label\">");
-            foreach (var (key, values) in stats.Labels.OrderBy(l => l.Key, StringComparer.Ordinal))
-                page.Append($"<span class=\"filter\"><span class=\"small dim\">{E(key)}</span>")
-                    .Append(string.Concat(values.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => $"<wa-button class=\"chip\" size=\"small\" appearance=\"outlined\" pill aria-pressed=\"false\" data-label=\"{E(key)}={E(v.Key)}\">{E(v.Key)} <span class=\"dim num\">{v.Value}</span></wa-button>")))
-                    .Append("</span>");
-            page.Append("<span id=\"labels-count\" class=\"small dim\" aria-live=\"polite\"></span></div>");
-        }
-        page.Append("<div class=\"row row-head ra\"><span>Configuration</span>").Append(string.Concat(Columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
 
-        foreach (var (c, i) in named.Where(c => c.Retired is null).Select((c, i) => (c, i)))
+        // One bar: find by name, pick the scenario, narrow by label, and compare the two ticked (page.js). Compare is never disabled: pressed with fewer than two ticked, it says to tick two.
+        page.Append("<div class=\"bar\" id=\"bar\" role=\"toolbar\" aria-label=\"Find and compare configurations\">")
+            .Append("<wa-input id=\"find\" class=\"bar-input\" size=\"small\" type=\"search\" placeholder=\"Search configurations\" aria-label=\"Search configurations\" with-clear></wa-input>");
+        if (scenario is not null)
+            page.Append($"<wa-dropdown id=\"scenario\"><wa-button slot=\"trigger\" size=\"small\" appearance=\"outlined\" with-caret><span class=\"dim regular\">Scenario</span> {E(scenario)}</wa-button>")
+                .Append(string.Concat(stats.Scenarios.Select(s => $"<wa-dropdown-item value=\"{E(s.Id)}\" href=\"{AnswerPages.Q($"/{e.Id}", ("scenario", s.Id))}#configurations\">{E(s.Id)}</wa-dropdown-item>")))
+                .Append("</wa-dropdown>");
+        // Labels find configurations: each key with its values and how many carry each, so a mistyped one shows.
+        foreach (var (key, values) in stats.Labels.OrderBy(l => l.Key, StringComparer.Ordinal))
+            page.Append($"<wa-dropdown class=\"by-label\" data-key=\"{E(key)}\"><wa-button slot=\"trigger\" size=\"small\" appearance=\"outlined\" with-caret><span class=\"dim regular\">{E(key)}</span> <span class=\"regular\" data-says>any</span></wa-button>")
+                .Append(string.Concat(values.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => $"<wa-dropdown-item type=\"checkbox\" value=\"{E(key)}={E(v.Key)}\">{E(v.Key)} <span class=\"dim num\">{v.Value}</span></wa-dropdown-item>")))
+                .Append("</wa-dropdown>");
+        page.Append($"<span class=\"bar-end\"><span id=\"compare-hint\" class=\"small dim\" aria-live=\"polite\" data-count=\"{shown.Count}\">{shown.Count} {(shown.Count == 1 ? "configuration" : "configurations")}, none selected</span>")
+            .Append($"<wa-button id=\"compare\" size=\"small\" appearance=\"outlined\" data-to=\"{U($"/{e.Id}/compare")}\">Compare</wa-button></span></div>");
+
+        page.Append("<div class=\"row row-head ra\"><span>Configuration</span>").Append(string.Concat(Columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
+        foreach (var (c, i) in shown.Select((c, i) => (c, i)))
         {
             var counted = c.Tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
             var from = FromOf(stats, c);
-            var whole = AgainstOf(stats, c) is null;
-            var (mark, answer, cell, against) = Standing(root, exam, stats, c);
-            var made = $"{c.Made} of {c.Wanted} {(c.Wanted == 1 ? "try" : "tries")}{(c.Lost > 0 ? $" · {c.Lost} lost" : "")}{(c.NotGraded > 0 && counted.Count > 0 ? $" · {c.NotGraded} not yet graded" : "")}";
-            page.Append($"<div class=\"row ra{(i == 0 ? " first" : "")}\" style=\"padding:14px 0\" data-labels=\"{E(System.Text.Json.JsonSerializer.Serialize(c.Labels.SelectMany(l => l.Value.Select(v => $"{l.Key}={v}"))))}\"><span class=\"who\">")
-                // Ticked, a configuration is one side of a comparison of the reader's choosing (page.js); one with no counted try has nothing to compare.
-                // What it was made from and its labels follow the name; what it says in words is the name's title. Auspex's verdict is not marked here:
-                // the cells colour a confirmed change and the ticks open any comparison; a mark saying why there is nothing to compare stays.
-                .Append($"<span class=\"pick\">{(counted.Count > 0 ? $"<wa-checkbox size=\"small\" data-pick=\"{E(c.Name)}\"{(AgainstOf(stats, c) is { } parent ? $" data-from=\"{E(parent)}\"" : "")} aria-label=\"Compare {E(c.Name)}\"></wa-checkbox>" : "")}<a class=\"name\" href=\"{ConfigurationAt(e.Id, c.Key)}\" title=\"{E(c.Says)}\">{Breakable(c.Name)}</a></span>{mark}")
-                .Append(c.From is null && c.Labels.Count == 0 ? "" : $"<span class=\"made\">{(c.From is { } made_ ? $"<span class=\"small dim nowrap\">from {E(made_)}</span>" : "")}{Labels(c)}</span>")
-                .Append($"<span class=\"small dim num\">{made}</span>")
-                .Append("</span>");
-            foreach (var column in Columns)
-                page.Append(Cell(column, counted, from, whole, cell, against));
-            page.Append("</div>");
+            var isBaseline = c.Name == stats.Baseline;
+            var (_, _, cell, against) = Standing(root, exam, stats, c);
+            // Tries made against tries wanted, then what else the row's tries are: lost, not yet graded, stale (a link to them), the baseline.
+            var runs = string.Join(" · ", new[]
+            {
+                c.Made == 0 ? "not run yet" : c.Made < c.Wanted ? $"{c.Made} of {c.Wanted} tries" : $"{c.Made} {(c.Made == 1 ? "try" : "tries")}",
+                c.Lost > 0 ? $"{c.Lost} lost" : null, c.NotGraded > 0 ? $"{c.NotGraded} not yet graded" : null,
+                c.Stale > 0 ? $"<a href=\"{AnswerPages.Q($"/{e.Id}/stale", ("configuration", c.Name), ("scenario", scenario))}\">{c.Stale} stale</a>" : null,
+                isBaseline ? "baseline" : null,
+            }.Where(x => x is not null));
+            page.Append($"<div class=\"row cfg{(i == 0 ? " first" : "")}\" data-name=\"{E(c.Name)}\" data-labels=\"{E(System.Text.Json.JsonSerializer.Serialize(c.Labels.SelectMany(l => l.Value.Select(v => $"{l.Key}={v}"))))}\">")
+                // Ticked, a configuration is one side of a comparison of the reader's choosing (page.js); one with no counted try has nothing to compare, and its box says so.
+                .Append($"<div class=\"sub ra\"><span class=\"pick\"><wa-checkbox size=\"small\" {(counted.Count > 0 ? $"data-pick=\"{E(c.Name)}\"{(AgainstOf(stats, c) is { } parent ? $" data-from=\"{E(parent)}\"" : "")} aria-label=\"Compare {E(c.Name)}\"" : $"disabled aria-label=\"{E(c.Name)} has no tries to compare\"")}></wa-checkbox>")
+                .Append($"<a class=\"name\" href=\"{ConfigurationAt(e.Id, c.Key)}\" title=\"{E(c.Says)}\">{Breakable(c.Name)}</a></span>")
+                .Append(string.Concat(Columns.Select(column => Strip(column, counted, from)))).Append("</div>")
+                .Append($"<div class=\"sub ra\"><span class=\"runs small dim num\">{runs}</span>")
+                .Append(string.Concat(Columns.Select(column => Met(column, counted, isBaseline ? "baseline" : cell is not null && column.In(cell) is { } m ? Assessed(m, c.Name, against) : ""))))
+                .Append("</div></div>");
         }
-        if (named.Count(c => c.Retired is null && c.Tries?.Rows.Any(t => t.Invalid is null) == true) > 1)
-            page.Append($"<div class=\"row\" style=\"display:flex;gap:14px;align-items:center;border-top-color:var(--rule)\"><wa-button id=\"compare\" size=\"small\" appearance=\"outlined\" disabled data-to=\"{U($"/{e.Id}/compare")}\">Compare</wa-button><span id=\"compare-hint\" class=\"small dim\" aria-live=\"polite\">Tick two configurations to compare them.</span></div>");
-        if (stats.Baseline is not null)
-            page.Append("<div class=\"row note\" style=\"border-top-color:var(--rule)\">Each cell is the change vs the exam's baseline, in the same scenario, then the median. The strip is centred on the baseline's median: a dot is one try, placed by how far it is from that median, from 200% less to 200% more, and a hollow dot is further out than that. The band is that configuration's own spread. Colour means the change is confirmed.</div>");
         // The retired ones are out of the main list and one click away, each with its reason: nothing about them is deleted.
         if (named.Where(c => c.Retired is not null).ToList() is { Count: > 0 } retired)
         {
@@ -192,47 +212,46 @@ static class ExamPage
     internal static P.ConfigurationRow? FromOf(P.ConfigurationsFile stats, P.ConfigurationRow c) =>
         stats.Configurations.FirstOrDefault(k => k.Name == (AgainstOf(stats, c) ?? c.Name) && P.Scenarios.Split(k.Key).Scenario == P.Scenarios.Split(c.Key).Scenario && k.Tries is { Tries: > 0 });
 
-    /// <summary>One measure of one configuration: the change against the baseline and the median, over a strip centred on that one's median; with none, the median and the range.</summary>
-    internal static string Cell(Column column, List<P.TryRow> counted, P.ConfigurationRow? live, bool isLive, P.CellAnswer? cell, string against, bool labelled = false)
+    /// <summary>A sorted list's middle.</summary>
+    internal static double Middle(List<double> sorted) => sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
+
+    internal static List<double>? Sorted(IEnumerable<P.TryRow>? rows, Column column) =>
+        rows?.Select(column.Of).ToList() is { Count: > 0 } values && values.All(v => v is not null) ? values.Select(v => v!.Value).Order().ToList() : null;
+
+    /// <summary>
+    /// One measure of a row's tries as a strip centred on the baseline's median: a dot is one try, placed by how far it is
+    /// from that median, and the band is the baseline's own lowest to highest. Layout, not a count. Empty when either side
+    /// lacks the number, or the baseline's median is zero and "how far from it" has no scale.
+    /// </summary>
+    internal static string Strip(Column column, List<P.TryRow> counted, P.ConfigurationRow? reference)
     {
-        var head = labelled ? $"<span class=\"label\">{E(column.Name)}</span>" : "";
-        var values = counted.Select(column.Of).ToList();
-        if (values.Count == 0 || values.Any(v => v is null)) return $"<span class=\"stat\">{head}<span class=\"dim\">–</span></span>";
-        var sorted = values.Select(v => v!.Value).Order().ToList();
-        var median = sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
-        // Of the correctness checks that apply in the configuration, the same for each of its tries.
-        var outOf = column.OutOf is null ? "" : $"<span class=\"dim regular\">/{counted.Max(column.OutOf)}</span>";
-        var range = sorted[0] == sorted[^1] ? $"in all {sorted.Count} {(sorted.Count == 1 ? "try" : "tries")}" : $"{column.Said(sorted[0])} to {column.Said(sorted[^1])}";
-
-        var reference = live?.Tries!.Rows.Where(t => t.Invalid is null).Select(column.Of).ToList();
-        var liveSorted = reference is not null && reference.All(v => v is not null) ? reference.Select(v => v!.Value).Order().ToList() : null;
-        var centre = liveSorted is null ? (double?)null : liveSorted.Count % 2 == 1 ? liveSorted[liveSorted.Count / 2] : (liveSorted[liveSorted.Count / 2 - 1] + liveSorted[liveSorted.Count / 2]) / 2;
-        // No strip without a centre: the other has no tries or lacks this number, or its median is zero and "how far from it" has no scale.
-        if (centre is not > 0)
-            return $"<span class=\"stack\">{head}<span class=\"num strong\">{E(column.Said(median))}{outOf}</span><span class=\"small dim num\">{E(range)}</span></span>";
-
-        string At(double x) => (50 + Math.Clamp((x / centre.Value - 1) * 100, -200, 200) / 4).ToString("0.#", CultureInfo.InvariantCulture) + "%";
-        var measure = cell is null ? null : column.In(cell);
-        var (delta, deltaClass, how) = ("–", "delta d-none", "Made from nothing: compared with nothing unless asked.");
-        if (!isLive)
-        {
-            (delta, deltaClass, how) = measure switch
-            {
-                null => ("not compared", "delta d-none", $"Not compared with {against}."),
-                { Direction: "same" } => ("no difference", "delta d-none", How(measure, against)),
-                { Change: { } change } => ((change > 0 ? "+" : "−") + Math.Abs(change).ToString("0%", CultureInfo.InvariantCulture), measure.Confirmed ? $"delta d-{measure.Direction}" : "delta d-none", How(measure, against)),
-                _ => (measure.Direction, measure.Confirmed ? $"delta d-{measure.Direction}" : "delta d-none", How(measure, against)),
-            };
-        }
-        var label = $"{column.Name}: median {column.Said(median)}, {range}{(isLive ? "" : $", {delta} against {against}")}";
-        var band = $"left:{At(liveSorted![0])};width:calc({At(liveSorted[^1])} - {At(liveSorted[0])})";
-        var dots = string.Concat(sorted.Select(x => $"<span class=\"div-dot{(Math.Abs(x / centre.Value - 1) > 2 ? " div-out" : "")}\" style=\"left:{At(x)}\"></span>"));
-        return $"<span class=\"stat\" title=\"{E(how)}\">{head}<span class=\"stat-line\"><span class=\"{deltaClass}\">{E(delta)}</span><span class=\"small dim num\">{E(column.Said(median))}{outOf}</span></span>"
-            + $"<span class=\"div\" role=\"img\" aria-label=\"{E(label)}\"><span class=\"div-band\" style=\"{band}\"></span><span class=\"div-zero\"></span>{dots}</span>{(labelled ? $"<span class=\"small dim num\">{E(range)}</span>" : "")}</span>";
+        var (sorted, centred) = (Sorted(counted, column), Sorted(reference?.Tries?.Rows.Where(t => t.Invalid is null), column));
+        if (sorted is null || centred is null || Middle(centred) is not > 0) return "<span></span>";
+        var centre = Middle(centred);
+        string At(double x) => (50 + Math.Clamp((x / centre - 1) * 100, -200, 200) / 4).ToString("0.#", CultureInfo.InvariantCulture) + "%";
+        var dots = string.Concat(sorted.Select(x => $"<span class=\"div-dot{(Math.Abs(x / centre - 1) > 2 ? " div-out" : "")}\" style=\"left:{At(x)}\"></span>"));
+        return $"<span class=\"div\" role=\"img\" aria-label=\"{E(column.Name)}: {E(column.Said(sorted[0]))} to {E(column.Said(sorted[^1]))}\"><span class=\"div-band\" style=\"left:{At(centred[0])};width:calc({At(centred[^1])} - {At(centred[0])})\"></span><span class=\"div-zero\"></span>{dots}</span>";
     }
 
-    static string How(P.Measure m, string against) =>
-        $"Against {against}: Mann–Whitney, try against try, exact two-sided p = {Measured.PValue(m.P)}, {(m.Confirmed ? "confirmed" : "not confirmed")}; higher in {m.Higher}, lower in {m.Lower}, tied in {m.Tied} of {m.Pairings} pairings";
+    /// <summary>Under a strip: the word for this measure against the baseline at the left, and the row's own median at the right.</summary>
+    internal static string Met(Column column, List<P.TryRow> counted, string word)
+    {
+        if (Sorted(counted, column) is not { } sorted) return "<span class=\"met\"><span></span><span>–</span></span>";
+        // Of the correctness checks that apply in the configuration, the same for each of its tries.
+        var outOf = column.OutOf is null ? "" : $"<span class=\"dim regular\">/{counted.Max(column.OutOf)}</span>";
+        return $"<span class=\"met\"><span>{word}</span><span><b>{E(column.Said(Middle(sorted)))}{outOf}</b></span></span>";
+    }
+
+    /// <summary>
+    /// Auspex's one word for a measure (better, leans better, unclear, leans worse, worse), in the outcome's colour only
+    /// when confirmed, with what it rests on one hover away: the pairings, as auspex counted them.
+    /// </summary>
+    internal static string Assessed(P.Measure m, string mine, string against)
+    {
+        var tally = $"higher in {m.Higher}, lower in {m.Lower}{(m.Tied > 0 ? $", the same in {m.Tied}" : "")}";
+        var why = m.Confirmed ? "That is unlikely to be chance." : m.Assessment == P.Measure.Unclear ? "That is too close to even to say." : "Most go one way, but with this few tries that could still be chance.";
+        return Tipped(E(m.Assessment.Replace('_', ' ')), $"Each {mine} try set beside each {against} try, {m.Pairings} pairings: {tally}. {why}", m.Confirmed ? $"d-{m.Direction}" : null);
+    }
 
     internal static void Predictions(StringBuilder page, Exam e, List<P.PredictionReport> predictions, List<P.ConfigurationRow> named, string note, string none)
     {
@@ -253,7 +272,7 @@ static class ExamPage
                 .Append(p.PostHoc ? $"<wa-badge class=\"tag\" appearance=\"outlined\" title=\"{E(p.Labels.FirstOrDefault(l => l.StartsWith("Post hoc")) ?? "")}\">post hoc</wa-badge>" : "")
                 .Append(p.StandardChanged ? $"<wa-badge class=\"tag\" appearance=\"outlined\" title=\"{E(p.Labels.FirstOrDefault(l => l.StartsWith("The standard")) ?? "")}\">standard changed</wa-badge>" : "")
                 .Append($"<span class=\"dim\">written {E(p.Written)}</span></span></div>")
-                .Append("<div class=\"row row-head pred\"><span>Change predicted</span><span>Outcome</span><span>Evidence</span><span>The author's reason</span></div>");
+                .Append("<div class=\"row row-head pred\"><span>Change predicted</span><span>Outcome</span><span>The author's reason</span></div>");
             foreach (var c in p.Changes)
             {
                 var what = c.Check ?? P.Predictions.Metrics.GetValueOrDefault(c.Metric ?? "", c.Metric ?? "");
@@ -269,9 +288,12 @@ static class ExamPage
                     ? m.Direction == "same" && a == b ? $"{Number(a)}{(c.Check is null ? "" : " stages")} on both sides, in {c.Tries} against {c.AgainstTries} tries"
                         : $"{(c.Check is null ? "median" : "held in a median of")} {Number(a)} vs {Number(b)}{(c.Check is null ? "" : " stages")}, p = {Measured.PValue(m.P)}"
                     : c.Outcome == P.PredictionOutcomes.NotRun ? "a side has no graded try" : "";
+                // What each side has, and whether that is enough to confirm anything.
+                string Has(string name, int tries) => $"{E(name)} {(tries == 0 ? "not run yet" : $"{tries} {(tries == 1 ? "try" : "tries")}")}";
+                var has = $"{Has(mine, c.Tries)} · {Has(against, c.AgainstTries)}{(c.Tries > 0 && c.AgainstTries > 0 && !c.CouldConfirm ? ": too few to confirm" : "")}";
                 page.Append($"<div class=\"row pred\"><span><span class=\"mono\">{E(what)}</span> {(c.Direction == P.Predictions.More ? "higher" : "lower")}</span>")
-                    .Append($"<span><a href=\"{compare}\" style=\"text-decoration:none\" title=\"{E(c.Sentence)}\"><wa-badge class=\"{tag}\" appearance=\"outlined\">{word}</wa-badge></a></span>")
-                    .Append($"<span class=\"soft num\">{E(evidence)}</span><span class=\"small dim\">{E(c.Because ?? "")}</span></div>");
+                    .Append($"<span class=\"outcome\"><span class=\"outcome-line\"><a href=\"{compare}\" style=\"text-decoration:none\" title=\"{E(c.Sentence)}\"><wa-badge class=\"{tag}\" appearance=\"outlined\">{word}</wa-badge></a><span class=\"soft num\">{E(evidence)}</span></span>")
+                    .Append($"<span class=\"small dim\">{has}</span></span><span class=\"small dim\">{E(c.Because ?? "")}</span></div>");
             }
             page.Append("</div>");
         }
@@ -281,30 +303,46 @@ static class ExamPage
     static void Stages(StringBuilder page, P.Exam exam, P.ConfigurationsFile stats)
     {
         var how = stats.Chained
-            ? "This exam's stages are chained: they run in order in one workspace, so a stage meets what the stages before it left."
-            : "Each stage starts from the workspace as the try began, so no stage sees another's files.";
-        Section(page, "Stages", $"Stages divide the exam into chunks. Use stages to break a large exam into manageable pieces or combine several small tasks into a single exam. {how} The agent starts every stage with a fresh context.");
+            ? " This exam's stages are chained: they run in order in one workspace, so a stage meets what the stages before it left."
+            : "";
+        Section(page, "Stages", $"Stages divide the exam into chunks. Use stages to break a large exam into manageable pieces or combine several small tasks into a single exam.{how}");
         page.Append("<div style=\"min-width:620px\">");
         foreach (var s in stats.Stages)
-            // In an exam with scenarios a stage is asked in one: the scenario heads its stages, with the fixture they are asked in.
-            page.Append(exam.Scenarios.FirstOrDefault(k => k.Stages.FirstOrDefault() == s.Id) is { } place ? $"<div class=\"row stage-in{(s == stats.Stages[0] ? " first" : "")}\"><span class=\"strong\">{E(place.Id)}</span><span class=\"soft\">{E(place.About ?? "")}</span></div>" : "")
+            // In an exam with scenarios a stage is asked in one: the scenario heads its stages. What the scenario is, the Scenarios section says.
+            page.Append(exam.Scenarios.FirstOrDefault(k => k.Stages.FirstOrDefault() == s.Id) is { } place ? $"<div class=\"row stage-in{(s == stats.Stages[0] ? " first" : "")}\"><span><span class=\"strong\">{E(place.Id)}</span> <span class=\"soft\">scenario</span></span></div>" : "")
                 .Append($"<div class=\"row stages{(s.Place == 1 && exam.Scenarios.Count == 0 ? " first" : "")}\"><span class=\"dim num\">{(exam.Scenarios.FirstOrDefault(k => k.Stages.Contains(s.Id)) is { } within ? within.Stages.IndexOf(s.Id) + 1 : s.Place)}</span><span class=\"mono\">{E(s.Id)}</span><span class=\"soft\">{E(s.About)}</span><span class=\"small dim r\">{s.Checks?.Count ?? 0} checks</span></div>");
         page.Append("</div></div></section>");
     }
 
+    /// <summary>What each role decides, as the plain heading its checks are grouped under: a role is a category, so it gets no badge and no colour.</summary>
+    internal static readonly Dictionary<string, (string Heading, string Decides)> RoleHeading = new()
+    {
+        [P.Roles.Correctness] = ("Correctness checks", "decide whether a try got it right"),
+        [P.Roles.Integrity] = ("Integrity checks", "decide whether a try counts"),
+        [P.Roles.Quality] = ("Quality checks", "preferred, deciding nothing"),
+        [P.Roles.Observation] = ("Observations", "counted, deciding nothing"),
+    };
+
     static void Checks(StringBuilder page, P.Exam exam, P.ConfigurationsFile stats)
     {
+        const string columns = "grid-template-columns:238px minmax(0,1fr) 110px";
         Section(page, "Checks", "A check is one yes-or-no question asked of a finished stage. Its role says what the answer is used for.");
-        page.Append("<div style=\"min-width:760px\"><div class=\"row row-head checks\"><span>Check</span><span></span><span>What it asks</span><span class=\"r\">Asked of</span></div>");
+        page.Append($"<div style=\"min-width:760px\"><div class=\"row row-head checks\" style=\"{columns}\"><span>Check</span><span>What it asks</span><span class=\"r\">Asked of</span></div>");
         var checks = stats.Stages.SelectMany(s => (s.Checks ?? []).Select(k => (Name: k.Key, Role: k.Value, Stage: s.Id))).GroupBy(k => k.Name)
-            .Select(g => (Name: g.Key, g.First().Role, Stages: g.Count())).OrderBy(k => Array.IndexOf(RoleOrder, k.Role)).ToList();
-        foreach (var k in checks)
+            .Select(g => (Name: g.Key, g.First().Role, Stages: g.Count())).ToList();
+        var first = true;
+        foreach (var role in RoleOrder.Where(r => checks.Any(k => k.Role == r)))
         {
-            var spec = exam.Stages.Select(s => exam.ChecksFor(s).GetValueOrDefault(k.Name)).FirstOrDefault(c => c is not null);
-            var (tag, says) = RoleTag[k.Role];
-            page.Append($"<div class=\"row checks\"><span class=\"mono\">{E(k.Name)}</span><span>{Tagged(tag, k.Role, says)}</span>")
-                .Append($"<span class=\"soft\">{E(spec is null ? "" : P.Checks.Describe(spec.Spec) ?? "")}</span>")
-                .Append($"<span class=\"small dim r\">{(k.Stages == stats.Stages.Count ? "every stage" : $"{k.Stages} of {stats.Stages.Count} stages")}</span></div>");
+            var (heading, decides) = RoleHeading[role];
+            page.Append($"<div class=\"row stage-in{(first ? " first" : "")}\"><span style=\"grid-column:1/-1\"><span class=\"strong\">{heading}</span> <span class=\"soft\">{decides}</span></span></div>");
+            first = false;
+            foreach (var k in checks.Where(k => k.Role == role))
+            {
+                var spec = exam.Stages.Select(s => exam.ChecksFor(s).GetValueOrDefault(k.Name)).FirstOrDefault(c => c is not null);
+                page.Append($"<div class=\"row checks\" style=\"{columns}\"><span class=\"mono\">{E(k.Name)}</span>")
+                    .Append($"<span class=\"soft\">{E(spec is null ? "" : P.Checks.Describe(spec.Spec) ?? "")}</span>")
+                    .Append($"<span class=\"small dim r\">{(k.Stages == stats.Stages.Count ? "every stage" : $"{k.Stages} of {stats.Stages.Count} stages")}</span></div>");
+            }
         }
         page.Append("</div></div></section>");
     }
