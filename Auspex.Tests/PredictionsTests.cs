@@ -86,7 +86,7 @@ public class PredictionsTests
 
         var exam = repo.LoadExam("axes-answers");
         var stats = Configurations.Compute(repo.Root, exam, Bank.Select(repo.Root, exam).Current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, Bank.Select(repo.Root, exam).Current), null, Load(repo).Predictions).Stats;
-        Assert.Contains("## Predictions", Configurations.Markdown(stats, new FrictionRollup("friction-rollup/1", exam.Id, [], null)));
+        Assert.Contains("## Predictions", Configurations.Markdown(stats, new FrictionRollup("friction-rollup/2", exam.Id, [], null)));
         // A comparison that reads the prediction's configuration carries its predictions.
         Assert.Equal("rewritten", Assert.Single(Answers.Compare(repo.Root, exam, "rewritten", null, "billing", null).Predictions!).Name);
     }

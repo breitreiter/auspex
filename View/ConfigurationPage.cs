@@ -146,7 +146,7 @@ static class ConfigurationPage
         page.Append("</div></div></section>");
     }
 
-    /// <summary>What recurs as friction across the tries, unrolled and uncoloured: what happened, where, and in how many tries; each opens a stage where it happened.</summary>
+    /// <summary>What recurs as friction across the tries, unrolled and uncoloured: what happened, where, and in how many tries; under each, a link to every stage of every try where it happened, at the step.</summary>
     static void Friction(StringBuilder page, Exam e, Measured.Reported report, List<(P.Configuration Unit, P.ConfigurationRow Row)> ran)
     {
         const string columns = "grid-template-columns:minmax(0,1fr) 200px 110px;align-items:baseline;padding:8px 0";
@@ -157,20 +157,26 @@ static class ConfigurationPage
             page.Append("<div class=\"said soft\">Friction has not been read on every stage of these tries.</div></div></section>");
             return;
         }
+        // How much, before what: flagged steps a try in each scenario, as a line over the table and not a row of it.
+        page.Append($"<div class=\"small dim\" style=\"padding-bottom:8px\">Flagged steps per try: {string.Join(" · ", read.Select(r => $"{Place(r.Unit, "every try")} {Number(r.Friction!.PerTry)}"))}</div>");
+        if (read.All(r => r.Friction!.Kinds.Count == 0))
+        {
+            page.Append("<div class=\"said soft\">None flagged.</div></div></section>");
+            return;
+        }
         page.Append($"<div style=\"min-width:780px\"><div class=\"row row-head\" style=\"{columns}\"><span>What happened</span><span>Where</span><span class=\"r\">In tries</span></div>");
         foreach (var (unit, _, friction) in read)
             foreach (var k in friction!.Kinds.OrderByDescending(k => k.PerTry))
             {
-                // Example is try/stage: the try's number, which the bank knows by its id.
-                var parts = k.Example.Split('/', 2);
-                var href = parts.Length == 2 && int.TryParse(parts[0], out var n) && report.TryIds.TryGetValue((unit.Key, n), out var id) ? U($"/{e.Id}/try/{id}/{parts[1]}") : "";
+                // Under each line, every stage of every try where it happened, each opening the step it was first flagged at.
+                var links = (k.Places ?? []).Select(w => report.TryIds.TryGetValue((unit.Key, w.Try), out var id)
+                    ? $"<a class=\"mono\" href=\"{U($"/{e.Id}/try/{id}/{w.Stage}")}#s{E(w.Step)}\">{E(id)}{(k.Stages.Count > 1 ? $" {E(w.Stage)}" : "")}</a>" : "").Where(l => l.Length > 0).ToList();
                 var where = string.Join(" · ", new[] { unit.Scenario, string.Join(", ", k.Stages) }.Where(x => x is { Length: > 0 }));
-                page.Append($"<a class=\"row\"{(href.Length > 0 ? $" href=\"{href}\"" : "")} style=\"{columns}\"><span>{E(Happened(k.Label))}{(k.Detail is { Length: > 0 } detail ? $": <span class=\"mono\">{E(detail)}</span>" : "")}</span>")
-                    .Append($"<span class=\"soft\">{E(where)}</span><span class=\"r num\">{k.In} of {k.Of}</span></a>");
+                page.Append($"<div class=\"row fr-kind\"><div style=\"display:grid;{columns};padding:0;gap:8px 20px\"><span>{E(Happened(k.Label))}{(k.Detail is { Length: > 0 } detail ? $": <span class=\"mono\">{E(detail)}</span>" : "")}</span>")
+                    .Append($"<span class=\"soft\">{E(where)}</span><span class=\"r num\">{k.In} of {k.Of}</span></div>")
+                    .Append(links.Count > 0 ? $"<div class=\"fr-where small\">{string.Join(" ", links)}</div>" : "").Append("</div>");
             }
-        if (read.All(r => r.Friction!.Kinds.Count == 0)) page.Append($"<div class=\"row\" style=\"{columns}\"><span class=\"soft\">None flagged.</span><span></span><span></span></div>");
-        page.Append($"<div class=\"row row-sum\" style=\"{columns}\"><span class=\"stack\"><span>Flagged steps per try</span><span class=\"small dim\">{string.Join(" · ", read.Select(r => $"{Place(r.Unit, "every try")} {Number(r.Friction!.PerTry)}"))}</span></span><span></span><span></span></div>")
-            .Append("</div></div></section>");
+        page.Append("</div></div></section>");
     }
 
     /// <summary>Every try, under the scenario it ran in; each opens the try. Where a scenario has several stages, each is a square that opens that stage: filled is right, hollow is wrong, dashed did not run.</summary>
@@ -206,7 +212,7 @@ static class ConfigurationPage
 
     /// <summary>A friction label in words, from the sentence auspex defines it by ("a step where the agent ran --help" as "ran --help"); a label with no definition is itself.</summary>
     static string Happened(string label) =>
-        P.Friction.LabelDefs.FirstOrDefault(l => l.Name == label).Describes is { } says ? says.Replace("a step where the agent ", "").Replace("a step where ", "") : label;
+        (P.Friction.LabelDefs.FirstOrDefault(l => l.Name == label).Describes ?? P.FrictionReader.LabelDefs.FirstOrDefault(l => l.Name == label).Describes) is { } says ? says.Replace("a step where the agent ", "").Replace("a step where ", "") : label;
 
     /// <summary>A parameter's value in full, as its author wrote it.</summary>
     static string Whole(JsonNode? value) => value is JsonValue ? value.ToString() : value?.ToJsonString() ?? "";

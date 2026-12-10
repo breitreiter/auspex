@@ -8,6 +8,13 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **Breaking: `friction.json` is `friction-rollup/2`.** Each kind of
+  friction names every place it happened (`places`: the Try's number,
+  the Stage, and the first step flagged there), where it named one
+  example. `example` is still written. On a Configuration's page each
+  line of friction has, under it, a link to every transcript it was
+  seen in, opening at that step; the flagged steps a Try are a line
+  over the table.
 - **The viewer's pages are laid out again**, as agreed page by page on
   a layout canvas. The Exam page names the baseline and the Stale
   Tries, has a Scenarios section, and shows each Configuration as two

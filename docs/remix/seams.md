@@ -64,7 +64,7 @@ built.
 |---|---|---|
 | `stats.json` | every number of the report: `axes`, `stages` (each check's role), `configurations` (per configuration its tries, what each held, per-stage tallies), `comparisons` (each value against its axis's live value, with a `sentence`), `predictions`, `lost`, `excluded`, and `built_from`, the stamp of what it was built from | **named**, `configurations/1` |
 | `results.jsonl` | one row per stage of every current try: `configuration`, `stage`, `try_number`, `status`, `exit_reason`, `usage`, `tool_calls`, `denied_calls`, `duration_ms`, `checks` (name to verdict), `pass`, `reasons`, `labels` | described |
-| `friction.json` | what recurs as friction across a configuration's tries | **named**, `friction-rollup/1` |
+| `friction.json` | what recurs as friction across a configuration's tries | **named**, `friction-rollup/2` |
 | `summary.md` | the same numbers for a person | internal layout |
 
 Every number is computed once, for `stats.json`. `summary.md` and the

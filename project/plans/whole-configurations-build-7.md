@@ -787,3 +787,22 @@ there was no way to do it. It needs one of:
   the harness during a Stage as it speaks to nb;
 - **a way to hand the harness a made-up history and have it resume
   from there.**
+
+### Friction on the Configuration page, as the user read it (2026-12-10)
+
+- **A line was a link over its whole row,** where every other page
+  makes the words the link. Built: the row is plain, and under it is a
+  row the full width of the table with a link to every Try the line
+  was seen in, each opening the transcript at the step first flagged
+  (`friction-rollup/2`, `places`). So "5 of 12" opens the five.
+- **"Flagged steps per try" sat at the foot of the list** and read as
+  one more line of friction. Built: it is a line over the table.
+- **A reader's labels were shown as their names** (`workaround`,
+  `fixed-own-work`). Built: in words, as the rules' labels are.
+- **How it holds up with many Tries. Not built.** A line is one thing
+  that happened (a label and its detail) in one Scenario, so the list
+  does not grow with the Tries; it grows with the distinct details,
+  and a detail is often a command as the agent typed it, so each one
+  seen in a single Try is a line of its own, with no limit. Proposed:
+  the lines seen in two Tries or more are shown, most Tries first, and
+  those seen in one are folded under a count.

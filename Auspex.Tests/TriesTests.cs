@@ -140,6 +140,8 @@ public class TriesTests
         var kind = Assert.Single(friction.Configurations[0].Kinds);
         Assert.Equal(("ran-help", 4, 4, new Spread(1, 1, 1), 1.0), (kind.Label, kind.In, kind.Of, kind.When, kind.PerTry));
         Assert.Equal(["ask-help"], kind.Stages);
+        Assert.Equal([1, 2, 3, 4], kind.Places!.Select(w => w.Try));
+        Assert.All(kind.Places!, w => Assert.Equal(("ask-help", true), (w.Stage, w.Step.Length > 0)));
         Assert.Equal(new Spread(1, 1, 1), same.Configurations[0].Tries!.Flagged);
 
         // Now b's second stage answers wrong in every try: fewer correctness checks held, in all 16 pairings.
@@ -201,7 +203,7 @@ public class TriesTests
         var stats = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "stats.json")))!;
         Assert.Equal("configurations/3", stats["schema"]!.GetValue<string>());
         Assert.Equal(2, stats["configurations"]![0]!["tries"]!["rows"]![0]!["stages"]!.AsArray().Count);
-        Assert.Equal("friction-rollup/1", JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "friction.json")))!["schema"]!.GetValue<string>());
+        Assert.Equal("friction-rollup/2", JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "friction.json")))!["schema"]!.GetValue<string>());
         Assert.Equal(4, File.ReadAllLines(Path.Combine(dir, "results.jsonl")).Length);
     }
 }

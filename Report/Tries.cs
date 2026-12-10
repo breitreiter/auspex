@@ -71,9 +71,13 @@ record TriesRead(List<StageInfo> Stages, List<ConfigurationTries> Configurations
 /// <summary>
 /// One kind of friction in a configuration's tries: a label and what the rule fired on (a reader's points have no detail and
 /// group by label). In how many tries, how many flagged steps when it happens, and its flagged steps over all the tries
-/// divided by their number, which is what the kinds sort by. <c>Example</c> is a stage where it happened, as try/stage.
+/// divided by their number, which is what the kinds sort by. <c>Example</c> is a stage where it happened, as try/stage;
+/// <c>Places</c> is every stage of every counted try where it happened, each with the first step it was flagged at.
 /// </summary>
-record FrictionKind(string Label, string? Detail, List<string> Stages, int In, int Of, Spread When, double PerTry, string Example);
+record FrictionKind(string Label, string? Detail, List<string> Stages, int In, int Of, Spread When, double PerTry, string Example, List<FrictionPlace>? Places = null);
+
+/// <summary>One stage of one try where a kind of friction happened: the try's number, the stage, and the first step flagged there.</summary>
+record FrictionPlace(int Try, string Stage, string Step);
 
 /// <summary>One label of friction in a configuration's tries: its flagged steps a try, over all the counted tries. A step may carry several labels, so the labels add up to more than the flagged steps.</summary>
 record FrictionLabel(string Label, double PerTry);
@@ -92,13 +96,13 @@ record FrictionRollup(string Schema, string Exam, List<ConfigurationFriction> Co
 /// </summary>
 static class Tries
 {
-    public const string FrictionSchema = "friction-rollup/1";
+    public const string FrictionSchema = "friction-rollup/2";
     const double Alpha = 0.05;
 
     public static (TriesRead Stats, FrictionRollup Friction) Compute(string root, Exam exam, List<BankAttempt> current, List<BankAttempt> bank, List<ResultRow> rows, BuiltFrom? built)
     {
         var surface = new Surface(exam.Def.Surface);
-        var kinds = new Dictionary<string, List<(int Try, string Stage, string Label, string? Detail, int Steps)>>();
+        var kinds = new Dictionary<string, List<(int Try, string Stage, string Label, string? Detail, int Steps, string Step)>>();
         var keys = new List<ConfigurationTries>();
         var ids = exam.Assistants.Select(v => v.Id!).Where(v => current.Any(a => a.Configuration == v)).ToList();
 
@@ -130,7 +134,7 @@ static class Tries
                     var points = ReadFriction(root, attempt!, surface);
                     if (points is null) { flagged = null; continue; }
                     if (flagged is not null) flagged += points.Value.Flagged;
-                    found.AddRange(points.Value.Kinds.Select(k => (n, stage.Id!, k.Label, k.Detail, k.Steps)));
+                    found.AddRange(points.Value.Kinds.Select(k => (n, stage.Id!, k.Label, k.Detail, k.Steps, k.Step)));
                 }
                 var manifests = group.Select(a => Path.Combine(a.Dir(root), Layout.ManifestFile)).Where(File.Exists).Select(Runner.ReadManifest).ToList();
                 var ran = perStage.Where(p => p.Row is { Status: AttemptStatus.Completed }).Select(p => p.Row!).ToList();
@@ -175,7 +179,7 @@ static class Tries
     }
 
     /// <summary>A stage's friction.json as kinds: each label and detail with the steps its points cover, and the stage's flagged steps. Null when the stage has not been read.</summary>
-    static (int Flagged, List<(string Label, string? Detail, int Steps)> Kinds)? ReadFriction(string root, BankAttempt a, Surface surface)
+    static (int Flagged, List<(string Label, string? Detail, int Steps, string Step)> Kinds)? ReadFriction(string root, BankAttempt a, Surface surface)
     {
         var dir = a.Dir(root);
         var file = Path.Combine(dir, Layout.FrictionFile);
@@ -185,19 +189,21 @@ static class Tries
         // A point names its first and last step; how many steps lie between is read off the steps as friction numbered them.
         var order = Friction.StepIds(JsonNode.Parse(File.ReadAllText(trajectory))!.AsObject(), surface);
         var byKind = new Dictionary<(string, string?), HashSet<string>>();
+        var firstOf = new Dictionary<(string, string?), string>();
         foreach (var p in (friction["points"] as JsonArray ?? []).OfType<JsonObject>())
         {
             var label = p["label"]!.GetValue<string>();
             var detail = p["detail"] is JsonArray { Count: > 0 } d ? string.Join("; ", d.Select(x => x!.GetValue<string>())) : null;
             int from = order.IndexOf(p["steps"]![0]!.GetValue<string>()), to = order.IndexOf(p["steps"]![1]!.GetValue<string>());
             if (!byKind.TryGetValue((label, detail), out var steps)) byKind[(label, detail)] = steps = [];
+            firstOf.TryAdd((label, detail), p["steps"]![0]!.GetValue<string>());
             steps.UnionWith(from < 0 || to < from ? [p["steps"]![0]!.GetValue<string>()] : order.Skip(from).Take(to - from + 1));
         }
         var flagged = friction["summary"]?["flagged_steps"]?.GetValue<int>() ?? byKind.Values.SelectMany(s => s).Distinct().Count();
-        return (flagged, byKind.Select(k => (k.Key.Item1, k.Key.Item2, k.Value.Count)).ToList());
+        return (flagged, byKind.Select(k => (k.Key.Item1, k.Key.Item2, k.Value.Count, firstOf[k.Key])).ToList());
     }
 
-    static ConfigurationFriction Rollup(ConfigurationTries v, List<(int Try, string Stage, string Label, string? Detail, int Steps)> found)
+    static ConfigurationFriction Rollup(ConfigurationTries v, List<(int Try, string Stage, string Label, string? Detail, int Steps, string Step)> found)
     {
         var counted = v.Rows.Where(t => t.Invalid is null).Select(t => t.N).ToHashSet();
         var n = counted.Count;
@@ -205,7 +211,8 @@ static class Tries
         {
             var perTry = g.GroupBy(f => f.Try).Select(t => (double)t.Sum(f => f.Steps)).ToList();
             var example = g.OrderBy(f => f.Try).First();
-            return new FrictionKind(g.Key.Label, g.Key.Detail, g.Select(f => f.Stage).Distinct().ToList(), perTry.Count, n, SpreadOf(perTry)!, Math.Round(perTry.Sum() / n, 2), $"{example.Try}/{example.Stage}");
+            return new FrictionKind(g.Key.Label, g.Key.Detail, g.Select(f => f.Stage).Distinct().ToList(), perTry.Count, n, SpreadOf(perTry)!, Math.Round(perTry.Sum() / n, 2), $"{example.Try}/{example.Stage}",
+                g.OrderBy(f => f.Try).Select(f => new FrictionPlace(f.Try, f.Stage, f.Step)).ToList());
         }).OrderByDescending(k => k.PerTry).ThenBy(k => k.Label, StringComparer.Ordinal).ThenBy(k => k.Detail, StringComparer.Ordinal).ToList();
         var flagged = v.Rows.Where(t => t.Invalid is null && t.Flagged is not null).Select(t => (double)t.Flagged!.Value).ToList();
         var labels = n == 0 ? [] : found.Where(f => counted.Contains(f.Try)).GroupBy(f => f.Label).Select(g => new FrictionLabel(g.Key, Math.Round((double)g.Sum(f => f.Steps) / n, 2)))
