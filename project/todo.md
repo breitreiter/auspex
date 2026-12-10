@@ -2247,3 +2247,62 @@ characters lining up. Go through the pages and keep it only where it
 earns its place (a command to copy, a path, a quoted line of output),
 and set names in the body face. The type roles are in
 `View/assets/one.css` (`--t-code`, `.mono`).
+
+## Rewording a Check should not make its Tries ungraded (2026-12-10)
+
+`Standard.Hash` (`Grade/Standard.cs`) hashes each Check's whole spec,
+`description` and `why` included. So rewording a Check makes every
+current Try "not yet graded" until `grade` runs again. That leaves the
+report's numbers out and refuses a `compare`, all for a change in
+prose. The regrade costs nothing for a script Check and should be a
+verdict-cache hit for a judged one, but it still adds churn and a second
+`grades/` file. The rewrite dialog below would also cause it on every
+Exam it touches.
+
+Take `description` and `why` out of the hash, as a Configuration's hash
+already leaves out `note` and `why`. Look first at what else reads the
+spec as the standard: `Standard.Moves`, a judged Check's verdict hash,
+and `HarborCompile.Outdated`, which already skips `exam.json`. Grades
+already on disk are under the old hash. Decide whether to read them
+through, or to accept one regrade and say so in the CHANGELOG. Changing
+what the hash covers changes the meaning of a `grades/` file name.
+
+## A dialog that rewrites an Exam's prose with its author (2026-12-10)
+
+An agent that writes an Exam leaves its prose (the Exam's
+`description`, each Stage's `about`, each Configuration's `note` and
+`why`, each Check's `description` and `why`) reading like its work
+log: why an earlier Try failed, the strategy it used, internals of
+Auspex or of the Fixture. `camunda-skills` is the worked case (see
+`plans/whole-configurations-build-7.md`, "The first Exam written outside
+the repository"). The skill already says not to, and it still happens.
+The writer's context is the cause, so more instruction in the same
+context will not fix it.
+
+Decided (the user): it is a **dialog with the user**, never an
+unattended rewrite. Text that reads well but guesses the intent wrongly
+confuses readers. It also poisons the Exam, because a later agent takes
+the text as an honest statement of what the Exam is for.
+
+The shape, to be worked out:
+- A fresh context, given the Exam's directory and the author's
+  `PLAN.md`.
+- The Exam's purpose is asked first, since much else follows from it.
+- Rewrites it can trace back to the Exam (a Check's script, a Stage's
+  prompt, what a Configuration lays) are shown in one batch, each with
+  its evidence.
+- What it cannot trace back is asked about as intent (choices taken
+  from the evidence), never filled in.
+- Text is shown where it will be read (a Check's description beside its
+  number).
+- Answers are recorded so that a later pass does not ask again.
+- A stated intent that a Check does not test is reported as a finding
+  about the Exam. It is never covered over with prose.
+- Prose fields only: never an id, a Check's name, a Label or a prompt.
+  A Prediction only before it has Tries, since rewording one afterwards
+  looks like moving the goalposts.
+
+Start: run it by hand on `camunda-skills` with the user, then write the
+skill (`skills/auspex-rewrite`, or the last step of `auspex-exam` run
+as a subagent). Waits on the entry above, or every rewrite makes the
+Exam's Tries ungraded.
