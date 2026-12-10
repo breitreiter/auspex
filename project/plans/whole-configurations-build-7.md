@@ -247,7 +247,9 @@ of this page.
 
 ## The Comparison page, as the user read it (2026-12-08)
 
-Next on the canvas after the Exam page, and not agreed yet.
+Next on the canvas after the Exam page. Its second pass, described
+below, was agreed by the user on 2026-12-09 (the artboard "Comparison,
+agreed 9 Dec"). Not built: `View/` is as round 1 left it.
 
 1. **"How this is counted"** could mostly be reduced to a link to the
    docs.
@@ -273,7 +275,7 @@ each side gives its median and its lowest to highest run. Under each
 Scenario are its run counts, the five metrics, and the runs that passed
 each Check on each side, grouped by role under plain headings as on
 the Exam page. The text at the top is a row of facts and "How
-this is counted" is a link. Open there: how the Scenarios lean when
+this is counted" is a link. Left open when it was agreed: how the Scenarios lean when
 nothing is confirmed (the pairings tally below would say), and
 "confirmed differences" as a count, which the report does not give
 today.
