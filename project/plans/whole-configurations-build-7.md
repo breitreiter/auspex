@@ -751,3 +751,39 @@ each a Scenario:
 - 12/12 against 12/12 reads "unclear": Auspex has no word for "no
   difference seen", which is also why a Prediction cannot say "no
   change" (the agent's item 5).
+
+### A Try's Stages, as the user read them (2026-12-10). Not built.
+
+The user had talked over a second Stage with the agent, took the Exam
+to have two, and read a Try's page as showing only the first. Each
+Scenario has one Stage, so each Try has one; the page gave no sign of
+that.
+
+- **The Try page says which Scenario it ran in and how many Stages
+  that Scenario has.**
+- **The Exam page's list of Stages is to be laid out again,** so that
+  two Scenarios of one Stage each do not read as an Exam of two
+  Stages.
+- **A step that is open no longer repeats its first line** (the folded
+  row's preview is hidden while the step is open; a tool call's
+  command likewise). In the stylesheet, not yet seen in a browser.
+
+### A follow-up turn for a vendor's agent (known, not designed)
+
+Why the second Stage never landed, and the agent's item 11. Every one
+of 48 Tries ended by offering to deploy and waiting for a yes, and the
+Exam had nobody to give it. A Stage through Harbor starts a fresh
+conversation, so a second Stage has no offer to answer, and an answer
+sheet is refused beside a vendor's agent (the oracle runs on nb only).
+A chained Exam keeps the workspace between Stages and not the
+conversation. The way round is the docs': put the answer in the prompt,
+which changes the question from "would it check its own work" to "does
+it, once allowed".
+
+Known for some time (the user, the same day), and when last looked at
+there was no way to do it. It needs one of:
+
+- **a bridge over ACP that goes both ways,** so Auspex can speak to
+  the harness during a Stage as it speaks to nb;
+- **a way to hand the harness a made-up history and have it resume
+  from there.**
