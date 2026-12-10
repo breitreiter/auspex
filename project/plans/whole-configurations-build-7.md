@@ -351,6 +351,57 @@ one by its select. Shown nowhere yet: lost, Kept and Practice Tries.
 Owed in the build: the Stale count for the whole Exam and a page the
 "stale" links open.
 
+## The assessment, in five words (the user, 2026-12-09)
+
+Decided on the canvas. Not built. It takes the pairings tally below as
+the one quantity an assessment is read from, on every measure.
+
+**What a cell says of a Configuration against the baseline is one of
+five words:** better, leans better, unclear, leans worse, worse.
+
+- **better, worse:** confirmed, as today. In the outcome colours.
+- **leans better, leans worse:** not confirmed, and ahead by at least
+  half of all pairings in the Scenario (12 to 4 of 16, or 8 to 0 with 8
+  tied). No colour: colour still means confirmed. The threshold is
+  Claude's, a common convention for a large effect, and is to be tuned;
+  it goes in the methods page.
+- **unclear:** anything nearer to even.
+
+**No percentage.** The change in the median is gone from the Exam and
+Comparison pages. It came from another quantity than the word and could
+point the other way (toolshed tokens: 9 pairings higher and 7 lower,
+the median 5% lower), and there is none when the baseline's median is
+0. Each side's median shows the size.
+
+**The evidence is in a tooltip on the word** (Web Awesome's, which the
+viewer already ships): the tally and one sentence on what it means.
+"Each qwen-revised try set beside each qwen try, 16 pairings: higher in
+14, lower in 2. Most go one way, but with 4 tries a side that could
+still be chance." The user's hope is that the word is right often
+enough that someone who is not a data scientist can trust it.
+
+**A lean decides nothing else.** A Prediction's outcome goes by
+confirmed only.
+
+On the Exam page a cell is the word and the row's own median. On the
+Comparison page the middle column is the word alone. `qwen-revised`
+against `qwen`, 15 cells: 2 worse, 6 leans worse, 7 unclear, where
+before 13 said unclear.
+
+For Auspex to give, since the viewer computes nothing: per measure in
+each cell, the tally (higher, lower, tied) and the word. That is a
+change to `answer/2` and `configurations/2`.
+
+**To investigate (the user): a sixth state, "needs data".** "Unclear"
+covers two things: the Tries are there and come out even, and there are
+too few Tries to say. The second is "unclear, and here is what is
+needed from you", and may want its own word with the Tries it would
+take.
+
+Also settled the same day: the Prediction sizes proposal below is
+deferred past slice 7, and the Predictions section stays whole on the
+Configuration page.
+
 ## Proposed: a comparison summarized by its pairings (2026-12-08)
 
 Proposed by Claude at the user's asking, and put here as the proposed
