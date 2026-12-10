@@ -33,6 +33,11 @@ static class Program
                                  exams/<exam>/retired.json; commit it), or bring one back with --bring-back; with no
                                  configuration, list the retired. Nothing is deleted: `run` makes no new tries of it.
                                  The exam's baseline is refused: name another first
+          analysis <exam>        check the exam's Analysis (exams/<exam>/analysis.md, an agent's account of it in Markdown):
+                                 every address it cites names something the exam and its bank hold, every quote is in
+                                 the step it cites, the lead is short. Writes nothing; exit 1 with something to fix.
+                                 With --stamp --by "<harness>, <model>" [--with "<name>"], and nothing to fix, writes
+                                 analysis.json: the byline, and what each cited comparison read, so a page can say what moved
           publish <exam> --dir <directory>  the exam as a viewer reads it, as a root of its own: its definition, fixtures,
                                  current tries' evidence and grades, this machine taken out of the records. A key's
                                  shape, or text auspex.json's publish.refuse names, refuses it (exit 1). Stops (exit 3)
@@ -68,7 +73,11 @@ static class Program
                               (graded and read for friction, listed by list, in no report, comparison or prediction)
                               publish: take the practice tries too, marked as such by their log entries
         --anyway              retire: does nothing now; the refusal it passed went when comparisons moved to the baseline
-        --json                list: as list/2, each exam's scenarios, configurations and labels; retire: as retire/1, what was done
+        --stamp               analysis: write analysis.json when nothing is to fix; needs --by
+        --by <text>           analysis --stamp: the harness and model that wrote this edition ("Claude Code, claude-fable-5-2")
+        --with <name>         analysis --stamp: a person who changed what it says (repeatable); kept from the last stamp
+                              when not given, and --with "" takes the names off
+        --json                analysis: as analysis-check/1; list: as list/2, each exam's scenarios, configurations and labels; retire: as retire/1, what was done
                               and what is retired now; publish: as publish/1; keep: as keep/1
         --dir <directory>     publish: where the published root is written; it may hold other published exams
         --version             print auspex's version (see CHANGELOG.md for what changed between versions)
@@ -89,7 +98,9 @@ static class Program
     static int Main(string[] args)
     {
         var root = Directory.GetCurrentDirectory();
-        string? nbPath = null, runner = null, configFile = null, reader = null, against = null, asOf = null, reason = null, dir = null, part = null;
+        string? nbPath = null, runner = null, configFile = null, reader = null, against = null, asOf = null, reason = null, dir = null, part = null, by = null;
+        List<string>? with = null;
+        var stamp = false;
         var (bringBack, anyway, uncommitted, practice, startOver) = (false, false, false, false, false);
         var json = false;
         List<string>? labels = null, judges = null;
@@ -126,6 +137,9 @@ static class Program
                 case "--start-over": startOver = true; break;
                 case "--part" when i + 1 < args.Length: part = args[++i]; break;
                 case "--json": json = true; break;
+                case "--stamp": stamp = true; break;
+                case "--by" when i + 1 < args.Length: by = args[++i]; break;
+                case "--with" when i + 1 < args.Length: (with ??= []).Add(args[++i]); break;
                 case "--rejudge": rejudge = true; break;
                 case "--reader" when i + 1 < args.Length: reader = args[++i]; break;
                 case "--check": check = true; break;
@@ -166,6 +180,7 @@ static class Program
                 ("retire", [var exam]) => Verbs.Retire(root, exam, null, reason, bringBack, json, anyway),
                 ("retire", [var exam, var configuration]) => Verbs.Retire(root, exam, configuration, reason, bringBack, json, anyway),
                 ("keep", [var exam]) => Verbs.Keep(root, exam, part, reason, json),
+                ("analysis", [var exam]) => Verbs.Analysis(root, exam, stamp, by, with, json),
                 ("publish", [var exam]) => Verbs.Publish(root, exam, dir, json, configFile, practice),
                 ("setup", []) => Verbs.Setup(root, check, probe),
                 _ => Fail(Usage),

@@ -149,6 +149,8 @@ static class HarborCompile
 
         var tests = Path.Combine(dir, "tests");
         CopyTree(exam.Dir, Path.Combine(tests, "exam"), []);
+        // An Analysis may say what is planted, and no check reads one: it never reaches a container.
+        foreach (var analysis in new[] { Layout.AnalysisFile, Layout.AnalysisStampFile }) File.Delete(Path.Combine(tests, "exam", analysis));
         CopyTree(fixture.Dir, Path.Combine(tests, "fixture"), [Path.GetFullPath(fixture.SourceDir ?? Path.Combine(fixture.Dir, "repo"))]);
         File.WriteAllText(Path.Combine(tests, "env.sh"), VerifierEnv(exam, assistant.Id!, task));
         var test = Path.Combine(tests, "test.sh");
@@ -664,7 +666,7 @@ static class HarborCompile
 
     /// <summary>What auspex reads from an exam directory itself; a script sees its checks and expected values through the environment, and the rest is in the task's hash.</summary>
     static bool ExamDefinition(string relative) =>
-        relative is Layout.ExamFile or Layout.CombinationsFile or Layout.BuiltFile or Layout.RetiredFile or Layout.KeptFile or Readme
+        relative is Layout.ExamFile or Layout.CombinationsFile or Layout.BuiltFile or Layout.RetiredFile or Layout.KeptFile or Layout.AnalysisFile or Layout.AnalysisStampFile or Readme
         || relative.StartsWith(Layout.PredictionsDir + "/", StringComparison.Ordinal) && relative.EndsWith(".json", StringComparison.Ordinal);
 
     /// <summary>What auspex reads from a fixture directory itself, and its source, which reaches the verifier as the image's commit and not as a file under tests/.</summary>

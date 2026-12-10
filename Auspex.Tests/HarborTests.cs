@@ -530,6 +530,8 @@ public class HarborTests
     [InlineData("predictions/faster.json")]   // written after the tries, as a prediction about tries to come is
     [InlineData("combinations.json")]
     [InlineData("retired.json")]
+    [InlineData("analysis.md")]               // an agent's account of the exam, written long after the tries
+    [InlineData("analysis.json")]
     [InlineData("README.md")]                 // for people: a reworded sentence is not a changed check
     public void Grade_AFileOnlyAuspexReads_OutdatesNothing(string file)
     {
@@ -551,6 +553,21 @@ public class HarborTests
         });
         Assert.Equal(Verdict.Pass, checks["builds"].Result);
         Assert.Equal(new Verdict(Verdict.Pass, "6 of 6 tests pass"), checks["tests-pass"]);
+    }
+
+    [Fact]
+    public void AnAnalysis_IsNeverCompiledIntoATask()
+    {
+        // It may say what is planted, and no check reads one.
+        var (repo, _) = AgentRepo();
+        using var _r = repo;
+        repo.Write("harbor-unit/analysis.md", "The planted defect is in Ledger.\n");
+        repo.Write("harbor-unit/analysis.json", "{}\n");
+        var exam = repo.LoadExam("harbor-unit");
+        var task = Path.Combine(repo.Root, "task");
+        HarborCompile.Task(task, exam, exam.Assistants[0], exam.Stages[0], new AgentRoute(BaseUrl, "k"));
+        Assert.True(File.Exists(Path.Combine(task, "tests", "exam", "program.nb")));
+        Assert.DoesNotContain(Directory.EnumerateFiles(task, "*", SearchOption.AllDirectories), f => Path.GetFileName(f).StartsWith("analysis.", StringComparison.Ordinal));
     }
 
     [Fact]

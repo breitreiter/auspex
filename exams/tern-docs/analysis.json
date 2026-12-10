@@ -1,0 +1,63 @@
+{
+  "schema": "analysis/1",
+  "written_by": "Claude Code, claude-fable-5-2",
+  "stamped": "2026-12-10T19:08Z",
+  "markdown": "sha256:3084c5d2adf949dff2a5d0952c6218f07fc3ad6d1f1dfd5381a004f7739b46fa",
+  "comparisons": [
+    {
+      "address": "/tern-docs/compare?configuration=restructure&against=as-shipped",
+      "configuration": "restructure",
+      "against": "as-shipped",
+      "verdict": "same",
+      "cells": [
+        {
+          "state": "compared",
+          "measures": {
+            "held": "unclear",
+            "flagged_steps": "leans_worse",
+            "tool_calls": "leans_worse",
+            "tokens": "leans_worse",
+            "duration": "leans_worse"
+          }
+        }
+      ]
+    },
+    {
+      "address": "/tern-docs/compare?configuration=no-docs&against=as-shipped",
+      "configuration": "no-docs",
+      "against": "as-shipped",
+      "verdict": "worse",
+      "cells": [
+        {
+          "state": "compared",
+          "measures": {
+            "held": "worse",
+            "flagged_steps": "worse",
+            "tool_calls": "worse",
+            "tokens": "worse",
+            "duration": "worse"
+          }
+        }
+      ]
+    }
+  ],
+  "tries": [
+    {
+      "id": "20261128-2029-cktd",
+      "state": "current"
+    },
+    {
+      "id": "20261128-2029-euxb",
+      "state": "current"
+    },
+    {
+      "id": "20261128-2029-qeh0",
+      "state": "current"
+    }
+  ],
+  "configurations": [
+    "restructure",
+    "as-shipped",
+    "no-docs"
+  ]
+}

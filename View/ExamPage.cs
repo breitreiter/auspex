@@ -68,6 +68,7 @@ static class ExamPage
         foreach (var move in stats.StandardMoved ?? [])
             page.Append($"<div class=\"said\"><b>The standard moved.</b> <span class=\"soft\">{E(move.Sentence)}</span></div>");
 
+        AnalysisPage.Line(page, root, e, exam);
         Scenarios(page, stats);
         Configurations(page, root, e, exam, stats!, named, scenario);
         Predictions(page, e, stats.Predictions ?? [], named, "Running experiments can be expensive. Predictions can help manage cost by estimating the number of runs you'll need to see a given effect. They also help keep your work focused and honest.", "No predictions for this exam.");

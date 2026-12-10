@@ -28,6 +28,20 @@ public class UncommittedTests
     }
 
     [Fact]
+    public void AnAnalysis_IsNotAskedFor()
+    {
+        // Written after the tries, about them: nothing a try meets.
+        using var repo = Smoke();
+        repo.Commit();
+        repo.Write("smoke/analysis.md", "The lead.\n");
+        repo.Write("smoke/analysis.json", "{}\n");
+        Assert.Empty(Files(repo));
+        repo.Commit();
+        repo.Write("smoke/analysis.md", "The lead, rewritten.\n");
+        Assert.Empty(Files(repo));
+    }
+
+    [Fact]
     public void Committed_NothingIsAskedFor_AndAChangedAnAddedOrAnIgnoredFileIs()
     {
         using var repo = Smoke();

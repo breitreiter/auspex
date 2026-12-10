@@ -149,6 +149,14 @@ static partial class Publish
             }
             lines.Add($"{exam.Id}: published {tries.Count} {(tries.Count == 1 ? "try" : "tries")} from {entries.Count} log {(entries.Count == 1 ? "entry" : "entries")}, with {(fixtures.Count == 0 ? "no fixture" : "fixtures " + string.Join(", ", fixtures))}, to {dest}");
             if (notGraded > 0) lines.Add($"{notGraded} of them {(notGraded == 1 ? "is" : "are")} not yet graded under the checks as they are now, and will read so there: `auspex grade {exam.Id}` first brings them in");
+            // The Analysis goes with the exam's directory, unedited like any evidence (the search above read it). Its byline is said, since it may name a person.
+            if (Analysis.Read(exam.Dir) is { } analysis)
+            {
+                var published = tries.Select(t => t.Key).Concat(practiceTries).ToHashSet();
+                var missing = Analysis.Addresses(exam.Id, analysis).Select(a => a.Try).OfType<string>().Distinct().Count(id => !published.Contains(id));
+                lines.Add($"its Analysis goes with it, and its page there will say: {(Analysis.ReadStamp(exam.Dir) is { } stamp ? $"written by {Analysis.Byline(stamp)}" : "not stamped")}"
+                    + (missing > 0 ? $". It cites {missing} {(missing == 1 ? "try that is" : "tries that are")} not in this folder, and those links lead nowhere there" : ""));
+            }
             if (practiceTries.Count > 0) lines.Add($"and {practiceTries.Count} {(practiceTries.Count == 1 ? "practice try" : "practice tries")}, marked as such by {(practiceTries.Count == 1 ? "its" : "their")} log {(practiceTries.Count == 1 ? "entry" : "entries")}: in no number there either");
             return (new(PublishAnswer.SchemaName, exam.Id, "published", dest, tries.Count, notGraded, entries.Count, fixtures, files.Count, names, [], left, practiceTries.Count), lines);
         }

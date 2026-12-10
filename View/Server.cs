@@ -162,6 +162,11 @@ public static class Server
             Bank.FindExam(root, exam) is { Readable: true } e && Measured.Load(root, e.Id).Exam is { } x && Measured.Practice(root, x).Ids is { Count: > 0 } ids
                 ? AsJson(request) ? NoJson(exam) : Page(exam, Pages.Held(e, earlier: false, practice: [.. e.Attempts.Where(a => a.ById && ids.Contains(a.N))]))
                 : Results.NotFound());
+        // The exam's Analysis: its writer's account of it, with a byline and what has moved since it was stamped.
+        app.MapGet("/{exam}/analysis", (string exam, HttpRequest request) =>
+            Bank.FindExam(root, exam) is { Readable: true } e && Measured.Load(root, e.Id).Exam is { } x && Auspex.Analysis.Read(x.Dir) is { } markdown
+                ? AsJson(request) ? NoJson(exam) : Page(exam, AnalysisPage.Render(root, e, x, markdown))
+                : Results.NotFound());
         // The stale tries: made before the exam changed, in no number; narrowed to one configuration in one scenario by the row that links here.
         app.MapGet("/{exam}/stale", (string exam, HttpRequest request) =>
             Bank.FindExam(root, exam) is { Readable: true } e && Measured.Load(root, e.Id).Exam is { } x

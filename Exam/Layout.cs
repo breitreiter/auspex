@@ -34,6 +34,11 @@ static class Layout
     public const string RetiredFile = "retired.json";
     /// <summary>What was said to be the same thing after a part moved (`auspex keep`), beside the exam.</summary>
     public const string KeptFile = "kept.json";
+    /// <summary>
+    /// Beside exam.json: the Analysis, an agent's account of the exam (plans/analysis.md). The prose is the agent's;
+    /// the stamp (analysis/1) is written by `auspex analysis --stamp` and nothing else. In no hash, never compiled into a task.
+    /// </summary>
+    public const string AnalysisFile = "analysis.md", AnalysisStampFile = "analysis.json";
     public const string FixtureFile = "fixture.json";
 
     public const string LogEntryFile = "entry.json";

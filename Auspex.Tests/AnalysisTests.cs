@@ -1,0 +1,234 @@
+using System.Text.Json.Nodes;
+using Auspex;
+
+namespace Auspex.Tests;
+
+/// <summary>
+/// The Analysis (project/plans/analysis.md), on the scripted exam with known answers: the two files change nothing a try
+/// meets, every address and quote is held to the exam and its bank, a stamp pins what each cited comparison read, and
+/// what moved afterwards is read from the pins.
+/// </summary>
+public class AnalysisTests
+{
+    const string Id = "axes-answers";
+
+    static readonly Lazy<TestRepo> Made = new(() =>
+    {
+        var repo = new TestRepo();
+        repo.CopyExam(Id);
+        foreach (var name in new[] { "shipped", "rewritten" })
+        {
+            var exam = repo.LoadExam(Id);
+            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, name));
+        }
+        var made = repo.LoadExam(Id);
+        Grade.Attempts(repo.Root, made, Bank.Select(repo.Root, made).Current, TextWriter.Null);
+        return repo;
+    });
+
+    static readonly Lock Writing = new();
+
+    /// <summary>One attempt of the bank with a step whose message can be quoted: its try, its stage, the step's id and the message.</summary>
+    static (string Try, string Stage, string Step, string Message) AStep(TestRepo repo, Exam exam)
+    {
+        foreach (var a in Bank.Select(repo.Root, exam).Current)
+        {
+            var file = Path.Combine(a.Dir(repo.Root), Layout.TrajectoryFile);
+            if (!File.Exists(file)) continue;
+            foreach (var step in JsonNode.Parse(File.ReadAllText(file))!["steps"]!.AsArray())
+                if (step!["message"] is JsonValue v && v.TryGetValue<string>(out var message) && message.Trim().Length > 12 && !message.Contains('"') && !message.Contains(']'))
+                    return (a.Try, a.Stage, step["step_id"]!.ToString(), message.Trim());
+        }
+        throw new InvalidOperationException("no attempt of the scripted bank has a step with a message");
+    }
+
+    /// <summary>Write an Analysis, check it, and take it away again, so the tests share one bank.</summary>
+    static T With<T>(string markdown, Func<TestRepo, Exam, T> read)
+    {
+        lock (Writing)
+        {
+            var repo = Made.Value;
+            repo.Write($"{Id}/{Layout.AnalysisFile}", markdown);
+            try { return read(repo, repo.LoadExam(Id)); }
+            finally
+            {
+                File.Delete(Path.Combine(repo.Root, "exams", Id, Layout.AnalysisFile));
+                File.Delete(Path.Combine(repo.Root, "exams", Id, Layout.AnalysisStampFile));
+            }
+        }
+    }
+
+    static AnalysisCheck Checked(string markdown) => With(markdown, (repo, exam) => Analysis.Check(repo.Root, exam).Check);
+
+    [Fact]
+    public void TheTwoFiles_ChangeNothingATryMeets()
+    {
+        var before = Made.Value.LoadExam(Id);
+        With("The lead.\n", (repo, exam) =>
+        {
+            repo.Write($"{Id}/{Layout.AnalysisStampFile}", "{}\n");
+            exam = repo.LoadExam(Id);
+            Assert.Equal(before.Hash, exam.Hash);
+            Assert.Equal(before.StageHashes, exam.StageHashes);
+            Assert.Empty(Bank.Select(repo.Root, exam).Stale);
+            foreach (var unit in exam.Assistants) Assert.Empty(Parts.Moved(before.MetOf(unit.Id!), exam.MetOf(unit.Id!)));
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void AnAnalysis_IsCheckedAgainstTheExamAndItsBank_AndCitesByTheViewersAddresses()
+    {
+        var (repo, exam) = (Made.Value, Made.Value.LoadExam(Id));
+        var (id, stage, step, message) = AStep(repo, exam);
+        var quote = message[..Math.Min(40, message.Length)];
+        var check = Checked($"""
+            The rewritten guide is [better here, worse there](/{Id}/compare?configuration=rewritten&against=shipped).
+
+            ## Where
+
+            In billing [it holds more](/{Id}/compare?configuration=rewritten&scenario=billing), as [the configuration](/{Id}/configuration/rewritten?scenario=billing)
+            says. One try: [this one](/{Id}/try/{id}), [its stage](/{Id}/try/{id}/{stage}), and what it said there:
+            ["{quote}"](/{Id}/try/{id}/{stage}#s{step}). Elsewhere: [the docs](https://example.invalid/docs) and [a file](README.md).
+            """);
+
+        Assert.Empty(check.Problems);
+        Assert.Equal("analysis-check/1", check.Schema);
+        Assert.Equal(["comparison", "comparison", "configuration", "try", "attempt", "step"], check.Citations.Select(c => c.Kind));
+        Assert.Equal("rewritten against shipped: better here, worse there", check.Citations[0].Cites);
+        Assert.StartsWith("rewritten against shipped in billing: ", check.Citations[1].Cites);
+        Assert.Equal(quote, check.Citations[5].Quote);
+        Assert.Equal(8, check.LeadWords);
+        Assert.Null(check.Stamped);
+    }
+
+    [Fact]
+    public void WhatCannotBeFound_IsAProblem_EachWithItsLineAndLink()
+    {
+        var (repo, exam) = (Made.Value, Made.Value.LoadExam(Id));
+        var (id, stage, step, _) = AStep(repo, exam);
+        var check = Checked($"""
+            A lead with [no such configuration](/{Id}/compare?configuration=nobody&against=shipped).
+
+            ## Body
+
+            [a](/{Id}/configuration/nobody)
+            [b](/{Id}/try/20200101-0000-none)
+            [c](/{Id}/try/{id}/no-such-stage)
+            [d](/{Id}/try/{id}/{stage}#s99999)
+            ["words the agent never said"](/{Id}/try/{id}/{stage}#s{step})
+            [f](/{Id}/compare?configuration=rewritten&against=shipped&as_of=2026-12-01T00:00Z)
+            [g](/{Id}/compare?configuration=rewritten&scenario=nowhere)
+            [h](/another-exam/try/x)
+            [i](/{Id}/no-such-page)
+            [j](/{Id}#prediction-nothing)
+            """);
+
+        Assert.Equal([1, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], check.Problems.Select(p => p.Line!.Value));
+        Assert.StartsWith("nobody: not a configuration", check.Problems[0].Message);
+        Assert.Contains("not a try the bank", check.Problems[2].Message);
+        Assert.Contains("has no such stage", check.Problems[3].Message);
+        Assert.Contains("no such step", check.Problems[4].Message);
+        Assert.StartsWith("the quote is not in step", check.Problems[5].Message);
+        Assert.StartsWith("as_of is left off", check.Problems[6].Message);
+        Assert.Contains("no such scenario", check.Problems[7].Message);
+        Assert.StartsWith("an Analysis cites its own exam", check.Problems[8].Message);
+        Assert.StartsWith("not an address the viewer serves", check.Problems[9].Message);
+        Assert.Contains("not a prediction", check.Problems[10].Message);
+        Assert.Empty(check.Citations);
+    }
+
+    [Fact]
+    public void TheLead_IsRefusedOverItsBudget_AndTheWholeIsAWarning()
+    {
+        var long_ = string.Join(" ", Enumerable.Repeat("word", Analysis.LeadWords + 1));
+        Assert.Contains("61 words", Assert.Single(Checked(long_ + "\n\n## Body\n\ntext\n").Problems).Message);
+        Assert.StartsWith("there is no lead", Assert.Single(Checked("## Straight to a heading\n\ntext\n").Problems).Message);
+
+        // A link's target and Markdown's marks are not words.
+        var check = Checked($"Two [words](/{Id}/configuration/rewritten).\n\n## Body\n\n" + string.Join(" ", Enumerable.Repeat("**word**", Analysis.BodyWords)) + "\n");
+        Assert.Empty(check.Problems);
+        Assert.Equal((2, Analysis.BodyWords + 3), (check.LeadWords, check.Words));
+        Assert.Contains("over 500", Assert.Single(check.Warnings).Message);
+    }
+
+    [Fact]
+    public void AStamp_PinsWhatEachComparisonRead_AndWhatMovedIsReadFromThePins()
+    {
+        var markdown = $"The guide is [better here, worse there](/{Id}/compare?configuration=rewritten).\n";
+        With(markdown, (repo, exam) =>
+        {
+            var (check, stamp) = Analysis.Stamp(repo.Root, exam, "Test Harness, test-model", ["Ada"]);
+            Assert.NotNull(stamp);
+            Assert.Equal(("analysis/1", "Test Harness, test-model", false), (stamp.Schema, stamp.WrittenBy, check.EditedSinceStamp));
+            Assert.Equal(["Ada"], stamp.With);
+            Assert.Equal("Test Harness, test-model, with Ada", Analysis.Byline(stamp));
+            var pin = Assert.Single(stamp.Comparisons);
+            // The baseline is written into the pin's address, so the same comparison cited two ways is one pin.
+            Assert.Equal(($"/{Id}/compare?configuration=rewritten&against=shipped", "better_here_worse_there"), (pin.Address, pin.Verdict));
+            Assert.Null(pin.Measures);
+            Assert.Equal(["billing", "returns"], pin.Cells.Select(c => c.Scenario));
+            Assert.Equal(Answers.Compare(repo.Root, exam, "rewritten", null, null, null).Cells.Select(c => c.Held!.Assessment), pin.Cells.Select(c => c.Measures["held"]));
+            Assert.All(pin.Cells, c => Assert.Equal(["held", "tool_calls", "tokens", "duration"], c.Measures.Keys.Where(k => k != "flagged_steps")));
+            Assert.Equal(["rewritten", "shipped"], stamp.Configurations);
+
+            // Read back as written, and nothing has moved.
+            var read = Analysis.ReadStamp(exam.Dir)!;
+            Assert.Equal(stamp.Markdown, read.Markdown);
+            Assert.Empty(Analysis.Moved(repo.Root, exam, read, markdown).Lines);
+
+            // A name carries over when none is given, and an empty one takes it off.
+            Assert.Equal(["Ada"], Analysis.Stamp(repo.Root, exam, "Test Harness, test-model", null).Stamp!.With);
+            Assert.Null(Analysis.Stamp(repo.Root, exam, "Test Harness, test-model", [""]).Stamp!.With);
+
+            // The text is no longer the one checked.
+            Assert.Equal(["Edited since it was checked: what it cites has not been held to the exam since."], Analysis.Moved(repo.Root, exam, read, markdown + "\nMore.\n").Lines);
+
+            // A comparison that read otherwise when written: both words, by the citation's address and as a line.
+            Assert.NotEqual("worse", pin.Cells[0].Measures["held"]);
+            var then = read with { Comparisons = [pin with { Verdict = "worse", Cells = [pin.Cells[0] with { Measures = new() { ["held"] = "worse" } }, pin.Cells[1]] }] };
+            var moved = Analysis.Moved(repo.Root, exam, then, markdown);
+            Assert.StartsWith("worse on checks held when written, better here, worse there now; checks held in billing: confirmed worse when written, ", moved.ByAddress[pin.Address]);
+            Assert.EndsWith(" now", moved.ByAddress[pin.Address]);
+            Assert.Equal($"rewritten against shipped: {moved.ByAddress[pin.Address]}.", Assert.Single(moved.Lines));
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void AStamp_IsNotWrittenWhileSomethingIsAProblem()
+    {
+        With($"[nobody](/{Id}/configuration/nobody)\n", (repo, exam) =>
+        {
+            var (check, stamp) = Analysis.Stamp(repo.Root, exam, "Test Harness, test-model", null);
+            Assert.Null(stamp);
+            Assert.Single(check.Problems);
+            Assert.False(File.Exists(Analysis.StampFileOf(exam)));
+            return 0;
+        });
+    }
+
+    [Theory]
+    [InlineData("the cheapest price", true)]
+    [InlineData("thecheapest   price", true)]                       // whitespace aside, as a judge's quote is held
+    [InlineData("I followed ... the cheapest price", true)]         // parts, in order
+    [InlineData("the cheapest price ... I followed", false)]
+    [InlineData("I followed … quote_at_checkout returns", true)]    // the step's backticks, which the page does not show
+    [InlineData("`quote_at_checkout` returns", true)]
+    [InlineData("the dearest price", false)]
+    [InlineData("...", false)]
+    public void AQuote_IsTheStepsOwnWords(string quote, bool found) =>
+        Assert.Equal(found, Analysis.Quoted(["an unrelated result", "I followed the reference. `quote_at_checkout` returns\nthe cheapest price."], quote));
+
+    [Fact]
+    public void ALinkToSomewhereElse_IsNoAddress_AndOneOfTheExamIsReadByItsParts()
+    {
+        Assert.Null(Analysis.AddressOf(Id, "https://example.invalid/x"));
+        Assert.Null(Analysis.AddressOf(Id, "README.md"));
+        Assert.Null(Analysis.AddressOf(Id, "#what-is-open"));
+        Assert.Equal(("step", "t1", "a stage", "6"), Analysis.AddressOf(Id, $"/{Id}/try/t1/a%20stage#s6") is { } s ? (s.Kind, s.Try, s.Stage, s.Step) : default);
+        Assert.Equal(("comparison", "a b", "c", "billing"), Analysis.AddressOf(Id, $"/{Id}/compare?configuration=a%20b&against=c&scenario=billing") is { } c ? (c.Kind, c.Configuration, c.Against, c.Scenario) : default);
+        Assert.Equal("prediction", Analysis.AddressOf(Id, $"/{Id}#prediction-faster")!.Kind);
+        Assert.Null(Analysis.AddressOf(Id, "/elsewhere/try/t1")!.Kind);
+    }
+}

@@ -66,6 +66,10 @@ static class Measured
         Asked(() => P.Bank.Of(root, exam).Select(a => (a, Why: P.Bank.Stale(exam, a))).Where(x => x.Why is not null)
             .GroupBy(x => x.a.Try).Select(g => new StaleTry(g.Key, g.First().a.Configuration, g.First().Why!)).ToList());
 
+    /// <summary>What has moved under an exam's Analysis since it was stamped, read by auspex from the stamp's pins.</summary>
+    public static (P.AnalysisMoved? Moved, string? Problem) AnalysisMoved(string root, P.Exam exam, P.AnalysisStamp stamp, string markdown) =>
+        Asked(() => P.Analysis.Moved(root, exam, stamp, markdown));
+
     public sealed record Reported(P.ConfigurationsFile Stats, P.FrictionRollup Friction, Dictionary<(string Configuration, int Try), string> TryIds);
 
     static (T? Answer, string? Problem) Asked<T>(Func<T> ask) where T : class

@@ -177,6 +177,16 @@ holding `bank/` and `exams/`.
 - `StalePage.cs`: an Exam's Stale Tries, `/<exam>/stale`, narrowed by
   `?configuration=` and `&scenario=`: each Try under the Configuration
   it ran as, with what moved since (`Measured.Stale`, Auspex's words).
+- `AnalysisPage.cs`: an Exam's Analysis, `/<exam>/analysis` (404 when
+  the Exam has none): the byline first, a line saying it is its
+  writer's account and none of Auspex's, what moved since the stamp
+  (`Measured.AnalysisMoved`, Auspex's words), then the Markdown rendered
+  with Auspex's own pipeline (raw HTML off). Each citation gets the
+  class `cite` and a title by its kind, a quote `cite quote`, and where
+  what it cites reads differently now, both readings after the link.
+  `Line` is the one line on the Exam's page that leads here. The page
+  computes nothing and adds no claim of its own. Not built: marking the
+  quoted span on the Stage's page when opened from a quote.
 - `AnswerPages.cs` (`AxesPages.cs` until slice 6): the comparison's
   entry (what Auspex refuses, said in its words) and `Q`, which builds
   an address with a query. Coverage has no page since 2026-12-09:
@@ -225,7 +235,9 @@ holding `bank/` and `exams/`.
   ground, Geist, Space Grotesk heads, lime rules), copied from the
   canvas's `auspex.css`, and its three fonts, vendored (SIL OFL) so a
   page asks nothing of the network.
-- `Quote.cs`: finds a quote by auspex's judge rule.
+- A quote is found by Auspex's judge rule, in Auspex's `Grade/Quote.cs`
+  (moved out of here on 2026-12-10, so the Analysis is checked by the
+  same rule the page marks a span with).
 - **The built pages are the design now** (the user, 2026-11-27): the
   canvas is left to age, so a change is made here and looked at here,
   and the boards are not kept in step. A script is added where it earns

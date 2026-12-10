@@ -55,6 +55,11 @@ static class Verbs
             var unexplained = exam.Stages.SelectMany(c => exam.ChecksFor(c).Where(k => Checks.WhyOf(k.Value.Spec) is null).Select(k => k.Key)).Distinct().ToList();
             if (unexplained.Count > 0) Console.WriteLine($"  {Count(unexplained.Count, "check")} with no why: {string.Join(", ", unexplained)}");
             ListConfigurations(root, exam);
+            // An Analysis whose citations read differently now, or whose text is not the one that was checked.
+            if (Auspex.Analysis.Read(exam.Dir) is { } analysis)
+                Console.WriteLine(Auspex.Analysis.ReadStamp(exam.Dir) is not { } stamped ? $"  its Analysis is not stamped: `auspex analysis {exam.Id}` checks it"
+                    : Auspex.Analysis.Moved(root, exam, stamped, analysis).Lines is { Count: > 0 } moved ? $"  its Analysis ({Auspex.Analysis.Byline(stamped)}) has moved: {string.Join(" ", moved)}"
+                    : $"  its Analysis: {Auspex.Analysis.Byline(stamped)}, stamped {stamped.Stamped}");
             if (Bank.Earlier(root, exam.Id) is > 0 and var earlier)
                 Console.WriteLine($"  {Count(earlier, "attempt")} made by an earlier version {(earlier == 1 ? "is" : "are")} still in {Layout.BankDir}/{exam.Id}/, and read by nothing: its files name what was under test another way");
         }
@@ -163,6 +168,44 @@ static class Verbs
         var exam = LoadExam(root, examId);
         Console.WriteLine(Scenarios.Json(Answers.Coverage(root, exam, asOf is null ? null : Answers.ParseAsOf(asOf)), AnswerJson));
         return 0;
+    }
+
+    /// <summary>
+    /// Check an exam's Analysis, and with --stamp write what it was checked against (plans/analysis.md). Exit 0 with
+    /// nothing to fix, 1 with a problem, 2 for a stamp asked for with no byline.
+    /// </summary>
+    public static int Analysis(string root, string examId, bool stamp, string? by, List<string>? with, bool json)
+    {
+        if (stamp && string.IsNullOrWhiteSpace(by))
+        {
+            Console.Error.WriteLine("analysis --stamp needs --by \"<harness>, <model>\": who wrote this edition (\"Claude Code, claude-fable-5-2\"). --with \"<name>\" adds a person who changed what it says");
+            return 2;
+        }
+        if (!stamp && (by is not null || with is not null))
+        {
+            Console.Error.WriteLine("--by and --with go with --stamp: without it the Analysis is checked and nothing is written");
+            return 2;
+        }
+        var exam = LoadExam(root, examId);
+        var (check, written) = stamp ? Auspex.Analysis.Stamp(root, exam, by!, with) : (Auspex.Analysis.Check(root, exam).Check, null);
+        if (json) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(check, AnswerJson));
+        else
+        {
+            static string At(AnalysisNote n) => (n.Line is { } line ? $"line {line}: " : "") + n.Message + (n.Link is { } link ? $" ({link})" : "");
+            Console.WriteLine($"{check.File}: {check.Words} words, {check.LeadWords} in the lead; {Count(check.Citations.Count, "citation")}");
+            foreach (var c in check.Citations) Console.WriteLine($"  line {c.Line}: {c.Cites}{(c.Quote is null ? "" : ", quoted")}");
+            foreach (var p in check.Problems) Console.WriteLine($"problem: {At(p)}");
+            foreach (var w in check.Warnings) Console.WriteLine($"warning: {At(w)}");
+            if (written is not null) Console.WriteLine($"stamped {written.Stamped}: {Auspex.Analysis.Byline(written)}. Commit {Layout.AnalysisFile} and {Layout.AnalysisStampFile} together");
+            else if (stamp) Console.WriteLine("not stamped: fix the problems above first");
+            else if (check.Stamped is null) Console.WriteLine($"not stamped yet: `auspex analysis {exam.Id} --stamp --by \"<harness>, <model>\"` when nothing is left to fix");
+            else
+            {
+                Console.WriteLine($"stamped {check.Stamped}: {check.WrittenBy}{(check.With is { Count: > 0 } names ? $", with {string.Join(" and ", names)}" : "")}");
+                foreach (var m in check.Moved) Console.WriteLine($"moved: {m}");
+            }
+        }
+        return check.Problems.Count > 0 ? 1 : 0;
     }
 
     /// <summary>The exam's predictions, or a refusal naming what is wrong with their files.</summary>

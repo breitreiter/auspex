@@ -1,7 +1,7 @@
-namespace Auspex.View;
+namespace Auspex;
 
-/// <summary>Where a quote sits in a text under auspex's judge rule: a substring match with all whitespace removed.</summary>
-public static class Quote
+/// <summary>Where a quote sits in a text under the judge's rule: a substring match with all whitespace removed.</summary>
+static class Quote
 {
     /// <summary>The span of the text that the quote matches, as (start, length) in the text's own characters, or null.</summary>
     public static (int Start, int Length)? Find(string text, string quote)

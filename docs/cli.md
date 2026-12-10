@@ -36,6 +36,8 @@ auspex compare <exam> <one> <other>     # JSON: one configuration against anothe
 auspex compare <exam> --label change=terse   # JSON: each configuration so labelled against the baseline, as a list of answers
 auspex coverage <exam>       # JSON: every configuration in every scenario, with the tries it has
 auspex predict <exam> [name] # pin a prediction: record the checks it was made under
+auspex analysis <exam>       # check the exam's Analysis (exams/<exam>/analysis.md): every link and quote held to the exam and its bank; writes nothing; --json answers as analysis-check/1
+auspex analysis <exam> --stamp --by "<harness>, <model>"   # the same, and with nothing to fix write analysis.json: the byline and what each cited comparison read
 auspex publish <exam> --dir <directory>   # the exam as a viewer reads it, as a root of its own with this machine taken out of the records; --json answers as publish/1
 auspex retire <exam> <configuration> --reason "..."   # retire a configuration (exams/<exam>/retired.json; commit it). Nothing is deleted; run makes no new tries of it
 auspex retire <exam> <configuration> --bring-back     # undo that
@@ -471,6 +473,77 @@ is [`skills/auspex-answers/`](../skills/auspex-answers/SKILL.md).
 
 A comparison that would read a try not yet graded under the checks as
 they are now is refused, so both sides are always under one standard.
+
+## The Analysis
+
+An Exam's pages say what was measured. An **Analysis** says what its
+writer made of it: one Markdown file beside the Exam,
+`exams/<exam>/analysis.md`, written by your agent in a session, with you
+or without. The viewer shows it at `/<exam>/analysis` under a byline, as
+its writer's account and none of Auspex's, and the Exam's page has one
+line leading there. Auspex writes none of it and calls no model for it.
+`skills/auspex-analysis/` is the guide for the agent that writes one.
+
+It is plain Markdown (CommonMark with tables; raw HTML is shown as
+text). Everything before the first heading is the lead: at most 60
+words, refused over that. The whole draws a warning over 500.
+
+A citation is a link whose target is a viewer address, as `compare` and
+`coverage` give them:
+
+| target | cites |
+|---|---|
+| `/<exam>/compare?configuration=<a>&against=<b>[&scenario=<id>]` | a comparison (leave `as_of` off) |
+| `/<exam>/configuration/<name>` | a Configuration |
+| `/<exam>/try/<id>` | a Try |
+| `/<exam>/try/<id>/<stage>` | a Stage of a Try |
+| `/<exam>/try/<id>/<stage>#s<step_id>` | a step of its transcript |
+| `/<exam>#prediction-<name>` | a Prediction |
+
+A link to a step whose text is in quotation marks is a quote, and is
+held to that step by the judge's rule: the step's own words, whitespace
+aside, with `...` where something is left out. A link to anywhere else
+(a URL, a file) is allowed and not checked.
+
+```bash
+auspex analysis <exam>
+auspex analysis <exam> --stamp --by "Claude Code, claude-fable-5-2" --with "<name>"
+```
+
+The first checks and writes nothing: every address names something the
+Exam and its Bank hold, every quote is in its step, a cited Try that is
+Stale or Practice is said, and the lead is short enough. It exits 0 with
+nothing to fix, 1 with a problem, and 2 when `--stamp` is given no
+`--by`. `--json` answers as `analysis-check/1`.
+
+`--stamp` does the same and, with nothing to fix, writes
+`exams/<exam>/analysis.json` (`analysis/1`): who wrote this edition
+(`written_by`, and `with` for each person who changed what it says),
+when, the hash of the Markdown that was checked, and for each cited
+comparison its verdict and each measure's assessment at that moment.
+`--with` may be given more than once, carries over from the last stamp
+when left off, and `--with ""` takes the names off. Nothing but
+`--stamp` writes that file.
+
+From the stamp, the page and `auspex list` say what has **moved**:
+
+- a cited comparison whose verdict or a measure's assessment is no
+  longer the one pinned ("flagged steps: leaned worse when written,
+  confirmed worse now"), beside the citation and at the top of the page;
+- a cited Try that was current and no longer is;
+- Tries made since of a Configuration it cites;
+- the Markdown itself, when it is not the text that was checked.
+
+The writer never declares any of this. A paragraph that cites nothing
+never moves.
+
+Both files are committed with the Exam and are in no hash: writing or
+rewriting an Analysis stales no Try, outdates no verdict and is not
+asked for by `run` as an uncommitted file. Neither is ever compiled
+into a task, so an Analysis may say what is planted. `publish` carries
+both, unedited like any evidence, says the byline it will show (it may
+name a person), and counts the cited Tries it left out; `publish.refuse`
+searches the Markdown like every other file.
 
 ## Publishing
 

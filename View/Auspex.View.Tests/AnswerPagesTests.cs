@@ -31,6 +31,55 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
     const string Exam = AnswersBank.Exam;
 
     [Fact]
+    public async Task AnAnalysis_IsShownAsItsWritersAccount_WithItsByline_ItsCitations_AndWhatMoved()
+    {
+        // An exam with none shows nothing about one.
+        await Get($"/{Exam}/analysis", HttpStatusCode.NotFound);
+        Assert.DoesNotContain($"/{Exam}/analysis", await Get($"/{Exam}"));
+
+        var (file, stamp) = (Path.Combine(bank.Root, "exams", Exam, "analysis.md"), Path.Combine(bank.Root, "exams", Exam, "analysis.json"));
+        var id = bank.Tries["rewritten@billing"];
+        try
+        {
+            File.WriteAllText(file, $"The rewritten guide is [better here, worse there](/{Exam}/compare?configuration=rewritten).\n\n## One try\n\n[This one](/{Exam}/try/{id}), and <b>no markup</b> of the writer's own.\n\n| a | b |\n|---|---|\n| 1 | 2 |\n");
+            Assert.Contains("Not stamped: nothing here has been checked", Text(await Get($"/{Exam}/analysis")));
+            Assert.Contains("Analysis not stamped", Text(await Get($"/{Exam}")));
+
+            bank.Cli("analysis", Exam, "--stamp", "--by", "Test Harness, test-model", "--with", "Ada");
+            var html = await Get($"/{Exam}/analysis");
+            var page = Text(html);
+            Assert.Contains("Written by Test Harness, test-model, with Ada. Stamped ", page);
+            Assert.Contains("none of it is Auspex's", page);
+            Assert.DoesNotContain("Moved since it was stamped", page);
+            // Each citation is marked as one and leads where the address says; raw HTML is text, a table is a table.
+            Assert.Contains($"<a href=\"/{Exam}/compare?configuration=rewritten\" class=\"cite\" title=\"Cites a comparison of two configurations\">", html);
+            Assert.Contains($"<a href=\"/{Exam}/try/{id}\" class=\"cite\" title=\"Cites a try\">", html);
+            Assert.Contains("&lt;b&gt;no markup&lt;/b&gt;", html);
+            Assert.Contains("<table>", html);
+            Assert.Contains($"href=\"/{Exam}/analysis\"", await Get($"/{Exam}"));
+            Assert.Contains("Analysis by Test Harness, test-model, with Ada, stamped ", Text(await Get($"/{Exam}")));
+
+            // The pin said otherwise when written: both readings beside the citation, and one line at the top and on the exam's page.
+            var pinned = JsonNode.Parse(File.ReadAllText(stamp))!;
+            pinned["comparisons"]![0]!["verdict"] = "worse";
+            File.WriteAllText(stamp, pinned.ToJsonString());
+            page = Text(await Get($"/{Exam}/analysis"));
+            var said = Regex.Match(page, @"Moved since it was stamped\. rewritten against shipped: (worse on checks held when written, [a-z, ]+ now)\.");
+            Assert.True(said.Success, page);
+            Assert.Contains($"better here, worse there ({said.Groups[1].Value})", page);
+            Assert.Contains("1 thing has moved since", Text(await Get($"/{Exam}")));
+
+            File.AppendAllText(file, "\nA line added after the stamp.\n");
+            Assert.Contains("Edited since it was checked", Text(await Get($"/{Exam}/analysis")));
+        }
+        finally
+        {
+            File.Delete(file);
+            File.Delete(stamp);
+        }
+    }
+
+    [Fact]
     public async Task TheExamPage_IsItsScenarios_ItsConfigurationsAgainstTheBaseline_ItsPredictions_AndWhatTheExamIs()
     {
         var html = await Get($"/{Exam}");

@@ -279,3 +279,18 @@ wa-details.step[hidden]{display:none}
 /* Weight, last so that it holds over any role above. */
 .strong{font-weight:600}
 .regular{font-weight:400}
+
+/* the analysis page: someone's prose, set as Lead, with its citations marked */
+.prose{max-width:760px;font:var(--t-lead);color:var(--text)}
+.prose h1,.prose h2,.prose h3{margin:28px 0 8px;font:var(--t-heading);color:var(--text)}
+.prose p,.prose ul,.prose ol,.prose table,.prose blockquote,.prose pre{margin:0 0 14px}
+.prose ul,.prose ol{padding-left:22px}
+.prose li{margin:0 0 6px}
+.prose code{font:var(--t-code);color:var(--soft)}
+.prose pre{overflow-x:auto;padding:10px 12px;background:var(--raised)}
+.prose blockquote{padding-left:14px;border-left:2px solid var(--rule);color:var(--soft)}
+.prose table{border-collapse:collapse;font:var(--t-body)}
+.prose th,.prose td{padding:6px 14px 6px 0;border-top:1px solid var(--hair);text-align:left;vertical-align:baseline}
+.prose th{border-top:none;font:var(--t-small);color:var(--dim)}
+.prose a.quote{font-style:italic}
+.prose .moved{font:var(--t-small);color:var(--soft)}

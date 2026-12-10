@@ -8,6 +8,21 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **The Analysis: an agent's account of an Exam, kept beside it and
+  held to its evidence.** `exams/<exam>/analysis.md` is plain Markdown
+  written by the person's agent; every claim links the comparison, Try
+  or transcript step behind it by the viewer's own address, and a link
+  to a step in quotation marks is a quote. `auspex analysis <exam>`
+  checks that every address resolves and every quote is in its step
+  (`--json`: `analysis-check/1`); `--stamp --by "<harness>, <model>"
+  [--with "<name>"]` writes `analysis.json` (`analysis/1`) with the
+  byline and what each cited comparison read. The viewer shows it at
+  `/<exam>/analysis` as its writer's account, with what has moved since
+  the stamp, and `list` says the same in a line. Both files are in no
+  hash and never compiled into a task. Auspex writes none of the prose
+  and calls no model for it. The guide for the agent is
+  `skills/auspex-analysis/`; `docs/cli.md`, "The Analysis". Nothing
+  existing changed shape.
 - **A comparison names every measure it confirmed.** Its verdict is
   still correctness Checks held and nothing else. After that its
   sentence now says each other measure confirmed and where
