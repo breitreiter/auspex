@@ -76,31 +76,53 @@ One directory appears beside the compose file for a service to mount:
   it, so the agent reads the docs over HTTP and cannot search them on
   disk. `fixtures/tern-shop`'s docs site serves `./params/DOCS`.
 
-## The agent may start before a service is ready
+## Saying when the services are ready
 
-Nothing waits for a service. Harbor starts the agent as soon as the
-containers are started, and on podman it does not honour a compose
-`healthcheck` or `depends_on: condition: service_healthy`. A service
-that takes ten seconds to come up answers "connection refused" to an
-agent that reaches for it in the first few, and some agents never look
-again. A service that failed to start at all (a file it cannot read, a
-bad command) leaves the agent working against nothing, and the try
-still comes back whole.
+Harbor starts the agent as soon as the containers are started, and on
+podman it does not honour a compose `healthcheck` or `depends_on:
+condition: service_healthy`. Left at that, a service that takes ten
+seconds to come up answers "connection refused" to an agent that reaches
+for it in the first few, and some agents never look again. A service
+that failed to start at all (a bad command, a config it cannot parse)
+leaves the agent working against nothing, and the try comes back whole.
 
-Until a fixture can say when a service is ready:
+So a fixture with services says when they are ready:
 
-- **Make the service quick to answer,** or have the image start it
-  early, and read one practice transcript for the agent's first call to
-  it.
-- **Have every check that needs the service wait for it,** as the
-  checks' container gets a fresh copy that starts as late.
-- **Keep a try whose service never answered out of the numbers:** a
-  script check that fails when the service does not answer, listed
-  under `grading.integrity`, excludes the try with its reason. Exit 1
-  for that, since any other exit is `error`, which excludes nothing.
-- **Give every file under `services/` read permission for others**
-  (`chmod -R o+rX`). Git does not keep read bits, and rootless podman
-  maps the container's user to one that cannot read a file of mode 640.
+```json
+"image": {
+  "services": "services",
+  "ready": { "command": "curl -sf http://localhost:8080/health", "timeout_s": 120 }
+}
+```
+
+- **The command runs in the agent's container,** where every service is
+  at `localhost` and under its `image.hosts` names, with the tools the
+  fixture's image holds. It succeeds (exit 0) once everything the agent
+  will reach answers; for several services, join their probes with
+  `&&`. Without `curl` or `wget` in the image, bash can ask a port:
+  `bash -c '</dev/tcp/127.0.0.1/8080'`.
+- **Before the first stage it is waited on** for up to `timeout_s`
+  (120 when not given), and the agent is started only once it succeeds.
+- **Before each later stage it is asked again,** three times at most.
+  A service that answered once and no longer does has exited.
+- **A try whose services are not ready is lost,** with that as its
+  reason ("the fixture's services were not ready"), and the next `run`
+  makes another. No agent is started against nothing and nothing of
+  the try is counted.
+- **The checks wait on the same command** before the first of them
+  runs, as the checks' container gets a fresh copy of every service
+  that starts as late. Where it never succeeds they run all the same
+  and each says what it found; the command's last words are in the
+  attempt's `verifier/ready.out`.
+- It is part of the fixture's `image` block, so it is part of what a
+  try met: adding or changing it makes the tries already made stale.
+
+File modes are no longer yours to mind. Git keeps no read bits, so a
+checkout under a tight umask, or a fixture copied with `cp`, can hold a
+file of mode 640, which a rootless container's user cannot read; a
+service whose config was such a file exited before the agent's first
+turn. Auspex now writes every file of a compiled task readable by
+anyone (644, or 755 where it was executable).
 
 ## A name for a service
 

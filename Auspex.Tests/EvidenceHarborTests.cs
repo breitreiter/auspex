@@ -108,6 +108,83 @@ public class EvidenceHarborTests
         Assert.Equal([Parts.FixtureBuilt], Parts.Moved(before, repo.LoadExam("evidence-harbor").MetOf(key)).Select(m => m.Part));
     }
 
+    const string ReadyCommand = "wget -qO /dev/null http://127.0.0.1:8090/requests";
+
+    [Fact]
+    public void WhenTheServicesAreReady_IsWaitedForBeforeTheFirstStage_AskedBeforeEachOne_AndWaitedForByTheChecks()
+    {
+        // Harbor starts the agent as soon as the containers are up, and a service that never started gave a whole try of an
+        // agent working against nothing. image.ready is Harbor's health check: its failure ends the trial before the agent.
+        using var repo = new TestRepo();
+        repo.CopyExam("evidence-harbor");
+        repo.EditJson("../fixtures/tally/fixture.json", f => f["image"]!["ready"] = JsonNode.Parse($$"""{ "command": "{{ReadyCommand}}", "timeout_s": 90 }"""));
+        var exam = repo.LoadExam("evidence-harbor");
+        var task = Path.Combine(repo.Root, "compiled");
+        HarborCompile.Job(task, exam, exam.Assistants.Single(v => v.Id == Key), new AgentRoute(null, null), nbImage: "auspex-nb:test");
+        var toml = File.ReadAllText(Path.Combine(task, "task.toml"));
+
+        Assert.Contains($"""
+
+            [environment.healthcheck]
+            command = "{ReadyCommand}"
+            timeout_sec = 15.0
+            interval_sec = 2.0
+            start_interval_sec = 2.0
+            start_period_sec = 90.0
+            retries = 1
+
+            [verifier]
+            """.ReplaceLineEndings("\n"), toml);
+        Assert.Contains($"""
+            [[steps]]
+            name = "beta"
+
+            [steps.healthcheck]
+            command = "{ReadyCommand}"
+            timeout_sec = 15.0
+            interval_sec = 2.0
+            start_interval_sec = 2.0
+            start_period_sec = 0.0
+            retries = 3
+
+            """.ReplaceLineEndings("\n"), toml);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(toml, @"\[steps\.healthcheck\]").Count);
+        Assert.Contains($"ready_by=$((SECONDS + 90))\nuntil bash -c '{ReadyCommand}' > \"$out/ready.out\" 2>&1; do", File.ReadAllText(Path.Combine(task, "steps", "alpha", "tests", "test.sh")));
+    }
+
+    [Fact]
+    public void AFixtureThatSaysNothingOfReady_CompilesNoHealthCheck()
+    {
+        var (repo, task) = Compiled();
+        using var _ = repo;
+        Assert.DoesNotContain("healthcheck", File.ReadAllText(Path.Combine(task, "task.toml")));
+        Assert.DoesNotContain("ready_by", File.ReadAllText(Path.Combine(task, "steps", "alpha", "tests", "test.sh")));
+    }
+
+    [Fact]
+    public void WhatReadyAsks_IsPartOfWhatATryMet()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("evidence-harbor");
+        var exam = repo.LoadExam("evidence-harbor");
+        var key = exam.Assistants[0].Id!;
+        var before = exam.MetOf(key);
+        repo.EditJson("../fixtures/tally/fixture.json", f => f["image"]!["ready"] = JsonNode.Parse($$"""{ "command": "{{ReadyCommand}}" }"""));
+        Assert.Equal([Parts.FixtureBuilt], Parts.Moved(before, repo.LoadExam("evidence-harbor").MetOf(key)).Select(m => m.Part));
+    }
+
+    [Theory]
+    [InlineData("""{ "timeout_s": 30 }""", "image.ready.command", "required")]
+    [InlineData("""{ "command": "true", "timeout_s": 0 }""", "image.ready.timeout_s", "over 0")]
+    [InlineData("""{ "command": "true", "timeout_s": 4000 }""", "image.ready.timeout_s", "at most 1800")]
+    public void Ready_IsValidated(string ready, string field, string message)
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("evidence-harbor");
+        repo.EditJson("../fixtures/tally/fixture.json", f => f["image"]!["ready"] = JsonNode.Parse(ready));
+        Assert.Contains(repo.Problems("evidence-harbor"), p => p.Field == field && p.Message.Contains(message));
+    }
+
     [Theory]
     [InlineData("""{ "service": "main", "command": "true", "path": "/evidence" }""", "image.collect[0].service", "main is the agent's container")]
     [InlineData("""{ "service": "auspex-relay", "command": "true", "path": "/evidence" }""", "image.collect[0].service", "auspex's own service")]

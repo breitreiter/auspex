@@ -163,6 +163,24 @@ static class HarborCompile
         var test = Path.Combine(tests, "test.sh");
         File.WriteAllText(test, TestScript(exam, task));
         File.SetUnixFileMode(test, File.GetUnixFileMode(test) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
+        FixedModes(dir);
+    }
+
+    /// <summary>
+    /// Every file of a compiled task readable by anyone, 755 where its owner may execute it and 644 otherwise, and every
+    /// directory 755. Git keeps no read bits, so what a checkout's files allow is the umask of whoever cloned or copied it,
+    /// and a rootless container's user is never the host's: a service's config at 640 could not be read, the service
+    /// exited, and the agent worked against nothing (three times in the first Exam written outside this repository). So
+    /// two checkouts of one commit compile one task.
+    /// </summary>
+    static void FixedModes(string dir)
+    {
+        const UnixFileMode plain = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
+        const UnixFileMode runs = plain | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
+        File.SetUnixFileMode(dir, runs);
+        foreach (var sub in Directory.EnumerateDirectories(dir, "*", SearchOption.AllDirectories)) File.SetUnixFileMode(sub, runs);
+        foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+            File.SetUnixFileMode(file, File.GetUnixFileMode(file).HasFlag(UnixFileMode.UserExecute) ? runs : plain);
     }
 
     /// <summary>
@@ -182,7 +200,7 @@ static class HarborCompile
         Task(dir, exam, assistant, stages[0], route, nbImage, relayDir);
         foreach (var file in new[] { "instruction.md", Path.Combine("tests", "test.sh"), Path.Combine("tests", "env.sh") }) File.Delete(Path.Combine(dir, file));
         File.WriteAllText(Path.Combine(dir, "task.toml"), TaskToml(exam, stages[0], Reached(exam.FixtureOf(stages[0])!, route, relayDir), bridged: false, name: exam.Id, description: exam.Def.Description ?? exam.Id)
-            + string.Concat(stages.Select(s => $"\n[[steps]]\nname = {Toml(s.Id!)}\n")));
+            + string.Concat(stages.Select(s => $"\n[[steps]]\nname = {Toml(s.Id!)}\n{Ready(exam.FixtureOf(s)!, "steps", wait: false)}")));
         foreach (var (stage, i) in stages.Select((s, i) => (s, i)))
         {
             var step = Path.Combine(dir, "steps", stage.Id!);
@@ -201,6 +219,7 @@ static class HarborCompile
             Directory.CreateDirectory(Path.Combine(step, "workdir"));
             File.WriteAllText(Path.Combine(step, "workdir", "setup.sh"), $"#!/bin/bash\n# Compiled by auspex: this stage starts fresh.\ncd {Workdir} && chown --reference=.git . && chmod --reference=.git . && git reset -q --hard {StartCommit} && git clean -fdq\n");
         }
+        FixedModes(dir);
     }
 
     /// <summary>The relay's container end (Harbor/relay.py) as a task's environment holds it, its service's name, and where that service finds the sockets.</summary>
@@ -423,6 +442,23 @@ static class HarborCompile
 
     static string TaskToml(Exam exam, StageDef c, AgentRoute route, bool bridged, string? name = null, string? description = null) => TaskToml(exam, c, Network(route, exam.FixtureOf(c)!), bridged, name, description);
 
+    /// <summary>
+    /// A fixture's image.ready as Harbor's health check, which Harbor runs in the agent's container and whose failure ends
+    /// the trial before the agent is started: the environment's (waited on for the whole timeout, before the first stage)
+    /// or a step's (asked three times, since by then the services have answered once and one that does not has exited).
+    /// </summary>
+    static string Ready(Fixture fixture, string table, bool wait) => fixture.Def.Image?.Ready is not { } ready ? "" : $"""
+
+        [{table}.healthcheck]
+        command = {Toml(ready.Command!)}
+        timeout_sec = 15.0
+        interval_sec = 2.0
+        start_interval_sec = 2.0
+        start_period_sec = {(wait ? ready.Timeout : 0):0.0##}
+        retries = {(wait ? 1 : 3)}
+
+        """;
+
     static string TaskToml(Exam exam, StageDef c, string network, bool bridged, string? name, string? description) => $"""
         version = "1.0"
 
@@ -437,6 +473,7 @@ static class HarborCompile
         [environment]
         build_timeout_sec = 1800.0
         {network}
+        {Ready(exam.FixtureOf(c)!, "environment", wait: true).TrimEnd()}
 
         [verifier]
         timeout_sec = 900.0
@@ -597,6 +634,10 @@ static class HarborCompile
             }
 
             """);
+        // The checks' container starts its own copy of the fixture's services, as late as the agent's did: the checks wait for them too.
+        // Where they never answer the checks run all the same, and each says what it found; ready.out keeps the command's last words.
+        if (exam.FixtureOf(task)!.Def.Image?.Ready is { } ready)
+            sb.Append($"ready_by=$((SECONDS + {(int)Math.Min(ready.Timeout, 600)}))\nuntil bash -c {Shell(ready.Command!)} > \"$out/ready.out\" 2>&1; do [ \"$SECONDS\" -ge \"$ready_by\" ] && break; sleep 2; done\n");
         foreach (var (name, check) in exam.ChecksFor(task))
         {
             if (check.Spec["script"] is not JsonValue v || !v.TryGetValue<string>(out var script)) continue;

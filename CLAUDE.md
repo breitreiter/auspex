@@ -358,6 +358,17 @@ The directories are for reading, not for namespaces: everything is
   task's `environment/`, compose file included (`models/task/verifier_mode.py`), so every service starts again beside
   the checks, on the same ports and under the same `image.hosts` names, with none of the agent's state. A check cannot
   bind a port a service holds. `fixtures/tally`'s `another-tally` fails if this changes.
+- **A fixture says when its services are ready, as Harbor's health check** (`image.ready`, `FixtureReady`,
+  `HarborCompile.Ready`, 2026-12-10; the first outside Exam lost three Tries' worth of work to a service that never
+  started). The command is compiled as `[environment.healthcheck]` (waited on for `timeout_s` before the agent is set
+  up) and as each step's `[steps.healthcheck]` (three tries, no wait), both run by Harbor in the agent's container,
+  and into each `test.sh` as a wait before the first check. Harbor's `HealthcheckError` ends the trial with no agent
+  started, and `Ingest.Said` puts it in Auspex's words, so the Try is lost with that reason. It does not rest on the
+  engine's health gating, which Harbor turns off on podman. In the `image` block, so in `fixture.built`. Run on
+  rootless podman with the control (`evidence-harbor` on `fixtures/tally`, by hand in a scratch root): ready, a
+  service that exits at once, and a command that stops holding after the second Stage. `HarborCompile.FixedModes`
+  writes every file of a compiled task 644 or 755, since git keeps no read bits and a rootless container's user is
+  never the host's; no hash reads a mode.
 - **A fixture's names go on Harbor's egress sidecar** (`image.hosts`, `HarborCompile.Named`, 2026-11-30). `main` and
   every service that declares no network join the sidecar's network namespace whenever any phase is not public, and
   the checks' never is, so podman refuses `extra_hosts` on `main`; the names are a partial

@@ -163,11 +163,13 @@ no axes and no values, and nothing is live.
   sentence "I predict that…", with the reasons in each change's
   `because`; name its file for what it says, since that name is how you
   and the user will refer to it.
-- **A fixture's service may not be up when the agent starts.** Nothing
-  waits for one, and a compose healthcheck is not honoured on podman. A
-  check that needs the service waits for it itself, and a check listed
-  under `grading.integrity` that fails when the service never answered
-  keeps such a try out of every number. See `docs/service-fixtures.md`.
+- **A fixture with services says when they are ready.** Give it
+  `image.ready`: a command, run in the agent's container, that succeeds
+  once every service answers. Without it the agent can start before a
+  service is up, or beside one that never started, and the try still
+  comes back whole; a compose healthcheck is not honoured on podman.
+  With it such a try is lost with that reason. See
+  `docs/service-fixtures.md`.
 
 - **The fixture is what the agent sees; keep the answers out of it.**
   Only the source tree is copied into the work directory. A fixture whose

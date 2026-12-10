@@ -614,6 +614,15 @@ and `exams/tern-docs` compares two versions of those docs with none. How
 to write one, and what the agent can and cannot see of it, is
 [`service-fixtures.md`](service-fixtures.md).
 
+`image.ready` says when the services answer: `{ "command": "curl -sf
+http://localhost:8080/health", "timeout_s": 120 }`. The command runs in
+the agent's container, is waited on before the first stage and asked
+again before each later one, and a try whose services are not ready is
+lost with that reason, where it would otherwise be a whole try of an
+agent working against nothing
+([`service-fixtures.md`](service-fixtures.md), "Saying when the services
+are ready"). Through Harbor only.
+
 `image.collect` is what the services hand the checks, one entry a
 service: `{ "service": "api", "command": "…", "path":
 "/evidence/requests.txt" }`. As each stage ends the command runs in that

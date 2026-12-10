@@ -22,9 +22,23 @@ record FixtureSource(string? Path, string? Git, string? Rev, List<string>? Exclu
 /// service that cannot sensibly be simulated: by name, as Harbor's allowlist matches them, never a port or a path.
 /// Collect is what the services hand the checks, one entry a service (<see cref="FixtureCollect"/>). Hosts is names
 /// the agent's container resolves to an address, each name to an IPv4 address: a service at the agent's localhost under
-/// the name the docs or a client's certificate spell (<see cref="HarborCompile.Named"/>).
+/// the name the docs or a client's certificate spell (<see cref="HarborCompile.Named"/>). Ready is the command that
+/// says the services answer (<see cref="FixtureReady"/>).
 /// </summary>
-record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>? Env, string? Services = null, List<string>? Params = null, List<int>? Serves = null, List<int>? HostPorts = null, List<string>? AllowedHosts = null, List<FixtureCollect>? Collect = null, Dictionary<string, string>? Hosts = null);
+record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>? Env, string? Services = null, List<string>? Params = null, List<int>? Serves = null, List<int>? HostPorts = null, List<string>? AllowedHosts = null, List<FixtureCollect>? Collect = null, Dictionary<string, string>? Hosts = null, FixtureReady? Ready = null);
+
+/// <summary>
+/// When the fixture's services are ready for the agent: a command run in the agent's container, where every service is
+/// at localhost, that succeeds once they answer. Harbor starts the agent as soon as the containers are up and gates on
+/// no health check under podman, so without it an agent's first look can find nothing listening. It is waited on for up
+/// to TimeoutS before the first stage and asked again before each later one; a service that never answers, or that has
+/// exited since, loses the try with that reason, where it would otherwise be a whole try of an agent working against nothing.
+/// </summary>
+record FixtureReady(string? Command, double? TimeoutS = null)
+{
+    public const double DefaultTimeoutS = 120;
+    public double Timeout => TimeoutS ?? DefaultTimeoutS;
+}
 
 /// <summary>
 /// Evidence a service hands the checks (issue 17): as each stage ends, Harbor runs the command in the service's own
@@ -119,6 +133,12 @@ sealed record Fixture
                 else if (File.Exists(System.IO.Path.Combine(servicesDir, "Dockerfile")) || new[] { "repo", HarborCompile.ServiceParamsDir }.Any(d => System.IO.Path.Exists(System.IO.Path.Combine(servicesDir, d))))
                     Add("image.services", $"Dockerfile, repo and {HarborCompile.ServiceParamsDir} are the task's own names in environment/");
             }
+        }
+        if (def.Image?.Ready is { } ready)
+        {
+            if (def.Image.Services is null) Add("image.ready", "says when image.services' services answer, and there is no image.services");
+            if (string.IsNullOrWhiteSpace(ready.Command)) Add("image.ready.command", "required: a command that succeeds once the services answer, run in the agent's container, where each is at localhost");
+            if (ready.TimeoutS is <= 0 or > 1800) Add("image.ready.timeout_s", "how long to wait for the services before the first stage, in seconds: over 0, at most 1800");
         }
         foreach (var (collect, i) in (def.Image?.Collect ?? []).Select((c, i) => (c, i)))
         {

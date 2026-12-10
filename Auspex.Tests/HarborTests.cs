@@ -154,6 +154,34 @@ public class HarborTests
     }
 
     [Fact]
+    public void ACompiledTask_CanBeReadByAnyone_WhateverTheCheckoutsFilesAllow()
+    {
+        // Git keeps no read bits: a checkout under a tight umask, or a fixture copied with cp, holds files only their owner
+        // reads, and a rootless container's user is never the owner. A service whose config it could not read exited.
+        var (repo, _) = AgentRepo();
+        using var _r = repo;
+        foreach (var top in new[] { "exams", "fixtures" })
+        {
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(repo.Root, top), "*", SearchOption.AllDirectories))
+                File.SetUnixFileMode(file, File.GetUnixFileMode(file) & (UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute));
+            foreach (var dir in Directory.EnumerateDirectories(Path.Combine(repo.Root, top), "*", SearchOption.AllDirectories))
+                File.SetUnixFileMode(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
+        var entryDir = Path.Combine(repo.Root, "log", "exp");
+        HarborCompile.Tasks(entryDir, repo.LoadExam("harbor-unit"), _ => new AgentRoute(BaseUrl, "sk-secret"));
+        var task = TaskDir(entryDir);
+
+        var files = Directory.EnumerateFiles(task, "*", SearchOption.AllDirectories).ToList();
+        Assert.NotEmpty(files);
+        Assert.All(files, f => Assert.True(File.GetUnixFileMode(f).HasFlag(UnixFileMode.GroupRead | UnixFileMode.OtherRead), f));
+        Assert.All(Directory.EnumerateDirectories(task, "*", SearchOption.AllDirectories),
+            d => Assert.True(File.GetUnixFileMode(d).HasFlag(UnixFileMode.OtherRead | UnixFileMode.OtherExecute), d));
+        // What was a script still runs, for anyone.
+        Assert.All(files.Where(f => f.EndsWith(".sh")), f => Assert.True(File.GetUnixFileMode(f).HasFlag(UnixFileMode.OtherExecute) == File.GetUnixFileMode(f).HasFlag(UnixFileMode.UserExecute), f));
+        Assert.True(File.GetUnixFileMode(Path.Combine(StepDir(entryDir), "tests", "test.sh")).HasFlag(UnixFileMode.OtherExecute));
+    }
+
+    [Fact]
     public void Compile_WritesTheTask_WithTheRepoInTheImage_AndTheChecksOnlyInTheVerifier()
     {
         var (repo, _) = AgentRepo();

@@ -8,6 +8,26 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A Fixture says when its services are ready, and a Try whose services
+  are not is lost.** `image.ready` in `fixture.json` is a command and a
+  `timeout_s`, run in the agent's container: waited on before the first
+  Stage, asked again before each later one, and waited on by the Checks'
+  container too. Where it does not succeed the Try is lost with "the
+  fixture's services were not ready", and no agent is started. Before
+  this a service that was slow gave the agent "connection refused" on
+  its first look, and one that never started gave a whole Try of an
+  agent working against nothing. It is compiled as Harbor's own health
+  check, which does not depend on the engine's. Adding it to a Fixture
+  changes what a Try met, so that Fixture's Tries go Stale; a Fixture
+  that does not name it is unchanged. `docs/service-fixtures.md`,
+  "Saying when the services are ready".
+- **Every file of a compiled task is readable by anyone.** Git keeps no
+  read bits, so a file of mode 640 in a checkout reached a rootless
+  container unreadable, and a service whose config it was exited. A
+  compiled task's files are now 644, or 755 where executable, and its
+  directories 755, whatever the checkout's allow. No hash reads a mode,
+  so nothing goes Stale.
+
 - **An agent that commits its work is no longer graded as having changed
   nothing** (issue 23). A Stage's diff was taken against `HEAD`, which the
   agent's own `git commit` moves: `diff.patch` came out empty, and through

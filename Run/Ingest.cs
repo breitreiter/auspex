@@ -353,6 +353,9 @@ static class Ingest
     {
         var lines = (message ?? "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
         var build = lines.LastOrDefault(l => l.StartsWith("failed to solve:", StringComparison.Ordinal) || l.StartsWith("Error: building at STEP", StringComparison.Ordinal));
+        // Harbor's words for a health check that never passed, which is the fixture's image.ready: its services did not answer.
+        if (lines.FirstOrDefault(l => l.StartsWith("Healthcheck failed after", StringComparison.Ordinal)) is { } unready)
+            return "the fixture's services were not ready (image.ready): " + (unready.IndexOf(": ", StringComparison.Ordinal) is var at and >= 0 ? unready[(at + 2)..] + " did not succeed" : unready);
         return build is null ? lines.FirstOrDefault() ?? "" : "the image could not be built: " + (build.Length > 400 ? build[..400] + "…" : build);
     }
 
