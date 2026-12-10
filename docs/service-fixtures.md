@@ -76,6 +76,32 @@ One directory appears beside the compose file for a service to mount:
   it, so the agent reads the docs over HTTP and cannot search them on
   disk. `fixtures/tern-shop`'s docs site serves `./params/DOCS`.
 
+## The agent may start before a service is ready
+
+Nothing waits for a service. Harbor starts the agent as soon as the
+containers are started, and on podman it does not honour a compose
+`healthcheck` or `depends_on: condition: service_healthy`. A service
+that takes ten seconds to come up answers "connection refused" to an
+agent that reaches for it in the first few, and some agents never look
+again. A service that failed to start at all (a file it cannot read, a
+bad command) leaves the agent working against nothing, and the try
+still comes back whole.
+
+Until a fixture can say when a service is ready:
+
+- **Make the service quick to answer,** or have the image start it
+  early, and read one practice transcript for the agent's first call to
+  it.
+- **Have every check that needs the service wait for it,** as the
+  checks' container gets a fresh copy that starts as late.
+- **Keep a try whose service never answered out of the numbers:** a
+  script check that fails when the service does not answer, listed
+  under `grading.integrity`, excludes the try with its reason. Exit 1
+  for that, since any other exit is `error`, which excludes nothing.
+- **Give every file under `services/` read permission for others**
+  (`chmod -R o+rX`). Git does not keep read bits, and rootless podman
+  maps the container's user to one that cannot read a file of mode 640.
+
 ## A name for a service
 
 `localhost` is not always enough. Docs that link to themselves by a full

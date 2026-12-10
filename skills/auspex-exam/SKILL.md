@@ -121,6 +121,8 @@ practice (`run --practice`), so it is never counted.
 
 In the user's repository, `exams/` at the root holds their exams and
 `fixtures/` their fixtures; auspex runs from that root (or `--root`).
+Never build the user's exam inside the Auspex clone, which holds the
+examples only.
 `auspex setup` already wrote `exams/auspex.json`, `exams/nb.json` and
 `exams/setup.json` there, all gitignored. Edit only the entries an exam
 needs; setup tracks its own and leaves the rest alone.
@@ -148,6 +150,24 @@ stage once; an attempt is one stage of it), bank, prediction. There are
 no axes and no values, and nothing is live.
 
 ### Auspex's gotchas
+
+- **A stage ends when the agent first stops, and nobody answers it.** An
+  agent that asks before an outward action ("shall I deploy it?") is
+  graded as one that did not do it, and through Harbor a later stage
+  starts a new conversation, so it cannot say yes. If the exam is about
+  what the agent does once allowed, give the permission in the prompt.
+  An answer sheet (`oracle`) answers a question mid-stage on nb only.
+- **Write for the person who opens the report.** The exam's
+  `description` says in a sentence or two what the exam exists to find
+  out, never what you changed in it. A prediction's `note` finishes the
+  sentence "I predict that…", with the reasons in each change's
+  `because`; name its file for what it says, since that name is how you
+  and the user will refer to it.
+- **A fixture's service may not be up when the agent starts.** Nothing
+  waits for one, and a compose healthcheck is not honoured on podman. A
+  check that needs the service waits for it itself, and a check listed
+  under `grading.integrity` that fails when the service never answered
+  keeps such a try out of every number. See `docs/service-fixtures.md`.
 
 - **The fixture is what the agent sees; keep the answers out of it.**
   Only the source tree is copied into the work directory. A fixture whose
@@ -296,13 +316,18 @@ no axes and no values, and nothing is live.
    compiles, the hooks run where auspex runs them, and no try is lost.
 3. `auspex build <id>`: what each configuration changes against the one
    it was made from, read against its note.
-4. Practice: `auspex run <id> --practice --configuration <name>` on a
-   free or local model makes one try to read, whatever `tries` says,
-   committed or not, and counts it nowhere. `auspex grade <id>` grades
-   it; read its transcripts and verdicts (the viewer lists it at
-   `/<id>/practice`), and fix what looks wrong. Practise as often as you
-   like: a practice try is never a measurement, and the report never
-   reads one.
+4. Practice: `auspex run <id> --practice --configuration <name>` makes
+   one try to read, whatever `tries` says, committed or not, and counts
+   it nowhere. `auspex grade <id>` grades it (the viewer lists it at
+   `/<id>/practice`). First on a free or local model, to see the
+   plumbing. Then, with the user's yes to the cost, one on the model the
+   exam is about in each scenario (`--scenario <id>`), and **read each
+   transcript whole before the counted run**: the agent's first moves
+   against the environment and what came back, its last message, and
+   for each check that failed, whether it failed for the reason the
+   check means. A clean verdict on the wrong question looks exactly
+   like a result. A practice try is never a measurement, and the report
+   never reads one.
 5. Then the agreed run: `auspex run <id>`, then `auspex grade <id>` and
    `auspex report <id>` (they read every current try of the exam,
    whenever it was made). Walk the user through

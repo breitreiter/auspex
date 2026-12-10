@@ -437,7 +437,13 @@ that is answering a person.
   ahead by at least half of all pairings (12 to 4 of 16, or 8 to 0 with
   8 tied); `unclear` for anything nearer to even. A lean describes the
   tries on file and is no finding. `confirmed_differences` counts the
-  measures in the answer's cells that are confirmed, of those compared.
+  measures in the answer's cells that are confirmed, of those compared,
+  each check among them. `verdict` reads correctness checks held and
+  nothing else; `findings` is every other measure confirmed (a check,
+  flagged steps, tool calls, tokens, time), each with the scenarios
+  where it was confirmed (`in`) and those compared where it was not
+  (`not_in`), and the sentence ends with them. Each scenario is read
+  apart: nothing is compared along them.
   `differs` is
   what the two say differently, read from their definitions ("model:
   claude-sonnet-5-5 against qwen3-coder-next", "DOCS: values/docs/restructure
@@ -592,7 +598,7 @@ never overwritten.
 - `stats.json` (`"schema": "configurations/3"`): the scenarios, the
   stages, the `baseline`, each configuration in each scenario with what
   it was made `from`, its labels, what it says and its tries, each
-  configuration against the baseline with its `confirmed_differences`,
+  configuration against the baseline with its `confirmed_differences` and `findings`,
   `totals` (each configuration by name over every scenario: counted
   tries, how many passed, stale tries), `stale_tries` (every stale try
   in the bank), the tries that were lost, how each

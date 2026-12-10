@@ -61,6 +61,7 @@ a{color:var(--link)}a:hover{color:var(--link-hover)}
 .row-head{border-top:none;padding-top:0;font:var(--t-small);color:var(--dim);align-items:end}
 .row-sum{border-top-color:var(--rule)}
 .fr-where{display:flex;flex-wrap:wrap;gap:4px 14px}
+.found{display:flex;flex-direction:column;gap:4px}
 a.row{text-decoration:none;color:var(--text)}a.row:hover{background:var(--hover)}
 .stack{display:flex;flex-direction:column;gap:2px}
 

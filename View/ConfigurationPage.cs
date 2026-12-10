@@ -132,7 +132,7 @@ static class ConfigurationPage
         foreach (var role in RoleOrder.Where(r => checks.Any(k => k.Role == r)))
         {
             var (heading, decides) = RoleHeading[role];
-            page.Append($"<div class=\"row stage-in{(first ? " first" : "")}\"><span style=\"grid-column:1/-1\"><span class=\"strong\">{heading}</span> <span class=\"soft\">{decides}</span></span></div>");
+            page.Append($"<div class=\"row stage-in{(first ? " first" : "")}\"><span style=\"grid-column:1/-1\"><span class=\"strong\" title=\"{Decided(role)}\">{heading}</span></span></div>");
             first = false;
             foreach (var k in checks.Where(k => k.Role == role))
             {

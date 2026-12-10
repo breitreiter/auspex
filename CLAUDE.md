@@ -538,7 +538,10 @@ The directories are for reading, not for namespaces: everything is
   `unclear` otherwise. It is read from the pairings the p is read from, so a page shows the word and each side's
   median and no percentage (`change` stays in the files and can point the other way). A lean decides nothing: a
   Prediction's outcome goes by confirmed alone. To be looked at: a sixth state for too few Tries to say.
-  A comparison counts its confirmed measures (`Differences`, `confirmed_differences`), and `stats.json` sums each
+  A comparison's verdict is checks held alone; every other measure it confirmed, each Check among them
+  (`ComparedCell.ByCheck`), is named with the Scenarios where it was and was not (`Finding`, `findings`, and the end
+  of the sentence), each Scenario read apart.
+  A comparison counts its confirmed measures, each Check included (`Differences`, `confirmed_differences`), and `stats.json` sums each
   Configuration by name over its Scenarios (`totals`) and counts the Bank's Stale Tries (`stale_tries`): counts the
   agreed pages show, computed here so the viewer computes none.
 - **Every id in the report carries a sentence.** `description` is the one

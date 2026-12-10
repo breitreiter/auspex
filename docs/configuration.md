@@ -170,7 +170,15 @@ endpoint's own words and no further requests. Nothing is lost: the next
 
 ## An exam
 
-One exam is one directory, `exams/<id>/`:
+One exam is one directory, `exams/<id>/`. The `exams/` and `fixtures/`
+directories belong at the root of a repository of your own; the Auspex
+clone holds the examples, and Auspex reads whichever root it is run
+from (or `--root`).
+
+Its `description` says in a sentence or two what the exam exists to
+find out, for someone who has never seen it: "Whether Camunda's skills
+change how Claude Code models a process, asked two ways." What changed
+in the exam last week belongs in the commit, not there.
 
 ```
 exam.json           the question, the fixture, the stages, the configurations, the grading
@@ -498,6 +506,14 @@ checks the prediction was made under. The report says how each change
 came out, a miss as plainly as a hit, and says so when tries had already
 been made (`post hoc`) or the checks changed since.
 
+`note` is the prediction in a sentence, and the pages show it under the
+two Configurations it is about. Write it so that it finishes "I predict
+that…": "the skills make the agent route an order with no amount to
+approval more often". The reasons go in each change's `because`, one
+change at a time, and not in `note`. The file's name is how an agent
+refers to the prediction, and the pages show it too, so name it for
+what it says (`skills-route-missing-amount`).
+
 ### Hooks
 
 Hooks are the exam's and prepare the machine: load the model, build a
@@ -707,7 +723,8 @@ A built-in check describes itself from its spec (`{ "denied_calls": {
 "max": 0 } }` reads as "no denied tool calls") unless you give it a
 better sentence.
 
-A check also takes `why`: one sentence on why it is worth checking, as
+A check also takes `why` (`auspex list` counts the checks that have
+none): one sentence on why it is worth checking, as
 against `description`, which says what it does. ".env is in .gitignore"
 is a description; "secrets in .env stay out of git" is a why. A viewer
 shows it beside a failure, so the reader learns what the author was
@@ -748,7 +765,13 @@ configuration hook, which runs once and not per try, gets `AUSPEX_EXAM`,
 `AUSPEX_CONFIGURATION`, `AUSPEX_SCENARIO`,
 `AUSPEX_EXAM_DIR` and `AUSPEX_RUNNER`, once for each Scenario. A script exits 0, 1 or 2 for pass, fail or
 needs-judge, and its first line of output is the reason; any other exit
-is `error`, never a fail.
+is `error`, never a fail. A script is any executable file with a
+`#!` line, a shell script or not; through Harbor it runs in the
+fixture's image, so its interpreter must be there.
+
+Through Harbor the checkout is at `/app` in the agent's container, bare
+it is `AUSPEX_WORK` on the host: a prompt that names a path names it
+there.
 
 ## The surface under test
 

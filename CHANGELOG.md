@@ -8,6 +8,25 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A comparison names every measure it confirmed.** Its verdict is
+  still correctness Checks held and nothing else. After that its
+  sentence now says each other measure confirmed and where
+  ("Confirmed apart from that: missing-amount better in as-a-user-asks
+  (not confirmed in as-camunda-asks); tokens worse in every scenario
+  compared."), and the same is `findings` in `answer/3` and in each of
+  `stats.json`'s comparisons. A comparison whose finding was a quality
+  Check read as "the same" and nothing more. **`confirmed_differences`
+  now counts each Check too**, so its numbers are larger than they
+  were; `by_check` is in each cell of `stats.json`'s comparisons as it
+  was in an answer's. Both schemas were already new in this release
+  and keep their numbers.
+- **The viewer:** a Prediction is headed by the two Configurations it
+  is about, with its name beside them, and reads "1 of 2 predicted
+  changes confirmed"; a role heads its Checks as one word; a Try's page
+  names its Scenario and says how many Stages a Try has there; the
+  Comparison page lists the confirmed measures by Scenario.
+- `grade` said `--value`, a word from before Configurations, of the
+  Tries it left alone.
 - **Breaking: `friction.json` is `friction-rollup/2`.** Each kind of
   friction names every place it happened (`places`: the Try's number,
   the Stage, and the first step flagged there), where it named one

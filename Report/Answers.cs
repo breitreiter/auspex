@@ -56,7 +56,7 @@ record Power(bool CouldConfirm, double SmallestP, string Note);
 /// </summary>
 record ComparisonAnswer(string Schema, string Exam, string AsOf, string Address, string Configuration, string Against, string? Scenario, List<string> Differs,
     string Verdict, bool? Confirmed, string Sentence, List<CellAnswer> Cells, Pooled? ReadAsOne, List<string> NotRun, Power? Power, Timing Timing,
-    List<string> Cautions, List<string> OtherComparisons, int TriesSince, string Methods, List<PredictionReport>? Predictions = null, Differences? ConfirmedDifferences = null);
+    List<string> Cautions, List<string> OtherComparisons, int TriesSince, string Methods, List<PredictionReport>? Predictions = null, Differences? ConfirmedDifferences = null, List<Finding>? Findings = null);
 
 /// <summary>`auspex compare --label` (answer/3): each configuration carrying the label against the exam's baseline. The label only selects; no number is taken across the answers.</summary>
 record ComparisonsAnswer(string Schema, string Exam, List<string> Label, List<ComparisonAnswer> Comparisons, List<string> NotCompared);
@@ -123,7 +123,7 @@ static class Answers
         var (tries, rollup) = Tries.Compute(root, exam, current, Bank.Of(root, exam), rows, null);
         var byKey = tries.Configurations.ToDictionary(v => v.Id);
         var moves = Standard.Moves(root, exam, current);
-        var comparison = Configurations.Compare(exam, byKey, one, against, scenario, moves, Uncommitted.Of(exam, current), Starts.Read(root, exam, current), Kept.Of(exam, current), OtherRunner.Of(exam, current));
+        var comparison = Configurations.Compare(exam, byKey, one, against, scenario, moves, Uncommitted.Of(exam, current), Starts.Read(root, exam, current), Kept.Of(exam, current), OtherRunner.Of(exam, current), rows);
 
         // Both sides under the checks as they are now. A try with no grade, or one graded only under earlier checks, is not yet graded;
         // the rest of the exam may stay that way, and this comparison may not.
@@ -149,16 +149,8 @@ static class Answers
             return exam.StagesOf(c.Key).SelectMany(s => Standard.PassIn(exam, s, c.Key).Select(check =>
                 new CheckHeld(s.Id!, check, exam.ChecksFor(s).GetValueOrDefault(check) is { } declared ? Checks.Describe(declared.Spec) : null, Held(c.Key, mineNs, s.Id!, check), mineNs.Count, Held(c.OtherKey, theirNs, s.Id!, check), theirNs.Count))).ToList();
         }
-        // Check by check and stage by stage, each side as its configuration's page has it, and the two compared as every measure is.
-        List<CheckCompared>? ByCheck(ComparedCell c)
-        {
-            if (c.State != "compared") return null;
-            var (mine, theirs) = (byKey[c.Key], byKey[c.OtherKey]);
-            List<double> Stages(ConfigurationTries v, string check) => v.Rows.Where(r => r.Invalid is null).Select(r => (double)rows.Count(x => x.Configuration == v.Id && x.TryNumber == r.N && x.Checks?.GetValueOrDefault(check) == Verdict.Pass)).ToList();
-            return (mine.Checks ?? []).Select(k => (Mine: k, Theirs: theirs.Checks?.FirstOrDefault(o => o.Check == k.Check))).Where(k => k.Theirs is not null).Select(k =>
-                new CheckCompared(k.Mine.Check, k.Mine.Role, exam.Stages.Select(s => exam.ChecksFor(s).GetValueOrDefault(k.Mine.Check)).FirstOrDefault(d => d is not null) is { } declared ? Checks.Describe(declared.Spec) : null,
-                    k.Mine.Held, k.Mine.Asked, k.Theirs!.Held, k.Theirs.Asked, Tries.Compare(Stages(mine, k.Mine.Check), Stages(theirs, k.Mine.Check), higherIsBetter: true))).ToList();
-        }
+        // Check by check as the comparison has it; stage by stage, each side as its configuration's page has it.
+        List<CheckCompared>? ByCheck(ComparedCell c) => c.ByCheck;
         List<StageCompared>? ByStage(ComparedCell c)
         {
             if (c.State != "compared") return null;
@@ -229,7 +221,7 @@ static class Answers
             + "says on a side is derived from the definition, never typed. A label is what its author typed, for finding a configuration: nothing here is worked out from one. "
             + "flagged is a try's steps inside any friction point, when friction was run. checks in a cell counts, per correctness check, the tries of each side that held it; it tests nothing. "
             + "A scenario not run is not run, never no difference. tries_since counts tries made after as_of in these configurations: the numbers are as they stood at as_of. "
-            + "by_check and by_stage give each check and each stage on both sides, compared the same way (a check on the stages of a try in which it held, a stage on the share of its correctness checks a try held); both sides go through the same stages of a scenario; "
+            + "findings is every measure confirmed apart from checks held, which alone makes the verdict: a check or a measure of the whole try, the word for it, the scenarios where it was confirmed (in) and those compared where it was not (not_in); with many measures some are confirmed by chance, and confirmed_differences counts them all, each check included. by_check and by_stage give each check and each stage on both sides, compared the same way (a check on the stages of a try in which it held, a stage on the share of its correctness checks a try held); both sides go through the same stages of a scenario; "
             + "friction is flagged steps a try by label: " + string.Join("; ", Friction.LabelDefs.Select(l => $"{l.Name}, {l.Describes}")) + ". "
             + "In a measure, median and other_median are each side's median over its tries and change is the first less the second, as a share of the second (0.29 is 29% more); "
             + "direction is better or worse by the measure's own sense (more checks held is better; more flagged steps, tool calls, tokens or time is worse), and for a check with no preferred answer better only means more often. "
@@ -239,7 +231,7 @@ static class Answers
             + "start_not_compared in a cell is why the two sides' starts could not be held against each other (a try made before starts were recorded, or a side with several), which is not a finding that they were the same. "
             + "An address opens the same thing in the viewer; path is its directory under the repository root. Nothing here recommends anything.",
             predicted.Count > 0 ? predicted : null,
-            Differences.Count(cells.SelectMany(c => new[] { c.Held, c.Flagged, c.ToolCalls, c.Tokens, c.Duration })));
+            comparison.ConfirmedDifferences, comparison.Findings);
     }
 
     /// <summary>Each configuration carrying every label given, against the exam's baseline: the label only selects, and each answer stands alone.</summary>

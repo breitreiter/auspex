@@ -682,31 +682,31 @@ the user on the pages built on 2026-12-09. The agent's own notes are
 `auspex_issues.md` in that root; what is taken from them is below the
 user's.
 
-### As the user read its pages. Not built.
+### As the user read its pages
 
 - **An Exam's description was a wall of text** saying what the agent
   had lately changed in the Exam, where it should say in a sentence or
   two what the Exam exists to find out. Wanted: writing guidance for a
-  description (the skill, `docs/configuration.md`).
+  description. Built: in the skill and `docs/configuration.md`.
 - **The pair a Prediction is about is hard to find.** The Predictions
   themselves are the most visible thing in the section, and the two
-  Configurations each compares are not. The pair is to be made
-  prominent.
+  Configurations each compares are not. Built: the pair heads the
+  Prediction, as a link to their comparison, with the Scenario.
 - **"1 of 2 changes supported" reads wrongly:** as "the data supports
   1 of 2 of the changes you propose to make", when it means 1 of the 2
-  changes predicted. The words are to be worked out with the user.
+  changes predicted. Built: "1 of 2 predicted changes confirmed".
 - **A Prediction's name is nowhere on the page.** An agent names it in
   conversation (`skills-user`), which is fine, and the reader has to
-  guess which one is meant. The name is to be shown.
+  guess which one is meant. Built: the name is beside the pair.
 - **A Prediction's text held its rationale too,** which made it hard to
   read. Wanted: authoring guidance that a Prediction's statement reads
   as the end of a sentence that begins "I predict that…", with the
-  reasons kept in each change's `because`.
+  reasons kept in each change's `because`. Built: in the same two.
 - **The sentence explaining each role makes the list of Checks hard to
-  read.** The headings become the role alone: "Correctness",
-  "Quality", and so on.
+  read.** Built: the heading is the role alone ("Correctness",
+  "Quality"), and what it decides is the heading's title.
 
-### A comparison names every confirmed measure (decided, not built)
+### A comparison names every confirmed measure (built)
 
 From the agent's item 9. `compare camunda-skills skills`, 12 Tries a
 side, answers `same` on correctness Checks held and counts 5 confirmed
@@ -726,7 +726,7 @@ confirmed. So the top of the answer, and the Exam page's row, read as
   where it counted 10: more of them will be confirmed by luck, which is
   why they are named and do not move the verdict.
 
-### A Check is read across Scenarios; a Scenario is still not compared with another (decided, not built)
+### A Check is read across Scenarios; a Scenario is still not compared with another
 
 From the agent's item 6, which the user had raised. The Exam's question
 is how the skills' effect differs between two phrasings of one task,
@@ -735,8 +735,9 @@ each a Scenario:
     as-camunda-asks   missing-amount   skills 12/12   bare 12/12   unclear
     as-a-user-asks    missing-amount   skills  8/12   bare  0/12   better
 
-- **Built next: a line for each Check saying where it was confirmed
-  and where it was not,** as "better here, worse there" says for
+- **Built: a line for each Check saying where it was confirmed
+  and where it was not** (`findings`; on the Comparison page under the
+  facts, when more than one Scenario was compared), as "better here, worse there" says for
   correctness Checks held. It stays inside the rule that nothing is
   compared along Scenarios.
 - **Not built, and noted as the case that raised it: one Configuration
@@ -752,16 +753,16 @@ each a Scenario:
   difference seen", which is also why a Prediction cannot say "no
   change" (the agent's item 5).
 
-### A Try's Stages, as the user read them (2026-12-10). Not built.
+### A Try's Stages, as the user read them (2026-12-10)
 
 The user had talked over a second Stage with the agent, took the Exam
 to have two, and read a Try's page as showing only the first. Each
 Scenario has one Stage, so each Try has one; the page gave no sign of
 that.
 
-- **The Try page says which Scenario it ran in and how many Stages
-  that Scenario has.**
-- **The Exam page's list of Stages is to be laid out again,** so that
+- **Built: the Try page says which Scenario it ran in and how many
+  Stages a Try has there** ("the only stage" over a Try of one).
+- **Not built: the Exam page's list of Stages is to be laid out again,** so that
   two Scenarios of one Stage each do not read as an Exam of two
   Stages.
 - **A step that is open no longer repeats its first line** (the folded
@@ -806,3 +807,31 @@ there was no way to do it. It needs one of:
   seen in a single Try is a line of its own, with no limit. Proposed:
   the lines seen in two Tries or more are shown, most Tries first, and
   those seen in one are folded under a count.
+
+### From the agent's notes, done and not (2026-12-10)
+
+Done: `grade`'s `--value` (its item 8); in the docs and the skill, an
+Exam goes in a root of your own (1), the checkout is `/app` through
+Harbor (3), a script is any executable and a Check takes `why` (8), a
+Stage ends at the agent's first stop (11), one Practice Try on the real
+model in each Scenario read whole before the counted run (12), the
+agent may start before a service is ready and how to keep a Try whose
+service never answered out of the numbers (10, 13), files under
+`services/` need read permission for others (13).
+
+Not done, each confirmed against the code:
+
+- **A fixture says when a service is ready** (10, 13), the most useful
+  of them. Where the wait can run for a vendor's agent is to be looked
+  at in Harbor first.
+- **`tool_args` by kind** (`shell`, `read`, `skill`), so one Check
+  works across agents (4). `Ingest.Kinds` already sorts the calls.
+- **`setup` for a new root without the wizard** (1).
+- **Compiled service files made readable at compile time** (13): it
+  may change a start's hash on a machine where they were not.
+- **A Prediction of "no change"** (5), with Prediction sizes.
+- **A Check on what came of a call** (14): better answered by evidence
+  from the service (`image.collect`) than by a call-then-result
+  built-in.
+- **Friction that says whose fault a repair was** (15): changes the
+  reader's pinned instructions and `friction/3`.

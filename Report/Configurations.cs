@@ -23,7 +23,7 @@ record ConfigurationRow(string Key, string Name, string? From, Dictionary<string
 /// the rest fewer is better (the user, 2026-11-27), and each is null when a try on either side lacks the number.
 /// </summary>
 record ComparedCell(string? Scenario, string Key, string OtherKey, string State, int Tries, int OtherTries, Measure? Held, Measure? Flagged,
-    Measure? ToolCalls = null, Measure? Tokens = null, Measure? Duration = null, StartDiffers? StartDiffers = null, string? StartNotCompared = null);
+    Measure? ToolCalls = null, Measure? Tokens = null, Measure? Duration = null, StartDiffers? StartDiffers = null, string? StartNotCompared = null, List<CheckCompared>? ByCheck = null);
 
 /// <summary>
 /// The cells of a comparison read as one: stratified by scenario, so a try is only ever ranked against tries made in the
@@ -33,20 +33,29 @@ record ComparedCell(string? Scenario, string Key, string OtherKey, string State,
 record Pooled(int Covered, int Of, bool CanConfirm, Measure Held, Measure? Flagged, Measure? ToolCalls = null, Measure? Tokens = null, Measure? Duration = null);
 
 /// <summary>
-/// How many of a comparison's measures are confirmed differences, of those compared: five in each scenario compared
-/// (checks held, flagged steps, tool calls, tokens, time), fewer where a try on either side lacks the number. A count
-/// for a page to show; each measure says its own p, and with many measures some are confirmed by chance.
+/// How many of a comparison's measures are confirmed differences, of those compared: in each scenario compared, five
+/// of the whole try (checks held, flagged steps, tool calls, tokens, time; fewer where a try on either side lacks the
+/// number) and one for each check both sides were asked. A count for a page to show; each measure says its own p, and
+/// with many measures some are confirmed by chance, which is why none but checks held makes the verdict.
 /// </summary>
 record Differences(int Confirmed, int Of)
 {
     public static Differences Count(IEnumerable<Measure?> measures) => measures.OfType<Measure>().ToList() is var read ? new(read.Count(m => m.Confirmed), read.Count) : new(0, 0);
 }
 
+/// <summary>
+/// One measure a comparison confirmed, apart from correctness checks held, which the verdict is: a check by its name
+/// (with its role) or a measure of the whole try (flagged steps, tool calls, tokens, time), the word for it (better or
+/// worse; differs for an observation, which has no preferred answer), the scenarios where it was confirmed so, and
+/// the scenarios compared where it was not. Read in each scenario apart; nothing is compared along them.
+/// </summary>
+record Finding(string Measure, string? Role, string Assessment, List<string> In, List<string> NotIn);
+
 /// <summary>One configuration by name, over every scenario: its counted tries, how many of them passed (held every correctness check in every stage), and its stale tries. Sums of what each scenario's row says; nothing is compared across scenarios.</summary>
 record ConfigurationTotal(string Name, int Tries, int Passed, int Stale);
 
 /// <summary>One configuration against another, by name: scenario by scenario, read as one when more than one was compared, and in a sentence. Differs is what the two say differently.</summary>
-record Comparison(string Configuration, string Against, List<ComparedCell> Cells, Pooled? Pooled, List<string> NotRun, string Sentence, List<string>? Cautions = null, string? Verdict = null, List<string>? Differs = null, Differences? ConfirmedDifferences = null);
+record Comparison(string Configuration, string Against, List<ComparedCell> Cells, Pooled? Pooled, List<string> NotRun, string Sentence, List<string>? Cautions = null, string? Verdict = null, List<string>? Differs = null, Differences? ConfirmedDifferences = null, List<Finding>? Findings = null);
 
 /// <summary>
 /// stats.json. Configurations are the exam's, each in each scenario; Labels is each label key with its values and how many
@@ -102,7 +111,7 @@ static class Configurations
 
         // Each configuration against the exam's baseline, whatever the two differ in; none when the exam names no baseline.
         var comparisons = set.Wholes.Values.Where(w => exam.Baseline is not null && w.Name != exam.Baseline)
-            .Select(w => Compare(exam, byKey, w.Name, exam.Baseline!, moves: moves, uncommitted: uncommitted, starts: starts, kept: kept, otherRunner: otherRunner)).ToList();
+            .Select(w => Compare(exam, byKey, w.Name, exam.Baseline!, moves: moves, uncommitted: uncommitted, starts: starts, kept: kept, otherRunner: otherRunner, rows: rows)).ToList();
 
         var methods = "A configuration is whole: who does the work, what it sets and the files it lays, under one name. A try is one configuration in one scenario, once through that scenario's stages in one workspace, and gives two numbers: "
             + "the correctness checks it held, and its flagged steps (the steps inside any friction point). "
@@ -134,7 +143,7 @@ static class Configurations
     /// read as one: opposite differences would cancel into "the same".
     /// </summary>
     public static Comparison Compare(Exam exam, IReadOnlyDictionary<string, ConfigurationTries> byKey, string one, string against, string? scenario = null, IReadOnlyList<StandardMove>? moves = null,
-        IReadOnlyList<UncommittedTries>? uncommitted = null, StartsRead? starts = null, IReadOnlyList<KeptTries>? kept = null, IReadOnlyList<OtherRunnerTries>? otherRunner = null)
+        IReadOnlyList<UncommittedTries>? uncommitted = null, StartsRead? starts = null, IReadOnlyList<KeptTries>? kept = null, IReadOnlyList<OtherRunnerTries>? otherRunner = null, IReadOnlyList<ResultRow>? rows = null)
     {
         var set = exam.Configurations;
         var cells = new List<ComparedCell>();
@@ -148,7 +157,7 @@ static class Configurations
                 state == "compared" ? Tries.Compare(Held(mine!), Held(theirs!), higherIsBetter: true) : null,
                 state == "compared" && Flagged(mine!) is { } f && Flagged(theirs!) is { } g ? Tries.Compare(f, g, higherIsBetter: false) : null,
                 state == "compared" ? Fewer(mine!, theirs!, r => r.ToolCalls) : null, state == "compared" ? Fewer(mine!, theirs!, r => r.TokensIn) : null, state == "compared" ? Fewer(mine!, theirs!, r => r.DurationMs) : null)
-                is var cell && state == "compared" && starts?.Between(c.Key, other.Key) is var (differs, why) ? cell with { StartDiffers = differs, StartNotCompared = why } : cell);
+                is var cell && state == "compared" && starts?.Between(c.Key, other.Key) is var (differs, why) ? cell with { StartDiffers = differs, StartNotCompared = why, ByCheck = ByCheck(mine!, theirs!) } : cell with { ByCheck = state == "compared" ? ByCheck(mine!, theirs!) : null });
         }
         var compared = cells.Where(c => c.State == "compared").ToList();
         var disagree = compared.Any(c => c.Held!.Direction == "better") && compared.Any(c => c.Held!.Direction == "worse");
@@ -183,9 +192,20 @@ static class Configurations
         foreach (var spread in (starts?.Spread ?? []).Where(u => inIt.Contains(u.Configuration)))
             cautions.Add($"Not all from one start: {spread.Sentence}.");
         var verdict = compared.Count == 0 ? "nothing_to_compare" : disagree ? "better_here_worse_there" : (pooled?.Held ?? compared[0].Held!).Direction;
-        var sentence = Sentence($"{one} against {against}", cells, compared, pooled, notRun, disagree);
+        var findings = Findings(compared);
+        var sentence = Sentence($"{one} against {against}", cells, compared, pooled, notRun, disagree) + Found(findings, compared.Count);
         return new Comparison(one, against, cells, pooled, notRun, sentence + string.Concat(cautions.Select(c => " " + c)), cautions.Count > 0 ? cautions : null, verdict, set.Differs(one, against),
-            Differences.Count(cells.SelectMany(c => new[] { c.Held, c.Flagged, c.ToolCalls, c.Tokens, c.Duration })));
+            Differences.Count(cells.SelectMany(c => new[] { c.Held, c.Flagged, c.ToolCalls, c.Tokens, c.Duration }.Concat((c.ByCheck ?? []).Select(k => (Measure?)k.Measure)))), findings.Count > 0 ? findings : null);
+
+        // Check by check: each side's count, and the two compared as every measure is, a try giving the stages in which it held the check. None without the rows.
+        List<CheckCompared>? ByCheck(ConfigurationTries mine, ConfigurationTries theirs)
+        {
+            if (rows is null) return null;
+            List<double> Stages(ConfigurationTries v, string check) => v.Rows.Where(r => r.Invalid is null).Select(r => (double)rows.Count(x => x.Configuration == v.Id && x.TryNumber == r.N && x.Checks?.GetValueOrDefault(check) == Verdict.Pass)).ToList();
+            return (mine.Checks ?? []).Select(k => (Mine: k, Theirs: theirs.Checks?.FirstOrDefault(o => o.Check == k.Check))).Where(k => k.Theirs is not null).Select(k =>
+                new CheckCompared(k.Mine.Check, k.Mine.Role, exam.Stages.Select(s => exam.ChecksFor(s).GetValueOrDefault(k.Mine.Check)).FirstOrDefault(d => d is not null) is { } declared ? Checks.Describe(declared.Spec) : null,
+                    k.Mine.Held, k.Mine.Asked, k.Theirs!.Held, k.Theirs.Asked, Tries.Compare(Stages(mine, k.Mine.Check), Stages(theirs, k.Mine.Check), higherIsBetter: true))).ToList();
+        }
 
         // A count of a try's work (tool calls, tokens read, time): fewer is better, and it is compared only when every counted try on both sides has it.
         static List<double>? Numbers(ConfigurationTries v, Func<TryRow, double?> of) => v.Rows.Where(r => r.Invalid is null).ToList() is var counted && counted.All(r => of(r) is not null) ? counted.Select(r => of(r)!.Value).ToList() : null;
@@ -193,6 +213,28 @@ static class Configurations
         static List<double> Held(ConfigurationTries v) => v.Rows.Where(r => r.Invalid is null).Select(r => (double)r.Held).ToList();
         static List<double>? Flagged(ConfigurationTries v) => v.Rows.Where(r => r.Invalid is null).ToList() is var counted && counted.All(r => r.Flagged is not null) ? counted.Select(r => (double)r.Flagged!.Value).ToList() : null;
     }
+
+    /// <summary>Every measure the scenarios compared confirmed, apart from checks held: each check, then flagged steps, tool calls, tokens and time, by the word confirmed.</summary>
+    static List<Finding> Findings(List<ComparedCell> compared)
+    {
+        var read = new List<(string Name, string? Role, Func<ComparedCell, Measure?> Of)>();
+        foreach (var check in compared.SelectMany(c => c.ByCheck ?? []).Select(k => (k.Check, k.Role)).Distinct())
+            read.Add((check.Check, check.Role, c => c.ByCheck?.FirstOrDefault(k => k.Check == check.Check)?.Measure));
+        read.AddRange([("flagged steps", null, c => c.Flagged), ("tool calls", null, c => c.ToolCalls), ("tokens", null, c => c.Tokens), ("time", null, c => c.Duration)]);
+        var found = new List<Finding>();
+        foreach (var (name, role, of) in read)
+        {
+            var asked = compared.Where(c => of(c) is not null).ToList();
+            // An observation has no preferred answer: a confirmed difference in one is "differs", whichever way it went.
+            foreach (var word in asked.Where(c => of(c)!.Confirmed).GroupBy(c => role == Roles.Observation ? "differs" : of(c)!.Direction))
+                found.Add(new Finding(name, role, word.Key, word.Select(c => Place(c.Scenario)).ToList(), asked.Where(c => !of(c)!.Confirmed).Select(c => Place(c.Scenario)).ToList()));
+        }
+        return found;
+    }
+
+    /// <summary>The findings as the comparison's sentence ends: each measure, its word and where, and where it was compared and not confirmed.</summary>
+    static string Found(List<Finding> findings, int compared) => findings.Count == 0 ? "" : " Confirmed apart from that: " + string.Join("; ", findings.Select(f =>
+        $"{f.Measure} {f.Assessment}" + (compared == 1 ? "" : f.NotIn.Count == 0 ? " in every scenario compared" : $" in {string.Join(", ", f.In)} (not confirmed in {string.Join(", ", f.NotIn)})"))) + ".";
 
     /// <summary>A cell's scenario as a sentence names it; an exam with one has no name for it.</summary>
     static string Place(string? scenario) => scenario ?? "the one scenario";

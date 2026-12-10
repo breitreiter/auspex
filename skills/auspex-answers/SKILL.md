@@ -56,6 +56,14 @@ configuration that changes one and not the others, which may not exist.
   same" from tries that could have confirmed nothing
   (`power.could_confirm` false) is not a finding of no difference, and
   the sentence says so; keep that half when you quote it.
+- **`verdict` is correctness only; `findings` is the rest.** The
+  verdict reads the correctness checks held and nothing else, so "same"
+  can sit over a confirmed difference in a quality check or in cost.
+  `findings` lists every other measure confirmed, with the scenarios
+  where it was (`in`) and those compared where it was not (`not_in`),
+  and the sentence ends with them. Report both. With many measures some
+  are confirmed by chance: `confirmed_differences` says how many of how
+  many.
 - **A label is not a comparison.** `--label change=terse` gives one
   answer for each configuration so labelled. There is no number across
   them: "did it help on all three agents" is three answers, and you say

@@ -261,14 +261,16 @@ static class ExamPage
         foreach (var p in predictions)
         {
             var ((mine, scenario), (against, _)) = (P.Scenarios.Split(p.Configuration), P.Scenarios.Split(p.Against));
-            var other = P.Scenarios.Said(against, scenario);
             var compare = AnswerPages.Q($"/{e.Id}/compare", ("configuration", mine), ("against", against), ("scenario", scenario));
             var supported = p.Changes.Count(c => c.Outcome == P.PredictionOutcomes.Supported);
-            page.Append("<div style=\"min-width:760px\"><div style=\"display:flex;flex-direction:column;gap:4px;padding-bottom:10px\">")
-                .Append($"<span class=\"claim\">{E(p.Note ?? p.Name)}</span>")
+            // The pair first, since a prediction is about two configurations; then its name, as an agent says it; then the statement.
+            page.Append($"<div style=\"min-width:760px\" id=\"prediction-{E(p.Name)}\"><div style=\"display:flex;flex-direction:column;gap:6px;padding-bottom:10px\">")
+                .Append("<span style=\"display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline\">")
+                .Append($"<a class=\"claim\" href=\"{compare}\">{E(mine)} against {E(against)}</a>{(scenario is null ? "" : $"<span class=\"soft\">in {E(scenario)}</span>")}")
+                .Append($"<span class=\"mono small dim\" title=\"This prediction's name\">{E(p.Name)}</span></span>")
+                .Append(p.Note is { Length: > 0 } ? $"<span style=\"max-width:760px\">{E(p.Note)}</span>" : "")
                 .Append("<span style=\"display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline\" class=\"small\">")
-                .Append($"<span class=\"soft\"><a href=\"{compare}\">{E(mine)} vs {E(other)}</a></span>")
-                .Append($"<span class=\"soft\">{supported} of {p.Changes.Count} {(p.Changes.Count == 1 ? "change" : "changes")} supported</span>")
+                .Append($"<span class=\"soft\">{supported} of {p.Changes.Count} predicted {(p.Changes.Count == 1 ? "change" : "changes")} confirmed</span>")
                 .Append(p.PostHoc ? $"<wa-badge class=\"tag\" appearance=\"outlined\" title=\"{E(p.Labels.FirstOrDefault(l => l.StartsWith("Post hoc")) ?? "")}\">post hoc</wa-badge>" : "")
                 .Append(p.StandardChanged ? $"<wa-badge class=\"tag\" appearance=\"outlined\" title=\"{E(p.Labels.FirstOrDefault(l => l.StartsWith("The standard")) ?? "")}\">standard changed</wa-badge>" : "")
                 .Append($"<span class=\"dim\">written {E(p.Written)}</span></span></div>")
@@ -317,11 +319,14 @@ static class ExamPage
     /// <summary>What each role decides, as the plain heading its checks are grouped under: a role is a category, so it gets no badge and no colour.</summary>
     internal static readonly Dictionary<string, (string Heading, string Decides)> RoleHeading = new()
     {
-        [P.Roles.Correctness] = ("Correctness checks", "decide whether a try got it right"),
-        [P.Roles.Integrity] = ("Integrity checks", "decide whether a try counts"),
-        [P.Roles.Quality] = ("Quality checks", "preferred, deciding nothing"),
-        [P.Roles.Observation] = ("Observations", "counted, deciding nothing"),
+        [P.Roles.Correctness] = ("Correctness", "decide whether a try got it right"),
+        [P.Roles.Integrity] = ("Integrity", "decide whether a try counts"),
+        [P.Roles.Quality] = ("Quality", "are preferred, deciding nothing"),
+        [P.Roles.Observation] = ("Observations", "are counted, deciding nothing"),
     };
+
+    /// <summary>What a role decides, as a sentence: the heading's title, since the heading is the role alone.</summary>
+    internal static string Decided(string role) => RoleHeading[role] is var (heading, decides) && role == P.Roles.Observation ? $"{heading} {decides}" : $"{RoleHeading[role].Heading} checks {RoleHeading[role].Decides}";
 
     static void Checks(StringBuilder page, P.Exam exam, P.ConfigurationsFile stats)
     {
@@ -334,7 +339,7 @@ static class ExamPage
         foreach (var role in RoleOrder.Where(r => checks.Any(k => k.Role == r)))
         {
             var (heading, decides) = RoleHeading[role];
-            page.Append($"<div class=\"row stage-in{(first ? " first" : "")}\"><span style=\"grid-column:1/-1\"><span class=\"strong\">{heading}</span> <span class=\"soft\">{decides}</span></span></div>");
+            page.Append($"<div class=\"row stage-in{(first ? " first" : "")}\"><span style=\"grid-column:1/-1\"><span class=\"strong\" title=\"{Decided(role)}\">{heading}</span></span></div>");
             first = false;
             foreach (var k in checks.Where(k => k.Role == role))
             {

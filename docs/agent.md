@@ -38,6 +38,9 @@ Follow these rules through every step of this page.
 - **Plan an exam with the shipped skill**, `skills/auspex-exam/`. It
   covers planning with the user, building the files, and proving the checks
   for free before a paid run.
+- **An exam of your own goes in a repository of your own**, never in
+  this clone: `exams/<id>/` and `fixtures/<id>/` at that repository's
+  root, with Auspex run from there. The clone holds the examples.
 - **Don't edit the example exams.** If one needs a change this page does
   not cover, copy it under a new id in `exams/`, so that `git pull` keeps
   working.

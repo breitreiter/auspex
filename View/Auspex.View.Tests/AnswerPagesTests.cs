@@ -73,7 +73,9 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         Assert.DoesNotContain("appearance=\"accent\"", await Get($"/{Exam}/configuration/rewritten"));
         Assert.DoesNotContain("appearance=\"accent\"", html);
         // What the exam is: each check under what its role decides, with no badge for the role.
-        Assert.Contains("Correctness checks decide whether a try got it right", page);
+        // A role heads its checks as one word; what it decides is the heading's title, not text on the page.
+        Assert.Contains("Correctness", page);
+        Assert.DoesNotContain("Correctness checks decide", page);
         Assert.DoesNotContain("tag-live", html);
         // Every row has a box. Any two with tries can be ticked and compared, the baseline named on the others; one with no try has a box that says why it is disabled.
         Assert.Contains("<wa-checkbox size=\"small\" data-pick=\"rewritten\" data-from=\"shipped\"", html);
@@ -201,7 +203,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
             foreach (var heading in new[] { "Scenarios", "Checks held", "Tokens read", "How this is counted" }) Assert.Contains(heading, page);
             Assert.DoesNotContain($"<span class=\"strong\">{AnswersBank.Scenarios.First(s => s != scenario)}</span>", html);
             // Each check auspex compared is a row under its role, the baseline's count on the left and the other's on the right.
-            Assert.Contains("Correctness checks · tries that passed", page);
+            Assert.Contains("Correctness · tries that passed", page);
             foreach (var check in cell["by_check"]!.AsArray())
                 Assert.Matches($"<span class=\"num\">{check!["other_held"]}/{check["other_asked"]}</span>.*?<span class=\"num\">{check["held"]}/{check["asked"]}</span></div>", html);
             Assert.DoesNotContain("<form", html);
@@ -230,7 +232,9 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         Assert.DoesNotContain("<wa-tooltip", html);
         Assert.Contains("<div class=\"sub ra\"><span class=\"strong\">billing</span>", html);
         Assert.Contains("<div class=\"sub ra\"><span class=\"strong\">returns</span>", html);
-        Assert.Contains("Correctness checks decide whether a try got it right", page);
+        // A role heads its checks as one word; what it decides is the heading's title, not text on the page.
+        Assert.Contains("Correctness", page);
+        Assert.DoesNotContain("Correctness checks decide", page);
         Assert.DoesNotContain("<form", html);
         // Every try of it, under the scenario it ran in, each a link to the try; no other configuration's.
         Assert.Contains($"href=\"/{Exam}/try/{bank.Tries["rewritten@returns"]}\"", html);

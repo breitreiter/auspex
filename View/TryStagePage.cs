@@ -51,9 +51,11 @@ static class TryStagePage
         var answers = steps.Count(s => Bank.Str(s["extra"]?["source"]) == "oracle");
         var flagged = points.SelectMany(p => Span(p, ids)).Distinct().Count();
         var about = exam?.Stages.FirstOrDefault(t => t.Id == a.Stage) is { } def ? P.Exam.Describe(def) : null;
-        page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">{(stages.Count > 0 ? $"stage {place} of {stages.Count} · " : "")}try {(a.ById ? "" : E(a.N) + " ")}of {E(name)}</span>")
+        page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">{(stages.Count == 1 ? "the only stage · " : stages.Count > 0 ? $"stage {place} of {stages.Count} · " : "")}try {(a.ById ? "" : E(a.N) + " ")}of {E(name)}</span>")
             .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(a.Stage)}</h1>{Light(Result(a.Stage), a.Status)}</div>")
             .Append(about is null ? "" : $"<p class=\"desc\">{E(about)}</p>").Append("<dl class=\"facts\">")
+            // Where it ran, and how many stages a try has there: a try is one scenario's stages, never the exam's.
+            .Append(a.ById && P.Scenarios.Split(a.Configuration).Scenario is { } ran ? Fact("Scenario", $"{E(ran)} <span class=\"dim\">· {(stages.Count == 1 ? "one stage" : $"{stages.Count} stages")}</span>") : "")
             .Append(Bank.Str(a.Manifest?["started"]) is { Length: > 0 } started ? Fact("Made", E(When(started))) : "")
             .Append(Bank.Str(a.Manifest?["model"]) is { Length: > 0 } model ? Fact("Model", E(model)) : "")
             .Append(exit.Length > 0 && exit != "ok" ? Fact("Ended", $"<span class=\"mono\">{E(exit)}</span>") : "")
