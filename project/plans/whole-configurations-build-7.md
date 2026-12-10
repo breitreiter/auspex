@@ -419,7 +419,7 @@ numbers of Tries; and what the verdict's values become
 (`better_here_worse_there` to `reverses`, kept only for the confirmed
 case).
 
-## Proposed: a baseline the author marks (the user, 2026-12-08)
+## One baseline for an Exam (the user, 2026-12-08 and 2026-12-09)
 
 Reading the working layout, the user found that dropping Live had put
 ancestry where a business comparison had been. "This is worse than what
@@ -436,26 +436,30 @@ never interpreted, so it can filter and cannot be what a number is
 measured against. With whole Configurations there is also seldom one
 thing shipped: a change tried on three agents has three.
 
-**Proposed, not built:**
+**Decided (the user, 2026-12-09), not built: an Exam has exactly one
+baseline.** "Baseline" is flattened to mean the current gold standard,
+however the author defines that for this Exam: the one Configuration to
+beat. An author measuring a server on two agents picks one of the two.
+That says nothing of what ships, and both may ship. It replaces the
+proposal of 2026-12-08 that several could be marked, which left every
+other Configuration to find its own among them (named on each, by the
+tree of `from`, or by a Label, each with a cost).
 
-- **The author marks a baseline** on a Configuration in `exam.json`.
-  It is the author's word about what to measure against, and says
-  nothing of what ships. In no hash, like `note`. More than one may be
-  marked, so each agent can have its own.
-- **Every other Configuration is measured against its baseline** in
-  the report, the Exam page and `compare`'s default, in place of what
-  it was made `from`. `from` goes back to being how a Configuration is
-  written, and can leave the page.
-- **A reader may name another** to measure against, as `compare`
-  already takes any two names.
+- **Every other Configuration is measured against the baseline** in
+  the report, on the Exam page and as `compare`'s default, whatever
+  the two differ in. `from` goes back to being how a Configuration is
+  written.
+- **A reader may name any other pair,** as `compare` already takes two
+  names, and a Prediction names its own `against`. A question inside
+  one agent ("the revised skill on Sonnet against the pinned one on
+  Sonnet") is asked that way, and is no default.
 
-**To settle before building:** how a Configuration finds its baseline
-when several are marked (named on each, or the nearest marked one along
-`from`, or a Label key the baselines differ in, which would be the
-first Label interpreted); what an Exam with none marked does (`from` as
-now, or nothing compared until asked); whether a Prediction's `against`
-defaults to it; the field's name. It moves the report's default
-comparisons, so `configurations/3` with the pairings rule.
+Claude's proposals for the rest, not yet agreed: the mark is one field
+on the Exam (`baseline`, a Configuration's name, in no hash), so there
+cannot be two; an Exam that names none compares nothing by default; a
+Prediction's `against` must be written when it is not the baseline; a
+retired Configuration cannot be the baseline. It moves the report's
+default comparisons, so `configurations/3`.
 
 **The working layout assumes it** (the Design canvas of 2026-12-08): a
 row is two lines, the strips beside the name and, under each strip, one
