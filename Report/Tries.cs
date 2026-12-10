@@ -25,11 +25,20 @@ record Spread(double Min, double Median, double Max);
 /// first's try was higher, lower or tied, the exact two-sided p, and the direction in the report's words: better, worse or same.
 /// Median and OtherMedian are each side's middle try, and Change the first as a fraction above or below the second (0.8 is 80% more;
 /// null when the other's median is zero). They say how far, never whether: the direction and the p are the pairings'. Null on a measure pooled over several settings.
+/// Assessment is the one word a page shows, read from the same pairings: better or worse when confirmed; leans_better or leans_worse when not
+/// confirmed and one side is ahead by at least half of all pairings (12 to 4 of 16, or 8 to 0 with 8 tied); unclear for anything nearer to even.
+/// A lean describes the tries on file and decides nothing: a prediction's outcome goes by confirmed alone.
 /// </summary>
 record Measure(string Direction, int Higher, int Lower, int Tied, int Pairings, double P, bool Confirmed, double? Median = null, double? OtherMedian = null, double? Change = null)
 {
     /// <summary>The smallest p these same values could have given, however they fell between the two sides (Tries.MinP). In no file: what is said from it is.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public double Floor { get; init; } = 1;
+
+    public const string Unclear = "unclear";
+    /// <summary>How far ahead one side must be, as a share of all pairings, to lean: half, a common convention for a large effect. Auspex's own choice.</summary>
+    public const double Lean = 0.5;
+
+    public string Assessment => Direction == "same" || Pairings == 0 ? Unclear : Confirmed ? Direction : Math.Abs(Higher - Lower) >= Lean * Pairings ? $"leans_{Direction}" : Unclear;
 }
 
 /// <summary>A correctness check that did not hold in a stage: in how many counted tries, and the reason the first of them gave, with that try's id.</summary>

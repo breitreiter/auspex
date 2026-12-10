@@ -8,6 +8,15 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **Breaking: every measure carries one word, its `assessment`**, read
+  from its pairings: `better` or `worse` when confirmed, `leans_better`
+  or `leans_worse` when not confirmed and one side is ahead by at least
+  half of all pairings, `unclear` for anything nearer to even. A lean
+  describes the tries on file and decides nothing; a Prediction's
+  outcome still goes by confirmed alone. `compare` and `coverage` answer
+  as `answer/3` (coverage names the `baseline`), and `list --json` as
+  `list/2` (each Exam names its `baseline`). Nothing was removed from
+  either.
 - **Breaking: an Exam names one baseline, and `from` no longer says what
   is compared.** `"baseline": "<name>"` in `exam.json` names the one
   Configuration every other is compared with by default: in the report,

@@ -35,7 +35,7 @@ public class AnswersTests
         // The other defaults to what the first was made from.
         var answer = Answers.Compare(repo.Root, exam, "rewritten", null, null, null);
 
-        Assert.Equal(("answer/2", "rewritten", "shipped", "better_here_worse_there", null), (answer.Schema, answer.Configuration, answer.Against, answer.Verdict, answer.Confirmed));
+        Assert.Equal(("answer/3", "rewritten", "shipped", "better_here_worse_there", null), (answer.Schema, answer.Configuration, answer.Against, answer.Verdict, answer.Confirmed));
         Assert.Null(answer.Scenario);
         Assert.Null(answer.ReadAsOne);
         Assert.Contains("better here, worse there", answer.Sentence);
@@ -150,7 +150,7 @@ public class AnswersTests
 
         // As written: the configuration's name with its scenario beside it.
         var json = System.Text.Json.Nodes.JsonNode.Parse(Scenarios.Json(coverage, Verbs.AnswerJson))!;
-        Assert.Equal(("answer/2", "terse-two", "returns"), (json["schema"]!.GetValue<string>(), json["configurations"]![7]!["configuration"]!.GetValue<string>(), json["configurations"]![7]!["scenario"]!.GetValue<string>()));
+        Assert.Equal(("answer/3", "terse-two", "returns"), (json["schema"]!.GetValue<string>(), json["configurations"]![7]!["configuration"]!.GetValue<string>(), json["configurations"]![7]!["scenario"]!.GetValue<string>()));
         Assert.DoesNotMatch("scenario%3D|scenario=[^\"&]*,", json.ToJsonString());
     }
 

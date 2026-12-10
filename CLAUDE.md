@@ -144,7 +144,7 @@ in the order the verbs run them. Every file is one concern:
 | file | holds |
 |---|---|
 | `Program.cs` | flag parsing and verb dispatch; `AuspexException` is a user-facing failure; what proctor 0.3 had and this has not (`--arm`, `--tasks`, `--live`, `baseline`, `resume`) refused with what replaces each |
-| `Verbs.cs` | one method per verb: `list`, `run`, `build`, `grade`, `friction`, `report`, `compare`, `coverage`, `predict`, `retire`, `keep`, `publish`; which configurations `--configuration`, `--label` and `--scenario` select (`Verbs.Selected`, `ForRun`); `list --json` (`list/1`); the earlier report moved aside |
+| `Verbs.cs` | one method per verb: `list`, `run`, `build`, `grade`, `friction`, `report`, `compare`, `coverage`, `predict`, `retire`, `keep`, `publish`; which configurations `--configuration`, `--label` and `--scenario` select (`Verbs.Selected`, `ForRun`); `list --json` (`list/2`); the earlier report moved aside |
 | `Exam/Layout.cs` | paths and file names, nothing else |
 | `Exam/Exam.cs` | `auspex.json` (the host binary and its config, `HarborConfig`), `exam.json` (attempts, stages, the `nb` block with the runner and mounts, hooks, grading), the program template: records, loading, validation (`Problem` = file, field, message); the earlier shape refused with what each part becomes; the merged check set and expect block per stage; the stages of a unit's scenario (`StagesOf`); the exam's hash and each stage's own hash; `axes` and `exclude` refused with what each becomes |
 | `Exam/Scenarios.cs` | an Exam's `scenarios` (`project/plans/whole-configurations-build-5.md`): each a Fixture and its Stages, expanded at load into what the rest of the code reads until slice 6, a reserved Axis named `scenario`, first, with each Stage applying where it holds its own. So a unit's key inside is `scenario=<id>,<the Configuration's key>` and no file or answer carries it: `Split` and `Unit` are the two that know, `Reader` reads a key from a file (with its `scenario`, or a key from before Scenarios by the one term whose Axis is gone and whose Value is a Scenario's id), `Json` writes a report or an answer with the two apart, `Tell` gives a script `AUSPEX_CONFIGURATION` and `AUSPEX_SCENARIO`; the refusals of a Value's `fixture` and a Stage's `when` |
@@ -201,7 +201,7 @@ in the order the verbs run them. Every file is one concern:
 | `Report/Tries.cs` | a configuration's tries as the unit: per try the correctness checks held and the flagged steps, per stage and per check the tallies, what recurs in friction (`friction-rollup/1`); Mann–Whitney exact (`MannWhitneyP`) and the smallest p two counts of tries allow (`MinP`) |
 | `Report/Configurations.cs` | the report (`stats.json` as `configurations/3`, `summary.md`): each configuration in each scenario, the labels they carry (`LabelCounts`), the judges whose verdicts the tries hold, and `Compare`, the one place a configuration is compared with another (Mann–Whitney in each scenario, van Elteren across them, "better here, worse there" when they disagree) |
 | `Report/PredictionOutcomes.cs` | how each change a prediction expects came out against the tries, as a sentence, a miss as plainly as a hit; `post hoc` when tries were made before it was written, and whether the standard moved since |
-| `Report/Answers.cs` | `compare` and `coverage`: what Auspex answers an agent, as JSON (`answer/2`), from `Configurations.Compare` and the bank; `CompareLabelled`, each configuration carrying a label against the exam's baseline; an answer's cautions, its tries' addresses and its `as_of`. Auspex does no decision support (`project/plans/axes.md`, decision 17): these recommend nothing |
+| `Report/Answers.cs` | `compare` and `coverage`: what Auspex answers an agent, as JSON (`answer/3`), from `Configurations.Compare` and the bank; `CompareLabelled`, each configuration carrying a label against the exam's baseline; an answer's cautions, its tries' addresses and its `as_of`. Auspex does no decision support (`project/plans/axes.md`, decision 17): these recommend nothing |
 | `exams/smoke/` | Auspex's own exam: every stage scripts nb's Mock provider; two configurations (`a`, and `b`, which lays files over the checkout), configuration and try hooks |
 | `exams/code-change/` | the first real exam: three changes in three repositories (three Scenarios, each a Fixture and its one Stage), acceptance tests, reference solutions; five assistants through Harbor (nb, Qwen Code, Claude Code on Haiku and on Sonnet, Codex), each named in each repository |
 | `exams/gate/` | the deterministic gate: nb on Mock bare and through Harbor (two configurations, `nb-bare` and `nb-harbor`), five stages; `GateTests` (with `AUSPEX_GATE`) asserts they agree |
@@ -532,6 +532,12 @@ The directories are for reading, not for namespaces: everything is
   ceiling most tries hold the same checks, and four against four may be able
   to reach no p under 0.05 however they fall. "Cannot confirm" in the report,
   a prediction's outcome and `compare`'s `power` and cells go by that.
+- **A measure carries one word, its assessment** (the user, 2026-12-09; `Measure.Assessment`, written with every
+  Measure in `answer/3` and `configurations/3`): `better` or `worse` when confirmed, `leans_better` or `leans_worse`
+  when not confirmed and one side is ahead by at least half of all pairings (`Measure.Lean`, Auspex's own threshold),
+  `unclear` otherwise. It is read from the pairings the p is read from, so a page shows the word and each side's
+  median and no percentage (`change` stays in the files and can point the other way). A lean decides nothing: a
+  Prediction's outcome goes by confirmed alone. To be looked at: a sixth state for too few Tries to say.
 - **Every id in the report carries a sentence.** `description` is the one
   key in a check spec that is not a check (`Checks.Description`); a script
   check must declare one, a built-in derives one from its fields
@@ -837,10 +843,10 @@ The directories are for reading, not for namespaces: everything is
   slice 7 a review found none left as a concept, and the gate was bending ordinary sentences, so it was removed
   (it is in git history). The vocabulary table above is the rule: for the things it names, use its words. Sample,
   batch, suite and the like are plain English wherever they mean something else, and a comparison's `cell` (one
-  Scenario of a comparison, `answer/2`) is its own word.
+  Scenario of a comparison, `answer/3`) is its own word.
 - **Built to be built on** (`project/plans/remix.md`, 2026-11-27). Other people's code stands beside Auspex: it reads
   the files and calls the commands. Four rules keep what is built ready for that, before anything is promised: a new
-  file a person or a program may read carries a schema name and number (`answer/2`, `configurations/3`); a new verb can give
+  file a person or a program may read carries a schema name and number (`answer/3`, `configurations/3`); a new verb can give
   its answer as JSON and says what its exit codes mean; nothing new under `exams/` or `fixtures/` means something on
   this machine only (that belongs in `auspex.json`); and no new branch on `harbor.engine` outside `Run/Harbor.cs`,
   `Harbor/Compile.cs` and `Exam/Exam.cs`'s `HarborConfig`. The one engine is rootless podman on Arch and Ubuntu.

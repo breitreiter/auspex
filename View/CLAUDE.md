@@ -59,7 +59,7 @@ holding `bank/` and `exams/`.
   handler. No development mode (`project/workbench.md`, "Packaging").
   `?format=json` (`project/plans/share-link.md`) answers Auspex's own JSON
   through the same gate: an exam's `configurations/2` (`Measured.Stats`),
-  a comparison's and coverage's `answer/2`, serialized with the CLI's
+  a comparison's and coverage's `answer/3`, serialized with the CLI's
   `Verbs.AnswerJson`; a refusal is Auspex's words as text (422); a page with
   no schema yet (a configuration, a try, a stage) says where the exam's is
   (404). Run locally, a request carrying the start's token and

@@ -80,7 +80,12 @@ configuration that changes one and not the others, which may not exist.
    and where it was worse. Do not net them out.
 5. **"Not confirmed" and "the same" are not "no effect".** Read `power`.
    With few tries nothing but a landslide can be confirmed, and then the
-   answer says nothing either way.
+   answer says nothing either way. Each measure's `assessment` is
+   auspex's one word for it: `better` or `worse` only when confirmed,
+   `leans_better` or `leans_worse` when most pairings of tries go one
+   way without being confirmed, `unclear` otherwise. Pass a lean on as a
+   lean: it describes the tries made so far and more tries can reverse
+   it.
 6. **Pass on every caution that bears on what you say** (`cautions`,
    `timing`). If the two configurations differ in several things, you
    cannot say which one did it. If their tries started from different

@@ -388,9 +388,13 @@ Comparison page the middle column is the word alone. `qwen-revised`
 against `qwen`, 15 cells: 2 worse, 6 leans worse, 7 unclear, where
 before 13 said unclear.
 
-For Auspex to give, since the viewer computes nothing: per measure in
-each cell, the tally (higher, lower, tied) and the word. That is a
-change to `answer/2` and `configurations/2`.
+**Built in Auspex (2026-12-09).** A Measure already carried its tally
+(`higher`, `lower`, `tied`, `pairings`). It now carries the word too,
+`assessment` (`Measure.Assessment`, the threshold `Measure.Lean`), in
+`answer/3` and `configurations/3`. On `agent-onboarding` it gives what
+the canvas shows: 2 worse, 6 leans worse, 7 unclear. `list --json` is
+`list/2` and names the baseline, as coverage's answer does. The pages
+do not show the word yet.
 
 **To investigate (the user): a sixth state, "needs data".** "Unclear"
 covers two things: the Tries are there and come out even, and there are

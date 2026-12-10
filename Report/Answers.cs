@@ -50,7 +50,7 @@ record Timing(string? First, string? Last, string? AgainstFirst, string? Against
 record Power(bool CouldConfirm, double SmallestP, string Note);
 
 /// <summary>
-/// `auspex compare` (answer/2): one configuration against another, by name. Differs is what the two say differently,
+/// `auspex compare` (answer/3): one configuration against another, by name. Differs is what the two say differently,
 /// from their definitions; a cell says where their starting workspaces differed. Scenario is set when the comparison was
 /// held to one. Verdict is the one reading there is; Confirmed is absent when there is none.
 /// </summary>
@@ -58,19 +58,19 @@ record ComparisonAnswer(string Schema, string Exam, string AsOf, string Address,
     string Verdict, bool? Confirmed, string Sentence, List<CellAnswer> Cells, Pooled? ReadAsOne, List<string> NotRun, Power? Power, Timing Timing,
     List<string> Cautions, List<string> OtherComparisons, int TriesSince, string Methods, List<PredictionReport>? Predictions = null);
 
-/// <summary>`auspex compare --label` (answer/2): each configuration carrying the label against the exam's baseline. The label only selects; no number is taken across the answers.</summary>
+/// <summary>`auspex compare --label` (answer/3): each configuration carrying the label against the exam's baseline. The label only selects; no number is taken across the answers.</summary>
 record ComparisonsAnswer(string Schema, string Exam, List<string> Label, List<ComparisonAnswer> Comparisons, List<string> NotCompared);
 
 /// <summary>One configuration in one scenario as `coverage` lists it: what it was made from, its labels, what it says, and its tries.</summary>
 record CoverageRow(string Configuration, string? Scenario, string? From, Dictionary<string, List<string>> Labels, string Says, int Tries, int Wanted, int Lost, int Stale,
     string? First, string? Last, double? DaysSinceLast, BuiltEntry? Built, string Address, int NotGraded = 0, RetiredMark? Retired = null);
 
-/// <summary>`auspex coverage` (answer/2): the exam's configurations by scenario with the tries each has, and each label key with its values and how many configurations carry each.</summary>
-record CoverageAnswer(string Schema, string Exam, string AsOf, string Address, List<CoverageRow> Configurations, Dictionary<string, Dictionary<string, int>> Labels, int Stale, string Methods);
+/// <summary>`auspex coverage` (answer/3): the exam's configurations by scenario with the tries each has, and each label key with its values and how many configurations carry each.</summary>
+record CoverageAnswer(string Schema, string Exam, string AsOf, string Address, List<CoverageRow> Configurations, Dictionary<string, Dictionary<string, int>> Labels, int Stale, string Methods, string? Baseline = null);
 
 static class Answers
 {
-    public const string Schema = "answer/2";
+    public const string Schema = "answer/3";
     const double Alpha = 0.05;
 
     /// <summary>When a try was made, from its id (yyyyMMdd-HHmm-xxxx, UTC): the one time every try carries without opening it.</summary>
@@ -233,6 +233,7 @@ static class Answers
             + "friction is flagged steps a try by label: " + string.Join("; ", Friction.LabelDefs.Select(l => $"{l.Name}, {l.Describes}")) + ". "
             + "In a measure, median and other_median are each side's median over its tries and change is the first less the second, as a share of the second (0.29 is 29% more); "
             + "direction is better or worse by the measure's own sense (more checks held is better; more flagged steps, tool calls, tokens or time is worse), and for a check with no preferred answer better only means more often. "
+            + "assessment is the one word for a measure, read from its pairings (higher, lower, tied): better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; unclear for anything nearer to even. A lean describes the tries on file and is no finding. "
             + "A prediction's direction is what its author expected (more or less) and its measure reads like any other. "
             + "start_not_compared in a cell is why the two sides' starts could not be held against each other (a try made before starts were recorded, or a side with several), which is not a finding that they were the same. "
             + "An address opens the same thing in the viewer; path is its directory under the repository root. Nothing here recommends anything.",
@@ -277,7 +278,7 @@ static class Answers
             + "and labels at the top counts the configurations carrying each value, where a mistyped label shows as a value of one. "
             + "built is what `auspex build` measured it to add, change and remove in the starting workspace against what it was made from, absent when not built since either last changed. "
             + "retired on a configuration says it gets no new tries; the ones it has are still counted. "
-            + "stale counts tries that no longer match what the exam is now; they are in no number. An address opens the same thing in the viewer. Nothing here recommends anything.");
+            + "stale counts tries that no longer match what the exam is now; they are in no number. An address opens the same thing in the viewer. Nothing here recommends anything.", exam.Baseline);
     }
 
     static string P(double p) => p < 0.001 ? "<0.001" : p.ToString("0.###", CultureInfo.InvariantCulture);

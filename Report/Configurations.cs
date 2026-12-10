@@ -97,7 +97,7 @@ static class Configurations
             + "Where more than one scenario was compared they are also read as one, by the van Elteren test: a try is ranked only against tries made in the same scenario, "
             + "so the scenarios may differ from each other without that counting as a difference between the configurations. Reading them as one assumes the difference is the same kind of thing in each; the scenarios are always shown. "
             + "Where the scenarios point different ways the comparison is better here, worse there, and they are not read as one. "
-            + "A difference is confirmed at p < 0.05. A configuration with no counted try is not run, never no change. "
+            + "A difference is confirmed at p < 0.05. Each measure also carries one word, its assessment, read from the same pairings: better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; unclear for anything nearer to even. A lean describes the tries on file and is no finding. A configuration with no counted try is not run, never no change. "
             + "A label is what its author typed, for finding a configuration; no number is worked out from one. "
             + "A try in which a stage did not run is lost and is in no number; a try with a stage that failed a validity check is listed and not counted.";
         return (new ConfigurationsFile(Schema, exam.Id, exam.Chained, exam.Scenarios, LabelCounts(exam),

@@ -172,7 +172,7 @@ public class ConfigurationRunTests
         Assert.Contains("5 tries made: 5 whole", Run(repo));
         Assert.Contains("nothing to make", Run(repo, configuration: "shipped"));
 
-        // The list, as an agent reads it (list/1): each configuration with what it was made from, its labels, what it says, and its tries.
+        // The list, as an agent reads it (list/2): each configuration with what it was made from, its labels, what it says, and its tries.
         var listed = Verbs.Listed(repo.Root, repo.LoadExam("smoke"));
         Assert.Equal(["shipped", "shipped-terse", "rewritten", "rewritten-terse"], listed.Configurations.Select(c => c.Name));
         var terse = listed.Configurations[3];
@@ -184,7 +184,7 @@ public class ConfigurationRunTests
         Assert.Equal(new Dictionary<string, int> { ["rewritten"] = 2, ["shipped"] = 2 }, listed.Labels["docs"]);
         Assert.Equal(["read", "write"], listed.Stages);
         var json = JsonNode.Parse(Scenarios.Json(new ListAnswer(ListAnswer.SchemaName, [listed]), Verbs.AnswerJson))!;
-        Assert.Equal(("list/1", "shipped"), (json["schema"]!.GetValue<string>(), json["exams"]![0]!["configurations"]![1]!["from"]!.GetValue<string>()));
+        Assert.Equal(("list/2", "shipped"), (json["schema"]!.GetValue<string>(), json["exams"]![0]!["configurations"]![1]!["from"]!.GetValue<string>()));
 
         Assert.Contains("one or the other", Assert.Throws<AuspexException>(() => Run(repo, ["docs=rewritten"], "shipped")).Message);
         Assert.Contains("has no such configuration (shipped, shipped-terse, rewritten, rewritten-terse)", Assert.Throws<AuspexException>(() => Run(repo, configuration: "docs=shipped")).Message);

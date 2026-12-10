@@ -1,14 +1,14 @@
 namespace Auspex;
 
 /// <summary>One method per verb. Each loads what it needs, prints, and returns the exit code.</summary>
-/// <summary>`auspex list --json` (list/1): the exams, each with its scenarios, its configurations and the labels they carry.</summary>
+/// <summary>`auspex list --json` (list/2): the exams, each with its scenarios, its configurations and the labels they carry.</summary>
 record ListAnswer(string Schema, List<ListedExam> Exams)
 {
-    public const string SchemaName = "list/1";
+    public const string SchemaName = "list/2";
 }
 
 /// <summary>Stages is set in an exam with one scenario, which has no name; otherwise each scenario lists its own.</summary>
-record ListedExam(string Id, string? Description, int Tries, bool Chained, List<Scenario> Scenarios, List<string>? Stages, List<ListedConfiguration> Configurations, Dictionary<string, Dictionary<string, int>> Labels);
+record ListedExam(string Id, string? Description, int Tries, bool Chained, List<Scenario> Scenarios, List<string>? Stages, List<ListedConfiguration> Configurations, Dictionary<string, Dictionary<string, int>> Labels, string? Baseline = null);
 
 /// <summary>Says is derived from the definition; Note, Why and Labels are what the author typed.</summary>
 record ListedConfiguration(string Name, string? From, Dictionary<string, List<string>> Labels, string Says, string? Note, string? Why, RetiredMark? Retired, List<ListedTries> Tries);
@@ -73,7 +73,7 @@ static class Verbs
             retired.GetValueOrDefault(w.Name), set.Named(w.Name).Select(c => new ListedTries(c.Scenario,
                 bank.Where(a => a.Configuration == c.Key && a.Counts && Bank.Stale(exam, a) is null).Select(a => a.Try).Distinct().Count(), exam.Tries,
                 bank.Where(a => a.Configuration == c.Key && Bank.Stale(exam, a) is not null).Select(a => a.Try).Distinct().Count(), standing.GetValueOrDefault(c.Key))).ToList())).ToList(),
-            Configurations.LabelCounts(exam));
+            Configurations.LabelCounts(exam), exam.Baseline);
     }
 
     /// <summary>The practice tries among some stages, as a phrase: "2 practice tries (a/3, b/3)", each with its try's id when asked; null when there are none.</summary>
@@ -137,7 +137,7 @@ static class Verbs
     }
 
     /// <summary>
-    /// One configuration against another, as JSON on standard output (answer/2): what an agent quotes when it answers for
+    /// One configuration against another, as JSON on standard output (answer/3): what an agent quotes when it answers for
     /// a person. The other defaults to the exam's baseline. With --label in place of a name, each configuration
     /// so labelled against the baseline, as a list of answers.
     /// </summary>

@@ -103,7 +103,7 @@ configurations as one value on every axis. `auspex list <exam>` refuses
 | `AUSPEX_AXIS_<NAME>`, `{{axis.<name>}}` | a parameter the configuration sets (`AUSPEX_PARAM_<NAME>`, `{{param.NAME}}`), or its name (`AUSPEX_CONFIGURATION`) |
 | a check's `"when": "docs = none"` | `"when": "configuration = no-docs"` |
 | `combinations.json` | `built.json`: each configuration against the one it was made `from` |
-| `answer/1`, `configurations/1` | `answer/2`, `configurations/2` |
+| `answer/1`, `configurations/1` | `answer/3`, `configurations/3` |
 
 **The tries already made are kept.** List on each configuration the key
 it had (`"was": ["docs=restructure,assistant=sonnet"]`) and a try filed

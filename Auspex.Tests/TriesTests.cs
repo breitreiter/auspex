@@ -6,6 +6,27 @@ namespace Auspex.Tests;
 /// <summary>What the report counts: tries as the unit, a configuration against the one it was made from by Mann–Whitney, and what recurs in friction.</summary>
 public class TriesTests
 {
+    [Theory]
+    // Tokens, where fewer is better; each side four tries, so sixteen pairings.
+    [InlineData(new double[] { 5, 6, 7, 8 }, new double[] { 1, 2, 3, 4 }, false, "worse")]              // 16 higher: confirmed
+    [InlineData(new double[] { 1, 2, 3, 4 }, new double[] { 5, 6, 7, 8 }, false, "better")]
+    [InlineData(new double[] { 3, 6, 7, 8 }, new double[] { 1, 2, 4, 5 }, false, "leans_worse")]        // 14 higher, 2 lower: not confirmed, ahead by 12
+    [InlineData(new double[] { 2, 5, 7, 8 }, new double[] { 1, 3, 4, 6 }, false, "leans_worse")]        // 12 higher, 4 lower: ahead by exactly half
+    [InlineData(new double[] { 2, 4, 7, 8 }, new double[] { 1, 3, 5, 6 }, false, "unclear")]            // 11 higher, 5 lower
+    [InlineData(new double[] { 0, 0, 5, 24 }, new double[] { 0, 0, 0, 0 }, false, "leans_worse")]       // 8 higher, 0 lower, 8 tied
+    [InlineData(new double[] { 1, 1, 1, 0 }, new double[] { 1, 1, 1, 1 }, true, "unclear")]             // 0 higher, 4 lower, 12 tied
+    [InlineData(new double[] { 1, 1, 1, 1 }, new double[] { 1, 1, 1, 1 }, true, "unclear")]             // the same
+    // Checks held, where more is better.
+    [InlineData(new double[] { 3, 4, 4, 4 }, new double[] { 1, 2, 2, 3 }, true, "leans_better")]
+    public void AMeasure_CarriesOneWord_ReadFromItsPairings(double[] mine, double[] theirs, bool higherIsBetter, string word)
+    {
+        var measure = Tries.Compare([.. mine], [.. theirs], higherIsBetter);
+        Assert.Equal(word, measure.Assessment);
+        Assert.Equal(mine.Length * theirs.Length, measure.Higher + measure.Lower + measure.Tied);
+        // The word is written with the measure, so the viewer and an agent read it and never work it out.
+        Assert.Equal(word, System.Text.Json.Nodes.JsonNode.Parse(System.Text.Json.JsonSerializer.Serialize(measure, Exam.JsonOptions))!["assessment"]!.GetValue<string>());
+    }
+
     [Fact]
     public void MannWhitney_IsExact_AndSaysWhichCountsOfTriesCanConfirm()
     {

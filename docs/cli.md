@@ -14,7 +14,7 @@ auspex setup                 # providers and keys, one job at a time (interactiv
 auspex setup --check         # what is set up, in plain lines for you or your coding agent; --probe repeats each key check
 auspex list [exam]           # validate; the exam's scenarios, its configurations with what each says and the labels they carry, and each one's current tries against those wanted
 auspex list --label kind=bugfix   # only the exams carrying that label
-auspex list <exam> --json    # the same as JSON (list/1), for an agent
+auspex list <exam> --json    # the same as JSON (list/2), for an agent
 auspex run <exam>            # make the tries the exam lacks: of every configuration not retired, in every scenario
 auspex run <exam> --configuration <name>   # only that configuration
 auspex run <exam> --label change=terse   # only the configurations carrying that label
@@ -31,7 +31,7 @@ auspex grade <exam> --configuration <name>   # only those tries (also --label); 
 auspex friction <exam>       # friction.json beside each stage's trajectory again: where it paid a cost the stage did not ask for; rules only, no model, no key (grade runs them already)
 auspex friction <exam> --reader haiku   # a chat judge from auspex.json reads each stage too; one model call per stage, kept beside it and reused (--rejudge asks again)
 auspex report <exam>         # reports/<exam>/explore/{results.jsonl,stats.json,friction.json,summary.md}, stamped with what they were built from
-auspex compare <exam> <configuration>   # JSON (answer/2): that configuration against the exam's baseline
+auspex compare <exam> <configuration>   # JSON (answer/3): that configuration against the exam's baseline
 auspex compare <exam> <one> <other>     # JSON: one configuration against another
 auspex compare <exam> --label change=terse   # JSON: each configuration so labelled against the baseline, as a list of answers
 auspex coverage <exam>       # JSON: every configuration in every scenario, with the tries it has
@@ -425,11 +425,18 @@ In an Exam that names no baseline nothing is compared until you ask:
 `compare`, `coverage` and `list --json` answer as JSON, for an agent
 that is answering a person.
 
-- **`auspex compare <exam> <one> [<other>]`** (`"schema": "answer/2"`):
+- **`auspex compare <exam> <one> [<other>]`** (`"schema": "answer/3"`):
   one Configuration against another, the other defaulting to the
   Exam's baseline. It says what was found, in which Scenarios,
   what was not run, when the tries were made, what so few tries could
-  have shown, and any caution that goes with the answer. `differs` is
+  have shown, and any caution that goes with the answer. Each measure
+  in a cell carries its pairings (`higher`, `lower`, `tied`: every try
+  of the one set beside every try of the other) and one word read from
+  them, its `assessment`: `better` or `worse` when confirmed;
+  `leans_better` or `leans_worse` when not confirmed and one side is
+  ahead by at least half of all pairings (12 to 4 of 16, or 8 to 0 with
+  8 tied); `unclear` for anything nearer to even. A lean describes the
+  tries on file and is no finding. `differs` is
   what the two say differently, read from their definitions ("model:
   claude-sonnet-5-5 against qwen3-coder-next", "DOCS: values/docs/restructure
   against not set");
@@ -442,12 +449,12 @@ that is answering a person.
   answers. The label only selects. There is no number across the
   answers: "did it help on all three agents" is three answers, read
   together by whoever asked.
-- **`auspex coverage <exam>`** (`answer/2`): every Configuration in
+- **`auspex coverage <exam>`** (`answer/3`): every Configuration in
   every Scenario with the tries it has, what it was made `from`, its
   labels, and what `build` measured it to change. The list knows only
   what exists: "did we try it on Qwen" is a filter on labels, and a
   Configuration nobody wrote is not a gap it can show.
-- **`auspex list <exam> --json`** (`list/1`): the Exam's Scenarios and
+- **`auspex list <exam> --json`** (`list/2`): the Exam's `baseline`, its Scenarios and
   Configurations as declared, each with `says`, what it says in words,
   which is derived from its definition and never typed.
 
