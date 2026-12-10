@@ -331,6 +331,26 @@ The page no longer needs the baseline mark. Still on it: the
 Predictions that name the Configuration, which are comparisons by
 nature.
 
+## Coverage, folded into the Exam page (the user, 2026-12-09)
+
+The viewer gets no Coverage page. The agreed Exam page already lists
+every Configuration with the Tries it has, and what Coverage had beyond
+that goes onto it; `auspex coverage` stays as the agent's JSON. On the
+canvas's Exam artboard:
+
+- **A row's count is Tries made against Tries wanted:** "4 tries" when
+  it has them all, "2 of 4 tries" when some are owed, "not run yet" at
+  none.
+- **After it, that Configuration's Stale Tries** in the Scenario shown,
+  as a link to them ("4 stale").
+- **At the top, the Exam's Stale Tries** as a fact, with one line on
+  what Stale means and that they are counted in nothing on the page.
+
+Lost with the page: every Scenario at once, since the Exam page shows
+one by its select. Shown nowhere yet: lost, Kept and Practice Tries.
+Owed in the build: the Stale count for the whole Exam and a page the
+"stale" links open.
+
 ## Proposed: a comparison summarized by its pairings (2026-12-08)
 
 Proposed by Claude at the user's asking, and put here as the proposed
