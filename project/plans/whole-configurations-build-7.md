@@ -321,6 +321,15 @@ with the Checks it failed; Checks are grouped by role with a column for
 each Scenario; Friction is unrolled; the Tries are grouped by Scenario;
 "Made of" is gone.
 
+**No comparison on this page** (the user, 2026-12-09, asked how a
+Configuration would find its baseline among several). It is a report on
+how this one Configuration did, and the Comparison page is where two
+are compared. So the baseline left the top and the comparison word left
+Results, which now gives the typical Try and the lowest and highest.
+The page no longer needs the baseline mark. Still on it: the
+Predictions that name the Configuration, which are comparisons by
+nature.
+
 ## Proposed: a comparison summarized by its pairings (2026-12-08)
 
 Proposed by Claude at the user's asking, and put here as the proposed
