@@ -230,7 +230,11 @@ to bottom:
 - **Stages.** A group heading is the Scenario's name and the word
   "scenario" in the description grey; the Scenario's description is not
   repeated there.
-- **Checks** and **How this is counted** are as built.
+- **Checks** have no role badge (the user, 2026-12-09): they are always
+  grouped by role under a plain heading that says what the role decides
+  ("Correctness checks decide whether a run got it right"). Colour is
+  kept for what can be clicked and for good and bad outcomes, on every
+  page. **How this is counted** is as built.
 - **The helper text** of Scenarios, Configurations, Predictions and
   Stages is the user's own wording, on the canvas; it is copied from
   there, not rewritten.
@@ -267,7 +271,8 @@ and between them the right side's change against the left ("unclear:
 +6%", or "better" and "worse" in colour when confirmed). No strips:
 each side gives its median and its lowest to highest run. Under each
 Scenario are its run counts, the five metrics, and the runs that passed
-each Check on each side. The text at the top is a row of facts and "How
+each Check on each side, grouped by role under plain headings as on
+the Exam page. The text at the top is a row of facts and "How
 this is counted" is a link. Open there: how the Scenarios lean when
 nothing is confirmed (the pairings tally below would say), and
 "confirmed differences" as a count, which the report does not give
