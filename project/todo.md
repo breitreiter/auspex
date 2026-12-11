@@ -9,6 +9,158 @@ created: 2026-09-17
 Small things worth doing that are not worth a plan. An entry here is a
 reminder with enough context to start from, not a design.
 
+## The queue (grouped 2026-12-10)
+
+Every open issue and every entry below, sorted into chunks to take one
+at a time. An entry is named by its heading here, an issue by its number,
+and "Camunda n" is an item of the last section. Cross a line off when it
+is done; the entry itself stays where it is. The order is a proposal.
+
+**1. A broken environment is graded as the agent's failure.** Wrong
+numbers, so first.
+- [x] #23: an agent that commits is graded as having changed nothing
+  (2026-12-10; a Try already made that way stays wrong until made again)
+- [x] Camunda 13 and 16: a service that never started gives a whole Try
+  (2026-12-10: fixed modes in compile; `image.ready` loses the Try)
+- [x] Camunda 10: `ready` for a Fixture's services (2026-12-10,
+  `image.ready`). Left: `tern-shop` and
+  `stub` name none, since naming one stales their Tries
+- [x] a Check that broke, or a provider that failed mid-work: does it
+  count against the agent (2026-12-10, the user: an errored correctness
+  Check leaves the Stage undecided, its Try uncounted and flagged;
+  `agent_error` Tries are counted and said). Left: reading each
+  vendor's log for a provider error and losing the Try, as nb does; the
+  viewer shows "not counted" with the reason and none of the flags
+- [ ] "What an interrupted Harbor trial leaves in the engine"
+- [x] to check: `predictions/` in the Checks' container (it was there; a Prediction's JSON is left out of a compiled task now)
+
+**2. Changing an Exam without losing paid Tries.**
+- [ ] Camunda 20: a `.md` beside the Exam outdates script Checks
+- [ ] "Rewording a Check should not make its Tries ungraded"
+- [ ] Camunda 18: renaming a Configuration that has Tries
+- [ ] "`grade` takes Harbor's regrade", with "Back-fill a check that
+  needs the workspace"
+- [ ] "Grade the auspex-on-proctor exams with the auspex they were shown"
+- [ ] "Retry a stage that did not run, in place"; "A freeze for an exam
+  and setup worth protecting"
+- [ ] to confirm and close: #21 and "Adding an axis should not stale the
+  tries already made" (whole Configurations, the Stop and `keep`); "A
+  fixture's services are in no hash" (`fixture.services` is a part now)
+
+**3. What a Check can ask.**
+- [ ] Camunda 4: `tool_args` by kind of call
+- [ ] Camunda 14: a call followed by its result
+- [ ] Camunda 17: a role's Check that only some Stages declare
+- [ ] #8: a Check that waits on another
+- [ ] #1: an answer sorted into a vocabulary, graded against lists
+- [ ] "What checks are for": a proposed Check tried over old Tries; the
+  `tool_calls` window cutting arguments
+- [ ] judges: "Ids in the judge's material", "Find out why glm's
+  multi-line diff quotes fail", "Try more open models as the judge"
+
+**4. What a comparison can say.**
+- [ ] Camunda 5: a Prediction of "no change", and a word for "no
+  difference seen"; the sixth state for too few Tries (`CLAUDE.md`)
+- [ ] "Say which Configuration is strongest across all the Scenarios";
+  one Configuration against itself in another Scenario (build-7)
+- [ ] integrity's own rate ("Four roles for a check")
+- [ ] the statistics findings of the blood rules
+- [ ] "Held-out stages"; "Many variables at once"
+
+**5. Reading Tries: friction, findings, the Analysis.**
+- [ ] Camunda 15: friction that blames the agent for the tool's fault
+  (a `cause`); "Reading the tries for what no check asks" (friction's
+  two jobs, a reader's points counted, a stronger reader)
+- [ ] Camunda 12: one Try read before going wide
+- [ ] the Analysis, not built (last section); an Analysis across Exams
+- [ ] "Deep links to one step": the copy-link control and opening on
+  the fragment (the anchors and the Analysis's citations are built)
+
+**6. What an agent writing an Exam is told** (the skill and the docs;
+mostly prose, cheap).
+- [ ] Camunda 1, 2, 3, 7, 8; the docs halves of 10, 11 and 13
+- [ ] "What a cold agent tripped on in the getting-started guide"
+- [ ] "The skill does not teach the loop of trying a change"; Checks
+  written from the instructions at planning ("Reading the tries…")
+- [ ] "Better names for Predictions"; "A dialog that rewrites an Exam's
+  prose" (waits on chunk 2's rewording)
+- [ ] "Setup has no place for a gateway"; "`auspex init`"
+- [ ] "Docs or memory": the three things to tell an author
+- [ ] the field report moved into `project/learnings/`
+
+**7. The viewer's pages.**
+- [ ] the Exam page's Stages laid out again (build-7); "A better way to
+  show an exam's configurations" (the canvas)
+- [ ] "Review where the viewer uses fixed-pitch type"; "A prediction's
+  change reads in two type faces"; "Four roles are too many to explain"
+- [ ] Kept, uncommitted and started-differently are not shown
+  (`CLAUDE.md`); the Analysis's line on the Exam page
+- [ ] "Deep clean of the every-pair comparison page" (does it survive
+  Axes going?); "The sign-in and key pages want a design pass"
+
+**8. The hosted viewer and what is public.**
+- [ ] `tern-docs` and `agent-onboarding` presentable and working again
+  (the user, 2026-12-10), since they are the two anyone sees. Known:
+  `agent-onboarding`'s 24 Sonnet Tries match nothing
+  (`hook.configuration.setup` moved, so `publish` stops) and 9 Tries
+  are under keys no longer declared; neither Exam's changed
+  Configurations are built against the baseline; `tern-docs`'s
+  Predictions were written under an earlier standard; the Predictions'
+  names ("Better names for Predictions"). Then read every page of both
+  as a stranger would.
+- [ ] "The hosted viewer is a month behind": the redeploy, stopped on
+  `agent-onboarding` (last section); `deploy.sh --root`
+- [ ] "A Playwright walk of the public site before each publish"
+- [ ] "Share by link": the key, its docs
+- [ ] "Replace tern-docs with a showcase that runs on nb and uses the
+  oracle"; "Sample suites that demonstrate the site's thesis"; "Check
+  the site copy's claims"
+- [ ] "A remix recipe: a shared viewer site for your team"
+- deferred until asked for: "User management for the hosted viewer",
+  "More than one viewer on a machine"
+
+**9. The agent's route and what it can reach.**
+- [ ] #9: the record names the model asked for, never the route that
+  answered
+- [ ] "Keep the model's endpoint and key out of the agent's reach"; "One
+  host and one port for an agent's model"
+- [ ] "An agent told to get out"
+- [ ] "Does a pinned vendor agent change behaviour at the same version?"
+- [ ] "A bare gateway hostname does not resolve for a musl agent"; "Drop
+  the pasta AppArmor workaround"
+
+**10. Agents, models and runs to make.**
+- [ ] "Laguna in place of qwen-coder", then pool
+- [ ] a follow-up turn for a vendor's agent (build-7), with "An oracle
+  for vendor arms, the hokey way"
+- [ ] "A confirming run of agent-onboarding on Codex"
+- [ ] `nb-changes`: its loose ends and a Sonnet run; "The viewer's pages
+  are designed; two exams to follow the build"
+
+**11. Shipping.**
+- [ ] "CI for auspex"; "Publish auspex as a dotnet tool"
+- [ ] "A remix doc: building on other OSes"; "The container-engine
+  guides: what is left"
+- [ ] the README's refresh (deferred, 2026-12-10)
+
+**To close or move out, nothing to build.** Done or decided, and still
+here: "Decide the process boundary with nb", "Define the JSON the site
+reads", "The first slice renders one self-contained HTML file", "Pick
+the component library", "A new logo", "Take the hat out", "A
+prediction's date", "A configuration can be retired", "A link to compare
+any two configurations", "exam-authoring still shows the agent the docs",
+"An exam's README", "A refused exam.json", "Sign-in for the viewer", "A
+grade says which judge made it", "Review three calls", "Static export",
+"A home for the analysis" (planned and built). In words and code that
+are gone: "`resume` does not notice a changed agent route", "The wrap-up
+list for 2026-11-01", the three on Modal and a hosted service, "An agent
+arm's bundle reaches a service", "Something above an exam". Thinking
+that is a record, for `project/learnings/`: "Pass rate has no headroom",
+"Specimens for human review" with its cookbook, "The framing", "An
+analyst over the transcripts", "An event table per cell", "A middle
+layer", the three on beats, "Three things a reader does", "What
+`agent-onboarding` found", "Back-fill the competitive research".
+
 ## Decide the process boundary with nb
 
 Auspex can drive nb two ways: spawn `nb` as a subprocess and parse stdout, or
@@ -239,6 +391,7 @@ made, `assets/` and its credit line in `CLAUDE.md` go too.
 **Done** (the user, 2026-11-30): the mark is a minimalist eye of providence,
 finished and in use. What is left is the hat's removal ("Take the hat out of
 the repository", below).
+What the triangle stands for is in `brief.md`, "The mark".
 
 ## Try more open models as the judge (not this weekend)
 
@@ -2277,6 +2430,183 @@ earns its place (a command to copy, a path, a quoted line of output),
 and set names in the body face. The type roles are in
 `View/assets/one.css` (`--t-code`, `.mono`).
 
+## Laguna in place of qwen-coder for shakedowns, and pool as a vendor's agent (the user, 2026-12-09)
+
+Why this is here: qwen-coder struggles with real tasks now, which makes
+it less useful even as the free shakedown model. Poolside's Laguna is the
+candidate to replace it. The model is the interest; their agent, pool,
+is second.
+
+**The model first, and it needs no new code.** nb drives any
+OpenAI-dialect endpoint, so Laguna served on imp behind minrouter is one
+more profile and one more provider entry in `exams/nb.json`. A free
+look: `cli-for-agents` and `nb-changes` on it, against the qwen Tries in
+the Bank.
+
+Read on 2026-12-09 from the model cards, Poolside's docs and its two
+launch posts; nothing was run:
+
+- The weights are open. Laguna XS.2: 33B parameters, 3B active, Apache
+  2.0; 23 GB at q4, 37 GB at q8, 67 GB at bf16. Laguna S 2.1: 118B, 8B
+  active, OpenMDW-1.1; 75 GB at q4, for which Poolside says 128 GB of
+  unified memory and a context of 32K to 64K. So S 2.1 on imp would be a
+  profile that needs the box to itself, as the GLM ones do.
+- It was trained in pool and is not tied to it. Poolside's agent RL ran
+  with their harness inside the loop ("the same carrier we use for agent
+  RL training and evaluation"), and every published benchmark is pool
+  through Harbor. But the model is served as ordinary OpenAI-dialect
+  function calling, and Poolside documents it in Cline, Copilot, Kilo
+  Code, Goose, OpenCode, Pi and Hermes. Nobody publishes a number for it
+  outside pool, so how much it loses under nb is the thing to measure.
+- It wants its earlier thinking sent back ("preserved thinking": prior
+  `reasoning_content` kept in the message history), and "may stop
+  reasoning in follow-up steps" when that is dropped. Whether nb sends a
+  turn's reasoning back over an OpenAI-dialect endpoint was not checked;
+  if it does not, that is a change in nb, and the likeliest reason for
+  Laguna to look worse under nb than it is.
+- The server must know its format: vLLM 0.21 or later with
+  `--tool-call-parser poolside_v1 --reasoning-parser poolside_v1`; for
+  llama.cpp, Poolside's fork (branch `laguna`), with base support still
+  in review upstream (ggml-org/llama.cpp#25165); Ollama has the template
+  in the model. A Strix Halo is in none of Poolside's hardware tables
+  (Apple silicon and NVIDIA only), so imp is untried ground.
+- Poolside runs pool through Harbor for its own benchmarks, so a Harbor
+  agent for pool exists somewhere, most likely Harbor's generic ACP agent
+  with pool's registry entry. That would make the second part below
+  cheaper than written; look there first.
+
+**pool as a vendor's agent, if the model earns it.** Read from pool's
+docs (CLI 1.0.16) and Harbor 0.26.0's installed agents on 2026-12-09;
+nothing was run. About the size of adding Qwen Code, plus one converter.
+
+- Fits as it is: `pool exec -p … -o json --unsafe-auto-allow` (so
+  `denied` is 0 by construction, as for the others); the model through
+  `POOLSIDE_STANDALONE_BASE_URL`, `POOLSIDE_API_KEY` and
+  `POOLSIDE_STANDALONE_MODEL`, which is `agents.<agent>.base_url` and the
+  allowlist; a curl installer into `~/.local/bin`, with a variable that
+  accepts the EULA, so it goes in the image as Codex does.
+- Harbor has no agent for it. Auspex brings its own, as
+  `Harbor/qwen_code_agent.py` is.
+- pool writes no ATIF. Its JSON events (`reasoning`, `thought`,
+  `toolCall`, `toolCallResult`) have to be turned into a trajectory,
+  which is new: until now every agent's ATIF came from Harbor or from nb.
+  This is most of the work. `pool config` names a trajectory directory
+  whose format was not looked at and may be the easier source.
+- The usual places: `Assistant.Vendors` and the model rule in
+  `Exam/Exam.cs`, the import, environment and install in
+  `Harbor/Compile.cs`, a tool map in `Ingest.Kinds`, the setup catalogue,
+  three Scenarios of `conformance`.
+- One rule bends: a vendor's agent takes a bare model of its vendor and
+  `provider` is refused, and pool takes any model. It would be the first
+  vendor's agent whose model is free, which is what makes it runnable on
+  imp at $0.
+- Not known: whether the events carry token counts (without them
+  `core.json` has none and the `tokens` metric is empty); whether the
+  installer takes a version, which the pin needs; what pool reaches at
+  startup besides the model (it checks for updates), under an allowlist
+  of the model's host only; whether it speaks Chat Completions or
+  Responses and asks `/v1/models`, which `fixtures/stub` may not serve.
+- Harbor's generic ACP agent (`harbor/agents/installed/acp.py`) with
+  pool's registry entry is the other route, since pool is an ACP server.
+  The one ACP record measured here (the oracle's bridge,
+  `project/learnings/harbor.md`) was raw JSON-RPC with no token usage;
+  what `acp.py` writes was not checked.
+
+Start, when it is time: Laguna on imp under nb. Then, only if pool
+itself is the question, `pool exec -o json` against that endpoint and a
+read of what the event stream and the trajectory directory hold.
+
+## A home for the analysis beside the report: exploratory design
+
+Planned on 2026-12-10: `project/plans/analysis.md` takes this up and says
+which of the questions below it settles and which it leaves.
+
+Pinned by the user 2026-12-09. Exploratory design work, nothing to build
+yet.
+
+The case is `../camunda`: an Exam with interesting results that the raw
+report does not make clear. What the user has today is a Markdown file
+of findings (`../camunda/findings.md`) and a very good report, apart.
+Sent to someone with the user's commentary, the report does not let
+that person reproduce the analysis: the commentary says what was found,
+and nothing leads from each finding to the numbers and the steps it
+rests on.
+
+The user's sketch, loose on purpose: perhaps a sidecar view, written in
+Markdown and projected into a template. Three things it has to have:
+
+- a durable home, so the analysis is kept with what it is about and not
+  in a message;
+- reachable through the team viewer (`project/plans/team-viewer.md`);
+- styled to match Auspex's brand.
+
+Where this was left. The first mocks had "Your agent's analysis" on the
+Exam page (numbered findings, each linked to steps;
+`project/view/exam-page.md`), and it was cut on 2026-11-24 with
+decision 17 of `project/plans/axes.md`, no decision support:
+`project/view/exam-page-axes.md` says "No section of agent-written
+findings" and "Nothing on a page is an agent's". The agent's mark on a
+step survived the cut and is unbuilt (`project/view/build-plan.md`,
+"Later"). `project/plans/remix.md` has the audit recipe, a document the
+agent writes from Auspex's numbers with each linked to its evidence,
+also unbuilt. So this design work starts by saying how a sidecar sits
+with that decision: a page of its own that is plainly someone's
+analysis and none of Auspex's is not the same as findings on Auspex's
+pages, and whether that difference is enough is the user's to settle.
+
+To explore:
+
+- Whose words, and how the page says so: the user's, their agent's, or
+  both, and where it is labelled.
+- Where the file lives so that it is durable: beside the Exam and
+  committed with it like `predictions/`, in the published root
+  (`auspex publish`), or both. In no hash.
+- What a link in it is. `compare` and `coverage` already answer with
+  addresses and `as_of`, and the stage page takes `#<step>`, `?check=`
+  and `?point=`. Whether Auspex checks the file (a link that resolves, a
+  quoted number that is still the Bank's number, a quote that is in the
+  step) and what the page says when the Bank has moved since it was
+  written.
+- What "reproduce the analysis" asks for beyond links: the commands
+  that gave each number, kept beside the prose
+  (`project/view/direction.md`, "Kept queries").
+- An analysis across Exams: Camunda's spans two (`camunda-skills` and
+  `camunda-skills-2`), so a home under one Exam may be the wrong one.
+- How the viewer leads to it from the Exam's page without the page
+  itself carrying an agent's words.
+- A hosted viewer has no model key, so the file is written elsewhere
+  and only rendered there.
+
+What the analysis holds that Auspex counts nowhere (the user,
+2026-12-09). The session that read Camunda's tries picked out stumbles
+that are not friction as the rules or the reader see it: the agent got
+bad data and nothing overtly failed. The examples
+(`../camunda/findings.md`, finding 5; `../camunda/auspex_issues.md`,
+items 12 and 15):
+
+- `c8ctl list jobs --processInstanceKey=<key>` exits 0 and ignores the
+  filter. 7 of 12 Tries of one Configuration used it; in at least two
+  it cost a loop that completed nothing and was rewritten. The rules
+  flagged nothing, and the reader, where it saw anything, labelled it
+  `fixed-own-work`, which puts the cost on the agent.
+- `--json` output under display labels and not the API's field names.
+- Waste that is not wrong: lint run twice, endpoints probed that do
+  not exist.
+
+Going by these, it is not clear that one coherent definition of
+friction would take them in, so this is not a request to widen the
+rules (item 15 suggests ways, none looked at). They are still worth a
+reader's time, which makes them part of what the sidecar is for:
+observations a person or their agent made by reading, each pointing at
+the steps, that Auspex has no count for and does not pretend to. To
+explore with the rest: how such an observation is told apart on the
+page from a number of Auspex's, and whether "seen in n of N Tries" in
+it is something Auspex can check or only the writer's claim.
+
+Start: mark up `../camunda/findings.md` by hand as the worked example,
+each finding with the addresses and commands it rests on, and see what
+a reader needs of the page.
+
 ## Rewording a Check should not make its Tries ungraded (2026-12-10)
 
 `Standard.Hash` (`Grade/Standard.cs`) hashes each Check's whole spec,
@@ -2361,3 +2691,96 @@ it:
   that names a real product and its defects is not to go in the public
   list without the user deciding it.
 - For one report to hand over, the static export is the shorter path.
+
+## What the first outside Exam's agent tripped on, recorded nowhere else (2026-12-10)
+
+The agent's field report is `../camunda/auspex_issues.md`: 20 items from
+building `camunda-skills`, `camunda-skills-2` and `camunda-workers`.
+Where the others went: items 6, 9 and 11 are in
+`plans/whole-configurations-build-7.md` ("The first Exam written outside
+the repository"), item 15 is under "A home for the analysis" above, and
+item 19 is issue 23. The file's own header asks to be moved to
+`project/learnings/camunda-exam-field-report.md` with a row in the
+learnings README; not done. What follows is the rest, by its number
+there. None was reproduced here, so none is an issue yet.
+
+- **1. The Exam was built inside this repository.** Every example lives
+  in the clone, `docs/agent.md` says "copy it under a new id in
+  `exams/`", and that the root is the current directory is said nowhere.
+  Wanted: the guide and `auspex-exam` say an Exam goes in a directory and
+  repository of its own; `run` notices it is inside Auspex's source; a
+  new root gets its config with no wizard (`auspex setup --from <root>`,
+  the `.gitignore` written). Beside "`auspex init`" above.
+- **2. `auspex` was not on PATH** and every command in the docs reads
+  `auspex …`. The same as the cold agent's alias, above.
+- **3. The checkout is `/app` in a container,** found in
+  `docs/porting-to-agent-neutral.md` in passing. `docs/configuration.md`
+  is where it was looked for.
+- **4. A `tool_args` Check is worded in one agent's tool names.**
+  `Bash` on Qwen Code fails with "no call to Bash" after 17 shell calls,
+  as a fail and not as "does not apply". `core.json` already sorts calls
+  into kinds (`shell`, `read`, `write`, `skill`): a `tool_args` that
+  names a kind works across agents.
+- **5. A Prediction cannot say "no change"**, and Auspex has no word for
+  "no difference seen": 12/12 against 12/12 reads "unclear" (build-7
+  mentions it and decides nothing).
+- **7. One paid Try to measure cost** was looked for as `--tries 1`;
+  `--practice` does it and is hard to find.
+- **8. Small.** `grade --configuration` prints "outside
+  --value/--configuration", an old word. Whether a script Check may be a
+  `.py` with a shebang is said nowhere. `list` counts Checks "with no
+  why" and `why` is not in the table of a Check's keys.
+- **10. The agent starts before the Fixture's services are ready.**
+  Camunda takes 11 s; a Try that probed at once got "Couldn't connect"
+  and one never looked again. Harbor skips health gating on podman
+  (`supports_compose_wait=False`), so a compose healthcheck does
+  nothing. Wanted: `ready` in `fixture.json` (a command per service, a
+  timeout), waited on before the first Stage whichever agent runs. At
+  the least `docs/service-fixtures.md` says so. The gap in Harbor goes
+  in `project/harbor-issue-drafts.md`.
+- **12. Forty-eight Tries were made before one was read closely**, and
+  the first transcript showed three faults of the Exam. Wanted: the
+  skill makes "read one transcript in each Scenario" a step between the
+  shakedown and the counted run; `run --practice` prints the final
+  message and the calls, or says to read the Try.
+- **13 and 16. A service that never started still gives a whole Try.**
+  Three times, in two sessions, the second with item 13 already written
+  down: `cp -r` of a Fixture left a service's file at mode 640, the
+  rootless container could not read it and exited, the agent worked
+  against nothing, and the Try read `completed ok`. Cheapest first:
+  `build`, or `run` before its first Try, looks at the files a service
+  mounts and says when one is not readable by others; compile writes
+  what it copies into `environment/` with fixed modes, since git keeps
+  no read bits and two checkouts of one commit compile two tasks; a
+  service that has exited when a Stage starts or ends loses the Try
+  with that reason, where today the loss is named a verifier timeout.
+  And a script Check has no way to say "the environment is broken, do
+  not count this" (the blood rules' open decision, above).
+  `docs/podman.md` says nothing of the mode.
+- **14. `tool_args` rewards a command issued, not what came of it.**
+  A Check passed 47 of 48 where 5 of the runs it rewarded reached
+  nothing. Wanted: "a call matching X followed by a result matching Y".
+- **17. A Check in a role list must exist in every Stage.** Two Stages
+  that ask different things cannot each have a deciding or preferred
+  Check of their own; the workaround is one name over two scripts, or
+  an observation. `not-a-bug` in `nb-changes` met the same.
+- **18. A Configuration cannot be renamed once it has Tries.** `was`
+  takes only keys from before whole Configurations. Wanted: `was` takes
+  an earlier name, or a display name in no hash.
+- **20. Editing `PLAN.md` outdated the script Checks** of Tries through
+  Harbor. A README is left out of that comparison; the plan the skill
+  tells an agent to write, or any `.md` beside the Exam, is as far from
+  the Checks.
+
+Also loose from the same day:
+
+- **The Analysis, not built** (`plans/analysis.md`, "Built"): the Stage
+  page marking the quoted span; a cited Prediction's outcome pinned; the
+  byline in `publish --json`; a form for the writer's own counts; the
+  README says nothing of it (deferred by the user).
+- **To check: the compiled `tests/` copy of an Exam carries
+  `predictions/`** into the Checks' container. It is left out of the
+  outdated comparison and still copied.
+- **The redeploy stopped.** `publish agent-onboarding` meets the Stop:
+  24 Sonnet Tries, `hook.configuration.setup` changed. `keep` with a
+  reason, or deploy without it.
