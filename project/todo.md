@@ -57,9 +57,11 @@ numbers, so first.
 - [ ] "Grade the auspex-on-proctor exams with the auspex they were shown"
 - [ ] "Retry a stage that did not run, in place"; "A freeze for an exam
   and setup worth protecting"
-- [ ] to confirm and close: #21 and "Adding an axis should not stale the
-  tries already made" (whole Configurations, the Stop and `keep`); "A
-  fixture's services are in no hash" (`fixture.services` is a part now)
+- [x] to confirm and close: #21 and "Adding an axis should not stale the
+  tries already made" (replayed on a scratch `smoke`, 2026-12-10: all
+  three of the issue's rules hold); "A fixture's services are in no
+  hash" (`fixture.services` is a part, with a test). #21 closed
+  2026-12-11
 
 **3. What a Check can ask.**
 - [ ] Camunda 4: `tool_args` by kind of call
@@ -1477,6 +1479,8 @@ runs auspex, and nobody has asked.
 
 ## A fixture's services are in no hash
 
+**Done.** The services directory is a part of a Try's record, `fixture.services` (`Parts.cs`), held by `PartsTests.AFileUnderAFixturesServices_StalesItsTries_ByFixtureServices`. Confirmed 2026-12-10.
+
 Found 2026-11-27 writing `docs/service-fixtures.md`. A task's hash
 covers the fixture's `image` block and the content of `repo/`
 (`Exam.JobHash`), not the files under `image.services`. Edit
@@ -1785,6 +1789,8 @@ registry builds the image, and how long a cold start takes. A sign-in or
 private exams are not part of this; the hosted viewer stays read-only.
 
 ## Adding an axis should not stale the tries already made
+
+**Done** by whole Configurations, the Stop and `keep`. Replayed on a scratch copy of `smoke`, 2026-12-10: a Configuration added leaves the others' Tries counted and `run` makes only its own; a file only one Configuration lays stales that one alone. The same replay closes issue 21.
 
 Found 2026-11-29, planning a `skill` axis on `agent-onboarding`. The core
 loop is: make tries, read what went wrong, propose a change, test it. The
