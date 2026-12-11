@@ -206,6 +206,12 @@ that configuration's tries. A try comes out one of three ways:
 its workspace is half way through: one that was lost or never finished
 is made again, whole, under the next number, by the same command.
 
+**Ctrl-C while a Try runs through Harbor** does not leave at once. Auspex
+ends Harbor, removes the containers, network and images that Try left in
+the engine, says what it removed and exits 130. This takes up to about
+fifteen seconds; a second Ctrl-C leaves at once and removes nothing. The
+Try is not counted and the next `run` makes it again.
+
 So naming a configuration makes only its tries, and raising `tries`
 makes only the extra ones. A configuration no longer wanted is retired
 (below); its tries stay.

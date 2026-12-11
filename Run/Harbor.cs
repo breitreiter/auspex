@@ -134,9 +134,13 @@ static class HarborRun
         if (route is { KeyEnv: { } name, ApiKey: { } key }) env[name] = key;
         // nb's and Qwen Code's agents, and the oracle's simulated user, are auspex's own, imported from the log entry's harbor/agents/.
         if (HarborCompile.IsOwnAgent(assistant) || oracle is not null) env["PYTHONPATH"] = agentsDir;
+        // Auspex outlives an interrupt for as long as it takes to end Harbor and remove what the trial left.
+        using var interrupt = new Interrupt();
         var result = Subprocess.Run(uv, UvArgs(version), harborDir, env,
-            stdoutFile: Path.Combine(harborDir, Layout.HarborLogFile), stderrFile: Path.Combine(harborDir, "harbor.stderr.log"), timeout: timeout);
+            stdoutFile: Path.Combine(harborDir, Layout.HarborLogFile), stderrFile: Path.Combine(harborDir, "harbor.stderr.log"), timeout: timeout, stop: interrupt.Token);
         if (!result.Started) return (null, $"could not start Harbor: {result.Stderr} (exams/auspex.json harbor.uv)");
+        if (interrupt.Token.IsCancellationRequested)
+            throw new AuspexInterrupted($"interrupted: Harbor was ended. {TearDown(engine, jobsDir)} The try is not counted; the next `auspex run` makes it again.");
         if (result.TimedOut) return (null, $"Harbor did not finish within {timeout.TotalMinutes:0} minutes; killed. {TearDown(engine, jobsDir)}");
 
         var trial = Directory.Exists(Path.Combine(jobsDir, "job"))
@@ -151,45 +155,42 @@ static class HarborRun
     }
 
     /// <summary>
-    /// The compose projects a trial runs: its environment and its verifier, named from the trial's directory the way
-    /// docker-compose names a project (lower case). Each labels what it creates `com.docker.compose.project`, and names
-    /// its network `&lt;project&gt;_default` and the image it builds `&lt;project&gt;-main`.
+    /// Whether something in the engine is a trial's, by its name. A trial runs several compose projects, its environment
+    /// (`&lt;trial&gt;__env`) and a verifier for the task or for each step (`&lt;trial&gt;__verifier__&lt;step&gt;`), each named from
+    /// the trial's directory the way docker-compose names a project (lower case). A project names its containers
+    /// `&lt;project&gt;-&lt;service&gt;-1`, its network `&lt;project&gt;_default` and the image it builds `&lt;project&gt;-main`, the last
+    /// possibly behind a registry's path. These names are Harbor's and compose's, known here only.
     /// </summary>
-    public static string[] TrialProjects(string trialDirName)
-    {
-        var project = trialDirName.ToLowerInvariant();
-        return [$"{project}__env", $"{project}__verifier__trial"];
-    }
+    public static bool IsOfTrial(string name, string trialDirName) =>
+        name[(name.LastIndexOf('/') + 1)..].StartsWith(trialDirName.ToLowerInvariant() + "__", StringComparison.Ordinal);
 
     /// <summary>
-    /// Remove what a killed trial left in the engine. Harbor ends a trial with `compose down --rmi local --volumes`, and
-    /// a kill skips it, so the containers stay (the agent's possibly still running), with the network and the two images
-    /// the trial built. Everything is found by the trial's project labels and names, so a concurrent attempt's resources
-    /// are untouched. Returns one line saying what was removed, for the attempt's failure.
+    /// Remove what a trial that did not end by itself left in the engine. Harbor ends a trial with `compose down --rmi
+    /// local --volumes`; a kill skips it, and an interrupt ends Harbor partway through it (measured 2026-12-10: the
+    /// sidecar left running, the others exited, the network), so the containers stay with the network and the images the
+    /// trial built. Everything is found by the trial's name, so another try's resources are untouched. Returns one line
+    /// saying what was removed.
     /// </summary>
     public static string TearDown(string engine, string jobsDir)
     {
         var jobDir = Path.Combine(jobsDir, "job");
-        var trials = Directory.Exists(jobDir) ? Directory.GetDirectories(jobDir).Select(Path.GetFileName).Where(n => n!.Contains("__")).ToList() : [];
+        var trials = Directory.Exists(jobDir) ? Directory.GetDirectories(jobDir).Select(d => Path.GetFileName(d)!).Where(n => n.Contains("__")).ToList() : [];
         if (trials.Count == 0) return "No trial had started, so nothing was left in the engine.";
-        int containers = 0, networks = 0, images = 0;
-        foreach (var project in trials.SelectMany(t => TrialProjects(t!)))
-        {
-            containers += RemoveAll(engine, ["ps", "-aq", "--filter", $"label=com.docker.compose.project={project}"], ["rm", "-f"]);
-            networks += RemoveAll(engine, ["network", "ls", "-q", "--filter", $"label=com.docker.compose.project={project}"], ["network", "rm", "-f"]);
-            // By name, not id: trials of one fixture build identical images, so an id can carry another trial's tag too.
-            images += RemoveAll(engine, ["images", "--format", "{{.Repository}}", "--filter", $"reference={project}-main"], ["image", "rm"],
-                name => name == $"{project}-main" || name.EndsWith($"/{project}-main"));
-        }
+        bool Theirs(string name) => trials.Any(t => IsOfTrial(name, t));
+        // --depend: the sidecar holds the network namespace the others joined, and is refused while they exist.
+        var containers = RemoveAll(engine, ["ps", "-a", "--format", "{{.Names}}"], ["rm", "-f", "--depend", "--ignore", "-t", "2"], Theirs);
+        var networks = RemoveAll(engine, ["network", "ls", "--format", "{{.Name}}"], ["network", "rm", "-f"], Theirs);
+        // By name, not id: trials of one fixture build identical images, so an id can carry another trial's tag too.
+        var images = RemoveAll(engine, ["images", "--format", "{{.Repository}}"], ["image", "rm"], name => Theirs(name) && name.EndsWith("-main", StringComparison.Ordinal));
         return $"Removed what trial {string.Join(", ", trials)} left in {engine}: {containers} containers, {networks} networks, {images} images.";
     }
 
     /// <summary>List with one engine command, keep the lines wanted, remove them with another; how many were removed.</summary>
-    static int RemoveAll(string engine, string[] list, string[] remove, Func<string, bool>? keep = null)
+    static int RemoveAll(string engine, string[] list, string[] remove, Func<string, bool> keep)
     {
         var listed = Subprocess.Run(engine, list, Directory.GetCurrentDirectory());
         if (!listed.Started || listed.ExitCode != 0) return 0;
-        var ids = listed.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().Where(keep ?? (_ => true)).ToArray();
+        var ids = listed.Stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().Where(keep).ToArray();
         if (ids.Length == 0) return 0;
         var removed = Subprocess.Run(engine, [.. remove, .. ids], Directory.GetCurrentDirectory());
         return removed.Started && removed.ExitCode == 0 ? ids.Length : 0;

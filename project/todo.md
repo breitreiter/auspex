@@ -31,7 +31,13 @@ numbers, so first.
   `agent_error` Tries are counted and said). Left: reading each
   vendor's log for a provider error and losing the Try, as nb does; the
   viewer shows "not counted" with the reason and none of the flags
-- [ ] "What an interrupted Harbor trial leaves in the engine"
+- [x] "What an interrupted Harbor trial leaves in the engine": reproduced
+  on podman both ways (`learnings/harbor.md`, the last section). Ctrl-C
+  leaves the trial's project with the sidecar running; a signal to
+  Auspex alone leaves Harbor running the trial to its end, unread.
+- [x] Auspex takes the signal: ends Harbor, removes what is named for
+  the trial, exits 130 (`Run/Interrupt.cs`). Not covered, by the user's
+  word: a kill that cannot be caught, a shutdown
 - [x] to check: `predictions/` in the Checks' container (it was there; a Prediction's JSON is left out of a compiled task now)
 
 **2. Changing an Exam without losing paid Tries.**

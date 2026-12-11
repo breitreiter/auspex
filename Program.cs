@@ -190,6 +190,11 @@ static class Program
         {
             return Fail(e.Message);
         }
+        catch (AuspexInterrupted e)
+        {
+            Console.Error.WriteLine(e.Message);
+            return 130;
+        }
         catch (AuspexStop e)
         {
             // Stopped, and the author is asked: not a failure, and nothing was made or written.

@@ -17,12 +17,14 @@ record SubprocessResult(int ExitCode, string Stdout, string Stderr, bool Started
 
 /// <summary>
 /// Run a program to completion, or until the timeout, when one is given: then the process tree is killed and the result
-/// says TimedOut. stdin is the given text, if any; stdout and stderr go to files when asked, otherwise they are captured.
+/// says TimedOut; a `stop` token ends it the same way, after ten seconds to end by itself. stdin is the given text, if any; stdout and stderr go to files when asked, otherwise they are captured.
 /// </summary>
 static class Subprocess
 {
+    static readonly TimeSpan StopGrace = TimeSpan.FromSeconds(10);
+
     public static SubprocessResult Run(string program, IEnumerable<string> args, string workingDir,
-        IDictionary<string, string>? env = null, string? stdoutFile = null, string? stderrFile = null, string? stdin = null, TimeSpan? timeout = null)
+        IDictionary<string, string>? env = null, string? stdoutFile = null, string? stderrFile = null, string? stdin = null, TimeSpan? timeout = null, CancellationToken stop = default)
     {
         var psi = new ProcessStartInfo(program)
         {
@@ -48,6 +50,12 @@ static class Subprocess
             var stderr = Pump(process.StandardError, stderrFile);
             if (stdin is not null) process.StandardInput.Write(stdin);
             process.StandardInput.Close();
+            // Asked to stop: the program is given a while to end by itself (a terminal's Ctrl-C reached it too), then its tree is killed.
+            using var stopping = stop.Register(() =>
+            {
+                try { if (!process.WaitForExit(StopGrace)) process.Kill(entireProcessTree: true); }
+                catch (InvalidOperationException) { }
+            });
             if (timeout is { } limit && !process.WaitForExit(limit))
             {
                 process.Kill(entireProcessTree: true);

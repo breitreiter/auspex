@@ -120,7 +120,11 @@ public class HarborTests
     public void AKilledTrial_IsTornDownByItsComposeProjects()
     {
         // docker-compose lower-cases the project name; the trial directory keeps Harbor's mixed-case id.
-        Assert.Equal(["misses__ol6ktta__env", "misses__ol6ktta__verifier__trial"], HarborRun.TrialProjects("misses__oL6KTTA"));
+        // Its environment and a verifier per step, as containers, a network and an image; never another trial's.
+        foreach (var name in new[] { "misses__ol6ktta__env-main-1", "misses__ol6ktta__verifier__alpha-tally-1", "misses__ol6ktta__env_default", "localhost/misses__ol6ktta__env-main" })
+            Assert.True(HarborRun.IsOfTrial(name, "misses__oL6KTTA"), name);
+        foreach (var name in new[] { "misses__zzzzzzz__env-main-1", "misses", "podman", "localhost/auspex-nb" })
+            Assert.False(HarborRun.IsOfTrial(name, "misses__oL6KTTA"), name);
 
         using var repo = new TestRepo();
         var jobs = Path.Combine(repo.Root, "jobs");

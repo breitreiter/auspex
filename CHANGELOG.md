@@ -8,6 +8,16 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **Ctrl-C during a Try through Harbor cleans up after itself.** Until
+  now it left the Try's compose project in the engine for good: Harbor's
+  egress sidecar still running, the other containers exited, and the
+  network. And a signal sent to Auspex alone left Harbor running the
+  trial to its end, model calls included, for a result nobody read.
+  Auspex now takes SIGINT and SIGTERM while a trial runs, ends Harbor,
+  removes what the trial left and exits 130; a second one leaves at
+  once. The same removal after a trial that ran out of time now finds a
+  verifier's project for each Stage and removes the sidecar, which it
+  missed before.
 - **A Prediction no longer reaches the Checks' container.** The copy of
   an Exam compiled into a Harbor task's `tests/` held
   `predictions/*.json`, which can say what is planted. The agent never

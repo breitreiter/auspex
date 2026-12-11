@@ -177,6 +177,7 @@ in the order the verbs run them. Every file is one concern:
 | `Harbor/relay.py` | the relay's container end, compiled into a task as the service `auspex-relay`: serves each port at the agent's `localhost` and passes every connection to the mounted socket; embedded like `nb_agent.py` |
 | `Run/Ingest.cs` | a Harbor trial into a stage's attempt, and the counted core (`core.json`) from the ATIF trajectory |
 | `Run/Checkout.cs` | the work directory: materialise the fixture, collect the diff, restore both for a regrade |
+| `Run/Interrupt.cs` | Ctrl-C or SIGTERM while a Harbor trial runs (`Interrupt`, held by `HarborRun.Trial` and nowhere else): a token that ends Harbor, then `HarborRun.TearDown`, then `AuspexInterrupted` and exit 130; a second signal exits at once |
 | `Run/Subprocess.cs` | the one process helper: hooks, nb, Harbor, script checks, git; an optional timeout |
 | `Grade/Transcript.cs` | nb JSONL, or a Harbor attempt's ATIF trajectory with its `core.json`, into the windows checks read (trailer, answer, answer JSON, tool calls, tool results, user turns, diff) |
 | `Grade/Checks.cs` | the built-in vocabulary and the script contract; `Glob` |
@@ -497,6 +498,14 @@ The directories are for reading, not for namespaces: everything is
   `harbor.engine: modal` is refused with where it went (`HarborConfig.GoneWhere`), the code is at the git tag
   `modal-in-core`, and its plan, guide and example file are in `project/archive/` (`modal-runs.md` lists what it
   touched). The path for a remote engine went with it, having no other user.
+- **An interrupted trial is torn down by Auspex, never left to Harbor** (2026-12-10, measured on podman,
+  `project/learnings/harbor.md`). On SIGINT Harbor exits partway through its own cleanup, and a signal to Auspex alone
+  used to orphan Harbor with the trial still running. `HarborRun.Trial` holds an `Interrupt` around the Harbor process:
+  `Subprocess.Run` gives Harbor ten seconds to end, kills its tree, and `TearDown` removes everything named for the
+  trial (`IsOfTrial`: `<trial, lower case>__…`, so the environment's project and each step's verifier's), containers
+  with `--depend` since the sidecar holds the others' network namespace. Only around a Harbor trial: every other verb,
+  and a bare Try, end on an interrupt as any program does. Not covered, on purpose (the user): a kill that cannot be
+  caught, a shutdown.
 - **What is unsteady in Harbor sits behind one Auspex-facing surface** (the user, 2026-12-06, on taking Harbor's regrade
   into `grade`). Something of Harbor's that changes between releases (a command and its flags, a layout it writes, a
   name internal to it) is known to one file, which the rest of Auspex asks in Auspex's own words and is answered in

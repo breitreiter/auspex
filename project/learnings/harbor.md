@@ -1065,3 +1065,40 @@ then `harbor jobs regrade <try>/harbor/jobs/job -p <task> --env podman
   (`rootless netns: kill network process: permission denied`) and left
   exited sidecars, as on a try (above, 2026-11-27).
 - Not run on Docker.
+
+## What an interrupted run leaves, on podman (2026-12-10)
+
+Harbor 0.26.0 on rootless podman, the control (`evidence-harbor` on
+`fixtures/tally`, nb on Mock, its first Stage made to sleep 75 s), three
+runs, each signalled 5 s into the agent's phase. $0. Auspex handles no
+signal: the runtime's default ends it at once, and it never signals a
+child.
+
+- **SIGINT to the whole process group, which is what Ctrl-C at a
+  terminal sends:** Auspex, uv and Harbor all end within 5 s. Harbor
+  logs "Trial ... cancelled", then "Cleanup interrupted ..., but agent
+  environment stop is shielded and will complete", and exits before it
+  has. Left for good: the trial's compose project
+  (`<trial, lowercased>__env`) with Harbor's egress sidecar still
+  running, `main` and the service exited (137), and the project's
+  network. The same as on rootless Docker (golem, 2026-11-27, above).
+  Nothing removes them: the sidecar was still up when looked at ten
+  minutes later, with another run made in between.
+- **SIGINT or SIGTERM to Auspex alone** (`kill <pid>`, `timeout -s`, a
+  supervisor): Auspex ends, and Harbor, orphaned, carries the trial on
+  to its end, verifier and all, about three minutes here, then takes its
+  project down cleanly. Nothing is left in the engine. Nobody reads the
+  result: the Try's manifests stay `running`, the next `run` makes the
+  Try again, and on a hosted model the orphan goes on spending for a Try
+  that is never counted.
+- **In every case** the next `list` shows 0 Tries and one wanted, so the
+  bank is right. A network named `code-change__...__verifier__..._default`
+  was on this machine before any of this, so a verifier's project can be
+  left the same way.
+- A command started in the background by a non-interactive shell
+  ignores SIGINT, and so do its children: a first pass of this
+  "interrupted" nothing. Start it with SIGINT set back to default.
+- **Since the same day Auspex takes the signal** (`Run/Interrupt.cs`):
+  it ends Harbor, removes what is named for the trial and exits 130.
+  Run again with it, the three cases above.
+
