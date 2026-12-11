@@ -878,7 +878,7 @@ The directories are for reading, not for namespaces: everything is
   `axes.md` cut "your agent's analysis" from the exam's page, and the user brought it back under these conditions).
   `analysis.md` is the agent's and `analysis.json` is written by `auspex analysis --stamp` and nothing else. Both are
   named in `Layout`, left out by `HarborCompile.ExamDefinition` (so neither outdates a verdict) and by
-  `Uncommitted.Files`, and deleted from the copy of the exam compiled into a task's `tests/`, since one may say what is
+  `Uncommitted.Files`, and deleted from the copy of the exam compiled into a task's `tests/` (as a Prediction's JSON is, 2026-12-10), since one may say what is
   planted; the exam's hash and `Parts` read a named list of files and never saw them. Anything new that walks an exam's
   directory leaves the two out likewise. No page says an agent's words as Auspex's: the viewer shows the byline first,
   and what moved is read from the stamp's pins (`Analysis.Moved`), never declared by the writer. A citation is a viewer

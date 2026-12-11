@@ -158,6 +158,9 @@ static class HarborCompile
         CopyTree(exam.Dir, Path.Combine(tests, "exam"), []);
         // An Analysis may say what is planted, and no check reads one: it never reaches a container.
         foreach (var analysis in new[] { Layout.AnalysisFile, Layout.AnalysisStampFile }) File.Delete(Path.Combine(tests, "exam", analysis));
+        // A Prediction says what a Configuration is expected to change, which can be what is planted; Outdated never held a check to one.
+        if (Path.Combine(tests, "exam", Layout.PredictionsDir) is var predictions && Directory.Exists(predictions))
+            foreach (var prediction in Directory.GetFiles(predictions, "*.json")) File.Delete(prediction);
         CopyTree(fixture.Dir, Path.Combine(tests, "fixture"), [Path.GetFullPath(fixture.SourceDir ?? Path.Combine(fixture.Dir, "repo"))]);
         File.WriteAllText(Path.Combine(tests, "env.sh"), VerifierEnv(exam, assistant.Id!, task));
         var test = Path.Combine(tests, "test.sh");

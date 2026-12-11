@@ -8,6 +8,11 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A Prediction no longer reaches the Checks' container.** The copy of
+  an Exam compiled into a Harbor task's `tests/` held
+  `predictions/*.json`, which can say what is planted. The agent never
+  saw that copy, but its code runs beside it when a Check runs it. No
+  verdict was ever held to a Prediction, so none goes `outdated`.
 - **A correctness Check that errors no longer counts against the agent,
   and is flagged until it is fixed.** A script that crashed or exited
   with something other than 0, 1 or 2, a built-in that could not read

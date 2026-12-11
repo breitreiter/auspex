@@ -599,6 +599,20 @@ public class HarborTests
     }
 
     [Fact]
+    public void APrediction_IsNeverCompiledIntoATask_AndWhatElseSitsBesideItIs()
+    {
+        var (repo, _) = AgentRepo();
+        using var _r = repo;
+        repo.Write("harbor-unit/predictions/rewrite.json", "{\"note\": \"agents will copy the stale quickstart\"}\n");
+        repo.Write("harbor-unit/predictions/data.txt", "a script's own file\n");
+        var exam = repo.LoadExam("harbor-unit");
+        var task = Path.Combine(repo.Root, "task");
+        HarborCompile.Task(task, exam, exam.Assistants[0], exam.Stages[0], new AgentRoute(BaseUrl, "k"));
+        Assert.False(File.Exists(Path.Combine(task, "tests", "exam", "predictions", "rewrite.json")));
+        Assert.True(File.Exists(Path.Combine(task, "tests", "exam", "predictions", "data.txt")));
+    }
+
+    [Fact]
     public void AToolsCache_IsNoPartOfAFixtureOrATask_AndIsNeverCompiled()
     {
         var (repo, _) = AgentRepo();
