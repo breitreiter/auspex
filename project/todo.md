@@ -531,34 +531,60 @@ the agent finishes.
 
 ## Specimens for human review
 
-A use that has grown up beside the written one (2026-11-09): tasks with
+**Decided (the user, 2026-12-10): not in Auspex.** Grading stays
+mechanical. Human review is a neighbour tool's job: it reads what Auspex
+made and keeps its own verdicts. Auspex's part is at most a blind export.
+The research and the reasons are below.
+
+A use that has grown up beside the written one (2026-11-09): Stages with
 many correct work products, some of which a domain expert prefers. Some
 of the preference can go in the prompt, but without seeing a spread of
 outputs there is no telling when the prompt over-specifies and narrows
-them. Auspex fits because the agent sees the prompt and the bundle and
-nothing of the author's own agent configuration, the prompt variants are
-bundles (so arms), and the samples, which for a pass rate only reduce
-noise, are here the thing being looked at.
+them. Auspex fits the making: the agent sees the prompt and the files a
+Configuration lays and nothing of the author's own agent setup, the
+prompt versions are Configurations, and the Tries, which for a
+comparison only reduce noise, are here the thing being looked at.
 
-What does not fit yet:
+What fights it, and stays so on purpose:
 
-- The report is built on checks and rates. A reviewer needs the work
-  products: per task, side by side, the arm hidden and the order shuffled,
-  as the arm is already hidden from a judge. Wanted: a specimen sheet,
-  deterministic, from each cell's diff or final answer. No model writes
-  any of it.
-- A check is asked of one finished sample. "Would you accept this as it
-  is?" has that shape, and a person's answer could fill the `needs-judge`
-  slot as a verdict file, after which the existing paired intervals apply.
-  "Which of these two?" is a comparison across cells and needs its own
-  statistic; leave it until the yes or no proves too coarse.
-- Nothing measures how different one task's samples are from each other,
-  which is the over-specification signal.
+- **The viewer has no way to take input.** It is read-only for v1, and
+  a review page is a write workflow: who reviewed, assignment, agreement
+  between reviewers.
+- **Verdicts are meant to be reproducible.** A correctness Check may not
+  ask a model, and a person is less reproducible than a model.
+- **Calibration is not Auspex's job** (CLAUDE.md).
+- **Auspex recommends nothing** (decision 17), and "which of these
+  two?" is a preference statistic of its own.
+- **A human verdict cannot ride on a script Check.** It works bare (the
+  script reads a file by the Try id in `AUSPEX_ATTEMPT_DIR`), but it
+  fails through Harbor on two counts. A script Check's verdict is fixed
+  in the verifier when the Try is made. And any file added to the Exam's
+  directory is copied into the compiled `tests/`, so a reviews file there
+  turns every Harbor script Check `outdated`.
 
-Later: the expert's stated reasons become a rubric, and the human
-verdicts the labels a judge check is calibrated against (the bench's job,
-as now). Review cost is arms by tasks by samples and reviewers tire, so
-these suites stay small on purpose.
+What the research found (2026-12-10):
+
+- **Hosted platforms treat human review as a standard feature.**
+  Langfuse, LangSmith, Braintrust and Datadog have annotation queues over
+  traces, and promptfoo lets a person override a grade in its viewer.
+  These serve production traces and judge calibration. None reviews
+  several Tries per Configuration, compares human scores across
+  Configurations with a paired statistic, or does blind review reliably
+  (Braintrust's own docs disagree on it).
+- **Blind, side-by-side expert review exists only per study.** METR's
+  maintainer review of SWE-bench PRs, LitReview Arena and Deep Research
+  Comparator are each built for one study; there is no maintained tool.
+  Harbor's viewer is read-only. Inspect's human agent does the task; it
+  does not grade it.
+
+If anything is built in Auspex, it is an export: a deterministic specimen
+pack per Stage, each Try's diff or answer with the Configuration hidden
+and the order shuffled, close to what `publish` already does. A reviewer's
+verdicts go in a file of the neighbour tool's own, carrying a schema name,
+outside the Exam's directory (`project/plans/remix.md`'s rule). Two
+signals are still unmeasured and would belong to that tool: how different
+one Stage's Tries are from each other (the over-specification signal), and
+the expert's reasons turned into a rubric.
 
 ## The framing: a usability lab for agent-facing surfaces
 
@@ -1116,14 +1142,15 @@ calls for the same pass. Strips: `o11 A! R A A! R! R! R! .`,
 `o13 A A! R! r .`, `o15 A A! R! R! R!`, `o12 A! R A A! R! R! R! .`. Not yet
 read against the cut.
 
-## A cookbook: auspex output for human expert review (after the rewrite)
+## A cookbook: Auspex output for human expert review
 
-Queued 2026-11-15, to do once the move to exam, variant and attempt has
-landed (`project/plans/exam-variant-attempt.md`), so the recipe is
-written against the commands that will exist.
+Queued 2026-11-15. Its blocker, the move to whole Configurations, has
+landed, so it can be written now. It is the cheapest test of what the
+neighbour tool in "Specimens for human review" would need (decided
+2026-12-10: human review is not in Auspex).
 
 Write a cookbook page in `docs/` for the rare, high-touch case where
-auspex makes the material and a professional judges it: "you work in
+Auspex makes the material and a professional judges it: "you work in
 this field, which of these versions makes the most sense to you?"
 Auspex's part is generating, not grading. A person cleans up the
 output, picks the few comparisons that matter, and stages them into a
@@ -1131,18 +1158,20 @@ session, usually run on a call.
 
 What the page should walk through, on one worked example:
 
-- an exam whose checks are only the sanity ones (there is output, it did
-  not time out), with the variants being the versions to compare;
-- running it and finding each attempt's output whole, with the variant
-  that made it;
+- an Exam whose Checks are only the sanity ones (there is output, it did
+  not time out), with its Configurations being the versions to compare;
+- running it and finding each Try's output whole, with the Configuration
+  that made it (the Bank's layout, or a `publish`ed root);
 - picking and pairing outputs by hand, and what to strip so the reviewer
-  cannot tell which variant wrote which;
-- recording what the reviewer said beside the attempts, as a result that
-  is not a check.
+  cannot tell which Configuration wrote which;
+- recording what the reviewer said beside the Tries, as a result that
+  is not a Check. By the decision, it is recorded outside the Exam's
+  directory, in a file Auspex never reads.
 
-See "Specimens for human review" above for the earlier thinking. If
-writing the page shows the last step has nowhere to live, that is a
-finding for the model, not something to work around in the recipe.
+If writing the page shows a step Auspex makes needlessly hard (finding
+the outputs, hiding the Configuration), that gap is the specimen export
+to build. A step that needs Auspex to take verdicts in is the neighbour
+tool's, and is not to be worked around in the recipe.
 
 ## Confirm a regrade costs nothing for unchanged checks
 
