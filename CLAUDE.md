@@ -133,7 +133,9 @@ has 72 paid tries in the bank of this machine: a change under
 `exams/tern-docs/` or `fixtures/tern-shop/` beyond a definition file or a
 README outdates or stales them.
 
-**Not built** of `project/plans/bank.md`: back-fill and the freeze.
+**Not built** of `project/plans/bank.md`: the freeze. Its back-fill, a new or
+changed script Check graded over Tries already made through Harbor, is
+`Run/Regrade.cs` (2026-12-11).
 
 ## Structure
 
@@ -178,6 +180,7 @@ in the order the verbs run them. Every file is one concern:
 | `Run/Ingest.cs` | a Harbor trial into a stage's attempt, and the counted core (`core.json`) from the ATIF trajectory |
 | `Run/Checkout.cs` | the work directory: materialise the fixture, collect the diff, restore both for a regrade |
 | `Run/Interrupt.cs` | Ctrl-C or SIGTERM while a Harbor trial runs (`Interrupt`, held by `HarborRun.Trial` and nowhere else): a token that ends Harbor, then `HarborRun.TearDown`, then `AuspexInterrupted` and exit 130; a second signal exits at once |
+| `Run/Regrade.cs` | Harbor's regrade, and the one place that knows it: which Tries through Harbor hold a script Check that is neither the one their verifier ran nor the one their last regrade ran (`Regrade.Needed`), and one Try graded again in Harbor's verifier with no agent started (`Regrade.Try`): today's task compiled under the name the trial recorded, `harbor jobs regrade` over the Try's kept job, each Stage's output filed in the Attempt's `regraded/`, the task and `regrade.json` (`regrade/1`) in the Try's `regrade/` |
 | `Run/Subprocess.cs` | the one process helper: hooks, nb, Harbor, script checks, git; an optional timeout |
 | `Grade/Transcript.cs` | nb JSONL, or a Harbor attempt's ATIF trajectory with its `core.json`, into the windows checks read (trailer, answer, answer JSON, tool calls, tool results, user turns, diff) |
 | `Grade/Checks.cs` | the built-in vocabulary and the script contract; `Glob` |
@@ -507,6 +510,20 @@ The directories are for reading, not for namespaces: everything is
   under whatever the Configuration was called then by asking the same reader. Before that, a Try under a key from
   before whole Configurations lost its compiled task and every script Check went `outdated` on the next `grade`:
   `tern-docs`' 72 paid Attempts were one `grade` from it.
+- **A script Check changed after a Try through Harbor is graded again by Harbor's verifier** (2026-12-11; the
+  user's decision of 2026-12-06, measured in `project/learnings/harbor.md`). `Verbs.GradeAgain` runs before any
+  grading: `Regrade.Needed` finds the Tries, `Regrade.Try` has Harbor run today's verifier over the Try's kept job, and
+  `Grade.Attempt` then holds a changed Check to the task the Try was last graded again with (`AttemptContext.RegradeTask`)
+  before calling it `outdated`. **Only a Check that `HarborCompile.Outdated` names against the run's own task reads the
+  regrade's verdict** (`AttemptContext.Regraded`, `Verdict.Regraded`); every other Check keeps the verdict from when the
+  Try was made, though Harbor reran it, so no number moves for a Check nobody edited, and a different second answer is
+  printed, never applied. Harbor matches a trial to a task by the task's name, so the compiled task is renamed to the
+  trial's `task_name` (a Try from before the rename is `proctor/<exam>`). A Try of steps keeps its job in
+  `<try>/harbor/`, a plain task in its one Attempt's. Nothing of `regrade/` or `regraded/` is published, since the task
+  holds the Exam's checks. A comparison pass (`--judge a=b`) regrades nothing. The gate holds it
+  (`GateTests.ATryGradedAgainInHarborsVerifier_GivesTheVerdictsItHad`). Declaring the diff as an `[[artifacts]]` entry
+  was tried and dropped: Harbor collects `/logs/artifacts` whatever is declared and marks the entry skipped. The viewer
+  does not show `regraded` yet.
 - **An interrupted trial is torn down by Auspex, never left to Harbor** (2026-12-10, measured on podman,
   `project/learnings/harbor.md`). On SIGINT Harbor exits partway through its own cleanup, and a signal to Auspex alone
   used to orphan Harbor with the trial still running. `HarborRun.Trial` holds an `Interrupt` around the Harbor process:
@@ -853,7 +870,8 @@ The directories are for reading, not for namespaces: everything is
   directory stays. `grade`, `friction` and `report` read the current tries
   and list the stale ones; a new or changed check is a regrade of every
   current try, never a rerun, except a script check through Harbor, whose
-  verdicts go `outdated` (above) until the tries are made again.
+  verdicts are graded again in Harbor's verifier by the next `grade` (`Run/Regrade.cs`), and are `outdated` only
+  where that cannot be done.
 - **What a try meets is kept, and marked when it was not committed** (the user, 2026-12-03; the snapshot, slice 1b of
   `whole-configurations-build.md`, 2026-12-05). `Runner.Start` takes `Snapshot.Take` before anything is made and
   the log entry records it (`snapshot`); a root that is no repository (the tests' temp roots) gets none and no word. A snapshot

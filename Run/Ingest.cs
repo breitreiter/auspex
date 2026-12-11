@@ -359,7 +359,7 @@ static class Ingest
         return build is null ? lines.FirstOrDefault() ?? "" : "the image could not be built: " + (build.Length > 400 ? build[..400] + "…" : build);
     }
 
-    static void CopyTree(string from, string to)
+    internal static void CopyTree(string from, string to)
     {
         if (!Directory.Exists(from)) return;
         Directory.CreateDirectory(to);

@@ -118,11 +118,16 @@ static class Grade
     /// </summary>
     public static Dictionary<string, Verdict> Attempt(AttemptContext attempt, Exam exam, Transcript transcript)
     {
-        var outdated = attempt.ScriptsInVerifier ? HarborCompile.Outdated(attempt.VerifierTask, exam, attempt.Stage, attempt.Configuration) : [];
+        var changed = attempt.ScriptsInVerifier ? HarborCompile.Outdated(attempt.VerifierTask, exam, attempt.Stage, attempt.Configuration) : [];
+        // A check changed since the try was made is held next to the task the try was last graded again with: where that is the check as it is now, the regrade's verdict is read, and every check nobody changed keeps the verdict it had.
+        var outdated = changed.Count > 0 && attempt.RegradeTask is { } again ? HarborCompile.Outdated(again, exam, attempt.Stage, attempt.Configuration).Where(k => changed.ContainsKey(k.Key)).ToDictionary() : changed;
+        var regraded = changed.Keys.Where(k => !outdated.ContainsKey(k)).ToHashSet();
+        var when = regraded.Count > 0 ? Regrade.When(Path.GetDirectoryName(Path.GetDirectoryName(attempt.AttemptDir))!) : null;
+        if (regraded.Count > 0) attempt = attempt with { Regraded = regraded };
         // A check that does not apply in this configuration is not asked: no script runs and no judge is called for it.
         var verdicts = exam.ChecksFor(attempt.Stage).Where(k => !(attempt.Vendor && Checks.NbOnly(k.Value.Spec))).ToDictionary(k => k.Key,
             k => Explained(!Standard.Applies(exam, k.Value, attempt.Configuration) ? new Verdict(Verdict.NotApplicable, $"applies only when {k.Value.Spec[Checks.When]}")
-                : outdated.TryGetValue(k.Key, out var why) ? new Verdict(Verdict.Outdated, why) : Checks.Evaluate(k.Value, attempt, transcript, k.Key), k.Value, exam) with { Role = exam.RoleOf(k.Key) });
+                : outdated.TryGetValue(k.Key, out var why) ? new Verdict(Verdict.Outdated, why) : Checks.Evaluate(k.Value, attempt, transcript, k.Key), k.Value, exam) with { Role = exam.RoleOf(k.Key), Regraded = regraded.Contains(k.Key) ? when : null });
         Runner.WriteJson(Path.Combine(attempt.AttemptDir, Layout.ChecksFile), verdicts);
         Standard.Keep(attempt.AttemptDir, exam, attempt.Stage, verdicts);
         return verdicts;

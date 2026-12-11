@@ -302,13 +302,25 @@ or `lays` moved).
 listed with what moved and never graded, read or counted. Grading is
 separate from running, and every model verdict is cached beside the
 evidence, so a new check or a different judge is a regrade, not a
-rerun. One exception: through Harbor a script check runs in Harbor's
-verifier when the try is made, so its verdict is fixed then. Change the
-script, a file beside it, its expected values, or add a script check,
-and `grade` marks those verdicts `outdated`: out of every number, never
-a fail, named in a line after the grade summary. They stay outdated
-until the tries are made again: move their directories out of
-`bank/<exam>/` (`grade` names them) and `auspex run` the exam.
+rerun. That holds through Harbor too, where a script Check runs in
+Harbor's verifier when the Try is made. Change the script, a file
+beside it, its expected values, or add a script Check, and `grade`
+first has Harbor run its verifier again over each such Try, from what
+the Try kept, with no agent started:
+
+```
+script check acceptance is not as 12 tries through Harbor met it: grading each again in Harbor's verifier, from what the try kept, with no agent started
+  as-shipped/1  graded again  171s
+```
+
+It costs no model call, takes the engine, and takes about half a minute
+a Stage. Only the changed Checks take the new verdict; a Check nobody
+changed keeps the one it had, and `grade` says so when it answered
+differently the second time. A Try that cannot be graded again says
+why, and its verdicts for those Checks are `outdated`: out of every
+number, never a fail, named in a line after the grade summary. Such a
+Try is made again: move its directory out of `bank/<exam>/` (`grade`
+names it) and `auspex run` the exam.
 
 After the stages, `grade` says per check how many of them it has a pass
 or fail for, of those the check applies to:
@@ -322,7 +334,8 @@ or fail for, of those the check applies to:
 
 `new` counts the stages the check had no pass or fail for before this
 grade: a check just added reads all new. `cannot be regraded from what
-was kept` is the outdated script check, above.
+was kept` is a script Check through Harbor that could not be graded
+again, above.
 
 ## Practice before measuring
 

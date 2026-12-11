@@ -28,8 +28,10 @@ static class HarborRun
     const string Cooldown = "7 days";
 
     /// <summary>uv's arguments for `harbor run` on the job file in the working directory.</summary>
-    public static string[] UvArgs(string version) =>
-        ["tool", "run", "--exclude-newer", Cooldown, $"harbor@{version}", "run", "--config", Layout.HarborJobFile];
+    public static string[] UvArgs(string version) => [.. Pinned(version), "run", "--config", Layout.HarborJobFile];
+
+    /// <summary>uv's arguments up to Harbor itself, at its pin and under the cooldown; Harbor's own follow.</summary>
+    public static string[] Pinned(string version) => ["tool", "run", "--exclude-newer", Cooldown, $"harbor@{version}"];
 
     /// <summary>
     /// nb's layer: the self-contained publish auspex.json harbor.nb names, as a local image holding only /opt/nb,

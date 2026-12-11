@@ -78,6 +78,13 @@ static class Layout
     public const string UserAgentLogsDir = "user-agent";
     public const string OracleUserFile = "oracle-user.json";
     public const string VerifierDir = "verifier";
+    /// <summary>In a try made through Harbor: what its script checks were last graded again with (Run/Regrade.cs), the task as compiled then (`task/`, without its environment) and `regrade.json`.</summary>
+    public const string RegradeDir = "regrade";
+    public const string RegradeFile = "regrade.json";
+    /// <summary>In an attempt: the verifier's output from the try's last regrade, laid out as the attempt's own (`reward.json`, `verifier/`).</summary>
+    public const string RegradedDir = "regraded";
+    /// <summary>The task a try's script checks were last graded again with, or where it would be.</summary>
+    public static string RegradeTask(string tryDir) => Path.Combine(tryDir, RegradeDir, "task");
 
     public const string ResultsFile = "results.jsonl";
     public const string StatsFile = "stats.json";

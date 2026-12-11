@@ -1062,14 +1062,32 @@ does not read them.
 Through Harbor a script check runs in Harbor's verifier, a separate
 container, when the try is made, from a copy of the exam directory and
 the fixture compiled when its run started (kept under
-`log/<id>/harbor/`); `grade` reads the verdict it wrote and never runs
-the script again. So its verdict is fixed when the try is made. Change
-the script, any file beside it in the exam or the fixture, or the
-stage's expected values, or add a script check, and `grade` marks those
-verdicts `outdated`: out of the check's numbers and, for a correctness
-check, the stage undecided, never counted as a fail. They stay outdated
-until the try is made again (move its directory out of `bank/<exam>/`,
-which `grade` names, and `auspex run` the exam). `exam.json`,
+`log/<id>/harbor/`); `grade` reads the verdict it wrote. Change
+the script, any file beside it in the Exam or the Fixture, or the
+Stage's expected values, or add a script Check, and the next `grade`
+has Harbor run its verifier again over the Try, with no agent started
+and no model called. For each Stage Harbor builds the verifier's
+container from the task as it is now, starts the Fixture's services
+fresh beside it, hands it what the Try collected (the Stage's diff, and
+a service's evidence from `image.collect`) and runs the scripts as they
+are. So a regraded Check sees what the first one saw, in a later build
+of the image. Only the Checks that changed take the new verdict, which
+carries `regraded` and the time in the grade; every other Check keeps
+the verdict from when the Try was made. What ran is kept in the Try's
+`regrade/` (the compiled task, Harbor's output, `regrade.json`) and each
+Attempt's `regraded/`.
+
+What a script cannot be asked afterwards is what the Try did not keep:
+a file git ignores, a file outside the workspace, a running process, a
+service's state that no `image.collect` entry hands over. A Try that
+cannot be graded again (it kept no Harbor job, its Stages are not the
+Exam's Stages now, Harbor refuses) says why, and its verdicts for the
+changed Checks are `outdated`: out of the Check's numbers and, for a
+correctness Check, the Stage undecided, never counted as a fail. Those
+stay outdated until the Try is made again (move its directory out of
+`bank/<exam>/`, which `grade` names, and `auspex run` the Exam).
+
+`exam.json`,
 `fixture.json`, the Predictions, another Check's script and any Markdown
 file at the top of the Exam's or the Fixture's directory (a `README.md`,
 a `PLAN.md`, notes) outdate nothing. Such a Markdown file is for people

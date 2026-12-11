@@ -295,6 +295,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             Expect = exam.ExpectFor(task), Fixture = exam.FixtureOf(task), NbRunner = entry.Nb.Runner?.Script ?? "", NbPath = entry.Nb.Path, NbConfig = entry.Nb.Config, Mounts = entry.Nb.Mounts,
             ScriptsInVerifier = assistant.IsAgent, Vendor = assistant.IsVendor,
             VerifierTask = assistant.IsAgent ? Layout.HarborJobTask(Layout.LogEntry(root, entry.Id), assistant.Id!, exam.Id) : null,
+            RegradeTask = assistant.IsAgent && Layout.RegradeTask(Layout.Try(root, exam.Id, tryId)) is var again && Directory.Exists(again) ? again : null,
         };
     }
 
@@ -688,18 +689,29 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     /// </summary>
     internal static (string Start, Dictionary<string, (long Size, string Hash)> Files) HarborStart(string root, Exam exam, AuspexConfig config, ResolvedNb nb, Assistant assistant, string dir)
     {
+        var relayDir = CompileAsRun(root, exam, config, nb, assistant, dir, "build", layer: false);
+        return Starts.OfContext(Path.Combine(dir, "environment"), relayDir);
+    }
+
+    /// <summary>
+    /// A configuration's task compiled into <paramref name="dir"/> as `run` compiles it, with no run: the route, nb's layer
+    /// by its tag (built too when <paramref name="layer"/>, for a caller that will have the engine build the image), the
+    /// relay's ports. Returns the relay's host directory when the task names one, under <paramref name="relayName"/>.
+    /// </summary>
+    internal static string? CompileAsRun(string root, Exam exam, AuspexConfig config, ResolvedNb nb, Assistant assistant, string dir, string relayName, bool layer)
+    {
         var route = Route(root, config, nb, assistant);
         string? nbImage = null;
         if (!assistant.IsVendor)
         {
             if (config.Harbor?.Nb is null) throw new AuspexException($"nb runs through Harbor on its self-contained linux-x64 publish: set harbor.nb in {config.Source} to its directory");
-            nbImage = HarborRun.NbTag(NbPublish(root, config), config.HarborOrDefault);
+            nbImage = layer ? HarborRun.NbImage(NbPublish(root, config), config.HarborOrDefault).Tag : HarborRun.NbTag(NbPublish(root, config), config.HarborOrDefault);
         }
         var first = exam.StagesOf(assistant.Id!)[0];
-        var relayDir = HarborCompile.RelayPorts(exam.FixtureOf(first)!, route).Count > 0 ? HostRelay.Dir("build") : null;
+        var relayDir = HarborCompile.RelayPorts(exam.FixtureOf(first)!, route).Count > 0 ? HostRelay.Dir(relayName) : null;
         if (HarborCompile.Plain(exam, assistant.Id!)) HarborCompile.Task(dir, exam, assistant, first, route, nbImage, relayDir);
         else HarborCompile.Job(dir, exam, assistant, route, nbImage, relayDir);
-        return Starts.OfContext(Path.Combine(dir, "environment"), relayDir);
+        return relayDir;
     }
 
     /// <summary>nb's layer from auspex.json harbor.nb, which must be the same nb as the host binary that compiles the programs and runs nb bare.</summary>

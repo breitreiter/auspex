@@ -52,8 +52,11 @@ numbers, so first.
   a key from before whole Configurations lost its compiled task, so
   `grade` would have outdated `tern-docs`. Left: a retired name is not
   carried over; the viewer's old addresses do not redirect
-- [ ] "`grade` takes Harbor's regrade", with "Back-fill a check that
-  needs the workspace"
+- [x] "`grade` takes Harbor's regrade", with "Back-fill a check that
+  needs the workspace" (2026-12-11: `Run/Regrade.cs`). Left: the viewer
+  does not show a regraded verdict; an interrupt during a regrade was
+  not run; "collect the trajectory always" moved to chunk 3, since only
+  a script Check that reads the transcript needs it
 - [ ] "Grade the auspex-on-proctor exams with the auspex they were shown"
 - [ ] "Retry a stage that did not run, in place"; "A freeze for an exam
   and setup worth protecting"
@@ -1404,6 +1407,11 @@ many reps would be lost. Not designed.
 
 ## Back-fill a check that needs the workspace
 
+**Done 2026-12-11** through Harbor's regrade (`Run/Regrade.cs`, the
+entry "`grade` takes Harbor's regrade"): the workspace is rebuilt in
+Harbor's verifier from the task's image and the kept diff, and the
+grade says it was graded again and when.
+
 `plans/bank.md`, "Back-fill". A new or changed script check cannot be graded
 over banked reps from an agent variant; it shows as outdated. Agreed as a
 fast follow after the bank layout: rebuild the workspace from the fixture's
@@ -2388,6 +2396,14 @@ in the middle of its work, counts against the agent).
 
 ## `grade` takes Harbor's regrade
 
+**Done 2026-12-11.** `grade` does it unasked and says so first; only the
+Checks that changed take the new verdict; the verdict carries
+`regraded`, with no caution on comparisons (the user's three calls that
+day). Not as planned: the diff is not declared as an `[[artifacts]]`
+entry, since Harbor collects `/logs/artifacts` regardless and marks a
+declared one skipped (`project/learnings/harbor.md`); the trajectory is
+not collected into the verifier, which regrade does not need.
+
 Decided by the user on 2026-12-06, to build after the work on Axes
 (`project/plans/whole-configurations.md`, "Harbor's grading"; the spike
 is in `project/learnings/harbor.md`, "Harbor's regrade"). A script
@@ -2804,3 +2820,14 @@ Also loose from the same day:
 - **The redeploy stopped.** `publish agent-onboarding` meets the Stop:
   24 Sonnet Tries, `hook.configuration.setup` changed. `keep` with a
   reason, or deploy without it.
+
+## An agent writes the machine's config by hand instead of asking for `auspex setup` (the user, 2026-12-11)
+
+The user built an Exam from nothing, with only the repository to go on,
+for a reasonably complex task, and it went smoothly: Claude did what
+was expected throughout. One thing off: it wrote `exams/auspex.json`
+and `exams/nb.json` by hand and never asked the user to run
+`auspex setup`. To look at: whether `skills/auspex-exam` and
+`docs/agent.md` say plainly enough that setup is the person's to run
+(it takes keys at a secret prompt, which an agent must not handle), and
+whether `setup --check` is the agent's first move.

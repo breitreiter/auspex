@@ -30,6 +30,33 @@ public class GateTests
         Assert.True(differences.Count == 0, string.Join("\n", differences));
     }
 
+    /// <summary>
+    /// Harbor's regrade behind Run/Regrade.cs, held to what a fresh try gives: the gate's try through Harbor, graded
+    /// again under the same checks, gives every script check the verdict its own verifier gave when it was made.
+    /// </summary>
+    [GateFact]
+    public void ATryGradedAgainInHarborsVerifier_GivesTheVerdictsItHad()
+    {
+        using var repo = new TestRepo();
+        var (exam, _) = RunGraded(repo, "gate");
+        var config = Exam.LoadConfig(repo.Root, []);
+        var harbor = exam.Assistants.Single(a => a.IsAgent);
+        var tries = Bank.Of(repo.Root, exam).Where(a => a.Configuration == harbor.Id).GroupBy(a => a.Try).ToList();
+        Assert.NotEmpty(tries);
+        foreach (var t in tries)
+        {
+            var scripts = exam.Stages.SelectMany(s => exam.ChecksFor(s).Where(k => k.Value.Spec.ContainsKey("script")).Select(k => k.Key)).Distinct().ToList();
+            Assert.NotEmpty(scripts);
+            var result = Regrade.Try(repo.Root, exam, config, new RegradeAsked(t.Key, Layout.Try(repo.Root, exam.Id, t.Key), harbor, t.ToList(), scripts));
+            Assert.True(result.Done, result.Why);
+            foreach (var a in t)
+            {
+                static string Rewards(string file) => JsonNode.Parse(File.ReadAllText(file))!.ToJsonString();
+                Assert.Equal(Rewards(Path.Combine(a.Dir(repo.Root), Layout.RewardFile)), Rewards(Path.Combine(a.Dir(repo.Root), Layout.RegradedDir, Layout.RewardFile)));
+            }
+        }
+    }
+
     /// <summary>A gate exam run, both routes, and graded, with the publish and the engine the environment names.</summary>
     internal static (Exam Exam, string Id) RunGraded(TestRepo repo, string examId)
     {

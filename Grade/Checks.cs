@@ -19,6 +19,8 @@ record Verdict(string Result, string Reason)
     public string? Script { get; init; }
     /// <summary>The check's role when it graded (<see cref="Exam.RoleOf"/>): correctness, integrity, quality or observation. What the answer was used for.</summary>
     public string? Role { get; init; }
+    /// <summary>When this verdict was made by grading the try again in Harbor's verifier (Run/Regrade.cs), in a later build of the image than the try ran in; null for a verdict from when the try was made, and for every check that is not a script through Harbor.</summary>
+    public string? Regraded { get; init; }
     /// <summary>Where in the attempt the check found what it looks for (check-evidence.md, C3): steps of the trajectory, or files of the diff. Absent when it found nothing to point at.</summary>
     public List<Evidence>? Evidence { get; init; }
     /// <summary>The judge that decided a model check, as it was on the machine that graded: what the report's judges are counted from, since the verdict files stay on that machine. Absent on any other check, and on one refused before a judge was asked.</summary>
@@ -60,6 +62,10 @@ record AttemptContext(string ExamDir, string AttemptDir, string WorkDir, string 
     public bool ScriptsInVerifier { get; init; }
     /// <summary>The Harbor task an agent attempt ran as: its tests/ hold the script checks as the verifier ran them, which grade compares with the checks as they are now.</summary>
     public string? VerifierTask { get; init; }
+    /// <summary>The task the try's script checks were last graded again with (Run/Regrade.cs), when they have been: a check changed since the try was made is held to this copy next.</summary>
+    public string? RegradeTask { get; init; }
+    /// <summary>The script checks whose verdict is the regrade's, read from the attempt's regraded/ in place of the verifier's output when the try was made; set by grade.</summary>
+    public IReadOnlySet<string> Regraded { get; init; } = new HashSet<string>();
     /// <summary>A vendor agent's attempt, not nb's: nb's own behaviour (the loop nudge) has nothing to read there.</summary>
     public bool Vendor { get; init; }
     /// <summary>On an exam with axes: the value on each axis, every parameter of the base as this configuration has it, and the files its values lay over the checkout.</summary>
@@ -621,10 +627,11 @@ static class Checks
     /// </summary>
     private static Verdict VerifierScript(string check, AttemptContext attempt)
     {
-        var verifier = Path.Combine(attempt.AttemptDir, Layout.VerifierDir);
+        var from = attempt.Regraded.Contains(check) ? Path.Combine(attempt.AttemptDir, Layout.RegradedDir) : attempt.AttemptDir;
+        var verifier = Path.Combine(from, Layout.VerifierDir);
         string? FirstLine(string file) => File.Exists(Path.Combine(verifier, file))
             ? File.ReadAllLines(Path.Combine(verifier, file)).Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) : null;
-        var rewardFile = Path.Combine(attempt.AttemptDir, Layout.RewardFile);
+        var rewardFile = Path.Combine(from, Layout.RewardFile);
         if (!File.Exists(rewardFile)) return Verdict.Err("the verifier wrote no reward.json");
         var reward = JsonNode.Parse(File.ReadAllText(rewardFile))?[check];
         var reason = FirstLine($"{check}.out");

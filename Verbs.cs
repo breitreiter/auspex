@@ -413,6 +413,7 @@ static class Verbs
             Console.WriteLine("judged checks, before any is asked:");
             foreach (var line in cost) Console.WriteLine(line);
         }
+        if (judges is not { Comparing: true }) GradeAgain(root, exam, config, selection.Read);
         var grades = Auspex.Grade.Attempts(root, exam, selection.Read, Console.Out, judges);
         var graded = grades.Count(g => g.Checks is not null);
         var invalid = grades.Count(g => g.Invalid is not null);
@@ -442,6 +443,27 @@ static class Verbs
             Console.WriteLine($"  {judge}: {reasons.Count} check{(reasons.Count == 1 ? "" : "s")} errored; most often ({top.Count()}): {top.Key}");
         }
         return 0;
+    }
+
+    /// <summary>
+    /// Before grading: each try through Harbor whose script checks changed since it was made is graded again in Harbor's
+    /// verifier (Run/Regrade.cs), said first since it takes the engine and about a minute a try. One that cannot be
+    /// says why, and its verdicts are outdated as before.
+    /// </summary>
+    static void GradeAgain(string root, Exam exam, AuspexConfig config, List<BankAttempt> attempts)
+    {
+        var asked = Regrade.Needed(root, exam, attempts);
+        if (asked.Count == 0) return;
+        var checks = asked.SelectMany(a => a.Checks).Distinct().Order(StringComparer.Ordinal).ToList();
+        Console.WriteLine($"{(checks.Count == 1 ? "script check" : "script checks")} {string.Join(", ", checks)} {(checks.Count == 1 ? "is" : "are")} not as {(asked.Count == 1 ? "1 try" : $"{asked.Count} tries")} through Harbor met {(checks.Count == 1 ? "it" : "them")}: grading {(asked.Count == 1 ? "it" : "each")} again in Harbor's verifier, from what the try kept, with no agent started");
+        foreach (var a in asked)
+        {
+            var label = $"{Scenarios.FileName(a.Attempts[0].Configuration)}/{a.Attempts[0].TryNumber}";
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var result = Regrade.Try(root, exam, config, a);
+            Console.WriteLine(result.Done ? $"  {label}  graded again  {clock.Elapsed.TotalSeconds:0}s" : $"  {label}  not graded again: {result.Why}");
+            foreach (var differs in result.Differs) Console.WriteLine($"    {differs}");
+        }
     }
 
     /// <summary>The friction rules over every current, completed stage that has a trajectory, into friction.json beside it. No model and no key.</summary>

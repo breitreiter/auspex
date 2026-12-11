@@ -288,10 +288,11 @@ no axes and no values, and nothing is live.
 - **A changed check is a regrade.** The checks and the expected values are
   the standard. Add or change one and `grade` applies it to every current
   try; nothing is made again.
-  The exception is a script check through Harbor: it runs when the try is
-  made, so change the script (or a file it reads, or its expected values)
-  and those verdicts are `outdated` until the tries are made again, out of
-  every number. Prove the scripts for free before an agent run, not after.
+  A script check through Harbor is graded again by Harbor's verifier, with
+  no agent and no model, from what the try kept: the stage's diff and what
+  a service handed over through `image.collect`. It takes the engine and
+  about half a minute a stage, and it cannot ask for what the try did not
+  keep. Still prove the scripts for free before an agent run, not after.
 - **A change to the world is a new exam, not an edit.** A new agent
   version or model is a new configuration beside the old one; a new check is a
   regrade. But when the fixture, a service the stages' code

@@ -525,6 +525,104 @@ public class HarborTests
         return Grade.Attempt(context, exam, Transcript.Read(attempt));
     }
 
+    /// <summary>
+    /// A stand-in for Harbor that also answers `jobs regrade`: the trial it makes records the task's name as a try from
+    /// before the rename did, and a regrade writes what Harbor writes for one (a new job under -o, the trial's directory
+    /// named for the task's, each step's verifier output), with the verdicts given. It records the regrade's argv and the
+    /// name the task it was handed carries.
+    /// </summary>
+    static string FakeUvThatRegrades(TestRepo repo, string regrade) => repo.WriteScript("fake-uv.sh", $$"""
+        #!/usr/bin/env bash
+        set -euo pipefail
+        if [[ "$*" == *"jobs regrade"* ]]; then
+          echo "$*" > "{{repo.Root}}/regrade.argv"
+          while [ $# -gt 0 ]; do case "$1" in -p) task="$2"; shift;; -o) out="$2"; shift;; --job-name) name="$2"; shift;; esac; shift; done
+          grep '^name = ' "$task/task.toml" | head -1 > "{{repo.Root}}/regrade.name"
+          v="$out/$name/task__xyz/steps/fix-null-deref/verifier"
+          {{regrade}}
+          exit 0
+        fi
+        jobs=$(jq -r .jobs_dir job.json)
+        t="$jobs/job/harbor-unit__abc123"
+        s="$t/steps/fix-null-deref"
+        mkdir -p "$s/agent" "$s/artifacts/logs/artifacts" "$s/verifier"
+        {{GoodTrial.Replace("{\"agent_info\"", "{\"task_name\": \"proctor/harbor-unit\", \"agent_info\"")}}
+        """);
+
+    const string RegradeAnswers = """
+        mkdir -p "$v"; echo '{}' > "$out/$name/task__xyz/result.json"
+        echo '{"builds": 0, "tests-pass": 1}' > "$v/reward.json"
+        echo 'all 6 tests pass' > "$v/tests-pass.out"; echo 'dotnet build: 2 errors' > "$v/builds.out"
+        """;
+
+    [Fact]
+    public void AScriptCheckChangedAfterATry_IsGradedAgainInHarborsVerifier_AndOnlyItsVerdictMoves()
+    {
+        using var scratch = new TestRepo();
+        var (repo, _) = AgentRepo(FakeUvThatRegrades(scratch, RegradeAnswers));
+        using var _r = repo;
+        Run(repo);
+        var config = Exam.LoadConfig(repo.Root, []);
+        Dictionary<string, Verdict> Graded()
+        {
+            var exam = repo.LoadExam("harbor-unit");
+            return Assert.Single(Grade.Attempts(repo.Root, exam, Bank.Select(repo.Root, exam).Current, TextWriter.Null)).Checks!;
+        }
+        Assert.Empty(Regrade.Needed(repo.Root, repo.LoadExam("harbor-unit"), Bank.Select(repo.Root, repo.LoadExam("harbor-unit")).Current));
+
+        AppendTo(repo, "fixtures/ledger/checks/tests-pass.sh", "# stricter now\n");
+        var exam = repo.LoadExam("harbor-unit");
+        var asked = Assert.Single(Regrade.Needed(repo.Root, exam, Bank.Select(repo.Root, exam).Current));
+        Assert.Equal(["tests-pass"], asked.Checks);
+        Assert.Equal(Verdict.Outdated, Graded()["tests-pass"].Result);
+
+        var result = Regrade.Try(repo.Root, exam, config, asked);
+        Assert.True(result.Done, result.Why);
+        // Harbor is asked at the exam's pin, on the machine's engine, over the try's own job, and handed today's task under the name the trial recorded.
+        var argv = File.ReadAllText(Path.Combine(scratch.Root, "regrade.argv")).Trim();
+        Assert.StartsWith($"tool run --exclude-newer 7 days harbor@0.24.0 jobs regrade {Path.Combine(repo.TryDir("harbor-unit", K, 1), "harbor", "jobs", "job")} -p ", argv);
+        Assert.Contains(" --env podman ", argv);
+        Assert.Equal("name = \"proctor/harbor-unit\"", File.ReadAllText(Path.Combine(scratch.Root, "regrade.name")).Trim());
+
+        // The changed check's verdict is the regrade's and says so; the check nobody changed keeps the verdict it had, and its other answer is said.
+        var checks = Graded();
+        Assert.Equal((Verdict.Pass, "all 6 tests pass"), (checks["tests-pass"].Result, checks["tests-pass"].Reason));
+        Assert.Equal(Regrade.When(repo.TryDir("harbor-unit", K, 1)), checks["tests-pass"].Regraded);
+        Assert.NotNull(checks["tests-pass"].Regraded);
+        Assert.Equal((Verdict.Pass, "dotnet build: 0 errors", null), (checks["builds"].Result, checks["builds"].Reason, checks["builds"].Regraded));
+        Assert.Equal([$"{K}/1/{StageId}  builds was not changed and answered differently when run again (pass when the try was made, fail now): its verdict stays as it was"], result.Differs);
+        Assert.Empty(Regrade.Needed(repo.Root, exam, Bank.Select(repo.Root, exam).Current));
+        // What is kept is the task the verdicts were made with, never the image's context, and nothing of the scratch job.
+        var kept = Path.Combine(repo.TryDir("harbor-unit", K, 1), "regrade");
+        Assert.True(File.Exists(Path.Combine(kept, "task", "tests", "fixture", "checks", "tests-pass.sh")));
+        Assert.False(Directory.Exists(Path.Combine(kept, "task", "environment")));
+        Assert.False(Directory.Exists(kept + ".tmp"));
+
+        // Changed once more, it is neither the check the try met nor the one it was graded again with.
+        AppendTo(repo, "fixtures/ledger/checks/tests-pass.sh", "# and again\n");
+        exam = repo.LoadExam("harbor-unit");
+        Assert.Equal(Verdict.Outdated, Graded()["tests-pass"].Result);
+        Assert.Single(Regrade.Needed(repo.Root, exam, Bank.Select(repo.Root, exam).Current));
+    }
+
+    [Fact]
+    public void ARegradeHarborRefuses_ChangesNothing_AndSaysHarborsWords()
+    {
+        using var scratch = new TestRepo();
+        var (repo, _) = AgentRepo(FakeUvThatRegrades(scratch, "echo 'Error: Source job contains trials for tasks with no matching task path' >&2; exit 1"));
+        using var _r = repo;
+        Run(repo);
+        AppendTo(repo, "fixtures/ledger/checks/tests-pass.sh", "# stricter now\n");
+        var exam = repo.LoadExam("harbor-unit");
+        var result = Regrade.Try(repo.Root, exam, Exam.LoadConfig(repo.Root, []), Assert.Single(Regrade.Needed(repo.Root, exam, Bank.Select(repo.Root, exam).Current)));
+        Assert.False(result.Done);
+        Assert.Equal("Harbor 0.24.0 graded nothing again: Error: Source job contains trials for tasks with no matching task path", result.Why);
+        var tryDir = repo.TryDir("harbor-unit", K, 1);
+        Assert.False(Directory.Exists(Path.Combine(tryDir, "regrade")));
+        Assert.False(Directory.Exists(Path.Combine(tryDir, "regrade.tmp")));
+        Assert.Equal(Verdict.Outdated, Assert.Single(Grade.Attempts(repo.Root, exam, Bank.Select(repo.Root, exam).Current, TextWriter.Null)).Checks!["tests-pass"].Result);
+    }
+
     static void AppendTo(TestRepo repo, string path, string text) => File.AppendAllText(Path.Combine(repo.Root, path), text);
 
     [Fact]

@@ -1066,6 +1066,47 @@ then `harbor jobs regrade <try>/harbor/jobs/job -p <task> --env podman
   exited sidecars, as on a try (above, 2026-11-27).
 - Not run on Docker.
 
+## Harbor's regrade on a paid Try and on a plain task (spike, 2026-12-11)
+
+Before taking regrade into `grade`. Both on rootless podman, $0, on
+copies in a scratch directory; nothing in the Bank was written.
+
+- **A real `tern-docs` Try from 2026-11-26** (Claude Code on Sonnet, six
+  Stages, made at Harbor 0.24.0 by proctor 0.3.6), regraded at 0.24.0
+  against the task its run compiled, unchanged: all 24 verdicts the
+  same as recorded (acceptance held on 2 Stages of 6, the other three
+  Checks on all), each `.out` line the same. 2 min 57 s for the six
+  Stages, with the Fixture's two services started beside each. The
+  source job was byte for byte as before, and no container or network
+  was left.
+- **Harbor matches a trial to a task by the task's name, and refuses
+  otherwise.** That Try's `result.json` holds `"task_name":
+  "proctor/tern-docs"`. Against the same task with `name =
+  "auspex/tern-docs"` in `task.toml`: "Source job contains trials for
+  tasks with no matching task path: proctor/tern-docs", in 2 s, nothing
+  run. The directory's name does not matter (it was `task`). So a task
+  compiled now for a regrade must carry the name the trial recorded.
+- **The new trial's directory is named for the task's directory**
+  (`task__6rnhabT`), not for the source trial.
+- **A plain task regrades too** (one Stage with an answer sheet,
+  `gate-oracle`'s `ok` through Harbor on Mock, 0.26.0, with a script
+  Check added to a scratch copy). The Try took 77 s; the regrade, with
+  the script changed to fail, 23 s, and `reward.json` went from
+  `{"yes": 1}` to `{"yes": 0}` with the script's new line in `yes.out`.
+  No simulated user and no bridge is started. The output is
+  `<trial>/verifier/`, with no `steps/`, as a plain Try's is.
+- **Where the job is differs by kind of Try**: `<try>/harbor/jobs/job`
+  for a Try of steps, `<try>/stages/<i>-<stage>/harbor/jobs/job` for a
+  plain one.
+- **Declaring the diff as an `[[artifacts]]` entry does nothing.** Tried
+  on `evidence-harbor` at 0.26.0: Harbor collects `/logs/artifacts` as a
+  directory on every step whatever the task declares, and the declared
+  `/logs/artifacts/diff.patch` is listed in `artifacts/manifest.json`
+  with `"status": "skipped"`. So the diff rests on that convention
+  either way, as every paid Try's does, and the entry was not kept.
+- `--n-concurrent` defaults to 4; these ran with 1. `--env podman` is
+  needed, the default being `docker`.
+
 ## What an interrupted run leaves, on podman (2026-12-10)
 
 Harbor 0.26.0 on rootless podman, the control (`evidence-harbor` on

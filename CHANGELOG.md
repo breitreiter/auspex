@@ -8,6 +8,29 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **A script Check changed after a Try through Harbor is graded again,
+  not left `outdated`.** `grade` has Harbor run its verifier again over
+  each such Try, from what the Try kept (each Stage's diff, a service's
+  evidence), with no agent started and no model called. It says so
+  first, needs the engine, and takes about half a minute a Stage. A new
+  script Check is graded over the Tries already made the same way.
+  - Only the Checks that changed take the new verdict, which carries
+    `regraded` (the time) in `checks.json` and the grade. A Check nobody
+    changed keeps the verdict from when the Try was made, and `grade`
+    says when it answered differently the second time.
+  - A Try keeps what it was graded again with in `regrade/` (the
+    compiled task, Harbor's output, `regrade.json` as `regrade/1`) and
+    each Attempt the verifier's output in `regraded/`. Neither is
+    published.
+  - Still `outdated`, with the reason printed: a Try that kept no Harbor
+    job, one whose Stages are not the Exam's now, one Harbor refuses.
+    What a script cannot ask afterwards is what the Try did not keep (an
+    ignored file, a process, a service's state nothing collected).
+  - The verifier's image is a later build than the one the Try ran in.
+  - Run on rootless podman on a Try of steps, a plain task and a paid
+    Try made at Harbor 0.24.0. Not run: an interrupt during a regrade
+    (it is torn down by the code a trial's is).
+
 - **Three edits to an Exam no longer cost its Tries.**
   - *A Markdown file beside the Exam.* Editing `PLAN.md`, or any `.md`
     at the top of an Exam's or a Fixture's directory, marked every
