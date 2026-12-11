@@ -26,14 +26,30 @@ static class Standard
     /// <summary>
     /// The standard a stage is graded under: every check it carries (its fields, the condition it applies under, a
     /// script's content), which of them decide correctness and which integrity, and the expected values. Not the
-    /// prompt, the fixture or anything else the agent meets, which are the job's hash.
+    /// prompt, the fixture or anything else the agent meets, which are the job's hash. Not a check's `description` or
+    /// `why` either (2026-12-10): they are for a reader, and rewording one left every try not yet graded.
     /// </summary>
-    public static string Hash(Exam exam, StageDef stage)
+    public static string Hash(Exam exam, StageDef stage) => Hash(exam, stage, prose: false);
+
+    /// <summary>The same with each check's `description` and `why` in it, as the hash was until 2026-12-10: a grade or a pin made then names this one.</summary>
+    internal static string Earlier(Exam exam, StageDef stage) => Hash(exam, stage, prose: true);
+
+    /// <summary>Whether a hash on file names the standard as it is now, under either way of taking it.</summary>
+    public static bool Is(Exam exam, StageDef stage, string? hash) => hash is not null && (hash == Hash(exam, stage) || hash == Earlier(exam, stage));
+
+    static string Hash(Exam exam, StageDef stage, bool prose)
     {
         var parts = new List<string>();
         foreach (var (name, check) in exam.ChecksFor(stage).OrderBy(k => k.Key, StringComparer.Ordinal))
         {
-            parts.Add($"{name} {check.Spec.ToJsonString()}");
+            var spec = check.Spec;
+            if (!prose)
+            {
+                spec = spec.DeepClone().AsObject();
+                spec.Remove(Checks.Description);
+                spec.Remove(Checks.Why);
+            }
+            parts.Add($"{name} {spec.ToJsonString()}");
             if (check.Spec["script"] is JsonValue v && v.TryGetValue<string>(out var script) && Path.Combine(check.Dir, script) is var file && File.Exists(file))
                 parts.Add("  " + Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(file))));
         }
@@ -69,8 +85,9 @@ static class Standard
         Runner.WriteJson(File_(attemptDir, standard), new GradeRecord(standard, exam.Hash, DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'"), verdicts));
     }
 
-    /// <summary>Where the stage's grade under the standard as it is now is kept, whether or not it has one.</summary>
-    public static string FileOf(Exam exam, StageDef stage, string attemptDir) => File_(attemptDir, Hash(exam, stage));
+    /// <summary>Where the stage's grade under the standard as it is now is kept, whether or not it has one: a grade made before 2026-12-10 under the hash of then, until the stage is graded again.</summary>
+    public static string FileOf(Exam exam, StageDef stage, string attemptDir) =>
+        File_(attemptDir, Hash(exam, stage)) is var now && !File.Exists(now) && File_(attemptDir, Earlier(exam, stage)) is var then && File.Exists(then) ? then : now;
 
     /// <summary>Whether the stage holds a grade under the standard as it is now. Without one it is not yet graded, whatever an earlier grade said.</summary>
     public static bool Current(Exam exam, StageDef stage, string attemptDir) => File.Exists(FileOf(exam, stage, attemptDir));
@@ -105,8 +122,7 @@ static class Standard
             var stage = exam.Stages.FirstOrDefault(t => t.Id == a.Stage);
             if (stage is null) continue;
             var history = History(a.Dir(root));
-            var standard = Hash(exam, stage);
-            var at = history.FindIndex(r => r.Standard == standard);
+            var at = history.FindLastIndex(r => Is(exam, stage, r.Standard));
             if (at < 1) continue;
             var (now, first, before) = (history[at], history[0], history[at - 1]);
             foreach (var (name, verdict) in now.Checks)

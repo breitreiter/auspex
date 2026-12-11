@@ -565,6 +565,7 @@ public class HarborTests
     [InlineData("analysis.md")]               // an agent's account of the exam, written long after the tries
     [InlineData("analysis.json")]
     [InlineData("README.md")]                 // for people: a reworded sentence is not a changed check
+    [InlineData("PLAN.md")]                   // the plan an agent wrote before the exam, edited after its tries
     public void Grade_AFileOnlyAuspexReads_OutdatesNothing(string file)
     {
         var checks = GradeAgentAttempt(_ => { }, afterwards: repo => repo.Write("harbor-unit/" + file, "{}\n"));
@@ -609,11 +610,38 @@ public class HarborTests
         using var _r = repo;
         repo.Write("harbor-unit/predictions/rewrite.json", "{\"note\": \"agents will copy the stale quickstart\"}\n");
         repo.Write("harbor-unit/predictions/data.txt", "a script's own file\n");
+        repo.Write("harbor-unit/PLAN.md", "The planted defect is in Ledger.\n");
+        repo.Write("harbor-unit/acceptance/notes.md", "a script may read this\n");
         var exam = repo.LoadExam("harbor-unit");
         var task = Path.Combine(repo.Root, "task");
         HarborCompile.Task(task, exam, exam.Assistants[0], exam.Stages[0], new AgentRoute(BaseUrl, "k"));
         Assert.False(File.Exists(Path.Combine(task, "tests", "exam", "predictions", "rewrite.json")));
         Assert.True(File.Exists(Path.Combine(task, "tests", "exam", "predictions", "data.txt")));
+        // Markdown at the top of the exam or the fixture is for people, and deeper in it is a script's.
+        Assert.Empty(Directory.GetFiles(Path.Combine(task, "tests", "exam"), "*.md"));
+        Assert.Empty(Directory.GetFiles(Path.Combine(task, "tests", "fixture"), "*.md"));
+        Assert.True(File.Exists(Path.Combine(task, "tests", "exam", "acceptance", "notes.md")));
+    }
+
+    [Fact]
+    public void ATaskCompiledUnderTheNameAConfigurationHad_IsFoundUnderItsNameNow()
+    {
+        var (repo, _) = AgentRepo();
+        using var _r = repo;
+        var entryDir = Path.Combine(repo.Root, "log", "then");
+        var then = Path.Combine(entryDir, "harbor", "tasks", K, "harbor-unit");
+        Directory.CreateDirectory(then);
+        repo.EditJson("harbor-unit/exam.json", e =>
+        {
+            var configurations = e["configurations"]!.AsObject();
+            var renamed = configurations[K]!.DeepClone().AsObject();
+            configurations.Remove(K);
+            renamed["was"] = new JsonArray(K);
+            configurations["renamed"] = renamed;
+            if (e["baseline"] is not null) e["baseline"] = "renamed";
+        });
+        Assert.Equal(then, Layout.HarborJobTask(entryDir, "renamed", "harbor-unit"));
+        Assert.EndsWith(Path.Combine("tasks", "other", "harbor-unit"), Layout.HarborJobTask(entryDir, "other", "harbor-unit"));
     }
 
     [Fact]

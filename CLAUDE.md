@@ -498,6 +498,15 @@ The directories are for reading, not for namespaces: everything is
   `harbor.engine: modal` is refused with where it went (`HarborConfig.GoneWhere`), the code is at the git tag
   `modal-in-core`, and its plan, guide and example file are in `project/archive/` (`modal-runs.md` lists what it
   touched). The path for a remote engine went with it, having no other user.
+- **Prose and names are edited without losing Tries** (2026-12-10, chunk 2 of the queue). A Check's `description`
+  and `why` are out of `Standard.Hash`; a grade or a Prediction's pin made before then names `Standard.Earlier`, and
+  every reader asks `Standard.Is` or `FileOf`, never compares a hash itself. A Markdown file at the top of an Exam's or
+  a Fixture's directory is for people (`HarborCompile.ForPeople`): left out of `Outdated` and deleted from the compiled
+  `tests/`, so no Check can be held to what it cannot read. A Configuration's `was` takes a plain earlier name
+  (`Scenarios.Reader`, unless something is declared under it now), and `Layout.HarborJobTask` finds a task compiled
+  under whatever the Configuration was called then by asking the same reader. Before that, a Try under a key from
+  before whole Configurations lost its compiled task and every script Check went `outdated` on the next `grade`:
+  `tern-docs`' 72 paid Attempts were one `grade` from it.
 - **An interrupted trial is torn down by Auspex, never left to Harbor** (2026-12-10, measured on podman,
   `project/learnings/harbor.md`). On SIGINT Harbor exits partway through its own cleanup, and a signal to Auspex alone
   used to orphan Harbor with the trial still running. `HarborRun.Trial` holds an `Interrupt` around the Harbor process:

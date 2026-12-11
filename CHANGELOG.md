@@ -8,6 +8,27 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **Three edits to an Exam no longer cost its Tries.**
+  - *A Markdown file beside the Exam.* Editing `PLAN.md`, or any `.md`
+    at the top of an Exam's or a Fixture's directory, marked every
+    script Check of every Try through Harbor `outdated`. Only
+    `README.md` was left out. Now all of them are, and none is copied
+    into the verifier. **A script Check that read such a file through
+    Harbor no longer finds it:** keep the file in a subdirectory.
+  - *Rewording a Check.* A Check's `description` and `why` were part of
+    the standard's hash, so rewording one left every Try "not yet
+    graded". They are out of it. A grade made before this is filed under
+    the earlier hash and is still read, until the first reword after
+    upgrading: `grade` once then, and it does not happen again. A
+    Prediction pinned under the earlier hash is read the same way.
+  - *Renaming a Configuration.* `was` takes a plain earlier name, so
+    Tries made under it are read as the renamed Configuration's.
+- **Fixed: `grade` marked every script Check `outdated` for Tries filed
+  under a key from before whole Configurations** (since 0.7). The task
+  compiled for such a Try sits under the key of then, and was looked for
+  under the name of now, so it read as "kept no compiled copy". Nothing
+  was lost unless `grade` was run on such an Exam; if it was, `grade`
+  again puts the verdicts back.
 - **Ctrl-C during a Try through Harbor cleans up after itself.** Until
   now it left the Try's compose project in the engine for good: Harbor's
   egress sidecar still running, the other containers exited, and the

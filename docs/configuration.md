@@ -470,6 +470,14 @@ its own:
                  "was": ["docs=restructure,assistant=sonnet"] }
 ```
 
+**Renaming a Configuration.** `was` takes a plain earlier name too.
+Rename `bare` to `no-skills`, give it `"was": ["bare"]`, and the Tries
+made under `bare` are read as its own. Nothing is rewritten in the Bank.
+A name something is declared under now is refused there. A Prediction, a
+Check's `when`, the Exam's `baseline` and a hook that reads
+`AUSPEX_CONFIGURATION` name a Configuration themselves and are yours to
+change.
+
 A Try is matched by its record of parts as before, so one whose
 Configuration resolves to what it was still counts. A hook or a script
 Check that read `AUSPEX_AXIS_<NAME>` reads a parameter, or the
@@ -717,6 +725,8 @@ comparison that would read it is refused, so both sides are always under
 one standard. When a check is narrowed, added or removed after tries
 were graded, `grade` and the report say so ("the standard moved"),
 because a number can move with nothing re-run.
+A Check's `description` and `why` are no part of the standard: reword
+either and every grade stands.
 
 Every id a report prints carries a sentence beside it. An exam takes a
 `description`, a stage an `about` (without one, the first line of its
@@ -1059,9 +1069,12 @@ stage's expected values, or add a script check, and `grade` marks those
 verdicts `outdated`: out of the check's numbers and, for a correctness
 check, the stage undecided, never counted as a fail. They stay outdated
 until the try is made again (move its directory out of `bank/<exam>/`,
-which `grade` names, and `auspex run` the exam). An exam's or a
-fixture's own `README.md`, `exam.json`, `fixture.json`, the predictions
-and another check's script outdate nothing. Built-in and judged checks
+which `grade` names, and `auspex run` the exam). `exam.json`,
+`fixture.json`, the Predictions, another Check's script and any Markdown
+file at the top of the Exam's or the Fixture's directory (a `README.md`,
+a `PLAN.md`, notes) outdate nothing. Such a Markdown file is for people
+and is not copied into the verifier, so a file a script reads belongs in
+a subdirectory or is not Markdown. Built-in and judged checks
 on the same tries are graded afresh as anywhere.
 
 `agents.codex.config` may name a native Codex `config.toml` (relative to

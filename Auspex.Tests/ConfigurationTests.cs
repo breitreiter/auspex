@@ -214,7 +214,7 @@ public class ConfigurationTests
         { "configurations.rewritten.set.UNDECLARED=1", "configurations.rewritten.set.UNDECLARED", "not a parameter that is declared" },
         { "configurations.shipped.agent=claude-code", "configurations.shipped", "agent_version" },
         { "configurations.shipped-b.provider=Mock", "configurations.shipped-b", "resolves to the same thing as 'shipped'" },
-        { "configurations.rewritten.was.0=not-a-key", "configurations.rewritten.was", "is not a key a configuration had under axes" },
+        { "configurations.rewritten.was.0=shipped", "configurations.rewritten.was", "'shipped' is a configuration of this exam now" },
         { "configurations.Bad Name.provider=Mock", "configurations.Bad Name", "named in lowercase letters" },
         { "configurations.rewritten.labels.Bad=x", "configurations.rewritten.labels.Bad", "label keys are lowercase" },
     };

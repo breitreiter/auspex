@@ -41,7 +41,7 @@ static class Scenarios
     /// <summary>
     /// How a configuration in a file of this exam is read into a unit: its name with the scenario the file names beside
     /// it. A key from before configurations were whole (`docs=as-shipped,assistant=sonnet`) is read as the configuration
-    /// that lists it under `was`; one from before scenarios too (`repository=fetchcli,assistant=qwen`) by the one term
+    /// that lists it under `was`, and so is a name a configuration had before it was renamed; one from before scenarios too (`repository=fetchcli,assistant=qwen`) by the one term
     /// whose value is a scenario's id, the rest being what some configuration was. Anything else is left as it is,
     /// which nothing declared now answers to. Read from exam.json as written, since this is asked before the exam is loaded.
     /// </summary>
@@ -57,21 +57,25 @@ static class Scenarios
 
     static Func<string, string?, string> ReaderOf(string file)
     {
-        HashSet<string> scenarios = [];
+        HashSet<string> scenarios = [], declared = [];
         Dictionary<string, string> was = [];
         try
         {
             var def = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file), documentOptions: new() { CommentHandling = System.Text.Json.JsonCommentHandling.Skip });
             scenarios = [.. (def?["scenarios"] as System.Text.Json.Nodes.JsonObject ?? []).Select(s => s.Key)];
             foreach (var (name, c) in def?["configurations"] as System.Text.Json.Nodes.JsonObject ?? [])
+            {
+                declared.Add(name);
                 foreach (var key in (c as System.Text.Json.Nodes.JsonObject)?["was"] as System.Text.Json.Nodes.JsonArray ?? [])
                     if (key is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<string>(out var text)) was[Sorted(text)] = name;
+            }
         }
         catch (Exception e) when (e is IOException or System.Text.Json.JsonException) { }
         return (key, scenario) =>
         {
             if (key is null) return key!;
-            if (!key.Contains('=')) return Unit(key, scenario);
+            // A name a configuration had before it was renamed, unless something is declared under it now.
+            if (!key.Contains('=')) return Unit(!declared.Contains(key) && was.TryGetValue(key, out var renamed) ? renamed : key, scenario);
             if (was.TryGetValue(Sorted(key), out var name)) return Unit(name, scenario);
             if (scenario is not null || scenarios.Count == 0) return Unit(key, scenario);
             var terms = key.Split(',').Select(t => t.Split('=', 2)).ToList();

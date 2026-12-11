@@ -162,6 +162,9 @@ static class HarborCompile
         if (Path.Combine(tests, "exam", Layout.PredictionsDir) is var predictions && Directory.Exists(predictions))
             foreach (var prediction in Directory.GetFiles(predictions, "*.json")) File.Delete(prediction);
         CopyTree(fixture.Dir, Path.Combine(tests, "fixture"), [Path.GetFullPath(fixture.SourceDir ?? Path.Combine(fixture.Dir, "repo"))]);
+        // A Markdown file at the top of an exam or a fixture is for people (a README, the plan an agent wrote): no check is held to one, so none is there to read.
+        foreach (var top in new[] { "exam", "fixture" })
+            foreach (var prose in Directory.GetFiles(Path.Combine(tests, top), "*.md")) File.Delete(prose);
         File.WriteAllText(Path.Combine(tests, "env.sh"), VerifierEnv(exam, assistant.Id!, task));
         var test = Path.Combine(tests, "test.sh");
         File.WriteAllText(test, TestScript(exam, task));
@@ -710,21 +713,25 @@ static class HarborCompile
     }
 
     /// <summary>
-    /// The README at the top of an exam or a fixture is for people: rewording it does not outdate a verdict (2026-11-27,
-    /// when correcting one word in tern-docs' would have meant making its tries again). A script that reads it is on its own.
+    /// A Markdown file at the top of an exam's or a fixture's directory is for people: a README (2026-11-27, when
+    /// correcting one word in tern-docs' would have meant making its tries again), the plan an agent wrote before the
+    /// exam, notes (2026-12-10, when editing one outdated every script check of the first outside exam). Changing one
+    /// does not outdate a verdict, and none is compiled into a task. A file a script reads is kept in a subdirectory,
+    /// or is not Markdown.
     /// </summary>
-    const string Readme = "README.md";
+    static bool ForPeople(string relative) => !relative.Contains('/') && relative.EndsWith(".md", StringComparison.Ordinal);
 
     /// <summary>What auspex reads from an exam directory itself; a script sees its checks and expected values through the environment, and the rest is in the task's hash.</summary>
     static bool ExamDefinition(string relative) =>
-        relative is Layout.ExamFile or Layout.CombinationsFile or Layout.BuiltFile or Layout.RetiredFile or Layout.KeptFile or Layout.AnalysisFile or Layout.AnalysisStampFile or Readme
+        relative is Layout.ExamFile or Layout.CombinationsFile or Layout.BuiltFile or Layout.RetiredFile or Layout.KeptFile or Layout.AnalysisFile or Layout.AnalysisStampFile
+        || ForPeople(relative)
         || relative.StartsWith(Layout.PredictionsDir + "/", StringComparison.Ordinal) && relative.EndsWith(".json", StringComparison.Ordinal);
 
     /// <summary>What auspex reads from a fixture directory itself, and its source, which reaches the verifier as the image's commit and not as a file under tests/.</summary>
     static Func<string, bool> FixtureDefinition(Fixture fixture)
     {
         var source = Path.GetRelativePath(fixture.Dir, fixture.SourceDir ?? Path.Combine(fixture.Dir, "repo")).Replace('\\', '/') + "/";
-        return relative => relative is Layout.FixtureFile or Readme || relative.StartsWith(source, StringComparison.Ordinal);
+        return relative => relative is Layout.FixtureFile || ForPeople(relative) || relative.StartsWith(source, StringComparison.Ordinal);
     }
 
     /// <summary>The files that differ between a compiled copy and the directory it was copied from, by content, added or removed, as paths from the repository root.</summary>

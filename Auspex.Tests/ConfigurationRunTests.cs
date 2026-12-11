@@ -197,6 +197,34 @@ public class ConfigurationRunTests
     }
 
     [Fact]
+    public void ARenamedConfiguration_KeepsItsTries_WhenItListsTheNameItHad()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        repo.OneConfiguration();
+        repo.Run("smoke");
+
+        // Renamed and nothing more, the tries answer to nothing declared.
+        void Rename(Action<JsonObject> more) => repo.EditJson("smoke/exam.json", e =>
+        {
+            var configurations = e["configurations"]!.AsObject();
+            var a = configurations["a"]!.DeepClone().AsObject();
+            configurations.Remove("a");
+            more(a);
+            configurations["first"] = a;
+            if (e["baseline"] is not null) e["baseline"] = "first";
+        });
+        Rename(_ => { });
+        Assert.All(Bank.Select(repo.Root, repo.LoadExam("smoke")).Stale, s => Assert.Equal("configuration a is not declared now", s.Why));
+
+        repo.EditJson("smoke/exam.json", e => e["configurations"]!["first"]!["was"] = new JsonArray("a"));
+        var selection = Bank.Select(repo.Root, repo.LoadExam("smoke"));
+        Assert.Empty(selection.Stale);
+        Assert.Equal(["first"], selection.Current.Select(a => a.Configuration).Distinct());
+        Assert.Contains("nothing to make", repo.Run("smoke").Log);
+    }
+
+    [Fact]
     public void ATryFiledUnderTheKeyAConfigurationHadUnderAxes_IsReadAsThatConfigurations_AndCounts()
     {
         // smoke itself: a lists `assistant=mock,extra=none` under `was`. The bank is rewritten as the version before wrote it.

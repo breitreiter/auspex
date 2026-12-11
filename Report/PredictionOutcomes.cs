@@ -35,7 +35,7 @@ static class PredictionOutcomes
             var written = Predictions.WrittenAt(c.Def.Written!);
             var before = made.Count(m => m.Configuration == c.Configuration.Key && m.Made < written);
             if (before > 0) labels.Add($"Post hoc: {before} {(before == 1 ? "try" : "tries")} of {name} had been made before this prediction was written ({c.Def.Written}).");
-            var moved = c.Def.Standard is { } pinned && exam.StagesOf(c.Configuration.Key).Any(s => pinned.GetValueOrDefault(s.Id!) != Standard.Hash(exam, s));
+            var moved = c.Def.Standard is { } pinned && exam.StagesOf(c.Configuration.Key).Any(s => !Standard.Is(exam, s, pinned.GetValueOrDefault(s.Id!)));
             if (moved) labels.Add("The standard changed after this prediction was pinned: the checks it is held against are not the checks it was written under.");
 
             var outcomes = (c.Def.Changes ?? []).Select(p =>

@@ -117,6 +117,13 @@ static class Layout
     {
         var tasks = Path.Combine(entryDir, HarborDir, "tasks");
         var now = Path.Combine(tasks, Scenarios.FileName(key), examId);
+        // A run made before the configuration was renamed, or under a key from before configurations were whole, compiled the task under what it was called then.
+        if (!Directory.Exists(now) && Directory.Exists(tasks))
+        {
+            var read = Scenarios.Reader(Path.GetDirectoryName(Path.GetDirectoryName(entryDir))!, examId);
+            foreach (var then in Directory.GetDirectories(tasks).Select(d => Path.GetFileName(d)!))
+                if ((then.LastIndexOf('@') is > 0 and var at ? read(then[..at], then[(at + 1)..]) : read(then, null)) == key) return Path.Combine(tasks, then, examId);
+        }
         // A run from before scenarios compiled the task under its key then, the scenario a term of it under another axis's name.
         if (Scenarios.Split(key) is (var configuration, { } scenario) && !Directory.Exists(now) && Directory.Exists(tasks))
             foreach (var then in Directory.GetDirectories(tasks).Select(Path.GetFileName))

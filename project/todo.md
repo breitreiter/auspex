@@ -41,9 +41,17 @@ numbers, so first.
 - [x] to check: `predictions/` in the Checks' container (it was there; a Prediction's JSON is left out of a compiled task now)
 
 **2. Changing an Exam without losing paid Tries.**
-- [ ] Camunda 20: a `.md` beside the Exam outdates script Checks
-- [ ] "Rewording a Check should not make its Tries ungraded"
-- [ ] Camunda 18: renaming a Configuration that has Tries
+- [x] Camunda 20: a `.md` beside the Exam outdates script Checks
+  (2026-12-10: any Markdown at the top of an Exam or a Fixture is for
+  people, and not compiled)
+- [x] "Rewording a Check should not make its Tries ungraded"
+  (2026-12-10: `description` and `why` out of the standard's hash;
+  earlier grades read through until the first reword)
+- [x] Camunda 18: renaming a Configuration that has Tries (2026-12-10:
+  `was` takes an earlier name). Found on the way and fixed: a Try under
+  a key from before whole Configurations lost its compiled task, so
+  `grade` would have outdated `tern-docs`. Left: a retired name is not
+  carried over; the viewer's old addresses do not redirect
 - [ ] "`grade` takes Harbor's regrade", with "Back-fill a check that
   needs the workspace"
 - [ ] "Grade the auspex-on-proctor exams with the auspex they were shown"

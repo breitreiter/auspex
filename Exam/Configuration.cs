@@ -35,7 +35,7 @@ record FilesSource(string? Path = null, string? Git = null, string? Rev = null, 
 /// <summary>
 /// A configuration as exam.json writes it. From names another, whose everything this one starts with. Agent to Harness
 /// say who does the work; Set names parameters the exam or its fixtures declare; Files is laid over the checkout. Note
-/// says what it changes, Why what it is there for, Labels are for finding it, and Was lists the keys it had under axes:
+/// says what it changes, Why what it is there for, Labels are for finding it, and Was lists the names it had before (a rename, 2026-12-10) and the keys it had under axes:
 /// all four are for a reader and no part of its identity. Live is read only to be refused.
 /// </summary>
 record ConfigurationDef(string? From = null, string? Note = null, string? Why = null, Dictionary<string, JsonNode?>? Labels = null, Dictionary<string, JsonNode?>? Set = null, FilesSource? Files = null,
@@ -220,11 +220,17 @@ sealed class ConfigurationSet
             if (c.Route is not null and not ConfigurationDef.Bare and not ConfigurationDef.Harbor) Add($"{at}.route", $"'{c.Route}' is not a route; known: {ConfigurationDef.Bare}, {ConfigurationDef.Harbor}");
             Labels.Validate(c.Labels, (field, message) => Add($"{at}.{field}", message));
             foreach (var was in c.Was ?? [])
-                if (string.IsNullOrWhiteSpace(was) || !was.Contains('=')) Add($"{at}.was", $"'{was}' is not a key a configuration had under axes (axis=value, comma-separated), which is what `was` lists so that tries made then are read as this configuration's");
+            {
+                if (string.IsNullOrWhiteSpace(was)) Add($"{at}.was", "a name or a key this configuration had before, so that tries made then are read as its own; not an empty string");
+            }
             ValidateFiles(c.Files, dir, $"{at}.files", Add);
         }
         foreach (var group in written.SelectMany(c => (c.Value.Was ?? []).Select(w => (Was: w, c.Key))).GroupBy(w => w.Was).Where(g => g.Count() > 1))
             Add($"configurations.{group.Last().Key}.was", $"'{group.Key}' is also what '{group.First().Key}' was; a try made then is one configuration's");
+
+        foreach (var (name, c) in written)
+            foreach (var was in (c.Was ?? []).Where(written.ContainsKey))
+                Add($"configurations.{name}.was", $"'{was}' is a configuration of this exam now, so its tries are its own; `was` lists a name nothing is declared under any more");
 
         // The chain of `from`: each names a configuration, and none comes back to itself.
         var chains = new Dictionary<string, List<string>>();

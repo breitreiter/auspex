@@ -59,7 +59,7 @@ public class StandardTests
         Grade_(repo);
         Assert.Single(Standard.History(stage));
 
-        // A prompt is not the standard; a check's description, its script or the expected values are.
+        // A prompt is not the standard; a check's fields, its script or the expected values are.
         repo.EditJson("axes-answers/exam.json", e => e["description"] = "said another way");
         Assert.Equal(first.Standard, Standard.Hash(repo.LoadExam("axes-answers"), exam.Stages[0]));
         repo.EditJson("axes-answers/exam.json", e => e["grading"]!["checks"]!["tidy"] = JsonNode.Parse("""{ "max_tool_calls": 3 }"""));
@@ -83,6 +83,39 @@ public class StandardTests
         Assert.DoesNotContain("tidy", Standard.History(stage)[0].Checks.Keys);
         var added = Assert.Single(stats.StandardMoved!);
         Assert.Equal(("tidy", "added", 2), (added.Check, added.Kind, added.Stages));
+    }
+
+    [Fact]
+    public void RewordingACheck_LeavesItsTriesGraded_AndAGradeMadeUnderTheEarlierHashIsStillRead()
+    {
+        using var repo = Made();
+        var exam = repo.LoadExam("axes-answers");
+        var stage = StageOf(repo, exam, "shipped");
+        var name = exam.ChecksFor(exam.Stages[0]).Keys.First();
+        var before = Standard.Hash(exam, exam.Stages[0]);
+
+        // A grade made before 2026-12-10 is filed under the hash of then, which had each check's prose in it.
+        var earlier = Standard.Earlier(exam, exam.Stages[0]);
+        Assert.NotEqual(before, earlier);
+        var file = Standard.FileOf(exam, exam.Stages[0], stage);
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(file)!, earlier[7..23] + ".json"), File.ReadAllText(file).Replace(before, earlier));
+        File.Delete(file);
+        Assert.True(Standard.Current(exam, exam.Stages[0], stage));
+        Assert.NotNull(Standard.Read(exam, exam.Stages[0], stage));
+        Assert.Empty(Standard.Moves(repo.Root, exam, Bank.Select(repo.Root, exam).Current));
+
+        // Graded again it is filed under the hash as it is now, and a description or a why reworded after that moves nothing.
+        Grade_(repo);
+        repo.EditJson("axes-answers/exam.json", e =>
+        {
+            var spec = (e["grading"]!["checks"]![name] ?? e["scenarios"]!.AsObject().First().Value!["stages"]![0]!["checks"]![name])!.AsObject();
+            spec["description"] = "said another way";
+            spec["why"] = "and for another reason";
+        });
+        exam = repo.LoadExam("axes-answers");
+        Assert.Equal(before, Standard.Hash(exam, exam.Stages[0]));
+        Assert.True(Standard.Current(exam, exam.Stages[0], stage));
+        Assert.Empty(Standard.Moves(repo.Root, exam, Bank.Select(repo.Root, exam).Current));
     }
 
     [Fact]
