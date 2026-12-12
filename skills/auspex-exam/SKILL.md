@@ -30,13 +30,15 @@ free shakedown, then the paid run they agree to).
   function for it. An `alias` does not expand in an agent's shell. Every
   `auspex …` below means that.
 - **Run `auspex setup --check`** in the user's repository. It says which
-  providers exist, which jobs are set up and what is missing; the model ids
-  each key could reach are in `exams/setup.json`. Neither holds a key.
+  variables the machine's config names, which are set, and where a key is
+  used; `--probe` tries each key and lists the model ids it reaches, with
+  no tokens spent. It never prints a value.
 - **Never handle a key.** Not in a command, a file or a message. When an
-  exam needs a provider or a job that is not set up, ask the user to run
-  `auspex setup` themselves, in a terminal. Run by you it asks for no
-  key: it only writes the machine's files where they are missing and
-  skips every job. Config files hold `${VAR}` only.
+  exam needs a provider, a vendor agent's endpoint or a judge, you add
+  the entry to `exams/nb.json` or `exams/auspex.json` with its key as
+  `${SOME_NAME}`, and ask the user to run `auspex setup` in a terminal:
+  it asks them for each variable nothing sets, unseen, and tries it. Run
+  by you it asks for nothing and says what is not set.
 
 ## Part 1: plan
 
@@ -150,9 +152,9 @@ In the user's repository, `exams/` at the root holds their exams and
 `fixtures/` their fixtures; the root is the directory auspex is run in.
 Never build the user's exam inside the Auspex clone, which holds the
 examples only.
-`auspex setup` already wrote `exams/auspex.json`, `exams/nb.json` and
-`exams/setup.json` there, all gitignored. Edit only the entries an exam
-needs; setup tracks its own and leaves the rest alone.
+`exams/auspex.json` and `exams/nb.json` there are that machine's config,
+gitignored; `auspex setup` writes a first copy of each where there is
+none and never edits one that exists. Add the entries an exam needs.
 
 Commit the exam and its fixtures before a run that matters. `auspex run`
 says which files of either are not committed to git and goes on: those
@@ -243,10 +245,10 @@ no axes and no values, and nothing is live.
   run, to read against the note. Run it before any paid run.
 - **Program templates name the model before the provider:**
   `model {{model}}`, then `provider {{provider}}`. nb builds a provider's
-  client as soon as it reads `provider`, and setup's provider entries
-  carry no `Model`; the other order runs the wrong model or refuses to
-  start. The configuration's `model` must be an id the provider serves
-  (`exams/setup.json` lists them per provider).
+  client as soon as it reads `provider`, and a provider entry should
+  carry no `Model`, which is the exam's choice; the other order runs the
+  wrong model or refuses to start. The configuration's `model` must be an
+  id the provider serves (`auspex setup --check --probe` lists them).
 - **An `@file` include is a whole directive:** `system @{{param.README}}/README.md`
   works; text around it, or a path with a space in it, does not.
 - **A check's role is where it is listed.** In `grading.correctness` it decides

@@ -856,7 +856,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var nb = config.NbOrDefault;
         var examsDir = Layout.Exams(root);
         if (!File.Exists(Path.Combine(root, config.Source)) && File.Exists(Path.Combine(examsDir, "auspex.example.json")))
-            throw new AuspexException("no exams/auspex.json: run `auspex setup` at a terminal, which writes it (skip every job for a config the playground runs on); or copy exams/auspex.example.json and nb.example.json beside themselves and point them at your gateway");
+            throw new AuspexException("no exams/auspex.json: run `auspex setup`, which writes one the playground runs on; or copy exams/auspex.example.json and nb.example.json beside themselves and point them at your gateway");
         var path = nbOverride ?? nb.Path;
         if (path.Contains(Path.DirectorySeparatorChar)) path = Path.GetFullPath(Path.Combine(nbOverride is null ? examsDir : Directory.GetCurrentDirectory(), path));
         else if (FindOnPath(path) is { } found) path = found;

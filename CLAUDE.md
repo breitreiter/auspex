@@ -192,14 +192,11 @@ in the order the verbs run them. Every file is one concern:
 | `Friction/Friction.cs` | `Surface` (the exam's `surface` block, compiled) and the friction rules: an attempt's trajectory into `friction.json` (schema `friction/4`: the `attempt` it is about, points, each with a checked quote, and the summary by surface part) |
 | `Friction/Reader.cs` | the reader stage of `friction --reader`: an attempt's trajectory rendered as text with a call id per call, the fixed instructions, the reply checked into points with a model source, the reading file kept in the attempt |
 | `Publish/Publish.cs` | `publish <exam> --dir`: the published root (`project/plans/team-viewer.md`, part 3), an exam as a viewer reads it: definition, fixtures, the log entries of its current whole tries, per stage the evidence and `grades/`, never `checks.json` or `verdicts/`; the machine's name, home and root replaced in `manifest.json` and `entry.json`, then `auspex.json`'s `publish.scrub`; a key's shape or `publish.refuse` text refuses, what is left of the machine in evidence is listed; built in a staging directory, read back as a bank (`ReadBack`) and only then moved in; `publish/1` |
-| `Setup/providers.json` | `auspex setup`'s provider catalogue, embedded: per kind its form fields (a secret's env variable), the jobs it `serves` (`?` untested) or serves `by_hand`, the site help anchor (never a vendor URL; an anchor once released is permanent), where it lists models. The plan and mockups are `project/plans/setup/` |
-| `Setup/Catalogue.cs` | the catalogue as records; `ProviderKind.Fit(job)` |
-| `Setup/KeyCheck.cs` | the key check: list a provider's models (no tokens), the ids sorted, or the provider's words with the key redacted and a reading that is the same for every kind; Azure, and an OpenAI-compatible entry with no endpoint yet, have none. `Auspex.Tests/fixtures/models/` are answers captured from each vendor, trimmed |
-| `Setup/SetupState.cs` | `exams/setup.json`: the providers setup knows (kind, key variable, last check, the models listed) and the answer per job (`set`, `later`, `by-hand`; the sandbox's place), intent included; the job order |
-| `Setup/SetupFiles.cs` | setup's writes in `exams/`: its own nb.json entries (the key as `${VAR}`, no `Model`), auspex.json `agents.<agent>` and `harbor.engine`, `exams/.gitignore`; read as a JSON tree and written back whole, so an entry setup did not write is never touched, and a file it cannot parse is refused, not overwritten |
-| `Setup/SetupWizard.cs` | `auspex setup`: the Spectre wizard, job by job (use a provider, add one, skip); the provider flow (pick, form, key check, name); the rerun menu; the summary. Without a terminal it asks nothing (`Unattended`, 2026-12-12): the machine's files where missing, every unanswered job `later`, no key, exit 0. The only file that uses Spectre: `--check` and every other verb print plain lines |
-| `Setup/SetupCheck.cs` | `auspex setup --check`: plain lines for an agent, `problem:` lines and exit 1 for what to fix, never a value; `--probe` repeats each key check |
-| `Setup/SandboxPlan.cs` | `exams/sandbox-plan.md`: what setup observed (OS, uv, podman and its socket, compose, registries) and what Auspex needs, written as a brief for the user's agent, never a list of commands |
+| `Setup/Named.cs` | what `auspex setup` goes by: every `${VAR}` that `exams/auspex.json` and `exams/nb.json` name, with each place that names it and whether one is a key's field (`Named.Variables`); every place a key can be tried, with the dialect its entry implies (`Named.Places`: an nb provider, `agents.<agent>`, a chat judge); a try and how it is said |
+| `Setup/KeyCheck.cs` | the key check: list a place's models in its dialect (no tokens), the ids sorted, or the provider's words with the key redacted and a reading that is the same for every dialect. `Auspex.Tests/fixtures/models/` are answers captured from each vendor, trimmed |
+| `Setup/Setup.cs` | `auspex setup`: ask a person for each variable the config names and nothing sets (a key unseen), keep it in the env file, try it where it is used, exit; `auspex setup <NAME>` asks again. With no terminal it asks nothing and says what is not set. Plain lines, no Spectre |
+| `Setup/SetupFiles.cs` | the machine's first files, written only where missing (`Ensure`): an `auspex.json` and an `nb.json` the playground runs on, `exams/.gitignore`. Setup never edits a config that exists |
+| `Setup/SetupCheck.cs` | `auspex setup --check`: plain lines for an agent, read from the config alone; `problem:` lines and exit 1 for a missing file, nb not found, a variable set nowhere, a refused key; never a value; `--probe` tries every key and lists the models |
 | `Report/Results.cs` | `results.jsonl` rows, one per stage of every current try read |
 | `Report/Stamp.cs` | the report's stamp (`built_from`: the runs' log entries, hashes, current and stale counts, mixed conditions) |
 | `Report/Tries.cs` | a configuration's tries as the unit: per try the correctness checks held and the flagged steps, per stage and per check the tallies, what recurs in friction (`friction-rollup/2`); Mann–Whitney exact (`MannWhitneyP`) and the smallest p two counts of tries allow (`MinP`) |
@@ -945,11 +942,13 @@ The directories are for reading, not for namespaces: everything is
   `oracle`, with the sheet entries it answered from in `extra.keys`, the same bare and bridged; a question the oracle
   did not answer leaves no turn, only the ending (`oracle_miss`, `oracle_budget`), which through Harbor is in
   `core.json` and not in nb's own trajectory. The viewer shows the turn as the oracle's and says the ending.
-- **Setup writes no model and no judge.** A model is the exam's choice, so
-  nb.json entries carry none and a judge or classifier job records only its
-  provider; the agent writes the `judges` entry from the models
-  `setup --check` lists. Keys go to the env file at a secret prompt and
-  never through an agent; Spectre is for interactive verbs only.
+- **Setup takes keys and nothing else** (the user, 2026-12-12: it exists so that a coding agent never handles a
+  key, and nobody builds agent evals without one). The agent writes `exams/auspex.json` and `exams/nb.json` and
+  names a secret as `${VAR}`; `auspex setup` asks a person for each variable set nowhere, keeps it in the env file
+  and tries it. Until then it was a Spectre wizard of providers and jobs with a catalogue (`providers.json`), a
+  record of choices (`exams/setup.json`) and a sandbox brief (`exams/sandbox-plan.md`): all deleted, the plan and
+  mockups in `project/archive/setup/`; nothing reads the two files it left on a machine. A gateway needs no kind of
+  its own: it is an address and a variable. Nothing new in setup may write a config entry or choose a model.
 - **An Analysis is someone's, and nothing a Try meets** (`project/plans/analysis.md`, 2026-12-10; decision 17 of
   `axes.md` cut "your agent's analysis" from the exam's page, and the user brought it back under these conditions).
   `analysis.md` is the agent's and `analysis.json` is written by `auspex analysis --stamp` and nothing else. Both are

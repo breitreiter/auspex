@@ -93,10 +93,12 @@ taken out on 2026-12-01) and uv. macOS and Windows are not supported; to try the
 from source with the .NET 10 SDK, as
 [`docs/agent.md`](docs/agent.md) shows.
 
-`auspex setup` is a short wizard for providers and keys. Run it in a
-terminal yourself, not through a coding agent: keys go to a file in your
-user profile, never to the repository. The full walk
-through are in [`docs/agent.md`](docs/agent.md).
+`auspex setup` writes this machine's first config and, from then on,
+asks you for each key the config names and nothing sets. Your coding
+agent writes the config and names a key as `${NAME}`; you type the key
+in your own terminal, where nothing is shown, and it goes to a file in
+your user profile, never to the repository or the agent. The full walk
+through is in [`docs/agent.md`](docs/agent.md).
 
 ## Get started
 

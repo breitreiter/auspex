@@ -1,12 +1,10 @@
-using System.Text.Json.Nodes;
-
 namespace Auspex;
 
 /// <summary>
-/// <c>auspex setup --check</c>: what is set up, read by a coding agent, so plain lines and no Spectre. One line per
-/// provider and per job; anything the agent should fix is a line starting <c>problem:</c> and makes the exit 1. It
-/// never prints a value, and calls no provider unless <c>--probe</c>, which repeats each key check and records the
-/// result in setup.json.
+/// <c>auspex setup --check</c>: what this machine is set up for, read from its config and nothing else, as plain
+/// lines for a coding agent. One line per variable the config names and per place a key is used; anything to fix is
+/// a line starting <c>problem:</c> and makes the exit 1. It never prints a value, and calls no provider unless
+/// <c>--probe</c>, which tries every key and lists the models each reaches.
 /// </summary>
 static class SetupCheck
 {
@@ -15,78 +13,37 @@ static class SetupCheck
         var examsDir = Path.Combine(root, Layout.ExamsDir);
         envPath ??= EnvFile.DefaultPath();
         var problems = new List<string>();
-        var state = SetupState.Load(examsDir);
-        if (state is null)
-        {
-            // A machine set up by hand, from the example files, works: that setup was not run is said, and is a problem only when its files are missing too.
-            output.WriteLine($"setup: not run ({Shown(SetupState.PathIn(examsDir))} does not exist)");
-            var byHand = new[] { Layout.AuspexConfigFile, SetupFiles.NbFile }.Select(f => Path.Combine(examsDir, f)).ToList();
-            if (byHand.FirstOrDefault(f => !File.Exists(f)) is { } lacking)
-            {
-                output.WriteLine($"problem: {Shown(lacking)} does not exist; run `auspex setup`, which writes this machine's files (with no terminal it asks for no key and skips every job)");
-                return 1;
-            }
-            output.WriteLine($"config: {string.Join(", ", byHand.Select(Shown))}, written by hand; setup knows no provider and no key here");
-            output.WriteLine(NbLine(root, examsDir, problems));
-            foreach (var problem in problems) output.WriteLine($"problem: {problem}");
-            if (problems.Count == 0) output.WriteLine("missing: nothing the playground needs; for a provider's key, ask the user to run `auspex setup` at a terminal");
-            return problems.Count == 0 ? 0 : 1;
-        }
-
-        var configPath = Path.Combine(examsDir, Layout.AuspexConfigFile);
-        var nbPath = Path.Combine(examsDir, SetupFiles.NbFile);
-        output.WriteLine($"setup: {Shown(SetupState.PathIn(examsDir))} ({state.Updated.ToLocalTime():yyyy-MM-dd HH:mm}), "
-            + string.Join(", ", new[] { configPath, nbPath }.Select(p => File.Exists(p) ? Shown(p) : $"{Shown(p)} missing")));
+        var files = new[] { Layout.AuspexConfigFile, SetupFiles.NbFile }.Select(f => Path.Combine(examsDir, f)).ToList();
+        output.WriteLine($"config: {string.Join(", ", files.Select(f => File.Exists(f) ? Shown(f) : $"{Shown(f)} missing"))}");
+        foreach (var missing in files.Where(f => !File.Exists(f)))
+            problems.Add($"{Shown(missing)} does not exist; run `auspex setup`, which writes one the playground runs on and asks for nothing when no key is needed");
+        output.WriteLine($"env: {envPath}{EnvMode(envPath)}");
+        output.WriteLine(NbLine(examsDir, problems));
+        output.WriteLine(SandboxLine(examsDir));
 
         var inFile = EnvFile.Names(envPath);
-        var envs = state.Providers.Select(p => p.Env).OfType<string>().Distinct().ToList();
-        output.WriteLine($"env: {envPath}{EnvMode(envPath)}{(envs.Count == 0 ? "" : "; " + string.Join(", ", envs.Select(e => $"{e} {KeySource(e, inFile) ?? "not set"}")))}");
-        foreach (var env in envs.Where(e => KeySource(e, inFile) is null))
-            problems.Add($"{env} is not set (not in the environment or {envPath}); ask the user to run `auspex setup` and enter the key again");
-
-        output.WriteLine(NbLine(root, examsDir, problems));
-
-        foreach (var provider in state.Providers.ToList())
+        foreach (var v in Named.Variables(examsDir))
         {
-            var p = provider;
-            var kind = Catalogue.Get(p.Kind);
-            if (probe && (p.Env is null || KeySource(p.Env, inFile) is not null))
-            {
-                var endpoint = kind.CompletedByAgent ? NbEntryValue(nbPath, p.Name, "Endpoint") : null;
-                var result = await KeyCheck.RunAsync(kind, p.Env is null ? null : Environment.GetEnvironmentVariable(p.Env), endpoint, http);
-                p = Recorded(p, result);
-                state.Providers[state.Providers.IndexOf(provider)] = p;
-            }
-            output.WriteLine($"provider {p.Name}: {p.Kind}, key {p.Env ?? "none"}, {ProviderStatus(p)}");
-            if (kind.CompletedByAgent && NbEntryValue(nbPath, p.Name, "Endpoint") is null && state.JobsUsing(p.Name).Count > 0)
-                problems.Add($"provider {p.Name} is incomplete: its entry in {Shown(nbPath)} has no Endpoint (and nb's LocalLlm needs a Model); write them from the server's own docs");
-            if (p.Check == SetupProvider.CheckFailed && state.JobsUsing(p.Name).Count > 0)
-                problems.Add($"provider {p.Name}: the last key check failed ({p.Words}); ask the user to run `auspex setup` and change the key");
+            output.WriteLine($"{(v.Secret ? "key" : "variable")} {v.Name}: {KeySource(v.Name, inFile) ?? "not set"}; named in {string.Join("; ", v.Where)}");
+            if (!Named.IsSet(v.Name)) problems.Add($"{v.Name} is not set (not in the environment or {envPath}); ask the user to run `auspex setup` at a terminal, which asks for it{(v.Secret ? " unseen" : "")}");
         }
-        if (probe) state.Save(examsDir);
-
-        var config = ReadConfig(configPath);
-        foreach (var (id, _) in SetupState.JobOrder)
-            output.WriteLine($"job {id}: {JobLine(id, state, examsDir, config, problems)}");
-        if (state.Job("sandbox") is { Where: "hosted" } hosted)
-            output.WriteLine($"want: hosted sandbox ({hosted.Service ?? "not sure which"}), not supported yet");
+        foreach (var place in Named.Places(examsDir))
+        {
+            if (!probe) { output.WriteLine($"uses a key: {place.Label}{(place.Dialect is null ? $" (cannot be tried: {place.WhyNot})" : "")}"); continue; }
+            var result = await Named.Try(place, http);
+            output.WriteLine($"tried {Named.Said(place, result, show: 60)}");
+            // A refused key is to fix. Anything else (a model not loaded, a server that lists no models this way) is said on the line above and is not setup's to judge.
+            if (result is { Status: KeyCheckStatus.Failed, Reading: KeyCheck.Refused }) problems.Add($"{place.Label}: {result.Reading}; ask the user to run `auspex setup {string.Join(" ", Named.In(place.Key))}`");
+        }
 
         foreach (var problem in problems) output.WriteLine($"problem: {problem}");
-        if (problems.Count == 0) output.WriteLine("missing: none for the jobs marked ready");
+        if (problems.Count == 0) output.WriteLine("missing: nothing the config here names");
         return problems.Count == 0 ? 0 : 1;
     }
 
-    /// <summary>A provider after a key check: the models and the date on success, the provider's words on failure.</summary>
-    public static SetupProvider Recorded(SetupProvider p, KeyCheckResult result) => result.Status switch
-    {
-        KeyCheckStatus.Ok => p with { Check = SetupProvider.CheckOk, Checked = DateOnly.FromDateTime(DateTime.Now), Models = result.Models, Words = null },
-        KeyCheckStatus.Failed => p with { Check = SetupProvider.CheckFailed, Checked = DateOnly.FromDateTime(DateTime.Now), Words = $"{result.Words} ({result.Reading})" },
-        _ => p with { Check = SetupProvider.CheckNotAvailable, Words = result.Reading },
-    };
-
-    /// <summary>Where a key is set: the env file or the environment (which wins). Never its value.</summary>
+    /// <summary>Where a variable is set: the env file or the environment (which wins). Never its value.</summary>
     public static string? KeySource(string env, HashSet<string> inFile) =>
-        inFile.Contains(env) ? "set (env file)" : Environment.GetEnvironmentVariable(env) is { Length: > 0 } ? "set (environment)" : null;
+        inFile.Contains(env) ? "set (env file)" : Named.IsSet(env) ? "set (environment)" : null;
 
     /// <summary>A repository path as the user would type it here: relative to the current directory, the platform's separators.</summary>
     public static string Shown(string path)
@@ -95,60 +52,24 @@ static class SetupCheck
         return relative.StartsWith("..") ? path : relative;
     }
 
-    static string ProviderStatus(SetupProvider p) => p.Check switch
+    static string NbLine(string examsDir, List<string> problems)
     {
-        SetupProvider.CheckOk => $"checked ok {p.Checked:yyyy-MM-dd}, {p.Models?.Count ?? 0} models (exams/setup.json)",
-        SetupProvider.CheckFailed => $"check failed {p.Checked:yyyy-MM-dd}: {p.Words}",
-        SetupProvider.CheckNotAvailable => $"not checked: {p.Words}",
-        _ => "unchecked (kept without a passing check)",
-    };
-
-    static string JobLine(string id, SetupState state, string examsDir, JsonObject? config, List<string> problems)
-    {
-        var job = state.Job(id);
-        if (job is null) return "not asked yet";
-        if (job.State == SetupJob.Later) return "later";
-        var providers = string.Join(", ", job.Providers ?? []);
-        switch (id)
-        {
-            case "sandbox":
-                if (job.Where == "hosted") return $"wanted: hosted ({job.Service ?? "not sure which"}), not supported yet";
-                var engine = (string?)config?["harbor"]?["engine"] ?? "podman";
-                var uv = Runner.FindOnPath("uv");
-                var plan = Path.Combine(examsDir, SetupFiles.SandboxPlan);
-                return Runner.FindOnPath(engine) is not null && uv is not null
-                    ? $"engine {engine} and uv found; Harbor itself is not proven until an exam runs an agent through it (or conformance)"
-                    : $"planned: {engine} or uv not found yet" + (File.Exists(plan) ? $" ({Shown(plan)})" : "");
-            case "nb":
-                foreach (var name in job.Providers ?? [])
-                    if (SetupFiles.NbEntryFields(examsDir, name) is null)
-                        problems.Add($"job nb names provider {name}, but {Shown(Path.Combine(examsDir, SetupFiles.NbFile))} has no entry for it; ask the user to rerun `auspex setup`");
-                return $"ready ({providers})";
-            case "claude-code" or "codex":
-                var written = config?["agents"]?[id] is JsonObject;
-                if (job.State == SetupJob.ByHand)
-                    return written ? $"by hand ({providers}), agents.{id} written" : $"by hand ({providers}): agents.{id} in exams/auspex.json is yours to write; the key is in the env file";
-                if (!written) problems.Add($"job {id} names provider {providers}, but exams/auspex.json has no agents.{id}; ask the user to rerun `auspex setup`");
-                var untested = job.Providers?.Any(p => state.Provider(p) is { } sp && Catalogue.Get(sp.Kind).Fit(id) == JobFit.Untested) == true;
-                return $"ready ({providers}{(untested ? ", untested pairing" : "")}){(state.HasSandbox ? "" : "; no sandbox chosen")}";
-            default:   // judge, classifier: the entry needs a model, which is the exam's choice, so setup writes none
-                var kind = id == "classifier" ? JudgeDef.SystemOne : JudgeDef.Chat;
-                var judges = (config?["judges"] as JsonObject ?? []).Where(j => (string?)j.Value?["kind"] == kind).Select(j => j.Key).ToList();
-                return judges.Count > 0
-                    ? $"ready ({providers}; judges: {string.Join(", ", judges)})"
-                    : $"provider chosen ({providers}); no {kind} entry in exams/auspex.json judges yet: write one with a model from the provider's list";
-        }
-    }
-
-    static string NbLine(string root, string examsDir, List<string> problems)
-    {
-        var config = ReadConfig(Path.Combine(examsDir, Layout.AuspexConfigFile));
-        var path = (string?)config?["nb"]?["path"] ?? "nb";
+        var path = (string?)Named.Read(Path.Combine(examsDir, Layout.AuspexConfigFile))?["nb"]?["path"] ?? "nb";
         var found = path.Contains('/') || path.Contains('\\')
             ? (File.Exists(Path.GetFullPath(Path.Combine(examsDir, path))) ? Path.GetFullPath(Path.Combine(examsDir, path)) : null)
             : Runner.FindOnPath(path);
         if (found is null) problems.Add($"nb not found ('{path}', exams/auspex.json nb.path, else PATH); every exam needs it");
         return $"nb: {found ?? "not found"}";
+    }
+
+    /// <summary>What a try through Harbor needs of this machine, as found on PATH: said, and never a problem, since an exam on the built-in harness needs none of it. docs/podman.md is how to get there.</summary>
+    static string SandboxLine(string examsDir)
+    {
+        var harbor = Named.Read(Path.Combine(examsDir, Layout.AuspexConfigFile))?["harbor"];
+        var (engine, uv) = ((string?)harbor?["engine"] ?? "podman", (string?)harbor?["uv"] ?? "uv");
+        string Found(string tool) => Runner.FindOnPath(tool) is null ? $"{tool} not found" : $"{tool} found";
+        var ready = Runner.FindOnPath(engine) is not null && Runner.FindOnPath(uv) is not null;
+        return $"sandbox: {Found(engine)}, {Found(uv)}; {(ready ? "a run through Harbor checks the rest before it starts" : "needed only for a coding agent in a container")} (docs/podman.md)";
     }
 
     static string EnvMode(string path)
@@ -157,19 +78,5 @@ static class SetupCheck
         if (OperatingSystem.IsWindows()) return "";
         var mode = File.GetUnixFileMode(path);
         return (mode & (UnixFileMode.GroupRead | UnixFileMode.OtherRead)) != 0 ? " (others can read it: chmod 600)" : " (mode 600)";
-    }
-
-    static string? NbEntryValue(string nbPath, string name, string field)
-    {
-        var root = ReadConfig(nbPath);
-        return (root?["ChatProviders"] as JsonArray ?? []).OfType<JsonObject>()
-            .FirstOrDefault(e => (string?)e["Name"] == name)?[field] is JsonValue v && v.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
-    }
-
-    static JsonObject? ReadConfig(string path)
-    {
-        if (!File.Exists(path)) return null;
-        try { return JsonNode.Parse(File.ReadAllText(path), documentOptions: new() { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject; }
-        catch (System.Text.Json.JsonException) { return null; }
     }
 }

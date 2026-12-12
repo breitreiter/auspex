@@ -10,8 +10,8 @@ involved.
 This page is for you and your coding agent together: hand your agent this
 file and work through it with them. It goes from installing Auspex to a
 first report, then to an exam of your own. Each step says who does it, and
-three things are always yours: running `auspex setup`, agreeing any spend,
-and approving an exam's plan. Allow half an hour for steps 1 and 2.
+three things are always yours: typing a key into `auspex setup`, agreeing
+any spend, and approving an exam's plan. Allow half an hour for steps 1 and 2.
 
 ## If you are a coding agent
 
@@ -22,18 +22,20 @@ Follow these rules through every step of this page.
   file (`~/.config/auspex/env`, or `%LOCALAPPDATA%\auspex\env` on
   Windows), outside the repository. Do not open that file. Config files
   under `exams/` refer to keys as `${VAR}` and must stay that way.
-- **A key belongs to the user, and so does `auspex setup` whenever it
-  asks for one.** In a terminal it is interactive and takes keys at a
-  hidden prompt: ask the user to run it there and say which choices to
-  make. Run with no terminal, as an agent runs it, it asks for nothing:
-  it writes this machine's files where they are missing, marks every job
-  not yet answered as skipped for now, and exits 0. That is enough for
-  step 1.
+- **You write the config; the user types the key.** A provider, a vendor
+  agent's endpoint or a judge is an entry you add to `exams/nb.json` or
+  `exams/auspex.json`, with its key written as `${SOME_NAME}`
+  (`docs/configuration.md` has the fields). `auspex setup` then reads
+  those two files, asks the user for each variable that nothing sets, at
+  a prompt that shows nothing, keeps it in their env file and tries it.
+  Ask the user to run it in their own terminal. Run by you, with no
+  terminal, it asks for nothing and says what is not set.
 - **Read the state with `auspex setup --check`.** It prints one plain line
-  per provider and per job and never shows a key. A line that starts with
-  `problem:` says what to fix, and the exit code is then 1. The models each
-  key can reach are listed in `exams/setup.json`. `--probe` repeats each key
-  check, which lists models and spends no tokens.
+  per variable the config names and per place a key is used, and never a
+  value. A line that starts with `problem:` says what to fix, and the exit
+  code is then 1. `--probe` tries every key by listing the models it
+  reaches, which spends no tokens, and prints the ids: choose an exam's
+  model from those.
 - **Agree the spend before any run that calls a hosted model.** Estimate
   the requests (configurations × `tries` × stages) and get the user's
   yes first. Exams on nb's Mock provider cost nothing, and
@@ -48,11 +50,11 @@ Follow these rules through every step of this page.
 - **Don't edit the example exams.** If one needs a change this page does
   not cover, copy it under a new id in `exams/`, so that `git pull` keeps
   working.
-- **Leave the machine's files out of git.** Setup writes
-  `exams/auspex.json`, `exams/nb.json`, `exams/setup.json` and
-  `exams/sandbox-plan.md`, and lists them in `exams/.gitignore`. Edit only
-  the entries an exam needs. They belong to this root: a second directory
-  of exams elsewhere needs `auspex setup` run in it too.
+- **Leave the machine's files out of git.** `exams/auspex.json` and
+  `exams/nb.json` are this machine's; setup writes a first copy of each
+  where there is none, lists them in `exams/.gitignore`, and never edits
+  one that exists. Add only the entries an exam needs. They belong to
+  this root: a second directory of exams elsewhere has its own.
 - **Never open the host's loopback interface to containers**, and never
   suggest it. A model or dev server on the user's machine is named as
   `localhost`, and Auspex relays that one port. The rules are in
@@ -100,7 +102,7 @@ checks build it and run its tests on your machine when you grade, with
 you usually do (your distribution's `nodejs` if it is 22 or later, or nvm).
 
 ```bash
-auspex setup                   # in a terminal: choose "Skip for now" at every job. Run by an agent, it skips them itself
+auspex setup                   # writes this machine's first config; there is no key to ask for yet
 auspex run playground          # makes its tries; run again, it has nothing to do
 auspex grade playground
 auspex report playground       # then open reports/playground/explore/summary.md
@@ -124,20 +126,27 @@ auspex-view .
 
 ## 2. A hosted model on Gemini's free tier
 
-Who: you run `auspex setup` and enter the key. You or your agent run the
-rest.
+Who: your agent adds the provider. You get the key and type it. You or
+your agent run the rest.
 
-Run `auspex setup` again. This time it opens on a menu of jobs.
+1. Your agent adds one entry to `ChatProviders` in `exams/nb.json`. The
+   name is `gemini`, because the exam names its provider that way:
 
-1. Choose **Built-in harness**, then *Add a provider*, then *Gemini
-   (Google AI Studio)*. Setup prints where to get a key, and the free tier
-   needs no card. Paste the key at the hidden prompt. Setup checks it by
-   listing the models it can reach, which costs nothing. Keep the suggested
-   name, `gemini`, because the exam names its provider that way.
-2. Choose *Done*, then *Done* again.
+   ```json
+   { "Name": "gemini", "Provider": "Gemini", "ApiKey": "${GEMINI_API_KEY}" }
+   ```
+
+2. You get a key from Google AI Studio (*Get API key*; the free tier
+   needs no card, and Google may use free-tier requests to improve its
+   models). <https://auspex.bot/providers.html> has the link for each
+   provider.
+3. You run `auspex setup` in your own terminal. It asks for
+   `GEMINI_API_KEY`: paste the key and press Enter. Nothing is shown. It
+   keeps the key in your env file and tries it by listing the models it
+   reaches, which costs nothing.
 
 ```bash
-auspex setup --check                 # agent: confirm "job nb: ready (gemini)"
+auspex setup --check                 # agent: confirm "key GEMINI_API_KEY: set (env file)" and no problem: line
 auspex run readme-answers            # if it stops part way, run it again
 auspex grade readme-answers
 auspex report readme-answers         # then open reports/readme-answers/explore/summary.md
@@ -211,11 +220,14 @@ again for a better result, or picking the one check that came out is
 fishing, and the agent that makes the tries is the one who has to not
 do it.
 
-When the exam needs a provider you have not added, run `auspex setup`.
+When the exam needs a provider this machine does not have, your agent
+adds its entry with the key as `${NAME}`, and you run `auspex setup`.
+A gateway that fronts several vendors is the same: an address and a key,
+each a variable if you like, named wherever the entries use them.
 
 ## 4. The sandbox, for coding agents under test
 
-Who: you choose it in `auspex setup`. Your agent helps you finish it.
+Who: your agent, with you. You run the steps that need root.
 
 Claude Code, Codex and other coding agents under test run in containers
 through Harbor, because an agent under test is often given vague or risky
@@ -226,12 +238,15 @@ The supported platform is rootless podman on Arch and Ubuntu, with uv
 installed. Docker is not supported and macOS is not run. Start with
 `docs/podman.md`, which lists what the machine needs and why.
 
-In `auspex setup`, choose **Sandbox**, then *On this machine*. Setup looks
-at what is installed and writes `exams/sandbox-plan.md`, a brief for your
-agent that says what Auspex needs. Ask the agent to read the plan and
-`docs/podman.md`, then work through it with you. You run the steps that
-need root yourself. `docs/network.md` describes what an agent's
-container can reach once the sandbox works.
+`auspex setup --check` says whether podman and uv are found. Ask the
+agent to read `docs/podman.md` and work through it with you; the route
+depends on your distribution and on what the machine allows, so it is a
+conversation and not a script. `auspex run` checks the rest of what
+podman needs before it starts anything. `docs/network.md` describes what
+an agent's container can reach once the sandbox works.
 
-The Claude Code and Codex jobs in `auspex setup` come after the sandbox.
-You enter an API key for each.
+A vendor's agent then needs an entry of its own in `exams/auspex.json`
+(`agents.claude-code`, `agents.codex`: a `base_url` and an `api_key` as
+`${NAME}`), which your agent writes, and `auspex setup` asks you for the
+key. The address is the vendor's own API or any gateway that speaks the
+agent's dialect.

@@ -679,11 +679,11 @@ static class Verbs
     static string Count(int n, string one) => $"{n} {one}{(n == 1 ? "" : "s")}";
     static string TryCount(int n) => $"{n} {(n == 1 ? "try" : "tries")}";
 
-    /// <summary>The setup wizard at a terminal; with <c>--check</c>, what is set up, as plain lines an agent reads.</summary>
-    public static int Setup(string root, bool check, bool probe) =>
-        check ? SetupCheck.RunAsync(root, probe, Console.Out).GetAwaiter().GetResult()
+    /// <summary>Ask for each variable the config names and nothing sets, and try it; with <c>--check</c>, what is set up, asking nothing.</summary>
+    public static int Setup(string root, bool check, bool probe, List<string> names) =>
+        check ? (names.Count > 0 ? throw new AuspexException("--check asks for nothing, so it takes no variable's name") : SetupCheck.RunAsync(root, probe, Console.Out).GetAwaiter().GetResult())
         : probe ? throw new AuspexException("--probe goes with --check")
-        : SetupWizard.RunAsync(root).GetAwaiter().GetResult();
+        : Auspex.Setup.RunAsync(root, names, Console.Out, Auspex.Setup.Terminal()).GetAwaiter().GetResult();
 
     /// <summary>
     /// The exploration report over the exam's current tries, among those selected: stats.json (the

@@ -45,7 +45,8 @@ static class Program
                                  current tries' evidence and grades, this machine taken out of the records. A key's
                                  shape, or text auspex.json's publish.refuse names, refuses it (exit 1). Stops (exit 3)
                                  as run does, when a named configuration's every try no longer matches
-          setup                  set up providers and keys for this machine, job by job (needs a terminal)
+          setup [NAME...]        ask for each variable this machine's config names and nothing sets (a key unseen), keep it
+                                 in your env file and try it; a NAME is asked for again. Writes a first config where there is none
 
         A try is current while every part of what it met is as it is today; one made before a part moved is stale, listed
         and never counted. A configuration is whole and named in exam.json; each is compared with the one the exam names as its "baseline". run commits the exam,
@@ -86,8 +87,8 @@ static class Program
                               and what is retired now; publish: as publish/1; keep: as keep/1
         --dir <directory>     publish: where the published root is written; it may hold other published exams
         --version             print auspex's version (see CHANGELOG.md for what changed between versions)
-        --check               setup: print what is set up and what is missing, plain lines for an agent; exit 1 on a problem
-        --probe               setup --check: repeat each provider's key check (lists models; no tokens)
+        --check               setup: what the config names, what is set and where each key is used, plain lines for an agent; asks nothing; exit 1 on a problem
+        --probe               setup --check: try every key by listing the models it reaches (no tokens)
         """;
 
     /// <summary>Flags and a verb of the earlier shape, each refused with what stands in its place.</summary>
@@ -191,7 +192,7 @@ static class Program
                 ("keep", [var exam]) => Verbs.Keep(root, exam, part, reason, json),
                 ("analysis", [var exam]) => Verbs.Analysis(root, exam, stamp, by, with, json),
                 ("publish", [var exam]) => Verbs.Publish(root, exam, dir, json, configFile, practice),
-                ("setup", []) => Verbs.Setup(root, check, probe),
+                ("setup", var names) => Verbs.Setup(root, check, probe, names),
                 _ => Fail(Usage),
             };
         }

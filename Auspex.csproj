@@ -23,7 +23,6 @@
     <EmbeddedResource Include="Harbor\oracle_user.py" LogicalName="oracle_user.py" />
     <EmbeddedResource Include="Harbor\qwen_code_agent.py" LogicalName="qwen_code_agent.py" />
     <EmbeddedResource Include="Harbor\relay.py" LogicalName="relay.py" />
-    <EmbeddedResource Include="Setup\providers.json" LogicalName="providers.json" />
   </ItemGroup>
 
   <ItemGroup>
@@ -36,7 +35,6 @@
     <PackageReference Include="Markdig" Version="1.6.0" />
     <PackageReference Include="Microsoft.Extensions.AI" Version="10.5.0" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.5.0" />
-    <PackageReference Include="Spectre.Console" Version="0.57.2" />
   </ItemGroup>
 
 </Project>

@@ -209,7 +209,16 @@ mostly prose, cheap).
 - [ ] "A dialog that rewrites an Exam's prose": chunk 2's rewording is
   done, so nothing blocks it. It starts by hand on `camunda-skills`
   with the user, so it needs a session with them
-- [ ] "Setup has no place for a gateway"; "`auspex init`"
+- [x] "Setup has no place for a gateway" (2026-12-12), closed by
+  compressing setup (the user): the agent writes the config with
+  `${VAR}`, and `auspex setup` asks for what nothing sets, keeps it and
+  tries it. No catalogue, no jobs, no `setup.json`. Probed on this
+  machine's real config through the gateway: Claude Code's and Codex's
+  routes list their models. Not done: the hidden prompt has not been
+  typed into at a real terminal; steps 2 and 4 of `docs/agent.md` are
+  rewritten and not walked cold
+- [ ] "`auspex init`": stays deferred by its own condition (the user
+  agreed, 2026-12-12)
 - [x] "Docs or memory": the three things to tell an author
   (2026-12-12, Part 1 of `skills/auspex-exam`: the control first, an
   integrity Check that the Try met it, a planted detail)
@@ -2273,6 +2282,9 @@ a team's viewer sees, and `/key` shows a secret once, so what to do with it
 (run `auspex setup`, paste it there) has to be plain on the page.
 
 ## Setup has no place for a gateway (first use on a second machine, 2026-11-30)
+
+Closed 2026-12-12 by compressing setup; see the queue's entry. What
+follows is the entry as it stood.
 
 From the user, setting Auspex up for real work on a machine whose models all
 come through a gateway (minrouter: one address, one key already in the

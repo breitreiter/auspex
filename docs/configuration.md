@@ -110,12 +110,13 @@ are gitignored, apart from the `*.example.json` ones.
 
 **The machine's files belong to a root.** A root is the directory that
 holds `exams/` (the current directory, or `--root`), and
-`exams/auspex.json`, `exams/nb.json` and `exams/setup.json` are read
-from there and nowhere else. A second root, such as a repository of your
-own exams beside this one, starts with none: `auspex setup --check` says
-setup has not been run there. Run `auspex setup` in that root, or copy
-the three files across and keep them out of git; relative paths in them
-are against the new `exams/`. `--config` replaces `auspex.json` only.
+`exams/auspex.json` and `exams/nb.json` are read from there and nowhere
+else. A second root, such as a repository of your own exams beside this
+one, starts with none: `auspex setup --check` says they are missing. Run
+`auspex setup` in that root, which writes a first copy of each, or copy
+the two files across and keep them out of git; relative paths in them
+are against the new `exams/`. The keys are in your profile and serve
+every root. `--config` replaces `auspex.json` only.
 
 The same file names the judges that the model checks call at grade time,
 by wire shape rather than vendor. A `systemone` judge answers typed

@@ -116,6 +116,6 @@ static class EnvFile
             Console.Error.WriteLine($"warning: {path} holds keys and others can read it; chmod 600 {path}");
     }
 
-    static bool IsName(string s) =>
+    public static bool IsName(string s) =>
         s.Length > 0 && (char.IsAsciiLetter(s[0]) || s[0] == '_') && s.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
 }

@@ -10,8 +10,9 @@ exam as it stood, gitignored) and `reports/` (derived, written by
 ## Every command
 
 ```bash
-auspex setup                 # providers and keys, one job at a time (interactive); with no terminal it writes this machine's files, skips every job and asks for no key
-auspex setup --check         # what is set up, in plain lines for you or your coding agent; --probe repeats each key check
+auspex setup                 # ask for each variable this machine's config names and nothing sets (a key unseen), keep it in your env file, try it; writes a first config where there is none
+auspex setup <NAME>          # ask for that one again, to replace a key
+auspex setup --check         # what the config names, what is set and where each key is used, in plain lines for you or your coding agent; --probe tries every key and lists the models it reaches
 auspex list [exam]           # validate; the exam's scenarios, its configurations with what each says and the labels they carry, and each one's current tries against those wanted
 auspex list --label kind=bugfix   # only the exams carrying that label
 auspex list <exam> --json    # the same as JSON (list/2), for an agent

@@ -8,12 +8,22 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
-- **`auspex setup` with no terminal no longer refuses.** It writes this
-  machine's files where they are missing, records every job not yet
-  answered as skipped for now, asks for no key and exits 0 (it was exit
-  2), so an agent on its own reaches the playground. `setup --check` on a
-  machine set up by hand, with no `setup.json`, says so and is a problem
-  only when the config files are missing too.
+- **`auspex setup` is no longer a wizard.** Breaking for anyone who
+  scripted around it. It reads `exams/auspex.json` and `exams/nb.json`,
+  asks for each `${VAR}` they name that nothing sets (a key at a prompt
+  that shows nothing), keeps it in the env file, tries it where it is
+  used, and exits; `auspex setup <NAME>` asks for one again. The config
+  itself is written by you or your coding agent, never by setup, which
+  only writes a first copy of each file where there is none. With no
+  terminal it asks nothing, says what is not set and exits 0 (it was
+  exit 2). Gone: the provider menu and its catalogue, the jobs,
+  `exams/setup.json` and `exams/sandbox-plan.md` (files left on a
+  machine are read by nothing and can be deleted). A gateway is now an
+  address and a variable like any other.
+- **`setup --check` reads the config alone.** One line per variable and
+  per place a key is used; `--probe` tries every key and prints the
+  model ids it reaches, where `setup.json` held them before. Its lines
+  changed: there is no `provider` or `job` line.
 - **`auspex check <exam> <check>` tries one Check over Tries already
   made and grades nothing.** The Check is the one in `exam.json` as it
   is on disk. It lists the Attempts its `why` links to first, then every
