@@ -174,7 +174,7 @@ public class SignInTests
             var index = await client.GetStringAsync(url + "/");
             Assert.Contains("href=\"/sample\"", index);
             Assert.Contains("href=\"/staged\"", index);
-            Assert.Contains("Signed in as <span class=\"mono\">someone@example.org</span>", index);
+            Assert.Contains("Signed in as <b>someone@example.org</b>", index);
 
             var signIn = await client.GetStringAsync(url + "/sign-in");
             Assert.Contains("Signed in as", signIn);
@@ -225,7 +225,7 @@ public class SignInTests
 
             Assert.Contains("Google sign-in did not complete", await client.GetStringAsync(url + "/sign-in?error=google"));
             var unlisted = await client.GetStringAsync(url + "/sign-in?error=not-listed&email=me%40gmail.com");
-            Assert.Contains("<span class=\"mono\">me@gmail.com</span> is not an account of the organisation this viewer admits", unlisted);
+            Assert.Contains("<b>me@gmail.com</b> is not an account of the organisation this viewer admits", unlisted);
             var injected = await client.GetStringAsync(url + "/sign-in?error=not-listed&email=%3Cscript%3E");
             Assert.DoesNotContain("<script>", injected);
 

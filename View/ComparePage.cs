@@ -50,7 +50,7 @@ static class ComparePage
             .Append(query("as_of") is { Length: > 0 } ? Fact("As it stood at", E(answer.AsOf)) : "").Append("</dl>")
             // Each measure confirmed, and where: the one reading across scenarios the page has. Nothing is compared along them.
             .Append(compared.Count > 1 && answer.Findings is { Count: > 0 } findings ? "<div class=\"found\"><span class=\"small dim\">Confirmed differences, by where</span>" + string.Concat(findings.Select(f =>
-                $"<div><span class=\"mono\">{E(f.Measure)}</span> <span class=\"{(f.Assessment is "better" or "worse" ? $"d-{f.Assessment}" : "")}\">{E(f.Assessment)}</span> <span class=\"soft\">in {E(string.Join(", ", f.In))}{(f.NotIn.Count > 0 ? $" · not confirmed in {E(string.Join(", ", f.NotIn))}" : "")}</span></div>")) + "</div>" : "")
+                $"<div><b>{E(f.Measure)}</b> <span class=\"{(f.Assessment is "better" or "worse" ? $"d-{f.Assessment}" : "")}\">{E(f.Assessment)}</span> <span class=\"soft\">in {E(string.Join(", ", f.In))}{(f.NotIn.Count > 0 ? $" · not confirmed in {E(string.Join(", ", f.NotIn))}" : "")}</span></div>")) + "</div>" : "")
             .Append($"<div class=\"small dim\">{Has(left, leftTries)} · {Has(right, rightTries)}{(answer.Power is { CouldConfirm: false } && leftTries > 0 && rightTries > 0 ? ": too few to confirm a difference in checks held" : "")}</div>");
         // Where neither is the exam's baseline there is no given order: the same page, read from the other side.
         if (exam.Baseline != left && exam.Baseline != right)

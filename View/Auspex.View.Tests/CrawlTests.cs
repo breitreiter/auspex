@@ -130,7 +130,7 @@ public class CrawlTests
             Assert.Contains("<dt>Oracle</dt><dd>1 answer</dd>", page);
             // A question the sheet does not cover leaves no turn, so the ending is said in the transcript.
             Assert.Contains("<b>The oracle had no answer</b>", page);
-            Assert.Contains(">oracle_miss</span>", page);
+            Assert.Contains("<dd>oracle_miss</dd>", page);
         }
         finally { await app.StopAsync(); }
     }
@@ -147,7 +147,7 @@ public class CrawlTests
     public async Task WhatTheBankHolds_ListsAStagedTryWithItsStages()
     {
         var page = await Page("/staged");
-        Assert.Contains("<a href=\"/staged/live-setup/1\">try 1</a><span class=\"small\"><a class=\"mono\" href=\"/staged/live-setup/1/write-note\">write-note</a></span><span class=\"small\"><a class=\"mono\" href=\"/staged/live-setup/1/read-note\">read-note</a> <wa-badge class=\"tag tag-none\" appearance=\"outlined\">skipped</wa-badge></span>", page);
+        Assert.Contains("<a href=\"/staged/live-setup/1\">try 1</a><span class=\"small\"><a href=\"/staged/live-setup/1/write-note\">write-note</a></span><span class=\"small\"><a href=\"/staged/live-setup/1/read-note\">read-note</a> <wa-badge class=\"tag tag-none\" appearance=\"outlined\">skipped</wa-badge></span>", page);
     }
 
     [Fact]

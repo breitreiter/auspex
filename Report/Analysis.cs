@@ -182,6 +182,24 @@ static class Analysis
         return said;
     }
 
+    /// <summary>
+    /// What a text quotes of one stage of one try, by step: each quote split at its "..." into the parts that stand
+    /// apart in the step, as written and with Markdown's marks taken out. The viewer marks them on the stage's page,
+    /// so a reader who follows a quote sees where it sits.
+    /// </summary>
+    public static Dictionary<string, List<string>> QuotesOf(string examId, string markdown, string tryId, string stage)
+    {
+        var quotes = new Dictionary<string, List<string>>();
+        foreach (var link in Markdown.Parse(markdown, Pipeline).Descendants<LinkInline>().Where(l => !l.IsImage))
+        {
+            if (AddressOf(examId, link.Url) is not { Step: { } step } address || address.Try != tryId || address.Stage != stage || QuoteOf(link, markdown) is not { } quote) continue;
+            if (!quotes.TryGetValue(step, out var parts)) quotes[step] = parts = [];
+            foreach (var part in quote.Replace("…", "...").Split("...", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                parts.AddRange(new[] { part, part.Replace("`", "").Replace("*", "").Replace("\\", "") }.Distinct());
+        }
+        return quotes;
+    }
+
     /// <summary>Every address of this exam a text cites, in the order written.</summary>
     public static List<AnalysisAddress> Addresses(string examId, string markdown) =>
         Markdown.Parse(markdown, Pipeline).Descendants<LinkInline>().Where(l => !l.IsImage).Select(l => AddressOf(examId, l.Url)).OfType<AnalysisAddress>().ToList();

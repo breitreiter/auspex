@@ -27,7 +27,7 @@ static class IndexPage
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">bank</span><h1 class=\"title\">Exams</h1><dl class=\"facts\">")
             .Append(Fact("Exams", exams.Count.ToString())).Append(Fact("Tries", rows.Sum(r => r.Tries).ToString()))
             .Append(Fact("As of", DateTime.UtcNow.ToString("d MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture))).Append("</dl>");
-        if (!string.IsNullOrEmpty(signedIn)) page.Append($"<p class=\"small soft\">Signed in as <span class=\"mono\">{E(signedIn)}</span> · <a href=\"/sign-out\">Sign out</a></p>");
+        if (!string.IsNullOrEmpty(signedIn)) page.Append($"<p class=\"small soft\">Signed in as <b>{E(signedIn)}</b> · <a href=\"/sign-out\">Sign out</a></p>");
         page.Append("</header>");
         if (exams.Count == 0 && shown is not null && string.IsNullOrEmpty(signedIn))
             return Close(page.Append("<div class=\"said soft\">No exam here is open without signing in. <a href=\"/sign-in\">Sign in</a> to see the rest.</div>"));

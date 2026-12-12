@@ -67,6 +67,18 @@ static class ExamPage
 
         foreach (var move in stats.StandardMoved ?? [])
             page.Append($"<div class=\"said\"><b>The standard moved.</b> <span class=\"soft\">{E(move.Sentence)}</span></div>");
+        // What Auspex says wherever these tries are read (`list`, the report, a comparison's cautions), said here too: each is a reason to read a number with care, and none takes a try out but an errored check.
+        void Caution(string lead, IEnumerable<string>? sentences)
+        {
+            if (sentences?.ToList() is not { Count: > 0 } said) return;
+            page.Append($"<div class=\"said\"><b>{lead}</b> <span class=\"soft\">{string.Join("<br>", said.Select(sentence => E(sentence.TrimEnd('.')) + "."))}</span></div>");
+        }
+        Caution("A check errored.", stats.ErroredChecks?.Select(c => c.Sentence));
+        Caution("The agent exited on an error.", stats.AgentErrors?.Select(c => c.Sentence));
+        Caution("Made from uncommitted files.", stats.Uncommitted?.Select(c => c.Sentence));
+        Caution("Kept as the same thing.", stats.Kept?.Select(c => c.Sentence));
+        Caution("Started differently.", stats.StartedDifferently?.Select(c => c.Sentence));
+        Caution("Made with another runner.", stats.OtherRunner?.Select(c => c.Sentence));
 
         AnalysisPage.Line(page, root, e, exam);
         Scenarios(page, stats);
@@ -268,7 +280,7 @@ static class ExamPage
             page.Append($"<div style=\"min-width:760px\" id=\"prediction-{E(p.Name)}\"><div style=\"display:flex;flex-direction:column;gap:6px;padding-bottom:10px\">")
                 .Append("<span style=\"display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline\">")
                 .Append($"<a class=\"claim\" href=\"{compare}\">{E(mine)} against {E(against)}</a>{(scenario is null ? "" : $"<span class=\"soft\">in {E(scenario)}</span>")}")
-                .Append($"<span class=\"mono small dim\" title=\"This prediction's name\">{E(p.Name)}</span></span>")
+                .Append($"<span class=\"small dim\" title=\"This prediction's name\">{E(p.Name)}</span></span>")
                 .Append(p.Note is { Length: > 0 } ? $"<span style=\"max-width:760px\">{E(p.Note)}</span>" : "")
                 .Append("<span style=\"display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline\" class=\"small\">")
                 .Append($"<span class=\"soft\">{supported} of {p.Changes.Count} predicted {(p.Changes.Count == 1 ? "change" : "changes")} confirmed</span>")
@@ -294,7 +306,7 @@ static class ExamPage
                 // What each side has, and whether that is enough to confirm anything.
                 string Has(string name, int tries) => $"{E(name)} {(tries == 0 ? "not run yet" : $"{tries} {(tries == 1 ? "try" : "tries")}")}";
                 var has = $"{Has(mine, c.Tries)} · {Has(against, c.AgainstTries)}{(c.Tries > 0 && c.AgainstTries > 0 && !c.CouldConfirm ? ": too few to confirm" : "")}";
-                page.Append($"<div class=\"row pred\"><span><span class=\"mono\">{E(what)}</span> {(c.Direction == P.Predictions.More ? "higher" : c.Direction == P.Predictions.Same ? "unchanged" : "lower")}</span>")
+                page.Append($"<div class=\"row pred\"><span><span class=\"soft\">{(c.Check is null ? "metric" : "check")}:</span> <b>{E(what)}</b>{(c.Check is null ? "" : " stages held")} {(c.Direction == P.Predictions.More ? "higher" : c.Direction == P.Predictions.Same ? "unchanged" : "lower")}</span>")
                     .Append($"<span class=\"outcome\"><span class=\"outcome-line\"><a href=\"{compare}\" style=\"text-decoration:none\" title=\"{E(c.Sentence)}\"><wa-badge class=\"{tag}\" appearance=\"outlined\">{word}</wa-badge></a><span class=\"soft num\">{E(evidence)}</span></span>")
                     .Append($"<span class=\"small dim\">{has}</span></span><span class=\"small dim\">{E(c.Because ?? "")}</span></div>");
             }
@@ -313,7 +325,7 @@ static class ExamPage
         foreach (var s in stats.Stages)
             // In an exam with scenarios a stage is asked in one: the scenario heads its stages. What the scenario is, the Scenarios section says.
             page.Append(exam.Scenarios.FirstOrDefault(k => k.Stages.FirstOrDefault() == s.Id) is { } place ? $"<div class=\"row stage-in{(s == stats.Stages[0] ? " first" : "")}\"><span><span class=\"strong\">{E(place.Id)}</span> <span class=\"soft\">scenario</span></span></div>" : "")
-                .Append($"<div class=\"row stages{(s.Place == 1 && exam.Scenarios.Count == 0 ? " first" : "")}\"><span class=\"dim num\">{(exam.Scenarios.FirstOrDefault(k => k.Stages.Contains(s.Id)) is { } within ? within.Stages.IndexOf(s.Id) + 1 : s.Place)}</span><span class=\"mono\">{E(s.Id)}</span><span class=\"soft\">{E(s.About)}</span><span class=\"small dim r\">{s.Checks?.Count ?? 0} checks</span></div>");
+                .Append($"<div class=\"row stages{(s.Place == 1 && exam.Scenarios.Count == 0 ? " first" : "")}\"><span class=\"dim num\">{(exam.Scenarios.FirstOrDefault(k => k.Stages.Contains(s.Id)) is { } within ? within.Stages.IndexOf(s.Id) + 1 : s.Place)}</span><span>{E(s.Id)}</span><span class=\"soft\">{E(s.About)}</span><span class=\"small dim r\">{s.Checks?.Count ?? 0} checks</span></div>");
         page.Append("</div></div></section>");
     }
 
@@ -345,7 +357,7 @@ static class ExamPage
             foreach (var k in checks.Where(k => k.Role == role))
             {
                 var spec = exam.Stages.Select(s => exam.ChecksFor(s).GetValueOrDefault(k.Name)).FirstOrDefault(c => c is not null);
-                page.Append($"<div class=\"row checks\" style=\"{columns}\"><span class=\"mono\">{E(k.Name)}</span>")
+                page.Append($"<div class=\"row checks\" style=\"{columns}\"><span>{E(k.Name)}</span>")
                     .Append($"<span class=\"soft\">{E(spec is null ? "" : P.Checks.Describe(spec.Spec) ?? "")}</span>")
                     .Append($"<span class=\"small dim r\">{(k.Stages == stats.Stages.Count ? "every stage" : $"{k.Stages} of {stats.Stages.Count} stages")}</span></div>");
             }

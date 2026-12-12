@@ -313,8 +313,10 @@ sections above:
   Exams is not in this plan; so is `as_of` on a cited comparison.
 - **Exit 2** is `--stamp` with no `--by`, or `--by`/`--with` without
   `--stamp`.
-- **Not built:** the Stage page marking the quoted span when opened
-  from a quote (second round, as planned); the byline in
+- **Built 2026-12-12:** the Stage page marks what the Analysis, or a
+  Check's `why`, quotes of its steps (`Analysis.QuotesOf`), whether or
+  not the page was opened from the quote, since a static export has no
+  way to know. **Not built:** the byline in
   `publish --json` (dropped, 2026-12-12). A Prediction's outcome is
   pinned since 2026-12-12 (`analysis/2`).
 

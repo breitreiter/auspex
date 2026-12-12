@@ -114,7 +114,7 @@ static class ConfigurationPage
                     var see = first.Try is { } id ? $" · <a href=\"{U($"/{e.Id}/try/{id}/{s.Id}")}?check={Uri.EscapeDataString(first.Check)}\">see a try</a>" : "";
                     return $"<span class=\"stack\"><span>{E(g.Key.Length > 0 ? g.Key : "no reason given")}</span><span class=\"small dim\">{failed}{see}</span></span>";
                 }).ToList();
-                page.Append($"<div class=\"row\" style=\"{columns}\"><span class=\"mono\">{E(s.Id)}</span><span class=\"num{(s.Right < s.Of ? " wrong" : "")}\">{s.Right} of {s.Of} tries</span>")
+                page.Append($"<div class=\"row\" style=\"{columns}\"><span>{E(s.Id)}</span><span class=\"num{(s.Right < s.Of ? " wrong" : "")}\">{s.Right} of {s.Of} tries</span>")
                     .Append($"<span class=\"stack\" style=\"gap:6px\">{(wrong.Count > 0 ? string.Concat(wrong) : "<span class=\"soft\">nothing: every check held</span>")}</span></div>");
             }
         }
@@ -137,7 +137,7 @@ static class ConfigurationPage
             foreach (var k in checks.Where(k => k.Role == role))
             {
                 var spec = exam.Stages.Select(s => exam.ChecksFor(s).GetValueOrDefault(k.Check)).FirstOrDefault(s => s is not null);
-                page.Append($"<div class=\"row\" style=\"{columns}\"><span class=\"mono\">{E(k.Check)}</span>")
+                page.Append($"<div class=\"row\" style=\"{columns}\"><span>{E(k.Check)}</span>")
                     .Append(string.Concat(ran.Select(r => r.Row.Tries!.Checks?.FirstOrDefault(o => o.Check == k.Check) is { } rate
                         ? $"<span class=\"num{(role is P.Roles.Correctness or P.Roles.Integrity && rate.Held < rate.Asked ? " wrong" : "")}\">{rate.Held}/{rate.Asked}</span>" : "<span class=\"dim\">–</span>")))
                     .Append($"<span class=\"small dim\">{E(spec is null ? "" : P.Checks.Describe(spec.Spec) ?? "")}</span></div>");

@@ -881,7 +881,7 @@ The directories are for reading, not for namespaces: everything is
   that leads to nothing the exam holds is `Kept.Idle`, said by `list`. So an attempt of a current try may hold a stage
   hash that is not today's, and `Bank.IsOrphaned` goes by the stage's id. An entry may name a `Configuration` (its key)
   and is then about that configuration's tries only (`Exam.KeptFor`, which every reader passes in place of `exam.Kept`):
-  a measured entry always, a word given with `--configuration` or `--label`. The viewer shows none of this yet.
+  a measured entry always, a word given with `--configuration` or `--label`. The viewer says it on the Exam page (2026-12-12), with the report's other cautions.
 - **`build` keeps by measurement** (slice 4b, 2026-12-06; `Build.Measure`, said by `Verbs.Measuring`). For each
   configuration with tries that no longer match: every part that moved must be one a start holds entirely
   (`fixture.source`, `lays`; through Harbor `fixture.services` too), every such try must have recorded a start and
@@ -922,7 +922,7 @@ The directories are for reading, not for namespaces: everything is
   the report (`stats.json` `uncommitted`, a section of `summary.md`) and every comparison's cautions carry
   `UncommittedTries.Sentence`, which names the snapshot's ref when there is one, and `publish` leaves the try out,
   says so first and publishes the rest (`left_out`). An entry from before 2026-12-04 has no list and is read as
-  committed. The viewer does not show the mark yet. `exams-seen/` is still written: adoption reads it, and a
+  committed. The viewer says it on the Exam page (2026-12-12), not on a Try's own. `exams-seen/` is still written: adoption reads it, and a
   published root has no repository.
 - **Reports are stamped and kept.** `report <exam>` writes
   `reports/<exam>/explore/`; one already there is moved into a directory

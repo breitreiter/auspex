@@ -47,9 +47,9 @@ public static class Pages
             var staged = held.Where(a => a.Configuration == key && a.Staged).ToList();
             foreach (var n in staged.Select(a => a.N).Distinct())
                 page.Append($"<span style=\"display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline\"><a href=\"{U(staged.First(a => a.N == n).ById ? $"/{e.Id}/try/{n}" : $"/{e.Id}/{key}/{n}")}\">try {E(n)}</a>")
-                    .Append(string.Concat(staged.Where(a => a.N == n).Select(a => $"<span class=\"small\"><a class=\"mono\" href=\"{U(a.Path)}\">{E(a.Stage)}</a>{Unfinished(a)}</span>"))).Append("</span>");
+                    .Append(string.Concat(staged.Where(a => a.N == n).Select(a => $"<span class=\"small\"><a href=\"{U(a.Path)}\">{E(a.Stage)}</a>{Unfinished(a)}</span>"))).Append("</span>");
             foreach (var task in held.Where(a => a.Configuration == key && !a.Staged).Select(a => a.Stage).Distinct())
-                page.Append($"<span style=\"display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline\"><span class=\"mono\">{E(task)}</span>")
+                page.Append($"<span style=\"display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline\"><span>{E(task)}</span>")
                     .Append(string.Concat(held.Where(a => a.Configuration == key && a.Stage == task).Select(a => $"<span class=\"small\"><a href=\"{U(a.Path)}\">try {E(a.N)}</a>{Unfinished(a)}</span>"))).Append("</span>");
             page.Append("</span></div>");
         }

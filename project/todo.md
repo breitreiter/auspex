@@ -233,12 +233,26 @@ mostly prose, cheap).
   Configuration is strongest", closed in chunk 4: no ranking)
 - [ ] the Exam page's Stages laid out again (build-7); "A better way to
   show an exam's configurations" (the canvas)
-- [ ] "Review where the viewer uses fixed-pitch type"; "A prediction's
-  change reads in two type faces"; "Four roles are too many to explain"
-- [ ] the Stage page marking the quoted span when opened from an
-  Analysis's quote (`plans/analysis.md`, "Not built")
-- [ ] Kept, uncommitted and started-differently are not shown
-  (`CLAUDE.md`); the Analysis's line on the Exam page
+- [x] "Review where the viewer uses fixed-pitch type" (2026-12-12):
+  Stage ids, Check names, measures, a Prediction's name, an ending, an
+  account's address and the breadcrumbs are in the body face. Kept in
+  fixed pitch: a command, a path, a script, quoted output, and a Try's
+  id and a step's number, which a person copies (`check --try`, a
+  citation). Left for the layout pass: the `exam` eyebrow (`.kind`) and
+  the numbered Try pills
+- [x] "A prediction's change reads in two type faces" (2026-12-12):
+  "check: **name** stages held lower", "metric: **tool calls** higher".
+  My calls on the two points left open: a metric's label is already its
+  measure, so nothing is added; a Check says "stages held", which is
+  what is counted, and not "pass rate"
+- [ ] "Four roles are too many to explain": a design choice (tooltip,
+  legend or glossary), the user's
+- [x] the Stage page marks what an Analysis or a Check's `why` quotes
+  of its steps (2026-12-12, `Analysis.QuotesOf`)
+- [x] Kept, uncommitted, started-differently, an errored Check, an
+  agent's own error and another runner are said on the Exam page
+  (2026-12-12), one block a kind, in the report's own sentences. Not on
+  a Try's own page. The Analysis's line was already there
 - [ ] "Deep clean of the every-pair comparison page" (does it survive
   Axes going?); "The sign-in and key pages want a design pass"
 

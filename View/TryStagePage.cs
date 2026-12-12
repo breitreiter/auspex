@@ -58,7 +58,7 @@ static class TryStagePage
             .Append(a.ById && P.Scenarios.Split(a.Configuration).Scenario is { } ran ? Fact("Scenario", $"{E(ran)} <span class=\"dim\">· {(stages.Count == 1 ? "one stage" : $"{stages.Count} stages")}</span>") : "")
             .Append(Bank.Str(a.Manifest?["started"]) is { Length: > 0 } started ? Fact("Made", E(When(started))) : "")
             .Append(Bank.Str(a.Manifest?["model"]) is { Length: > 0 } model ? Fact("Model", E(model)) : "")
-            .Append(exit.Length > 0 && exit != "ok" ? Fact("Ended", $"<span class=\"mono\">{E(exit)}</span>") : "")
+            .Append(exit.Length > 0 && exit != "ok" ? Fact("Ended", E(exit)) : "")
             .Append(Fact("Steps", steps.Count.ToString()))
             .Append(answers > 0 ? Fact("Oracle", $"{answers} {(answers == 1 ? "answer" : "answers")}") : "")
             .Append(Number(core?["tool_calls"]) is { } calls ? Fact("Tool calls", calls.ToString("0", CultureInfo.InvariantCulture)) : "")
@@ -97,7 +97,7 @@ static class TryStagePage
             page.Append(steps.FirstOrDefault(s => Bank.Str(s["source"]) == "user") is { } first ? $"<div class=\"say\" style=\"padding-top:12px\">{E(Shown(Bank.Str(first["message"])))}</div>" : "<div class=\"said soft\">This stage's trajectory holds no prompt.</div>");
         else if (show == "files")
             page.Append(diff.Trim().Length == 0 ? "<div class=\"said soft\" style=\"padding-top:12px\">The stage left the workspace as it found it.</div>" : $"<pre class=\"full\" style=\"padding-top:12px;max-height:none\">{E(Shown(diff))}</pre>");
-        else Transcript(page, steps, ids, points, exit);
+        else Transcript(page, steps, ids, points, exit, Cited(exam, a));
 
         var next = place < stages.Count ? stages[place] : null;
         if (stages.Count == 0) return Close(page.Append("</section></div>"));
@@ -139,7 +139,7 @@ static class TryStagePage
                     var other => (other, "dim"),
                 };
                 page.Append($"<div class=\"ck\" id=\"check-{E(c.Name)}\"><span class=\"{cls} strong\">{E(word)}</span><span class=\"stack\">")
-                    .Append($"<span class=\"mono\"{(c.Describes is { } d ? $" title=\"{E(d)}\"" : "")}>{E(c.Name)}</span><span class=\"small soft\">{E(c.Reason)}</span>")
+                    .Append($"<span{(c.Describes is { } d ? $" title=\"{E(d)}\"" : "")}>{E(c.Name)}</span><span class=\"small soft\">{E(c.Reason)}</span>")
                     .Append(c.Why is { } why ? $"<span class=\"small dim\">Why it is checked: {P.Analysis.Inline(exam, why)}</span>" : "")
                     .Append(c.Script is { } script ? $"<span class=\"small dim mono\">{E(script)}</span>" : "")
                     .Append(Pills(c.Steps, ids)).Append(c.Files.Count > 0 ? $"<span class=\"small dim mono\">{E(string.Join(" ", c.Files))}</span>" : "").Append("</span></div>");
@@ -180,7 +180,20 @@ static class TryStagePage
             : $"<wa-button class=\"pill\" size=\"small\" pill appearance=\"outlined\" href=\"#s{U(ids[r.From])}\" title=\"Steps {E(ids[r.From])} to {E(ids[r.To])}\">{E(ids[r.From])}–{E(ids[r.To])}</wa-button>")) + "</span>";
     }
 
-    static void Transcript(StringBuilder page, List<JsonObject> steps, List<string> ids, List<JsonObject> points, string exit)
+    /// <summary>What the exam's Analysis and its checks' whys quote of this stage, by step: marked in the transcript, so a quote followed here is seen where it sits.</summary>
+    static Dictionary<string, List<string>> Cited(P.Exam? exam, Attempt a)
+    {
+        var cited = new Dictionary<string, List<string>>();
+        if (exam is null || !a.ById) return cited;
+        var id = a.Path.Trim('/').Split('/') is [_, "try", var filed, ..] ? filed : null;
+        if (id is null) return cited;
+        foreach (var text in exam.Whys.Select(w => w.Why).Prepend(P.Analysis.Read(exam.Dir) ?? ""))
+            foreach (var (step, parts) in P.Analysis.QuotesOf(exam.Id, text, id, a.Stage))
+                (cited.TryGetValue(step, out var list) ? list : cited[step] = []).AddRange(parts);
+        return cited;
+    }
+
+    static void Transcript(StringBuilder page, List<JsonObject> steps, List<string> ids, List<JsonObject> points, string exit, Dictionary<string, List<string>> cited)
     {
         if (steps.Count == 0) { page.Append("<div class=\"said soft\" style=\"padding-top:12px\">This stage has no trajectory.</div>"); return; }
         var covering = ids.ToDictionary(id => id, _ => new List<string>());
@@ -216,10 +229,12 @@ static class TryStagePage
             else page.Append($"<div class=\"cmd\">{E(FirstLine(Gist(calls[0])))}</div><div class=\"out\">{E(FirstLine(ResultOf(calls[0])))}</div>");
             page.Append("</div><span style=\"display:flex;flex-direction:column;gap:4px;align-items:flex-end\">")
                 .Append(string.Concat(labels.Select(l => $"<wa-badge class=\"tag tag-fr\" appearance=\"outlined\">{E(l)}</wa-badge>"))).Append("</span></div><div class=\"step-body\">");
-            if (message.Length > 0) page.Append($"<div class=\"say\">{E(Shown(message))}</div>");
+            cited.TryGetValue(id, out var quoted);
+            if (message.Length > 0) page.Append($"<div class=\"say\">{Marked(Shown(message), quoted)}</div>");
             for (var n = 0; n < calls.Count; n++)
             {
                 quotes.TryGetValue($"s{id}.{n + 1}", out var marks);
+                if (quoted is not null) marks = [.. marks ?? [], .. quoted];
                 page.Append($"<pre class=\"cmd\">{Marked(Shown(Command(calls[n])), marks)}</pre>");
                 if (ResultOf(calls[n]) is { Length: > 0 } result) page.Append($"<pre class=\"full\">{Marked(Shown(result), marks)}</pre>");
             }

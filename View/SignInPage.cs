@@ -19,7 +19,7 @@ static class SignInPage
         var page = Open("Sign in", [("exams", "/"), ("sign in", null)])
             .Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">closed beta</span><h1 class=\"title\">Sign in</h1>");
         if (signedIn is not null)
-            return Close(page.Append($"<p class=\"desc\">Signed in as <span class=\"mono\">{E(signedIn)}</span>. <a href=\"/\">The exams</a> · <a href=\"/sign-out\">Sign out</a></p>").Append(Free).Append("</header>"));
+            return Close(page.Append($"<p class=\"desc\">Signed in as <b>{E(signedIn)}</b>. <a href=\"/\">The exams</a> · <a href=\"/sign-out\">Sign out</a></p>").Append(Free).Append("</header>"));
 
         if (Said(error, email) is { } said) page.Append($"<p class=\"said\" role=\"alert\">{said}</p>");
         page.Append("<p class=\"desc\">Sharing reports here is a closed beta: this viewer admits the Google accounts of one organisation. The <a href=\"/\">public exams</a> need no account.</p>")
@@ -33,7 +33,7 @@ static class SignInPage
     static string? Said(string? error, string? email) => error switch
     {
         "google" => "Google sign-in did not complete. Try again, and pick the account you mean.",
-        "not-listed" when !string.IsNullOrWhiteSpace(email) => $"<span class=\"mono\">{E(email)}</span> is not an account of the organisation this viewer admits. If you have one there, sign in with that.",
+        "not-listed" when !string.IsNullOrWhiteSpace(email) => $"<b>{E(email)}</b> is not an account of the organisation this viewer admits. If you have one there, sign in with that.",
         "not-listed" => "That Google account is not one of the organisation this viewer admits. If you have one there, sign in with that.",
         _ => null,
     };

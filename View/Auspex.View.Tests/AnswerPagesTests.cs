@@ -31,6 +31,25 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
     const string Exam = AnswersBank.Exam;
 
     [Fact]
+    public async Task AQuoteAnAnalysisCites_IsMarkedInTheStepItPointsAt()
+    {
+        var file = Path.Combine(bank.Root, "exams", Exam, "analysis.md");
+        var id = bank.Tries["rewritten@billing"];
+        var stageDir = Directory.GetDirectories(Path.Combine(bank.Root, "bank", Exam, "tries", id, "stages")).Order().First();
+        var stage = Path.GetFileName(stageDir)[(Path.GetFileName(stageDir).IndexOf('-') + 1)..];
+        var step = JsonNode.Parse(File.ReadAllText(Path.Combine(stageDir, "trajectory.json")))!["steps"]!.AsArray()
+            .First(s => (string?)s!["source"] == "agent" && ((string?)s["message"])?.Trim().Length > 0)!;
+        var said = ((string)step["message"]!).Trim();
+        Assert.DoesNotContain("<mark>", await Get($"/{Exam}/try/{id}/{stage}"));
+        try
+        {
+            File.WriteAllText(file, $"The agent says [\"{said}\"](/{Exam}/try/{id}/{stage}#s{step["step_id"]}), and [here](/{Exam}/try/{id}/{stage}#s{step["step_id"]}) is a link that quotes nothing.\n");
+            Assert.Contains($"<mark>{System.Net.WebUtility.HtmlEncode(said)}</mark>", await Get($"/{Exam}/try/{id}/{stage}"));
+        }
+        finally { File.Delete(file); }
+    }
+
+    [Fact]
     public async Task AnAnalysis_IsShownAsItsWritersAccount_WithItsByline_ItsCitations_AndWhatMoved()
     {
         // An exam with none shows nothing about one.
