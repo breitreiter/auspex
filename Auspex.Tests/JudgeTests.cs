@@ -538,6 +538,34 @@ public class JudgeTests
     // ---- grade to report ----
 
     [Fact]
+    public void ACheckTried_LeavesAVerdictFileThatIsNotApplied_UntilAGradeHoldsIt()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        repo.OneConfiguration();
+        repo.EditJson("smoke/exam.json", e =>
+        {
+            e["grading"]!["checks"]!["sensible"] = JsonNode.Parse("{\"judge\": {\"ask\": \"Is the answer sensible?\", \"window\": \"prompt+answer\", \"votes\": 2, \"with\": \"glm\"}}");
+            e["grading"]!["quality"] = JsonNode.Parse("[\"sensible\"]");
+        });
+        repo.WriteAuspexConfig(new { glm = new { kind = "chat", endpoint = "http://judge.test/v1", model = "glm" } });
+        var config = Auspex.Exam.LoadConfig(repo.Root, []);
+        repo.Run("smoke", config: config);
+        var exam = repo.LoadExam("smoke");
+        var chat = new ScriptedChat(Answer("yes", "OK"));
+        JudgeClient Client(bool trial) => new() { Defs = JudgeClient.From(config, null, rejudge: false).Defs, ChatClient = (_, _) => chat, Trial = trial };
+        var attempts = Bank.Select(repo.Root, exam).Current;
+        bool Applied() => Directory.GetFiles(repo.Root, "sensible.glm.*", SearchOption.AllDirectories).Select(f => JsonSerializer.Deserialize<VerdictFile>(File.ReadAllText(f), Auspex.Exam.JsonOptions)!.Applied).Distinct().Single();
+
+        CheckTrial.Try(repo.Root, exam, "sensible", attempts, Client(trial: true), TextWriter.Null, narrowed: false);
+        Assert.False(Applied());
+
+        // The grade reuses a verdict the trial got (one that errored is asked again, as always) and marks each applied.
+        Auspex.Grade.Attempts(repo.Root, exam, attempts, TextWriter.Null, Client(trial: false));
+        Assert.True(Applied());
+    }
+
+    [Fact]
     public void Grade_WritesModelVerdictsIntoChecksJson_AndTheReportNamesTheJudge()
     {
         using var repo = new TestRepo();

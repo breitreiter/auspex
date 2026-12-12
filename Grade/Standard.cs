@@ -68,6 +68,13 @@ static class Standard
     public static bool Applies(Exam exam, CheckDef check, string configuration) =>
         WhenOf(check.Spec) is not { } when || exam.Configurations.Of(configuration) is not { } c || when.Holds(c);
 
+    /// <summary>The quality checks of a stage that apply in a configuration: what a try of it can hold beyond being right.</summary>
+    public static List<string> QualityIn(Exam exam, StageDef stage, string configuration)
+    {
+        var checks = exam.ChecksFor(stage);
+        return (exam.Grading.Quality ?? []).Where(name => checks.TryGetValue(name, out var check) && Applies(exam, check, configuration)).ToList();
+    }
+
     /// <summary>The correctness checks of a stage that apply in a configuration: what a try of it can hold.</summary>
     public static List<string> PassIn(Exam exam, StageDef stage, string configuration)
     {

@@ -200,7 +200,7 @@ in the order the verbs run them. Every file is one concern:
 | `Report/Results.cs` | `results.jsonl` rows, one per stage of every current try read |
 | `Report/Stamp.cs` | the report's stamp (`built_from`: the runs' log entries, hashes, current and stale counts, mixed conditions) |
 | `Report/Tries.cs` | a configuration's tries as the unit: per try the correctness checks held and the flagged steps, per stage and per check the tallies, what recurs in friction (`friction-rollup/2`); Mann–Whitney exact (`MannWhitneyP`) and the smallest p two counts of tries allow (`MinP`) |
-| `Report/Configurations.cs` | the report (`stats.json` as `configurations/4`, `summary.md`): each configuration in each scenario, the labels they carry (`LabelCounts`), the judges whose verdicts the tries hold, and `Compare`, the one place a configuration is compared with another (Mann–Whitney in each scenario, van Elteren across them, "better here, worse there" when they disagree) |
+| `Report/Configurations.cs` | the report (`stats.json` as `configurations/5`, `summary.md`): each configuration in each scenario, the labels they carry (`LabelCounts`), the judges whose verdicts the tries hold, and `Compare`, the one place a configuration is compared with another (Mann–Whitney in each scenario, van Elteren across them, "better here, worse there" when they disagree) |
 | `Report/PredictionOutcomes.cs` | how each change a prediction expects came out against the tries, as a sentence, a miss as plainly as a hit; `post hoc` when tries were made before it was written, and whether the standard moved since |
 | `Report/Errored.cs` | the correctness checks that errored in current tries and left a stage undecided, each with the tries it took out and its first reason (`Errored.Of`), and the sentence that flags it wherever the tries are read |
 | `Report/AgentErrors.cs` | a configuration's current tries in which a vendor's agent exited on an error of its own (`agent_error`), counted and said |
@@ -317,8 +317,15 @@ The directories are for reading, not for namespaces: everything is
   try counts (a `fail` in any stage excludes the try with its reason, `error` never does). In `grading.quality` it is
   something preferred and not required: reported, deciding nothing. In no list it is an observation, counted with no
   preferred answer. A name in two lists is a problem, and `grading.pass` and `grading.validity`, the first two lists'
-  earlier names, are refused with the new one. Nothing computes with quality apart from observation yet: the role is
-  in `stats.json` (`stages[].checks`, name to role) for the viewer.
+  earlier names, are refused with the new one. The role is in `stats.json` (`stages[].checks`, name to role) for the viewer.
+- **Quality Checks held is the second measure** (step 1 of `project/plans/friction-to-checks.md`, 2026-12-12; the user
+  chose the sum as well as each Check): per Try, the quality Checks it held of those asked and answered
+  (`TryRow.QualityHeld`, `QualityAsked`; `Standard.QualityIn` says which apply), compared in `Configurations.Compare`
+  as `Quality` on a cell and on `Pooled`, more being better. It makes no verdict, and nothing may join it with
+  correctness into one number. An `error`, `needs-judge` or `outdated` quality Check is one fewer asked and never
+  takes a Try out. Where every counted Try on both sides passed, the comparison's sentence says correctness does not
+  tell them apart and reads quality. A Prediction's metric `quality_held`. Flagged steps stay beside it until step 4
+  of that plan removes friction; the viewer does not show the measure yet.
 - **A check is declared at one of three levels, and a stage carries the
   union.** The exam's `grading.checks` reach every stage; a fixture's
   `checks` reach every stage run on it; a stage's own `checks` reach that stage
@@ -582,7 +589,7 @@ The directories are for reading, not for namespaces: everything is
   to reach no p under 0.05 however they fall. "Cannot confirm" in the report,
   a prediction's outcome and `compare`'s `power` and cells go by that.
 - **A measure carries one word, its assessment** (the user, 2026-12-09; `Measure.Assessment`, written with every
-  Measure in `answer/4` and `configurations/4`): `better` or `worse` when confirmed, `leans_better` or `leans_worse`
+  Measure in `answer/4` and `configurations/5`): `better` or `worse` when confirmed, `leans_better` or `leans_worse`
   when not confirmed and one side is ahead by at least half of all pairings (`Measure.Lean`, Auspex's own threshold),
   `unclear` otherwise. It is read from the pairings the p is read from, so a page shows the word and each side's
   median and no percentage (`change` stays in the files and can point the other way). A lean decides nothing: a
@@ -981,7 +988,7 @@ The directories are for reading, not for namespaces: everything is
   Scenario of a comparison, `answer/4`) is its own word.
 - **Built to be built on** (`project/plans/remix.md`, 2026-11-27). Other people's code stands beside Auspex: it reads
   the files and calls the commands. Four rules keep what is built ready for that, before anything is promised: a new
-  file a person or a program may read carries a schema name and number (`answer/4`, `configurations/4`); a new verb can give
+  file a person or a program may read carries a schema name and number (`answer/4`, `configurations/5`); a new verb can give
   its answer as JSON and says what its exit codes mean; nothing new under `exams/` or `fixtures/` means something on
   this machine only (that belongs in `auspex.json`); and no new branch on `harbor.engine` outside `Run/Harbor.cs`,
   `Harbor/Compile.cs` and `Exam/Exam.cs`'s `HarborConfig`. The one engine is rootless podman on Arch and Ubuntu.

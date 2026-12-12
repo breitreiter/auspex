@@ -19,15 +19,17 @@ the second.
 **This weekend, before more Exams run.**
 - [x] the review of `auspex check`, record scripts and the compressed
   setup by a second reader, and its fixes (2026-12-12)
-- [x] issue 24 fixed (2026-12-12); the issue is still to close on
-  GitHub, its comment shown to the user first
+- [x] issue 24 fixed and closed (2026-12-12)
 - [ ] the user types one key into `auspex setup` at a real terminal
   (`auspex setup <NAME>`, Enter alone to skip): the hidden prompt has
   only been driven through a pty
-- [ ] friction retired into Checks (`plans/friction-to-checks.md`,
-  another session's): the user's one open answer, then its step 1. It
-  changes what every comparison counts, so it lands before new Tries.
-  Then the Try's row in `compare` (chunk 5)
+- [x] friction retired into Checks, step 1
+  (`plans/friction-to-checks.md`; this session's since 2026-12-12, the
+  other having been cleared): the user chose the summed measure as well
+  as each Check, and quality Checks held is computed (`configurations/5`)
+- [ ] the Try's row in `compare` (chunk 5), then the viewer showing
+  the quality measure; steps 2 to 4 of the friction plan after the user
+  has seen step 1
 - [x] steps 1 to 4 of `docs/agent.md` walked cold by an agent
   (2026-12-12, a clean clone built from source; the agent's half of
   step 2, steps 3 and 4 read). Step 1 worked as written. Fixed from it:
@@ -260,8 +262,9 @@ mostly prose, cheap).
   nothing written). Reviewed by a second reader the same day: a record
   script now lives under `record/`, which no verifier is compiled with.
   Not done: the viewer shows neither `evidence/` nor which kind a Check
-  is; `check` marks a judge's verdict file `applied` though no grade
-  holds it; a record script is handed a secret parameter's value
+  is; a record script is handed a secret parameter's value. (Fixed the
+  same day: a judge's verdict file that `check` writes is not `applied`
+  until a grade holds it, `JudgeClient.Trial`.)
 - [x] the skill's lifecycle for a struggle nobody coded for
   (2026-12-12: "A struggle no Check asks about" in `skills/auspex-exam`,
   "What you saw that no Check asks about" in `skills/auspex-analysis`).

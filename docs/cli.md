@@ -522,7 +522,7 @@ that is answering a person.
   measures in the answer's cells that are confirmed, of those compared,
   each check among them. `verdict` reads correctness checks held and
   nothing else; `findings` is every other measure confirmed (a check,
-  flagged steps, tool calls, tokens, time), each with the scenarios
+  quality checks held, flagged steps, tool calls, tokens, time), each with the scenarios
   where it was confirmed (`in`) and those compared where it was not
   (`not_in`), and the sentence ends with them. Each scenario is read
   apart: nothing is compared along them.
@@ -772,7 +772,14 @@ engine), `report` says so.
 
 Each try gives two numbers: the correctness checks it held, of all that
 apply in its configuration (a stage a chained try did not reach holds
-nothing), and its flagged steps. A configuration with no counted try is
+nothing), and its flagged steps. Where the exam lists checks under
+`grading.quality`, a try gives a third: the quality checks it held, of
+those asked and answered (`quality_held`, `quality_asked`). It is
+compared like the first, more being better, and makes no verdict:
+correctness says whether the work was right, quality what you prefer
+beyond that, and the two are never joined into one score. Where every
+try on both sides held every correctness check, a comparison's sentence
+says so and reads quality in its place. A configuration with no counted try is
 not run, never "no change". A try with a stage that failed an integrity
 check is listed and not counted. The method is named in the report's
 last paragraph. No model writes any part of it; a judge's role ends at a

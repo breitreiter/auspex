@@ -508,7 +508,7 @@ out when the prediction is about a narrower change than "better than
 the current standard", such as the revised docs on one agent against
 the old docs on that agent. In an exam with Scenarios, `scenario` says
 which one the prediction is about. A change is a `check` or a `metric`
-(`held`, `flagged_steps`, `tool_calls`, `tokens`, `duration`) with
+(`held`, `quality_held`, `flagged_steps`, `tool_calls`, `tokens`, `duration`) with
 `more`, `less` or `same`. A change of `same` predicts no change. It
 can be contradicted, by a confirmed difference, and is never
 supported: when no difference is seen the report says that, and that
@@ -776,7 +776,7 @@ names it, and a check is in one list at most:
 |---|---|---|
 | correctness | `correctness` | Was the stage completed as intended. Together these decide whether it is right. Deterministic checks only: one that asks a model (`judge`, `decide`) is refused here. |
 | integrity | `integrity` | Can the result be trusted. A try with a stage that fails one is listed and not counted; an `error` or `needs-judge` there excludes nothing. |
-| quality | `quality` | Something you prefer and do not require. Reported, and decides nothing. A judged check belongs here. |
+| quality | `quality` | Something you prefer and do not require. A try's quality checks held are compared beside its correctness checks, never joined with them, and make no verdict. A judged check belongs here. |
 | observation | none | Something you want counted, with no preferred answer. |
 
 ```json

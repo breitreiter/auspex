@@ -8,6 +8,21 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
+- **Breaking: `configurations/5`. Quality Checks held is a measure.**
+  The `quality` role computed nothing until now. Each Try now gives the
+  quality Checks it held, of those asked and answered (`quality_held`,
+  `quality_asked` on a Try; absent where no quality Check applies), and
+  every comparison carries the measure `quality` beside `held`, in each
+  Scenario and read as one, compared the same way, more being better.
+  It makes no verdict and is never joined with correctness: it is a
+  finding when confirmed and is counted in `confirmed_differences`. A
+  quality Check that errored, needs a judge or is outdated is one fewer
+  asked and takes no Try out. Where every Try on both sides held every
+  correctness Check, a comparison's sentence says so and reads quality
+  in its place. A Prediction may name the metric `quality_held`.
+  `summary.md` has a column for it. `answer/4`, not yet released,
+  gains the same fields in place. Flagged steps are still computed
+  beside it.
 - **`run` warns when an agent's host is a name with no dot** (`library`):
   a statically linked agent such as Codex may never resolve it inside
   its container. Spell it in full.

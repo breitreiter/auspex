@@ -492,6 +492,7 @@ static class Verbs
             var config = Exam.LoadConfig(root, problems, configFile);
             if (problems.Count > 0) throw new AuspexException(string.Join("\n", problems));
             judges = JudgeClient.From(config, null, rejudge, log.WriteLine);
+            judges.Trial = true;
             if (Auspex.Grade.Cost(root, exam, asked, judges, check) is { Count: > 0 } cost)
             {
                 log.WriteLine($"check '{check}' asks a model; before any is asked:");

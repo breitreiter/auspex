@@ -21,6 +21,9 @@ sealed class JudgeClient
     /// <summary>`--judge a=b`: a check naming a is graded by b, into b's verdict file, beside a's and never into checks.json.</summary>
     public Dictionary<string, string> Remap { get; init; } = [];
     public bool Comparing => Remap.Count > 0;
+    /// <summary>`auspex check`: a Check tried, with no grade written, so its verdict file is not applied either.</summary>
+    public bool Trial { get; set; }
+    public bool Applies => !Comparing && !Trial;
     /// <summary>Ignore verdict files and call again.</summary>
     public bool Rejudge { get; init; }
     public HttpClient Http { get; init; } = new() { Timeout = TimeSpan.FromMinutes(2) };
@@ -477,7 +480,7 @@ static class Judge
         // A file written before a verdict named its judge says who in its own fields.
         var verdict = on.Verdict with { By = new(on.Judge, on.Kind, on.Model, on.Endpoint) };
         if (call.Client.Counting) { call.Client.Count(call.Judge, 0, 0, 1); return verdict; }
-        if (!on.Applied && !call.Client.Comparing) Runner.WriteJson(file, on with { Applied = true });
+        if (!on.Applied && call.Client.Applies) Runner.WriteJson(file, on with { Applied = true });
         return verdict;
     }
 
@@ -487,7 +490,7 @@ static class Judge
         verdict = verdict with { By = new(call.Judge, call.Def.Kind!, model, call.Def.Endpoint!) };
         var file = new VerdictFile(call.Check, call.Judge, call.Def.Kind!, model, call.Def.Endpoint!, hash, call.Window,
             started.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"), (long)(DateTime.UtcNow - started).TotalMilliseconds,
-            request, responses, votes, usage, verdict, Applied: !call.Client.Comparing);
+            request, responses, votes, usage, verdict, Applied: call.Client.Applies);
         Runner.WriteJson(FileOf(call, hash), file);
         return verdict;
     }

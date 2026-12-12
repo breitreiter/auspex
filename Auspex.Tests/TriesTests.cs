@@ -113,13 +113,16 @@ public class TriesTests
     static List<string> TriesOf(TestRepo repo, Exam exam, string key) =>
         Bank.Of(repo.Root, exam).Where(a => a.Configuration == key).OrderBy(a => a.TryNumber).Select(a => Path.GetDirectoryName(Path.GetDirectoryName(a.Dir(repo.Root)))!).Distinct().ToList();
 
-    /// <summary>A verdict planted in the stage's one grade, which is what the report reads.</summary>
+    /// <summary>A verdict planted in the stage's grades, which is what the report reads.</summary>
     static void EditChecks(string tryDir, string stage, Action<JsonObject> edit)
     {
-        var file = Directory.GetFiles(Path.Combine(tryDir, "stages", stage, Layout.GradesDir)).Single();
-        var grade = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
-        edit(grade["checks"]!.AsObject());
-        File.WriteAllText(file, grade.ToJsonString());
+        // Every grade kept: the report reads the one under the standard as it is now, and a test that moved the standard has an earlier one beside it.
+        foreach (var file in Directory.GetFiles(Path.Combine(tryDir, "stages", stage, Layout.GradesDir)))
+        {
+            var grade = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+            edit(grade["checks"]!.AsObject());
+            File.WriteAllText(file, grade.ToJsonString());
+        }
     }
 
     [Fact]
@@ -130,7 +133,7 @@ public class TriesTests
 
         // As run, the two are the same: every try holds every correctness check, with the same friction.
         var (same, friction) = Report(repo, exam);
-        Assert.Equal(("configurations/4", 4, "a"), (same.Schema, same.Configurations[0].CorrectnessChecks, same.Configurations[1].From));
+        Assert.Equal(("configurations/5", 4, "a"), (same.Schema, same.Configurations[0].CorrectnessChecks, same.Configurations[1].From));
         Assert.Equal(["exit_ok", "says-expected"], same.Stages[0].CorrectnessChecks);
         Assert.All(same.Configurations, c => Assert.Equal((4, 4, 0, new Spread(4, 4, 4)), (c.Tries!.Tries, c.Tries.Passed, c.Tries.Lost, c.Tries.Held)));
         var cell = Assert.Single(Assert.Single(same.Comparisons).Cells);
@@ -162,6 +165,53 @@ public class TriesTests
         // Each check's rate is over the times it was asked, whatever the stage.
         var said = b.Checks!.Single(k => k.Check == "says-expected");
         Assert.Equal((Roles.Correctness, said.Asked - 4, said.Asked), (said.Role, said.Held, said.Asked));
+    }
+
+    [Fact]
+    public void QualityChecksHeld_IsTheSecondMeasure_ComparedBesideCorrectness_AndInNoVerdict()
+    {
+        using var repo = new TestRepo();
+        Made(repo);
+        // Two checks the exam already asks are said to be preferred, not required.
+        repo.EditJson("smoke/exam.json", e => e["grading"]!["quality"] = new JsonArray("no_denials", "not_nudged"));
+        var exam = repo.LoadExam("smoke");
+        Grade.Attempts(repo.Root, exam, Bank.Select(repo.Root, exam).Current, TextWriter.Null);
+
+        // As run, every try holds both in both stages: four of four, and nothing to tell the two apart.
+        var (same, _) = Report(repo, exam);
+        Assert.All(same.Configurations, c => Assert.Equal((4, new Spread(4, 4, 4)), (c.Tries!.QualityChecks, c.Tries.Quality)));
+        Assert.Equal((4, 4), (same.Configurations[0].Tries!.Rows[0].QualityHeld, same.Configurations[0].Tries!.Rows[0].QualityAsked));
+        var cell = same.Comparisons[0].Cells[0];
+        Assert.Equal((Measure.NoDifference, 16), (cell.Quality!.Direction, cell.Quality.Pairings));
+        Assert.StartsWith("b against a: every try on both sides held every correctness check, so correctness does not tell them apart. No difference seen on quality checks held", same.Comparisons[0].Sentence);
+
+        // b is nudged in its first stage in every try, and in one try the other quality check errors there: fewer held, one fewer asked, no try taken out.
+        var tries = TriesOf(repo, exam, B);
+        foreach (var dir in tries) EditChecks(dir, "1-ask-help", c => c["not_nudged"]!["result"] = "fail");
+        EditChecks(tries[0], "1-ask-help", c => c["no_denials"]!["result"] = "error");
+        var (worse, rollup) = Report(repo, exam);
+        var b = worse.Configurations[1].Tries!;
+        Assert.Equal((4, 4, new Spread(4, 4, 4), new Spread(2, 3, 3)), (b.Tries, b.Passed, b.Held, b.Quality));
+        Assert.Equal((2, 3), (b.Rows[0].QualityHeld, b.Rows[0].QualityAsked));   // of four: one failed, one errored and was not asked
+        Assert.Equal((3, 4), (b.Rows[1].QualityHeld, b.Rows[1].QualityAsked));
+        var compared = worse.Comparisons[0];
+        var quality = compared.Cells[0].Quality!;
+        Assert.Equal(("worse", 0, 16, true), (quality.Direction, quality.Higher, quality.Lower, quality.Confirmed));
+        // Correctness alone makes the verdict; quality is said, counted among the confirmed differences and a finding.
+        Assert.Equal(Measure.NoDifference, compared.Verdict);
+        Assert.Contains("so correctness does not tell them apart. Worse on quality checks held, confirmed (p = 0.029).", compared.Sentence);
+        Assert.Contains(compared.Findings!, f => f is { Measure: "quality checks held", Assessment: "worse" });
+        Assert.Contains("| Quality checks held |", Configurations.Markdown(worse, rollup));
+
+        // A prediction may name it, and reads like any other measure.
+        repo.Write("smoke/predictions/b.json", """{"configuration": "b", "written": "2026-01-01", "changes": [{"metric": "quality_held", "direction": "less"}]}""");
+        var problems = new List<Problem>();
+        var predictions = Predictions.Load(repo.Root, exam, problems);
+        Assert.Empty(problems);
+        var current = Bank.Select(repo.Root, exam).Current;
+        var rows = Results.Collect(repo.Root, exam, current);
+        var outcome = PredictionOutcomes.Compute(exam, predictions, worse.Configurations.ToDictionary(c => c.Key, c => c.Tries!), rows, current).Single().Changes.Single();
+        Assert.Equal(PredictionOutcomes.Supported, outcome.Outcome);
     }
 
     [Fact]
@@ -201,7 +251,7 @@ public class TriesTests
         var dir = Path.Combine(repo.Root, "reports", "smoke", "explore");
         Assert.Equal(["friction.json", "results.jsonl", "stats.json", "summary.md"], Directory.GetFiles(dir).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         var stats = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "stats.json")))!;
-        Assert.Equal("configurations/4", stats["schema"]!.GetValue<string>());
+        Assert.Equal("configurations/5", stats["schema"]!.GetValue<string>());
         Assert.Equal(2, stats["configurations"]![0]!["tries"]!["rows"]![0]!["stages"]!.AsArray().Count);
         Assert.Equal("friction-rollup/2", JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "friction.json")))!["schema"]!.GetValue<string>());
         Assert.Equal(4, File.ReadAllLines(Path.Combine(dir, "results.jsonl")).Length);

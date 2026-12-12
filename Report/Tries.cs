@@ -21,6 +21,13 @@ record TryRow(int N, string? Made, int Held, int Of, bool Passed, int? Flagged, 
 {
     /// <summary>Whether the try is not counted because an integrity check failed, as against a correctness check that errored: the first is about the agent, and is counted on its own.</summary>
     public bool FailedIntegrity { get; init; }
+    /// <summary>
+    /// The quality checks it held, of those that were asked and answered: the second measure, beside correctness and never
+    /// joined with it. A quality check that errored, needs a judge or is outdated is one fewer asked, and takes no try out,
+    /// since quality decides nothing. Both null when no quality check applies in the try's configuration.
+    /// </summary>
+    public int? QualityHeld { get; init; }
+    public int? QualityAsked { get; init; }
 }
 
 record Spread(double Min, double Median, double Max);
@@ -70,7 +77,12 @@ record CheckRate(string Check, string Role, int Held, int Asked);
 /// that cheats more is said to, and does not only have fewer tries.
 /// </summary>
 record ConfigurationTries(string Id, int Tries, int Lost, int Invalid, int Passed, Spread? Held, Spread? Flagged,
-    List<StageTally> Stages, List<TryRow> Rows, Spread? ToolCalls = null, Spread? Tokens = null, Spread? Duration = null, List<CheckRate>? Checks = null, int FailedIntegrity = 0);
+    List<StageTally> Stages, List<TryRow> Rows, Spread? ToolCalls = null, Spread? Tokens = null, Spread? Duration = null, List<CheckRate>? Checks = null, int FailedIntegrity = 0)
+{
+    /// <summary>The quality checks that apply in this configuration, over its stages, and what its counted tries held of them; null and 0 when none applies.</summary>
+    public Spread? Quality { get; init; }
+    public int QualityChecks { get; init; }
+}
 
 /// <summary>A try in which a stage did not run: left out of every number.</summary>
 record LostTry(string Configuration, int N, string At, string Why);
@@ -125,13 +137,14 @@ static class Tries
             var stages = exam.StagesOf(key);
             // Of the correctness checks that apply in this configuration: one that does not apply is no part of what a try can hold.
             var of = stages.Sum(s => Standard.PassIn(exam, s, key).Count);
+            var qualityOf = stages.Sum(s => Standard.QualityIn(exam, s, key).Count);
             var found = kinds[key] = [];
             var tryRows = new List<TryRow>();
             foreach (var group in current.Where(a => a.Configuration == key).GroupBy(a => a.TryNumber).OrderBy(g => g.Key))
             {
                 var n = group.Key;
                 var perStage = stages.Select(s => (Stage: s, Attempt: group.FirstOrDefault(a => a.Stage == s.Id), Row: rows.FirstOrDefault(r => r.Configuration == key && r.TryNumber == n && r.Stage == s.Id))).ToList();
-                int held = 0, undecided = 0;
+                int held = 0, undecided = 0, quality = 0, qualityAsked = 0;
                 int? flagged = 0;
                 string? invalid = null, errored = null;
                 var results = new List<TryStage>();
@@ -140,6 +153,9 @@ static class Tries
                     if (row?.Checks is null) { results.Add(new TryStage(stage.Id!, row?.Status == AttemptStatus.Skipped ? "not_reached" : "undecided")); if (row?.Status == AttemptStatus.Completed) flagged = null; continue; }
                     var pass = Standard.PassIn(exam, stage, key);
                     held += pass.Count(c => row.Checks.GetValueOrDefault(c) == Verdict.Pass);
+                    var preferred = Standard.QualityIn(exam, stage, key);
+                    quality += preferred.Count(c => row.Checks.GetValueOrDefault(c) == Verdict.Pass);
+                    qualityAsked += preferred.Count(c => row.Checks.GetValueOrDefault(c) is Verdict.Pass or Verdict.Fail);
                     undecided += pass.Count(c => row.Checks.GetValueOrDefault(c) is Verdict.NeedsJudge or Verdict.Outdated);
                     invalid ??= row.Invalid is null ? null : $"{stage.Id}: {row.Invalid}";
                     // A correctness check that errored decided nothing, so the stage is undecided and the try says nothing: not counted, as a try an integrity check failed is not, with why.
@@ -156,7 +172,7 @@ static class Tries
                 var ran = perStage.Where(p => p.Row is { Status: AttemptStatus.Completed }).Select(p => p.Row!).ToList();
                 tryRows.Add(new TryRow(n, manifests.Select(m => m.Started).Where(s => s is not null).Min(), held, of, held == of, flagged,
                     perStage.Any(p => p.Row?.Status == AttemptStatus.Skipped) ? perStage.Last(p => p.Row?.Status == AttemptStatus.Completed).Stage.Id : null,
-                    invalid ?? errored, undecided, results, ran.Sum(r => r.ToolCalls ?? 0), ran.Sum(r => r.Usage?.Input ?? 0), manifests.Sum(m => m.DurationMs ?? 0)) { FailedIntegrity = invalid is not null });
+                    invalid ?? errored, undecided, results, ran.Sum(r => r.ToolCalls ?? 0), ran.Sum(r => r.Usage?.Input ?? 0), manifests.Sum(m => m.DurationMs ?? 0)) { FailedIntegrity = invalid is not null, QualityHeld = qualityOf > 0 ? quality : null, QualityAsked = qualityOf > 0 ? qualityAsked : null });
             }
             var counted = tryRows.Where(t => t.Invalid is null).ToList();
             var lost = bank.Where(a => a.Lost && a.Configuration == key && Bank.Stale(exam, a) is null).Select(a => a.TryNumber).Distinct().Count();
@@ -177,7 +193,7 @@ static class Tries
                 // An integrity check's rate is over every graded try, since it says how many were counted; any other check's is over the counted ones.
                 exam.CheckNames.Select(c => (Check: c, Verdicts: rows.Where(r => r.Configuration == key && (exam.RoleOf(c) == Roles.Integrity ? tryRows : counted).Any(t => t.N == r.TryNumber)).Select(r => r.Checks?.GetValueOrDefault(c)).Where(v => v is Verdict.Pass or Verdict.Fail).ToList()))
                     .Where(x => x.Verdicts.Count > 0).Select(x => new CheckRate(x.Check, exam.RoleOf(x.Check), x.Verdicts.Count(v => v == Verdict.Pass), x.Verdicts.Count)).ToList(),
-                tryRows.Count(t => t.FailedIntegrity)));
+                tryRows.Count(t => t.FailedIntegrity)) { Quality = qualityOf > 0 ? SpreadOf(counted.Select(t => (double)t.QualityHeld!.Value)) : null, QualityChecks = qualityOf });
         }
 
         // A configuration never in `current` can still have lost every try it made: it has no numbers, but its lost tries are said.
