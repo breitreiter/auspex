@@ -152,8 +152,9 @@ and `docs/providers.html` are rewritten with the site.
 
 - [ ] **Layer 8**: `docs/migrating-from-proctor.md`, for someone coming from
       0.3.
-- [ ] **Layer 10**: `exam-authoring` pinned again at a revision after the
-      rename; a real try of it waits for that. `agent-onboarding` was pinned
+- [x] **Layer 10**: `exam-authoring` was to be pinned again at a revision
+      after the rename. Retired instead on 2026-12-11 (the user), to be
+      built fresh. `agent-onboarding` was pinned
       again on 2026-11-28 and its 48 tries were made at that pin.
 - [ ] **Layer 11**: nb's refusal, which still says "a proctor arm".
 - [ ] **The private checkout** (`/srv/aiwork/auspex-private`, the old viewer

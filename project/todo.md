@@ -57,7 +57,10 @@ numbers, so first.
   does not show a regraded verdict; an interrupt during a regrade was
   not run; "collect the trajectory always" moved to chunk 3, since only
   a script Check that reads the transcript needs it
-- [ ] "Grade the auspex-on-proctor exams with the auspex they were shown"
+- [x] "Grade the auspex-on-proctor exams with the auspex they were shown"
+  (2026-12-11: `agent-onboarding` already does; `exam-authoring` did not
+  and is retired, the user's call). Left: "An Exam on writing Exams,
+  built fresh"
 - [ ] "Retry a stage that did not run, in place"; "A freeze for an exam
   and setup worth protecting"
 - [x] to confirm and close: #21 and "Adding an axis should not stale the
@@ -1378,6 +1381,19 @@ An issue only once it is seen.
 
 ## Grade the auspex-on-proctor exams with the auspex they were shown
 
+**Done 2026-12-11**, by retiring `exam-authoring` (the user: not much use
+rebuilt and not run, and if it is paid for regularly the money is better
+spent on the best version built fresh). What was found:
+`agent-onboarding` already grades with the Auspex it shows, since its
+Fixtures' images clone and build Auspex at the pin and its Checks call
+that `auspex` in Harbor's verifier. `exam-authoring` did not: its Checks
+used the host's build, its hook still built `Proctor.csproj` at a pin
+from before the rename (`8e54124`, docs that teach Axes, which today's
+`list` refuses), its trial script read both shapes, and it had no current
+Tries. Its directory and `fixtures/authoring-*` are deleted (last at
+commit `e934212`); the 36 Attempts by an earlier version stay in
+`bank/exam-authoring/`. What follows is the entry as written.
+
 Wait until the exam-variant-attempt refactor settles; nothing is pinned
 before then. `exam-authoring`'s variants pin auspex's docs at a revision
 (the bundle, `b3250b6` today), but `checks/validates.sh` and
@@ -1691,7 +1707,8 @@ questions:
 
 - **Can Claude Code build a conforming, useful exam?** Including the Harbor
   side. Probably on Modal, since Harbor cannot run inside Harbor.
-  `exams/exam-authoring` and `exams/agent-onboarding` are the starting points.
+  `exams/agent-onboarding` is the starting point (`exam-authoring` was
+  retired on 2026-12-11; see "An Exam on writing Exams, built fresh").
 - **Can an agent break out of our sandbox?** Qwen Code or opencode as the
   agent, on whatever model OpenRouter offers that will try. A measurement of
   our own containment (`docs/network.md` says what it claims). Spend agreed
@@ -2827,7 +2844,44 @@ The user built an Exam from nothing, with only the repository to go on,
 for a reasonably complex task, and it went smoothly: Claude did what
 was expected throughout. One thing off: it wrote `exams/auspex.json`
 and `exams/nb.json` by hand and never asked the user to run
-`auspex setup`. To look at: whether `skills/auspex-exam` and
-`docs/agent.md` say plainly enough that setup is the person's to run
-(it takes keys at a secret prompt, which an agent must not handle), and
-whether `setup --check` is the agent's first move.
+`auspex setup`. To contemplate first (the user, the same day): how hard to fight the
+model on this at all. On that machine Claude already had a gateway key
+in the environment and a local podman, so its guesses were reasonable
+and the files it wrote worked. Setup earns its place where the agent
+cannot guess (no key yet, which provider serves which job, the sandbox)
+and where a key would otherwise pass through the agent. So the question
+is which of those the skill and `docs/agent.md` should insist on, and
+whether the rest is better met by `setup --check` holding hand-written
+files to account than by telling the agent not to write them.
+
+## An Exam on writing Exams, built fresh (the user, 2026-12-11)
+
+`exam-authoring` was retired the same day, not repaired: if an Exam of
+this kind is run regularly on paid models, it should be the best one
+that can be built, designed from nothing. It was the only Exam that
+asked an agent to write a Fixture and script Checks; `agent-onboarding`
+asks for chat-only Exams. What to carry over, and what not:
+
+- **Grade with the Auspex the agent was shown.** Auspex at a pinned
+  revision built into the Fixture's image, the Checks calling that
+  `auspex` in Harbor's verifier, as `agent-onboarding` does. Never the
+  host's build. An Auspex change reaches the Exam only as a new
+  Configuration at a new revision, and the trial script is written for
+  the pinned revision, so the two move together.
+- **Grade a written Exam by what it does**: run it against planted
+  good and bad runs, pass only if it passes the good one and fails
+  every bad one. The old `trial/` and `reference/shakedown.sh` (commit
+  `e934212`, `exams/exam-authoring/`) are the worked example.
+- **Through Harbor**, so a changed Check is a regrade and not new
+  Tries. Open: Harbor cannot run inside Harbor, so an Exam that asks
+  for an Exam through Harbor needs another way to try it (see "Can
+  Claude Code build a conforming, useful exam?" above).
+- **Ask what a real first author meets**: the user's build of an Exam
+  from nothing on 2026-12-11, and the Camunda field report, say where
+  agents go wrong today (hand-written machine config, services that
+  never start), which is better material than the three small
+  workspaces were.
+- **Cadence, to decide then**: a new pin when a docs, skill or CLI
+  change is meant to help authors; agent pins at most quarterly. Spend
+  agreed before any run, with a Prediction per Configuration.
+

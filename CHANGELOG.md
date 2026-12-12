@@ -8,6 +8,13 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **`exams/exam-authoring` is retired**, with `fixtures/authoring-ledger`,
+  `authoring-stock` and `authoring-widgets`. It graded the Exams an agent
+  wrote with whatever Auspex the checkout had last built, not the one
+  the agent was shown, and it still pinned docs from before the rename.
+  It had no current Tries. `agent-onboarding` asks the same kind of
+  question and grades with the Auspex in its Fixture's image. The files
+  are in git history (last at `e934212`).
 - **A script Check changed after a Try through Harbor is graded again,
   not left `outdated`.** `grade` has Harbor run its verifier again over
   each such Try, from what the Try kept (each Stage's diff, a service's
