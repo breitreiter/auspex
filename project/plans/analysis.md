@@ -343,7 +343,9 @@ About two days.
   (a comparison's row, a Try's strip) placed inside it; SVG.
 - Counts Auspex could own that the worked example wanted: which docs
   pages a Try opened, an Attempt whose change is empty.
-- An Analysis across Exams (the first outside Exam spans two).
+- An Analysis across Exams (the first outside Exam spans two). Dropped
+  by the user on 2026-12-12, with the byline in `publish --json` and a
+  form for the writer's own counts.
 - The commands behind each number kept beside the prose
   (`project/view/direction.md`, "Kept queries").
 - The agent's mark on a step (`project/view/build-plan.md`, "Later").

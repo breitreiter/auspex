@@ -146,7 +146,14 @@ numbers, so first.
 - [x] Camunda 12: one Try read before going wide (2026-12-11: a
   practice run prints each Stage's ending and says to read it first).
   Left: the step in the skill, which is chunk 6's
-- [ ] the Analysis, not built (last section); an Analysis across Exams
+- [x] the Analysis's leftovers, sorted with the user on 2026-12-12.
+  Kept: the Stage page marking the quoted span (chunk 7); a cited
+  Prediction's outcome pinned in the stamp (below; a field on
+  `analysis/1`, so a bump). Deleted: the byline in `publish --json`
+  (nobody asked); a form for the writer's own counts (a count worth
+  keeping becomes an observation Check); an Analysis across Exams
+- [ ] a cited Prediction's outcome pinned by `analysis --stamp`, so
+  "the Prediction held" is said to have moved when it has
 - [x] "Deep links to one step" (2026-12-11: a step's id is its own
   link; opening and marking the step on the fragment were already
   built). Left: a copy button (the component is not in the bundle), a
@@ -190,6 +197,8 @@ mostly prose, cheap).
   show an exam's configurations" (the canvas)
 - [ ] "Review where the viewer uses fixed-pitch type"; "A prediction's
   change reads in two type faces"; "Four roles are too many to explain"
+- [ ] the Stage page marking the quoted span when opened from an
+  Analysis's quote (`plans/analysis.md`, "Not built")
 - [ ] Kept, uncommitted and started-differently are not shown
   (`CLAUDE.md`); the Analysis's line on the Exam page
 - [ ] "Deep clean of the every-pair comparison page" (does it survive
@@ -2686,8 +2695,6 @@ To explore:
 - What "reproduce the analysis" asks for beyond links: the commands
   that gave each number, kept beside the prose
   (`project/view/direction.md`, "Kept queries").
-- An analysis across Exams: Camunda's spans two (`camunda-skills` and
-  `camunda-skills-2`), so a home under one Exam may be the wrong one.
 - How the viewer leads to it from the Exam's page without the page
   itself carrying an agent's words.
 - A hosted viewer has no model key, so the file is written elsewhere
@@ -2890,10 +2897,10 @@ there. None was reproduced here, so none is an issue yet.
 
 Also loose from the same day:
 
-- **The Analysis, not built** (`plans/analysis.md`, "Built"): the Stage
-  page marking the quoted span; a cited Prediction's outcome pinned; the
-  byline in `publish --json`; a form for the writer's own counts; the
-  README says nothing of it (deferred by the user).
+- **The Analysis, not built**: sorted on 2026-12-12 (chunk 5 of the
+  queue). Left: the quoted span marked (chunk 7), a Prediction's
+  outcome pinned (chunk 5); the README says nothing of it (deferred by
+  the user).
 - **To check: the compiled `tests/` copy of an Exam carries
   `predictions/`** into the Checks' container. It is left out of the
   outdated comparison and still copied.
