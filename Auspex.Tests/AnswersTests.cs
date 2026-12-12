@@ -35,7 +35,7 @@ public class AnswersTests
         // The other defaults to what the first was made from.
         var answer = Answers.Compare(repo.Root, exam, "rewritten", null, null, null);
 
-        Assert.Equal(("answer/3", "rewritten", "shipped", "better_here_worse_there", null), (answer.Schema, answer.Configuration, answer.Against, answer.Verdict, answer.Confirmed));
+        Assert.Equal(("answer/4", "rewritten", "shipped", "better_here_worse_there", null), (answer.Schema, answer.Configuration, answer.Against, answer.Verdict, answer.Confirmed));
         // Every measure confirmed apart from checks held is named with where, in the answer and in its sentence; each is one a cell confirmed.
         Assert.Equal(answer.Findings is { Count: > 0 }, answer.Sentence.Contains("Confirmed apart from that:"));
         foreach (var f in answer.Findings ?? [])
@@ -70,7 +70,7 @@ public class AnswersTests
         Assert.Equal(("rewritten", "from shipped; lays files over the checkout"), (cell.Configuration.Name, cell.Configuration.Says));
         Assert.Equal("nb on Mock mock; lays files over the checkout", cell.Against.Says);
         // Every scripted try makes one tool call: compared as the other measures are, and no different.
-        Assert.Equal(("same", 16), (cell.ToolCalls!.Direction, cell.ToolCalls.Pairings));
+        Assert.Equal(("no_difference", 16), (cell.ToolCalls!.Direction, cell.ToolCalls.Pairings));
         Assert.All(cell.Configuration.Tries, t => Assert.Equal(1, t.ToolCalls));
         Assert.StartsWith("/axes-answers/compare?configuration=rewritten&against=shipped&as_of=", answer.Address);
 
@@ -160,7 +160,7 @@ public class AnswersTests
 
         // As written: the configuration's name with its scenario beside it.
         var json = System.Text.Json.Nodes.JsonNode.Parse(Scenarios.Json(coverage, Verbs.AnswerJson))!;
-        Assert.Equal(("answer/3", "terse-two", "returns"), (json["schema"]!.GetValue<string>(), json["configurations"]![7]!["configuration"]!.GetValue<string>(), json["configurations"]![7]!["scenario"]!.GetValue<string>()));
+        Assert.Equal(("answer/4", "terse-two", "returns"), (json["schema"]!.GetValue<string>(), json["configurations"]![7]!["configuration"]!.GetValue<string>(), json["configurations"]![7]!["scenario"]!.GetValue<string>()));
         Assert.DoesNotMatch("scenario%3D|scenario=[^\"&]*,", json.ToJsonString());
     }
 

@@ -178,7 +178,7 @@ the app at the new tag (`az containerapp update --image …`).
 
 Every page of an exam has a **Share** button, which copies a link to the
 exam's results as JSON (`?format=json`): the same answer `auspex compare`
-gives, or the exam's `configurations/3`. Paste it to
+gives, or the exam's `configurations/4`. Paste it to
 your agent. An agent cannot sign in with Google, so for now only a
 public exam's link works for it; a private exam's pages have no Share
 button until its link can carry a key that expires after a few days.
@@ -221,8 +221,8 @@ page as `index.html`, every page under it in a directory of its own, and
   `https://reports.example.org/anything/our-exam/` as well as at a
   site's top. No address in it carries a query string.
 - **Auspex's own JSON is in it**: `index.json` beside the exam's page
-  (`configurations/3`), and beside each comparison's page
-  (`answer/3`). The Share button copies that file's address, for an agent
+  (`configurations/4`), and beside each comparison's page
+  (`answer/4`). The Share button copies that file's address, for an agent
   to read where the host lets it.
 - **To look at it on your own machine**, serve it:
   `python3 -m http.server -d /tmp/our-exam-report`, or

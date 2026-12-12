@@ -52,7 +52,9 @@ public class PredictionsTests
             { "configuration": "rewritten", "scenario": "billing", "note": "the guide rewritten", "written": "2020-01-01",
               "changes": [ { "metric": "held", "direction": "more", "because": "it says to read the note first" },
                                { "check": "cites-note", "direction": "less" },
-                               { "metric": "tool_calls", "direction": "more" } ] }
+                               { "metric": "tool_calls", "direction": "more" },
+                               { "metric": "tool_calls", "direction": "same" },
+                               { "metric": "held", "direction": "same" } ] }
             """);
         var prediction = Assert.Single(Load(repo).Predictions);
         Assert.Equal(("rewritten", "shipped"), (prediction.Configuration.Name, prediction.Against.Name));
@@ -81,8 +83,15 @@ public class PredictionsTests
         Assert.Contains(cites.Outcome, new[] { "contradicted", "inconclusive" });
         Assert.StartsWith("Predicted cites-note to hold in fewer stages than shipped in billing: it went the other way", cites.Sentence);
         // Every scripted try makes one tool call: a prediction of more did not happen.
-        Assert.Equal("no_effect", calls.Outcome);
+        Assert.Equal("no_difference", calls.Outcome);
         Assert.Contains("it did not happen", calls.Sentence);
+        // A prediction of no change is never supported: none seen is said as that, and a difference as which way it went.
+        var (noCalls, noHeld) = (report.Changes[3], report.Changes[4]);
+        Assert.Equal("no_difference", noCalls.Outcome);
+        Assert.StartsWith("Predicted no change in tool calls against shipped in billing: no difference seen in", noCalls.Sentence);
+        Assert.EndsWith("That does not show the two are the same.", noCalls.Sentence);
+        Assert.Contains(noHeld.Outcome, new[] { "contradicted", "inconclusive" });
+        Assert.StartsWith("Predicted no change in correctness checks held against shipped in billing: it went up", noHeld.Sentence);
 
         var exam = repo.LoadExam("axes-answers");
         var stats = Configurations.Compute(repo.Root, exam, Bank.Select(repo.Root, exam).Current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, Bank.Select(repo.Root, exam).Current), null, Load(repo).Predictions).Stats;

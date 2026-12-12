@@ -31,7 +31,7 @@ auspex grade <exam> --configuration <name>   # only those tries (also --label); 
 auspex friction <exam>       # friction.json beside each stage's trajectory again: where it paid a cost the stage did not ask for; rules only, no model, no key (grade runs them already)
 auspex friction <exam> --reader haiku   # a chat judge from auspex.json reads each stage too; one model call per stage, kept beside it and reused (--rejudge asks again)
 auspex report <exam>         # reports/<exam>/explore/{results.jsonl,stats.json,friction.json,summary.md}, stamped with what they were built from
-auspex compare <exam> <configuration>   # JSON (answer/3): that configuration against the exam's baseline
+auspex compare <exam> <configuration>   # JSON (answer/4): that configuration against the exam's baseline
 auspex compare <exam> <one> <other>     # JSON: one configuration against another
 auspex compare <exam> --label change=terse   # JSON: each configuration so labelled against the baseline, as a list of answers
 auspex coverage <exam>       # JSON: every configuration in every scenario, with the tries it has
@@ -446,7 +446,7 @@ In an Exam that names no baseline nothing is compared until you ask:
 `compare`, `coverage` and `list --json` answer as JSON, for an agent
 that is answering a person.
 
-- **`auspex compare <exam> <one> [<other>]`** (`"schema": "answer/3"`):
+- **`auspex compare <exam> <one> [<other>]`** (`"schema": "answer/4"`):
   one Configuration against another, the other defaulting to the
   Exam's baseline. It says what was found, in which Scenarios,
   what was not run, when the tries were made, what so few tries could
@@ -456,8 +456,12 @@ that is answering a person.
   them, its `assessment`: `better` or `worse` when confirmed;
   `leans_better` or `leans_worse` when not confirmed and one side is
   ahead by at least half of all pairings (12 to 4 of 16, or 8 to 0 with
-  8 tied); `unclear` for anything nearer to even. A lean describes the
-  tries on file and is no finding. `confirmed_differences` counts the
+  8 tied); for anything nearer to even, `too_few` when these tries
+  could have confirmed no difference however they fell (too few, or
+  too much alike), and `unclear` when they could have. A lean describes
+  the tries on file and is no finding. A measure's `direction` is
+  `no_difference` when the pairings balance exactly: none was seen,
+  which is not a finding that the two are the same. `confirmed_differences` counts the
   measures in the answer's cells that are confirmed, of those compared,
   each check among them. `verdict` reads correctness checks held and
   nothing else; `findings` is every other measure confirmed (a check,
@@ -478,7 +482,7 @@ that is answering a person.
   answers. The label only selects. There is no number across the
   answers: "did it help on all three agents" is three answers, read
   together by whoever asked.
-- **`auspex coverage <exam>`** (`answer/3`): every Configuration in
+- **`auspex coverage <exam>`** (`answer/4`): every Configuration in
   every Scenario with the tries it has, what it was made `from`, its
   labels, and what `build` measured it to change. The list knows only
   what exists: "did we try it on Qwen" is a filter on labels, and a
@@ -687,7 +691,7 @@ from before is moved into a directory of its own beside it, named by when
 it was built (`reports/<exam>/explore/20261115-183450/`), so a report is
 never overwritten.
 
-- `stats.json` (`"schema": "configurations/3"`): the scenarios, the
+- `stats.json` (`"schema": "configurations/4"`): the scenarios, the
   stages, the `baseline`, each configuration in each scenario with what
   it was made `from`, its labels, what it says and its tries, each
   configuration against the baseline with its `confirmed_differences` and `findings`,

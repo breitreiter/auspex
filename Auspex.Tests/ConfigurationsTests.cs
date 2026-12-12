@@ -31,7 +31,7 @@ public class ConfigurationsTests
     public void StrataThatDisagree_CancelOut_AndFewerIsBetterTurnsTheWordRound()
     {
         var opposed = Configurations.Stratified([([4, 5, 6], [1, 2, 3]), ([1, 2, 3], [4, 5, 6])], higherIsBetter: true);
-        Assert.Equal("same", opposed.Direction);
+        Assert.Equal("no_difference", opposed.Direction);
         Assert.Equal(1, opposed.P, 9);
 
         var fewer = Configurations.Stratified([([1, 2, 3], [4, 5, 6]), ([1, 2, 3], [4, 5, 6])], higherIsBetter: false);
@@ -53,7 +53,7 @@ public class ConfigurationsTests
     public void Ties_AreHalfAWinEach_AndAllTiedIsTheSame()
     {
         var tied = Configurations.Stratified([([2, 2], [2, 2]), ([3, 3], [3, 3])], higherIsBetter: true);
-        Assert.Equal("same", tied.Direction);
+        Assert.Equal("no_difference", tied.Direction);
         Assert.Equal(8, tied.Tied);
         Assert.Equal(1, tied.P, 9);
     }

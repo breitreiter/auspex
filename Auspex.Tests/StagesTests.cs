@@ -194,6 +194,13 @@ public class StagesTests
         repo.Run("smoke");
         Assert.Equal(0, Verbs.Grade(repo.Root, "smoke"));
         Assert.StartsWith("loops: ", TheTry(repo).Invalid);
+        // Integrity's own count: a try an integrity check took out is said as that, apart from one a broken check took out.
+        Assert.True(TheTry(repo).FailedIntegrity);
+        var exam = repo.LoadExam("smoke");
+        var current = Bank.Select(repo.Root, exam).Current;
+        var stats = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null).Stats;
+        Assert.All(stats.Configurations, c => Assert.Equal((1, 0), (c.Tries!.FailedIntegrity, c.Tries.Tries)));
+        Assert.Contains($"- {stats.Configurations[0].Name}: 1 of 1 graded tries", Configurations.Markdown(stats, new FrictionRollup("friction-rollup/2", exam.Id, [], null)));
 
         Remove(repo, "loops");
         Assert.Equal(0, Verbs.Grade(repo.Root, "smoke"));

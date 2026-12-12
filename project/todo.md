@@ -100,13 +100,28 @@ numbers, so first.
   script Check reads the transcript in Harbor's verifier
 
 **4. What a comparison can say.**
-- [ ] Camunda 5: a Prediction of "no change", and a word for "no
-  difference seen"; the sixth state for too few Tries (`CLAUDE.md`)
-- [ ] "Say which Configuration is strongest across all the Scenarios";
-  one Configuration against itself in another Scenario (build-7)
-- [ ] integrity's own rate ("Four roles for a check")
-- [ ] the statistics findings of the blood rules
-- [ ] "Held-out stages"; "Many variables at once"
+- [x] Camunda 5: a Prediction of "no change", and a word for "no
+  difference seen"; the sixth state for too few Tries (2026-12-11:
+  `answer/4` and `configurations/4`; `same` on a Prediction, never
+  supported; `no_difference` for `same` and `no_effect`; `too_few`).
+  Left: the viewer shows the new words through its general paths, with
+  no page looked at
+- [x] "Say which Configuration is strongest across all the Scenarios"
+  (closed 2026-12-11, the user: no ranking. Each Configuration already
+  has one line against the baseline across the Scenarios, and `totals`;
+  showing those lines together is chunk 7's). One Configuration against
+  itself in another Scenario: dropped, since it measures the prompt,
+  which is no Configuration
+- [x] integrity's own rate (2026-12-11: `failed_integrity`, in the
+  summary and as a comparison's caution; a count, with no test on it)
+- [x] the statistics findings of the blood rules (2026-12-11: rule 10's
+  wording and rules 6 and 13's sentences in the methods text are built;
+  rule 7, adding Tries until a result is confirmed, is a caution for
+  agents in the docs, in chunk 6; rule 5's interval is left, the
+  pairings being the effect size; rule 9 was not looked at again)
+- "Held-out stages" and "Many variables at once" were deleted on
+  2026-12-11 (the user: Auspex is complex enough making today's
+  features work sensibly). They are in git history
 
 **5. Reading Tries: friction, findings, the Analysis.**
 - [ ] Camunda 15: friction that blames the agent for the tool's fault
@@ -124,6 +139,12 @@ mostly prose, cheap).
 - [ ] "The skill does not teach the loop of trying a change"; Checks
   written from the instructions at planning ("Reading the tries…")
 - [ ] "Tuning Checks after the Tries are made" (last section)
+- [ ] say in the skills and `docs/agent.md` that fishing is not a
+  finding (the user, 2026-12-11; rule 7 of
+  `learnings/blood-rules/statistics.md`): an agent, which is who mostly
+  makes the extra Tries, does not add Tries until a comparison is
+  confirmed, rerun for one confirming result, or search the Checks for
+  one that came out. Documentation only, no mechanism
 - [ ] "Better names for Predictions"; "A dialog that rewrites an Exam's
   prose" (waits on chunk 2's rewording)
 - [ ] "Setup has no place for a gateway"; "`auspex init`"
@@ -131,6 +152,9 @@ mostly prose, cheap).
 - [ ] the field report moved into `project/learnings/`
 
 **7. The viewer's pages.**
+- [ ] each Configuration's one line against the baseline across the
+  Scenarios, shown together on the Exam page (from "Say which
+  Configuration is strongest", closed in chunk 4: no ranking)
 - [ ] the Exam page's Stages laid out again (build-7); "A better way to
   show an exam's configurations" (the canvas)
 - [ ] "Review where the viewer uses fixed-pitch type"; "A prediction's
@@ -1777,22 +1801,6 @@ Not designed. The viewer has no forms in v1, so the likely shape is links: on
 a configuration's page, "vs" each other named configuration that has tries.
 Retired ones are a question (probably listed last, or under their count).
 
-## Many variables at once: can an agent do the analysis with what we offer
-
-From the user, 2026-11-27. Not for this weekend. Somebody will want to turn
-several axes at once and read what comes out: which value matters, where two
-of them interact, whether a finding holds on another model. That is not who
-auspex is for, it brings real complexity and a real risk of the reader
-confusing themselves, and it may not be worth a screen at all.
-
-What is wanted first is evidence, not a page: an exam in which an agent (Opus)
-is asked questions of that kind about a bank with several varying axes and has
-only auspex's tools to answer with (`compare`, `coverage`, `--within`,
-`--against`, the skill `auspex-answers`). The bank's answers are known, as
-`Auspex.Tests/exams/axes-answers` is built to have, so each answer can be
-graded. What it finds decides whether the tools need more, and only then
-whether a screen is worth drawing.
-
 ## exam-authoring still shows the agent the docs from before the four roles
 
 **Done 2026-11-27**, the user's call: the four variants have new ids at the
@@ -2254,34 +2262,6 @@ step range (`#s14-s17`). Friction points and check evidence already name ATIF
 step ids, so they could link the same way, and `compare`/`coverage`'s tries'
 addresses could carry a step when they have one.
 
-## Held-out stages: how would Auspex handle them (the user, 2026-12-02)
-
-To consider, not to build yet. Anthropic's eval skill (`/claude-api
-hillclimb`, in `anthropics/skills` under `skills/claude-api/shared/evals/`)
-guards a loop of changes against overfitting with a split: `train_ids` and
-`test_ids` in its `_state.json`, every case scored every round, only the
-train transcripts ever read by whoever proposes the next change, and "train
-up, test flat" a revert. Auspex invites the same loop (a live value, a
-prediction, a compare) and has nothing for it. Questions to settle first:
-
-- What is split. A case there is a stage here, and an exam has three to six
-  of them; their own guide says not to split a small set and to lean on
-  repetitions. So the answer may be a second exam on the same fixture, more
-  tries, or a mark on a stage, and only the last is new.
-- What a mark would mean. Every number is per try over all its stages
-  (`Tries.cs`), so a split needs the correctness checks held counted per
-  part, in `stats.json`, `compare` and a prediction's changes (a schema
-  bump: `configurations/N`, `answer/N`). It is not in the job's hash, since
-  the agent meets the same stages.
-- Whether Auspex can keep anything held out. Their isolation is procedure:
-  the reader is handed train transcripts only. Here every transcript is in
-  the bank and the viewer. A mark could at most be honoured by `publish`,
-  the viewer and `compare`'s tries' addresses; it would be a statement,
-  never a guarantee, and should say so.
-- What already covers part of it: a prediction written before the tries
-  (`post hoc` otherwise), and the checks and expected values being out of
-  the agent's reach by construction.
-
 ## A skill that starts an exam from a Claude eval on disk (the user, 2026-12-02)
 
 An idea, from reading the same skill. What it leaves in a repository, by
@@ -2480,6 +2460,13 @@ Try and hold the verdicts to what a fresh Try gives.
 
 
 ## Say which Configuration is strongest across all the Scenarios (the user, 2026-12-08)
+
+**Closed 2026-12-11** (the user), with no ranking built. Since this was
+written each Configuration is compared with the Exam's baseline across
+every Scenario in one line (van Elteren, or "better here, worse there")
+and `stats.json` sums each over its Scenarios (`totals`). What is left
+is a place on the Exam page that shows those lines together, which is
+in chunk 7. What follows is the entry as written.
 
 The Exam page shows one Scenario at a time, and a comparison is read
 Scenario by Scenario. The user, on the working layout: that view is

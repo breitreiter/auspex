@@ -508,7 +508,11 @@ the current standard", such as the revised docs on one agent against
 the old docs on that agent. In an exam with Scenarios, `scenario` says
 which one the prediction is about. A change is a `check` or a `metric`
 (`held`, `flagged_steps`, `tool_calls`, `tokens`, `duration`) with
-`more` or `less`. `written` is yours to state and required. `auspex
+`more`, `less` or `same`. A change of `same` predicts no change. It
+can be contradicted, by a confirmed difference, and is never
+supported: when no difference is seen the report says that, and that
+it does not show the two are the same, which this few Tries could not.
+`written` is yours to state and required. `auspex
 predict` (or `run`, before it makes the configuration's tries) pins the
 checks the prediction was made under. The report says how each change
 came out, a miss as plainly as a hit, and says so when tries had already

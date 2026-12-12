@@ -52,13 +52,13 @@ configuration that changes one and not the others, which may not exist.
   `differs` is often terse ("DOCS: one directory against another"), so
   also give the configuration's `note` from `auspex list <exam> --json`,
   marked as what its author says it changes.
-- **`sentence` is safe to quote only with `power` beside it.** "The
-  same" from tries that could have confirmed nothing
-  (`power.could_confirm` false) is not a finding of no difference, and
+- **`sentence` is safe to quote only with `power` beside it.** "No
+  difference seen" from tries that could have confirmed nothing
+  (`power.could_confirm` false) says nothing either way, and
   the sentence says so; keep that half when you quote it.
 - **`verdict` is correctness only; `findings` is the rest.** The
-  verdict reads the correctness checks held and nothing else, so "same"
-  can sit over a confirmed difference in a quality check or in cost.
+  verdict reads the correctness checks held and nothing else, so
+  `no_difference` can sit over a confirmed difference in a quality check or in cost.
   `findings` lists every other measure confirmed, with the scenarios
   where it was (`in`) and those compared where it was not (`not_in`),
   and the sentence ends with them. Report both. With many measures some
@@ -91,7 +91,10 @@ configuration that changes one and not the others, which may not exist.
    answer says nothing either way. Each measure's `assessment` is
    auspex's one word for it: `better` or `worse` only when confirmed,
    `leans_better` or `leans_worse` when most pairings of tries go one
-   way without being confirmed, `unclear` otherwise. Pass a lean on as a
+   way without being confirmed; otherwise `too_few` when the tries could
+   have confirmed nothing however they fell, and `unclear` when they
+   could have. `no_difference` as a direction or a verdict means none
+   was seen: never say the two are the same. Pass a lean on as a
    lean: it describes the tries made so far and more tries can reverse
    it.
 6. **Pass on every caution that bears on what you say** (`cautions`,
@@ -156,7 +159,8 @@ this configuration is run, this is what will change." It is a file,
 `exams/<exam>/predictions/<name>.json`, naming one configuration (and,
 in an exam with scenarios, one scenario) and the changes expected: each a check or a metric (`held`,
 `flagged_steps`, `tool_calls`, `tokens`, `duration`) with a direction,
-`more` or `less`. It says when it was made, in `written`, a date or a
+`more`, `less` or `same` (no change, which can be contradicted and is
+never supported). It says when it was made, in `written`, a date or a
 time in UTC: required, and its author's to set.
 
 ```bash

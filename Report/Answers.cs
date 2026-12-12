@@ -70,7 +70,7 @@ record CoverageAnswer(string Schema, string Exam, string AsOf, string Address, L
 
 static class Answers
 {
-    public const string Schema = "answer/3";
+    public const string Schema = "answer/4";
     const double Alpha = 0.05;
 
     /// <summary>When a try was made, from its id (yyyyMMdd-HHmm-xxxx, UTC): the one time every try carries without opening it.</summary>
@@ -181,8 +181,8 @@ static class Answers
             var alike = smallest >= Alpha && (comparison.Pooled is not null ? Configurations.MinP(counts) : counts.Min(c => Tries.MinP(c.Item1, c.Item2))) < Alpha;
             power = new Power(smallest < Alpha, smallest, smallest < Alpha
                 ? $"{(comparison.Pooled is not null ? "Read as one, these" : "These")} counts of tries could confirm a difference only if nearly every try on one side beat nearly every try on the other (the smallest p their correctness checks held can give is {P(smallest)}). A smaller difference would not be confirmed, and is not shown to be absent."
-                : alike ? $"These tries cannot confirm any difference: too many of them held the same number of correctness checks, so the smallest p they can give, however they fell between the two sides, is {P(smallest)}. \"The same\" or \"not confirmed\" here says nothing about whether there is a difference"
-                : $"These counts of tries cannot confirm any difference, however large: the smallest p they can give is {P(smallest)}. \"The same\" or \"not confirmed\" here says nothing about whether there is a difference.");
+                : alike ? $"These tries cannot confirm any difference: too many of them held the same number of correctness checks, so the smallest p they can give, however they fell between the two sides, is {P(smallest)}. \"No difference seen\" or \"not confirmed\" here says nothing about whether there is a difference"
+                : $"These counts of tries cannot confirm any difference, however large: the smallest p they can give is {P(smallest)}. \"No difference seen\" or \"not confirmed\" here says nothing about whether there is a difference.");
         }
         var verdict = comparison.Verdict ?? "nothing_to_compare";
         var decided = comparison.Pooled?.Held ?? (compared.Count == 1 ? compared[0].Held : null);
@@ -225,7 +225,7 @@ static class Answers
             + "friction is flagged steps a try by label: " + string.Join("; ", Friction.LabelDefs.Select(l => $"{l.Name}, {l.Describes}")) + ". "
             + "In a measure, median and other_median are each side's median over its tries and change is the first less the second, as a share of the second (0.29 is 29% more); "
             + "direction is better or worse by the measure's own sense (more checks held is better; more flagged steps, tool calls, tokens or time is worse), and for a check with no preferred answer better only means more often. "
-            + "assessment is the one word for a measure, read from its pairings (higher, lower, tied): better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; unclear for anything nearer to even. A lean describes the tries on file and is no finding. "
+            + "assessment is the one word for a measure, read from its pairings (higher, lower, tied): better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; for anything nearer to even, too_few when these tries could have confirmed no difference however they fell, and unclear when they could have. A lean describes the tries on file and is no finding. A direction of no_difference means the pairings balance: none was seen, which does not show the two are the same. "
             + "confirmed_differences counts the measures in these cells that are confirmed, of those compared; with many measures some are confirmed by chance. "
             + "A prediction's direction is what its author expected (more or less) and its measure reads like any other. "
             + "start_not_compared in a cell is why the two sides' starts could not be held against each other (a try made before starts were recorded, or a side with several), which is not a finding that they were the same. "

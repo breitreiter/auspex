@@ -335,13 +335,13 @@ static class Analysis
     /// <summary>A comparison's verdict in words.</summary>
     public static string Verdict(string verdict) => verdict switch
     {
-        "better" => "better on checks held", "worse" => "worse on checks held", "same" => "the same on checks held",
+        "better" => "better on checks held", "worse" => "worse on checks held", "no_difference" or "same" => "no difference seen on checks held",
         "better_here_worse_there" => "better here, worse there", "nothing_to_compare" => "nothing to compare", _ => verdict.Replace('_', ' '),
     };
 
     /// <summary>A measure's assessment in words: what it was when written, and what it is now.</summary>
-    static string Was(string assessment) => assessment switch { "better" => "confirmed better", "worse" => "confirmed worse", "leans_better" => "leaned better", "leans_worse" => "leaned worse", _ => "was unclear" };
-    static string Is(string assessment) => assessment switch { "better" => "confirmed better", "worse" => "confirmed worse", "leans_better" => "leans better", "leans_worse" => "leans worse", _ => "unclear" };
+    static string Was(string assessment) => assessment switch { "better" => "confirmed better", "worse" => "confirmed worse", "leans_better" => "leaned better", "leans_worse" => "leaned worse", "too_few" => "had too few tries to say", _ => "was unclear" };
+    static string Is(string assessment) => assessment switch { "better" => "confirmed better", "worse" => "confirmed worse", "leans_better" => "leans better", "leans_worse" => "leans worse", "too_few" => "has too few tries to say", _ => "unclear" };
     static string Measured(string name) => name switch { "held" => "checks held", "flagged_steps" => "flagged steps", "tool_calls" => "tool calls", "duration" => "time", _ => name };
 
     static IEnumerable<string> Differences(Dictionary<string, string>? then, Dictionary<string, string>? now, string where)
@@ -367,7 +367,7 @@ static class Analysis
             try
             {
                 var now = PinOf(pin.Address, Answers.Compare(root, exam, pin.Configuration, pin.Against, pin.Scenario, null));
-                var differences = (now.Verdict != pin.Verdict ? new[] { $"{Verdict(pin.Verdict)} when written, {Verdict(now.Verdict)} now" } : [])
+                var differences = (now.Verdict != (pin.Verdict == "same" ? Measure.NoDifference : pin.Verdict) ? new[] { $"{Verdict(pin.Verdict)} when written, {Verdict(now.Verdict)} now" } : [])
                     .Concat(Differences(pin.Measures, now.Measures, ""))
                     .Concat(pin.Cells.SelectMany(c => Differences(c.Measures, now.Cells.FirstOrDefault(n => n.Scenario == c.Scenario)?.Measures, c.Scenario is null || pin.Scenario is not null ? "" : $" in {c.Scenario}"))).Distinct().ToList();
                 if (differences.Count == 0) continue;

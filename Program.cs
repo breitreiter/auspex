@@ -20,7 +20,7 @@ static class Program
           grade <exam>           run the checks over every stage of every current try; a model check's verdict is kept beside it
           friction <exam>        write friction.json beside each stage's trajectory: where it paid a cost the stage did not ask for; rules only, no model
           report <exam>          write reports/<exam>/explore/: results.jsonl, stats.json, friction.json and summary.md, stamped with what they were built from
-          compare <exam> <configuration> [<other>]  as JSON (answer/3): one configuration against another, the other
+          compare <exam> <configuration> [<other>]  as JSON (answer/4): one configuration against another, the other
                                  defaulting to the exam's "baseline"; scenario by scenario and read as one,
                                  what the two say differently, what was not run, when the tries were made and what
                                  so few could have shown. With --label <key=value> in place of a name: each

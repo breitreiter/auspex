@@ -14,8 +14,8 @@ public class TriesTests
     [InlineData(new double[] { 2, 5, 7, 8 }, new double[] { 1, 3, 4, 6 }, false, "leans_worse")]        // 12 higher, 4 lower: ahead by exactly half
     [InlineData(new double[] { 2, 4, 7, 8 }, new double[] { 1, 3, 5, 6 }, false, "unclear")]            // 11 higher, 5 lower
     [InlineData(new double[] { 0, 0, 5, 24 }, new double[] { 0, 0, 0, 0 }, false, "leans_worse")]       // 8 higher, 0 lower, 8 tied
-    [InlineData(new double[] { 1, 1, 1, 0 }, new double[] { 1, 1, 1, 1 }, true, "unclear")]             // 0 higher, 4 lower, 12 tied
-    [InlineData(new double[] { 1, 1, 1, 1 }, new double[] { 1, 1, 1, 1 }, true, "unclear")]             // the same
+    [InlineData(new double[] { 1, 1, 1, 0 }, new double[] { 1, 1, 1, 1 }, true, "too_few")]             // 0 higher, 4 lower, 12 tied: tries this much alike could confirm nothing
+    [InlineData(new double[] { 1, 1, 1, 1 }, new double[] { 1, 1, 1, 1 }, true, "too_few")]             // no difference seen, and none could have been
     // Checks held, where more is better.
     [InlineData(new double[] { 3, 4, 4, 4 }, new double[] { 1, 2, 2, 3 }, true, "leans_better")]
     public void AMeasure_CarriesOneWord_ReadFromItsPairings(double[] mine, double[] theirs, bool higherIsBetter, string word)
@@ -130,11 +130,11 @@ public class TriesTests
 
         // As run, the two are the same: every try holds every correctness check, with the same friction.
         var (same, friction) = Report(repo, exam);
-        Assert.Equal(("configurations/3", 4, "a"), (same.Schema, same.Configurations[0].CorrectnessChecks, same.Configurations[1].From));
+        Assert.Equal(("configurations/4", 4, "a"), (same.Schema, same.Configurations[0].CorrectnessChecks, same.Configurations[1].From));
         Assert.Equal(["exit_ok", "says-expected"], same.Stages[0].CorrectnessChecks);
         Assert.All(same.Configurations, c => Assert.Equal((4, 4, 0, new Spread(4, 4, 4)), (c.Tries!.Tries, c.Tries.Passed, c.Tries.Lost, c.Tries.Held)));
         var cell = Assert.Single(Assert.Single(same.Comparisons).Cells);
-        Assert.Equal(("compared", "same", 16), (cell.State, cell.Held!.Direction, cell.Held.Pairings));
+        Assert.Equal(("compared", "no_difference", 16), (cell.State, cell.Held!.Direction, cell.Held.Pairings));
 
         // What recurs: asking for help, in every try of both, one flagged step each time, on the stage that asked.
         var kind = Assert.Single(friction.Configurations[0].Kinds);
@@ -201,7 +201,7 @@ public class TriesTests
         var dir = Path.Combine(repo.Root, "reports", "smoke", "explore");
         Assert.Equal(["friction.json", "results.jsonl", "stats.json", "summary.md"], Directory.GetFiles(dir).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         var stats = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "stats.json")))!;
-        Assert.Equal("configurations/3", stats["schema"]!.GetValue<string>());
+        Assert.Equal("configurations/4", stats["schema"]!.GetValue<string>());
         Assert.Equal(2, stats["configurations"]![0]!["tries"]!["rows"]![0]!["stages"]!.AsArray().Count);
         Assert.Equal("friction-rollup/2", JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "friction.json")))!["schema"]!.GetValue<string>());
         Assert.Equal(4, File.ReadAllLines(Path.Combine(dir, "results.jsonl")).Length);

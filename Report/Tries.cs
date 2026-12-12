@@ -17,7 +17,11 @@ record TryStage(string Id, string Result, int? Held = null, int? Of = null);
 /// correctness check that errored and left a stage undecided (the check's failure, not the agent's). Listed, and in no number.
 /// </summary>
 record TryRow(int N, string? Made, int Held, int Of, bool Passed, int? Flagged, string? BrokeAt, string? Invalid, int Undecided,
-    List<TryStage> Stages, int? ToolCalls, long? TokensIn, long? DurationMs);
+    List<TryStage> Stages, int? ToolCalls, long? TokensIn, long? DurationMs)
+{
+    /// <summary>Whether the try is not counted because an integrity check failed, as against a correctness check that errored: the first is about the agent, and is counted on its own.</summary>
+    public bool FailedIntegrity { get; init; }
+}
 
 record Spread(double Min, double Median, double Max);
 
@@ -27,19 +31,23 @@ record Spread(double Min, double Median, double Max);
 /// Median and OtherMedian are each side's middle try, and Change the first as a fraction above or below the second (0.8 is 80% more;
 /// null when the other's median is zero). They say how far, never whether: the direction and the p are the pairings'. Null on a measure pooled over several settings.
 /// Assessment is the one word a page shows, read from the same pairings: better or worse when confirmed; leans_better or leans_worse when not
-/// confirmed and one side is ahead by at least half of all pairings (12 to 4 of 16, or 8 to 0 with 8 tied); unclear for anything nearer to even.
+/// confirmed and one side is ahead by at least half of all pairings (12 to 4 of 16, or 8 to 0 with 8 tied); for anything nearer to even,
+/// too_few when these tries could have confirmed no difference however they fell (Floor), and unclear when they could have.
 /// A lean describes the tries on file and decides nothing: a prediction's outcome goes by confirmed alone.
+/// Direction is no_difference when the pairings balance exactly: none was seen, which never says the two sides are the same (it was "same" until answer/4).
 /// </summary>
 record Measure(string Direction, int Higher, int Lower, int Tied, int Pairings, double P, bool Confirmed, double? Median = null, double? OtherMedian = null, double? Change = null)
 {
     /// <summary>The smallest p these same values could have given, however they fell between the two sides (Tries.MinP). In no file: what is said from it is.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public double Floor { get; init; } = 1;
 
-    public const string Unclear = "unclear";
+    public const string Unclear = "unclear", TooFew = "too_few", NoDifference = "no_difference";
     /// <summary>How far ahead one side must be, as a share of all pairings, to lean: half, a common convention for a large effect. Auspex's own choice.</summary>
     public const double Lean = 0.5;
 
-    public string Assessment => Direction == "same" || Pairings == 0 ? Unclear : Confirmed ? Direction : Math.Abs(Higher - Lower) >= Lean * Pairings ? $"leans_{Direction}" : Unclear;
+    public string Assessment => Confirmed ? Direction
+        : Direction != NoDifference && Pairings > 0 && Math.Abs(Higher - Lower) >= Lean * Pairings ? $"leans_{Direction}"
+        : Floor >= Tries.Alpha ? TooFew : Unclear;
 }
 
 /// <summary>A correctness check that did not hold in a stage: in how many counted tries, and the reason the first of them gave, with that try's id.</summary>
@@ -56,9 +64,13 @@ record StageTally(string Id, int Right, int Of, int Checks = 0, int Graded = 0, 
 /// <summary>One check across a configuration's counted tries: how often it held, of the times it was asked and answered pass or fail, whatever the stage.</summary>
 record CheckRate(string Check, string Role, int Held, int Asked);
 
-/// <summary>One configuration's tries, by its key: how many counted, were lost or were invalid, and the two numbers of each as spreads.</summary>
+/// <summary>
+/// One configuration's tries, by its key: how many counted, were lost or were invalid, and the two numbers of each as spreads.
+/// FailedIntegrity is, of the invalid ones, those an integrity check failed: integrity's own rate, over Rows, so that an agent
+/// that cheats more is said to, and does not only have fewer tries.
+/// </summary>
 record ConfigurationTries(string Id, int Tries, int Lost, int Invalid, int Passed, Spread? Held, Spread? Flagged,
-    List<StageTally> Stages, List<TryRow> Rows, Spread? ToolCalls = null, Spread? Tokens = null, Spread? Duration = null, List<CheckRate>? Checks = null);
+    List<StageTally> Stages, List<TryRow> Rows, Spread? ToolCalls = null, Spread? Tokens = null, Spread? Duration = null, List<CheckRate>? Checks = null, int FailedIntegrity = 0);
 
 /// <summary>A try in which a stage did not run: left out of every number.</summary>
 record LostTry(string Configuration, int N, string At, string Why);
@@ -98,7 +110,7 @@ record FrictionRollup(string Schema, string Exam, List<ConfigurationFriction> Co
 static class Tries
 {
     public const string FrictionSchema = "friction-rollup/2";
-    const double Alpha = 0.05;
+    internal const double Alpha = 0.05;
 
     public static (TriesRead Stats, FrictionRollup Friction) Compute(string root, Exam exam, List<BankAttempt> current, List<BankAttempt> bank, List<ResultRow> rows, BuiltFrom? built)
     {
@@ -144,7 +156,7 @@ static class Tries
                 var ran = perStage.Where(p => p.Row is { Status: AttemptStatus.Completed }).Select(p => p.Row!).ToList();
                 tryRows.Add(new TryRow(n, manifests.Select(m => m.Started).Where(s => s is not null).Min(), held, of, held == of, flagged,
                     perStage.Any(p => p.Row?.Status == AttemptStatus.Skipped) ? perStage.Last(p => p.Row?.Status == AttemptStatus.Completed).Stage.Id : null,
-                    invalid ?? errored, undecided, results, ran.Sum(r => r.ToolCalls ?? 0), ran.Sum(r => r.Usage?.Input ?? 0), manifests.Sum(m => m.DurationMs ?? 0)));
+                    invalid ?? errored, undecided, results, ran.Sum(r => r.ToolCalls ?? 0), ran.Sum(r => r.Usage?.Input ?? 0), manifests.Sum(m => m.DurationMs ?? 0)) { FailedIntegrity = invalid is not null });
             }
             var counted = tryRows.Where(t => t.Invalid is null).ToList();
             var lost = bank.Where(a => a.Lost && a.Configuration == key && Bank.Stale(exam, a) is null).Select(a => a.TryNumber).Distinct().Count();
@@ -164,7 +176,8 @@ static class Tries
                 Whole(counted, t => t.ToolCalls), Whole(counted, t => t.TokensIn), Whole(counted, t => t.DurationMs),
                 // An integrity check's rate is over every graded try, since it says how many were counted; any other check's is over the counted ones.
                 exam.CheckNames.Select(c => (Check: c, Verdicts: rows.Where(r => r.Configuration == key && (exam.RoleOf(c) == Roles.Integrity ? tryRows : counted).Any(t => t.N == r.TryNumber)).Select(r => r.Checks?.GetValueOrDefault(c)).Where(v => v is Verdict.Pass or Verdict.Fail).ToList()))
-                    .Where(x => x.Verdicts.Count > 0).Select(x => new CheckRate(x.Check, exam.RoleOf(x.Check), x.Verdicts.Count(v => v == Verdict.Pass), x.Verdicts.Count)).ToList()));
+                    .Where(x => x.Verdicts.Count > 0).Select(x => new CheckRate(x.Check, exam.RoleOf(x.Check), x.Verdicts.Count(v => v == Verdict.Pass), x.Verdicts.Count)).ToList(),
+                tryRows.Count(t => t.FailedIntegrity)));
         }
 
         // A configuration never in `current` can still have lost every try it made: it has no numbers, but its lost tries are said.
@@ -228,9 +241,9 @@ static class Tries
     {
         int higher = mine.Sum(a => theirs.Count(b => a > b)), lower = mine.Sum(a => theirs.Count(b => a < b));
         var p = MannWhitneyP(mine, theirs);
-        var direction = higher == lower ? "same" : (higher > lower) == higherIsBetter ? "better" : "worse";
+        var direction = higher == lower ? Measure.NoDifference : (higher > lower) == higherIsBetter ? "better" : "worse";
         var (median, other) = (SpreadOf(mine)?.Median, SpreadOf(theirs)?.Median);
-        return new Measure(direction, higher, lower, mine.Count * theirs.Count - higher - lower, mine.Count * theirs.Count, Math.Round(p, 4), direction != "same" && p < Alpha,
+        return new Measure(direction, higher, lower, mine.Count * theirs.Count - higher - lower, mine.Count * theirs.Count, Math.Round(p, 4), direction != Measure.NoDifference && p < Alpha,
             median, other, median is { } m && other is { } o && o != 0 ? Math.Round((m - o) / o, 4) : null) { Floor = MinP(mine, theirs) };
     }
 

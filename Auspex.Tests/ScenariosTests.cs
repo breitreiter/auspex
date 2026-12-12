@@ -195,7 +195,7 @@ public class ScenariosTests
 
         // An answer: one configuration against another is asked in every scenario, or in the one named.
         var answer = JsonNode.Parse(Scenarios.Json(Answers.Compare(repo.Root, exam, "rewritten", null, null, null), Verbs.AnswerJson))!;
-        Assert.Equal(("answer/3", "rewritten", "shipped"), (answer["schema"]!.GetValue<string>(), answer["configuration"]!.GetValue<string>(), answer["against"]!.GetValue<string>()));
+        Assert.Equal(("answer/4", "rewritten", "shipped"), (answer["schema"]!.GetValue<string>(), answer["configuration"]!.GetValue<string>(), answer["against"]!.GetValue<string>()));
         Assert.Equal(["here", "there"], answer["cells"]!.AsArray().Select(c => c!["scenario"]!.GetValue<string>()));
         Assert.Equal([["read"], ["write"]], answer["cells"]!.AsArray().Select(c => c!["stages"]!.AsArray().Select(x => x!.GetValue<string>()).ToList()));
         Assert.DoesNotMatch("scenario%3D|scenario=[^\"&]*,", answer.ToJsonString());

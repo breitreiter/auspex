@@ -45,7 +45,7 @@ public class ShareTests(AnswersBank bank) : IClassFixture<AnswersBank>
             Assert.Equal(Timeless(bank.Cli("coverage", Exam)), Timeless(coverage));
 
             var stats = JsonNode.Parse(await (await Get(client, $"{url}/{Exam}?format=json")).Content.ReadAsStringAsync())!;
-            Assert.Equal("configurations/3", (string?)stats["schema"]);
+            Assert.Equal("configurations/4", (string?)stats["schema"]);
             Assert.Equal(Exam, (string?)stats["exam"]);
             Assert.Contains(stats["configurations"]!.AsArray(), c => (string?)c!["name"] == "rewritten");
 

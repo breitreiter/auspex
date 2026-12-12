@@ -27,7 +27,7 @@ sealed record Prediction(string Name, PredictionDef Def, Configuration Configura
 
 static class Predictions
 {
-    public const string More = "more", Less = "less";
+    public const string More = "more", Less = "less", Same = "same";
     /// <summary>The numbers a try gives that a prediction may be about, beside a check: each with what "more" of it means in words.</summary>
     public static readonly Dictionary<string, string> Metrics = new()
     {
@@ -87,7 +87,7 @@ static class Predictions
                 var at = $"changes[{i}]";
                 if (p is null) { Add(at, "a change is an object: a check or a metric, and a direction"); continue; }
                 if ((p.Check is null) == (p.Metric is null)) Add(at, "names one thing: a check, or a metric");
-                if (p.Direction is not (More or Less)) Add($"{at}.direction", $"\"{More}\" or \"{Less}\": which way it will move against {(def.Against ?? "the baseline")}; a size is not asked for");
+                if (p.Direction is not (More or Less or Same)) Add($"{at}.direction", $"\"{More}\" or \"{Less}\": which way it will move against {(def.Against ?? "the baseline")}, or \"{Same}\" for no change; a size is not asked for");
                 if (p.Metric is not null && !Metrics.ContainsKey(p.Metric)) Add($"{at}.metric", $"'{p.Metric}' is not a number a try gives; known: {string.Join(", ", Metrics.Keys)}");
                 if (p.Check is not null && configuration is not null && !exam.StagesOf(configuration.Key).Any(s => exam.ChecksFor(s).TryGetValue(p.Check, out var check) && Standard.Applies(exam, check, configuration.Key)))
                     Add($"{at}.check", $"'{p.Check}' is not a check any stage carries in {configuration.Name}");
@@ -121,6 +121,7 @@ static class Predictions
 
     /// <summary>One change as a person would say it: what, which way, against what.</summary>
     public static string Said(ChangeDef p, Prediction c) =>
+        p.Direction == Same ? $"no change in {(p.Check is not null ? $"the stages {p.Check} holds in" : Metrics[p.Metric!])} against {c.Against.Said}" :
         (p.Check is not null ? $"{p.Check} to hold in {(p.Direction == More ? "more" : "fewer")} stages"
             : $"{(p.Direction == More ? "more" : p.Metric == "duration" ? "less" : p.Metric is "held" or "tool_calls" or "tokens" or "flagged_steps" ? "fewer" : "less")} {Metrics[p.Metric!]}")
         + $" than {c.Against.Said}";

@@ -36,7 +36,8 @@ for whoever opens the Exam next, cold, with no one to ask.
    transcripts, and say why, what is surprising, and what connects.
 6. **A measured claim links its comparison and uses Auspex's word for
    it.** A measure is `better` or `worse` (say "confirmed"),
-   `leans_better` or `leans_worse` (say "leans"), or `unclear`. Never
+   `leans_better` or `leans_worse` (say "leans"), `too_few` (say the
+   Tries are too few or too alike to tell), or `unclear`. Never
    write "better" over a lean. Use the words and leave the figures on
    the page they link to: a figure in prose goes stale silently, a word
    is pinned.

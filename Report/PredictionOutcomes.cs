@@ -8,7 +8,7 @@ namespace Auspex;
 
 /// <summary>
 /// One expected change's outcome, in the words the viewer shows (the user, 2026-11-27): supported (as predicted,
-/// confirmed), contradicted (the other way, confirmed), no_effect (no difference at all), inconclusive (a difference
+/// confirmed), contradicted (the other way, confirmed), no_difference (the pairings balance: none was seen), inconclusive (a difference
 /// either way that is not confirmed; Measure says which way), or not_run (a side has no graded try).
 /// </summary>
 record ChangeOutcome(string? Check, string? Metric, string Direction, string? Because, string Outcome, int Tries, int AgainstTries, Measure? Measure, bool CouldConfirm, string Sentence);
@@ -22,7 +22,7 @@ record PredictionReport(string Name, string Configuration, string Against, strin
 static class PredictionOutcomes
 {
     const double Alpha = 0.05;
-    public const string Supported = "supported", Contradicted = "contradicted", NoEffect = "no_effect", Inconclusive = "inconclusive", NotRun = "not_run";
+    public const string Supported = "supported", Contradicted = "contradicted", NoDifference = "no_difference", Inconclusive = "inconclusive", NotRun = "not_run";
 
     public static List<PredictionReport> Compute(Exam exam, List<Prediction> predictions, IReadOnlyDictionary<string, ConfigurationTries> byKey, List<ResultRow> rows, IEnumerable<BankAttempt> current)
     {
@@ -50,13 +50,16 @@ static class PredictionOutcomes
                 var measure = Tries.Compare(a, b, higherIsBetter: p.Check is not null || p.Metric == "held");
                 var could = measure.Floor < Alpha;
                 var enough = Tries.MinP(a.Count, b.Count) < Alpha;   // the counts could; when the values cannot, it is because they are alike
-                var went = measure.Direction == "same" ? null : measure.Higher > measure.Lower ? Predictions.More : Predictions.Less;
-                var outcome = went is null ? NoEffect : !measure.Confirmed ? Inconclusive : went == p.Direction ? Supported : Contradicted;
+                var went = measure.Direction == Measure.NoDifference ? null : measure.Higher > measure.Lower ? Predictions.More : Predictions.Less;
+                // A prediction of no change can be contradicted and never supported: no difference seen is not a finding that the two are the same.
+                var outcome = went is null ? NoDifference : !measure.Confirmed ? Inconclusive : went == p.Direction ? Supported : Contradicted;
                 var tries = $"{a.Count} against {b.Count} {(a.Count + b.Count == 2 ? "try" : "tries")}";
                 var strength = measure.Confirmed ? $"confirmed (p = {P(measure.P)})" : could ? $"not confirmed (p = {P(measure.P)})" : $"which {tries} {(enough ? "this much alike " : "")}cannot confirm (p = {P(measure.P)})";
                 var sentence = outcome switch
                 {
-                    NoEffect => $"Predicted {said}: it did not happen. No difference in {tries}{(could || enough ? "" : ", which are too few to show one")}.",
+                    NoDifference when p.Direction == Predictions.Same => $"Predicted {said}: no difference seen in {tries}{(could || enough ? "" : ", which are too few to show one")}. That does not show the two are the same.",
+                    NoDifference => $"Predicted {said}: it did not happen. No difference seen in {tries}{(could || enough ? "" : ", which are too few to show one")}.",
+                    _ when p.Direction == Predictions.Same => $"Predicted {said}: it went {(went == Predictions.More ? "up" : "down")}, {strength}.",
                     _ when went == p.Direction => $"Predicted {said}: it went that way, {strength}.",
                     _ => $"Predicted {said}: it went the other way, {strength}.",
                 };

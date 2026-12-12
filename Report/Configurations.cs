@@ -71,7 +71,7 @@ record PracticeMade(int Tries, List<string> Configurations);
 
 static class Configurations
 {
-    public const string Schema = "configurations/3";
+    public const string Schema = "configurations/4";
     const double Alpha = 0.05;
 
     /// <summary>Each label key the exam's configurations carry, with its values and how many configurations carry each: a mistyped label shows here as a value of one.</summary>
@@ -122,9 +122,9 @@ static class Configurations
             + "Where more than one scenario was compared they are also read as one, by the van Elteren test: a try is ranked only against tries made in the same scenario, "
             + "so the scenarios may differ from each other without that counting as a difference between the configurations. Reading them as one assumes the difference is the same kind of thing in each; the scenarios are always shown. "
             + "Where the scenarios point different ways the comparison is better here, worse there, and they are not read as one. "
-            + "A difference is confirmed at p < 0.05. Each measure also carries one word, its assessment, read from the same pairings: better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; unclear for anything nearer to even. A lean describes the tries on file and is no finding. A configuration with no counted try is not run, never no change. "
+            + "A difference is confirmed at p < 0.05. Each measure also carries one word, its assessment, read from the same pairings: better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; for anything nearer to even, too_few when these tries could have confirmed no difference however they fell, and unclear when they could have. A lean describes the tries on file and is no finding. A direction of no_difference means the pairings balance: none was seen, which does not show the two are the same. A configuration with no counted try is not run, never no change. The test asks whether one side's tries tend to be higher, so it also reacts to one side being more consistent, and checks held weights a stage by how many correctness checks it has. "
             + "A label is what its author typed, for finding a configuration; no number is worked out from one. "
-            + "A try in which a stage did not run is lost and is in no number; a try with a stage that failed a validity check is listed and not counted, and so is one in which a correctness check errored, since a check that errors decided nothing.";
+            + "A try in which a stage did not run is lost and is in no number; a try with a stage that failed an integrity check is listed and not counted (failed_integrity counts them, of the tries graded), and so is one in which a correctness check errored, since a check that errors decided nothing.";
         return (new ConfigurationsFile(Schema, exam.Id, exam.Chained, exam.Scenarios, LabelCounts(exam),
                 tries.Stages, configurations, comparisons, tries.Lost, methods, built, moves.Count > 0 ? moves : null,
                 predictions is { Count: > 0 } ? PredictionOutcomes.Compute(exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null,
@@ -187,6 +187,11 @@ static class Configurations
         // Where a vendor's agent exited on an error of its own: counted, and possibly its endpoint's failure.
         foreach (var exited in (agentErrors ?? []).Where(e => inIt.Contains(e.Configuration)))
             cautions.Add(exited.Sentence);
+        // Where an integrity check took tries out: a side whose agent cheats more otherwise only has fewer tries.
+        // Every cell, compared or not: a side all of whose tries failed one reads as not run, and this is why.
+        int Of(Func<ComparedCell, string> side, Func<ConfigurationTries, int> count) => cells.Sum(k => byKey.GetValueOrDefault(side(k)) is { } t ? count(t) : 0);
+        if (Of(k => k.Key, t => t.FailedIntegrity) + Of(k => k.OtherKey, t => t.FailedIntegrity) > 0)
+            cautions.Add($"Failed an integrity check, and in none of these numbers: {Of(k => k.Key, t => t.FailedIntegrity)} of {Of(k => k.Key, t => t.Rows.Count)} graded tries of {one}, {Of(k => k.OtherKey, t => t.FailedIntegrity)} of {Of(k => k.OtherKey, t => t.Rows.Count)} of {against}.");
         // Where the checks changed after these tries were graded: a number here may have moved with nothing re-run.
         foreach (var move in (moves ?? []).Where(m => m.Configurations.Any(inIt.Contains)))
             cautions.Add("The standard moved: " + move.Sentence);
@@ -259,7 +264,7 @@ static class Configurations
             return $"{name}: better here, worse there on correctness checks held. "
                 + string.Join(" ", compared.GroupBy(c => c.Held!.Direction).Select(g => $"{char.ToUpperInvariant(g.Key[0])}{g.Key[1..]} in {string.Join(", ", g.Select(c => Place(c.Scenario) + (c.Held!.Confirmed ? $" (confirmed, p = {P(c.Held.P)})" : "")))}."))
                 // Opposite directions read alone sound like a finding; where no scenario's difference is confirmed, the sentence says so itself.
-                + (compared.Any(c => c.Held!.Direction != "same" && c.Held.Confirmed) ? "" : " None of these is confirmed.")
+                + (compared.Any(c => c.Held!.Direction != Measure.NoDifference && c.Held.Confirmed) ? "" : " None of these is confirmed.")
                 + $" They are not read as one, since opposite differences would cancel.{gaps}";
         if (pooled is null)
         {
@@ -271,8 +276,8 @@ static class Configurations
     }
 
     static string Said(Measure m, string name, int n, int k, bool canConfirm) =>
-        // "The same" read alone is a finding; where these tries could have confirmed nothing, the sentence says so itself.
-        m.Direction == "same" ? $"the same on {name}" + (canConfirm ? "" : $", which {(n + k > 0 && Tries.MinP(n, k) >= Alpha ? "this many tries" : "tries this much alike")} could not have shown to differ")
+        // No difference seen is never "the same": that would be a finding these counts cannot support. Where the tries could have confirmed nothing, the sentence says so itself.
+        m.Direction == Measure.NoDifference ? $"no difference seen on {name}" + (canConfirm ? "" : $", which {(n + k > 0 && Tries.MinP(n, k) >= Alpha ? "this many tries" : "tries this much alike")} could not have shown to differ")
         : $"{m.Direction} on {name}, " + (m.Confirmed ? $"confirmed (p = {P(m.P)})" : canConfirm ? $"not confirmed (p = {P(m.P)})" : $"which {(Tries.MinP(n, k) < Alpha ? "tries this much alike" : "this many tries")} cannot confirm (p = {P(m.P)})");
 
     static string P(double p) => p < 0.001 ? "<0.001" : p.ToString("0.###", CultureInfo.InvariantCulture);
@@ -329,8 +334,8 @@ static class Configurations
         else p = variance <= 0 ? 1 : Math.Min(1, 2 * (1 - Tries.Phi(distance / Math.Sqrt(variance))));
         var up = observed > expected + 1e-9;
         var down = observed < expected - 1e-9;
-        var direction = !up && !down ? "same" : up == higherIsBetter ? "better" : "worse";
-        return new Measure(direction, higher, lower, tied, higher + lower + tied, p, direction != "same" && p < Alpha) { Floor = Math.Min(1, 2 * floor) };
+        var direction = !up && !down ? Measure.NoDifference : up == higherIsBetter ? "better" : "worse";
+        return new Measure(direction, higher, lower, tied, higher + lower + tied, p, direction != Measure.NoDifference && p < Alpha) { Floor = Math.Min(1, 2 * floor) };
     }
 
     static double U(List<double> a, List<double> b) => a.Sum(x => b.Sum(y => x > y ? 1.0 : x == y ? 0.5 : 0));
@@ -380,6 +385,11 @@ static class Configurations
                 "not_graded" => $"| {said} | **not yet graded** | | | | {notes} |",
                 _ => $"| {said} | {c.Made} of {c.Wanted} | {c.Tries!.Passed} | {Range(c.Tries.Held)} of {c.CorrectnessChecks} | {Range(c.Tries.Flagged)} | {notes} |",
             });
+        }
+        if (stats.Configurations.Where(c => c.Tries is { FailedIntegrity: > 0 }).ToList() is { Count: > 0 } cheated)
+        {
+            md.AppendLine().AppendLine("Tries that failed an integrity check are listed and in no number above:").AppendLine();
+            foreach (var c in cheated) md.AppendLine($"- {Scenarios.Said(c.Key)}: {c.Tries!.FailedIntegrity} of {c.Tries.Rows.Count} graded tries");
         }
         md.AppendLine().AppendLine("What each configuration says:").AppendLine();
         foreach (var c in stats.Configurations.DistinctBy(c => c.Name))

@@ -144,7 +144,7 @@ static class Verbs
     }
 
     /// <summary>
-    /// One configuration against another, as JSON on standard output (answer/3): what an agent quotes when it answers for
+    /// One configuration against another, as JSON on standard output (answer/4): what an agent quotes when it answers for
     /// a person. The other defaults to the exam's baseline. With --label in place of a name, each configuration
     /// so labelled against the baseline, as a list of answers.
     /// </summary>

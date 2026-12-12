@@ -174,7 +174,7 @@ public static class Server
                 : Results.NotFound());
         // The addresses `auspex compare` and `auspex coverage` give in their answers .
         // A try sits under its own id; a comparison and coverage carry the time they were answered (as_of).
-        // With ?format=json, each is the answer the CLI gives (answer/3).
+        // With ?format=json, each is the answer the CLI gives (answer/4).
         app.MapGet("/{exam}/coverage", (string exam, HttpRequest request) =>
             Bank.FindExam(root, exam) is not { Readable: true } e ? Results.NotFound()
             : AsJson(request) ? Json(Asked(root, e.Id, x => Measured.Coverage(root, x, request.Query["as_of"])))

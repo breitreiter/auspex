@@ -202,13 +202,13 @@ in the order the verbs run them. Every file is one concern:
 | `Report/Results.cs` | `results.jsonl` rows, one per stage of every current try read |
 | `Report/Stamp.cs` | the report's stamp (`built_from`: the runs' log entries, hashes, current and stale counts, mixed conditions) |
 | `Report/Tries.cs` | a configuration's tries as the unit: per try the correctness checks held and the flagged steps, per stage and per check the tallies, what recurs in friction (`friction-rollup/2`); Mann–Whitney exact (`MannWhitneyP`) and the smallest p two counts of tries allow (`MinP`) |
-| `Report/Configurations.cs` | the report (`stats.json` as `configurations/3`, `summary.md`): each configuration in each scenario, the labels they carry (`LabelCounts`), the judges whose verdicts the tries hold, and `Compare`, the one place a configuration is compared with another (Mann–Whitney in each scenario, van Elteren across them, "better here, worse there" when they disagree) |
+| `Report/Configurations.cs` | the report (`stats.json` as `configurations/4`, `summary.md`): each configuration in each scenario, the labels they carry (`LabelCounts`), the judges whose verdicts the tries hold, and `Compare`, the one place a configuration is compared with another (Mann–Whitney in each scenario, van Elteren across them, "better here, worse there" when they disagree) |
 | `Report/PredictionOutcomes.cs` | how each change a prediction expects came out against the tries, as a sentence, a miss as plainly as a hit; `post hoc` when tries were made before it was written, and whether the standard moved since |
 | `Report/Errored.cs` | the correctness checks that errored in current tries and left a stage undecided, each with the tries it took out and its first reason (`Errored.Of`), and the sentence that flags it wherever the tries are read |
 | `Report/AgentErrors.cs` | a configuration's current tries in which a vendor's agent exited on an error of its own (`agent_error`), counted and said |
 | `Report/Analysis.cs` | the Analysis (`project/plans/analysis.md`): `exams/<exam>/analysis.md`, an agent's account of the exam in Markdown, read with Markdig (CommonMark, tables, raw HTML off; `Analysis.Pipeline`, which the viewer renders with too); a link's target as a viewer address (`AddressOf`), a quote held to its step (`Quoted`), the check (`Check`, `analysis-check/1`), the stamp `auspex analysis --stamp` writes (`analysis.json`, `analysis/1`: the byline, the Markdown's hash, a pin per cited comparison and Try) and what has moved since (`Moved`). Auspex writes none of the prose and calls no model for it |
 | `Grade/Quote.cs` | where a quote sits in a text under the judge's rule (a substring with all whitespace removed); the viewer marks a span with it and the Analysis holds a quote to a step with it |
-| `Report/Answers.cs` | `compare` and `coverage`: what Auspex answers an agent, as JSON (`answer/3`), from `Configurations.Compare` and the bank; `CompareLabelled`, each configuration carrying a label against the exam's baseline; an answer's cautions, its tries' addresses and its `as_of`. Auspex does no decision support (`project/plans/axes.md`, decision 17): these recommend nothing |
+| `Report/Answers.cs` | `compare` and `coverage`: what Auspex answers an agent, as JSON (`answer/4`), from `Configurations.Compare` and the bank; `CompareLabelled`, each configuration carrying a label against the exam's baseline; an answer's cautions, its tries' addresses and its `as_of`. Auspex does no decision support (`project/plans/axes.md`, decision 17): these recommend nothing |
 | `exams/smoke/` | Auspex's own exam: every stage scripts nb's Mock provider; two configurations (`a`, and `b`, which lays files over the checkout), configuration and try hooks |
 | `exams/code-change/` | the first real exam: three changes in three repositories (three Scenarios, each a Fixture and its one Stage), acceptance tests, reference solutions; five assistants through Harbor (nb, Qwen Code, Claude Code on Haiku and on Sonnet, Codex), each named in each repository |
 | `exams/gate/` | the deterministic gate: nb on Mock bare and through Harbor (two configurations, `nb-bare` and `nb-harbor`), five stages; `GateTests` (with `AUSPEX_GATE`) asserts they agree |
@@ -260,7 +260,7 @@ The directories are for reading, not for namespaces: everything is
 - **An Exam has exactly one baseline** (the user, 2026-12-09; `project/plans/whole-configurations-build-7.md`).
   `baseline` in `exam.json` names one Configuration: the current standard, however the author defines it, the one to
   beat (`Exam.Baseline`). Every other Configuration is compared with it by default, whatever the two differ in: the
-  report's comparisons (`stats.json` names it, `configurations/3`), `compare`'s default and `compare --label`, a
+  report's comparisons (`stats.json` names it), `compare`'s default and `compare --label`, a
   Prediction's `against`, the viewer's rows (`ExamPage.AgainstOf`). An Exam that names none compares nothing by
   default; there is no fallback to `from`. It is one field on the Exam and never a flag on a Configuration, so two
   cannot be written. It is in no part of a Try's record, so changing it stales nothing. A retired Configuration
@@ -584,11 +584,18 @@ The directories are for reading, not for namespaces: everything is
   to reach no p under 0.05 however they fall. "Cannot confirm" in the report,
   a prediction's outcome and `compare`'s `power` and cells go by that.
 - **A measure carries one word, its assessment** (the user, 2026-12-09; `Measure.Assessment`, written with every
-  Measure in `answer/3` and `configurations/3`): `better` or `worse` when confirmed, `leans_better` or `leans_worse`
+  Measure in `answer/4` and `configurations/4`): `better` or `worse` when confirmed, `leans_better` or `leans_worse`
   when not confirmed and one side is ahead by at least half of all pairings (`Measure.Lean`, Auspex's own threshold),
   `unclear` otherwise. It is read from the pairings the p is read from, so a page shows the word and each side's
   median and no percentage (`change` stays in the files and can point the other way). A lean decides nothing: a
-  Prediction's outcome goes by confirmed alone. To be looked at: a sixth state for too few Tries to say.
+  Prediction's outcome goes by confirmed alone. A sixth word since `answer/4` (2026-12-11): `too_few`, for a
+  measure with no lean whose Tries could have confirmed nothing however they fell (`Measure.Floor`, which is in no
+  file, so a `Measure` built without it reads `too_few`: build one through `Tries.Compare` or `Stratified`).
+  **No difference seen is never "the same"** (the same day, rule 10 of `project/learnings/blood-rules/statistics.md`):
+  a balanced measure's `direction` is `no_difference` (`Measure.NoDifference`), and so are the verdict and a
+  Prediction's outcome; a Prediction of `same` can be contradicted and is never supported, since equivalence needs
+  a margin these counts cannot meet. `ConfigurationTries.FailedIntegrity` is integrity's own count, over the
+  Tries graded, said in the summary and as a comparison's caution.
   A comparison's verdict is checks held alone; every other measure it confirmed, each Check among them
   (`ComparedCell.ByCheck`), is named with the Scenarios where it was and was not (`Finding`, `findings`, and the end
   of the sentence), each Scenario read apart.
@@ -942,10 +949,10 @@ The directories are for reading, not for namespaces: everything is
   slice 7 a review found none left as a concept, and the gate was bending ordinary sentences, so it was removed
   (it is in git history). The vocabulary table above is the rule: for the things it names, use its words. Sample,
   batch, suite and the like are plain English wherever they mean something else, and a comparison's `cell` (one
-  Scenario of a comparison, `answer/3`) is its own word.
+  Scenario of a comparison, `answer/4`) is its own word.
 - **Built to be built on** (`project/plans/remix.md`, 2026-11-27). Other people's code stands beside Auspex: it reads
   the files and calls the commands. Four rules keep what is built ready for that, before anything is promised: a new
-  file a person or a program may read carries a schema name and number (`answer/3`, `configurations/3`); a new verb can give
+  file a person or a program may read carries a schema name and number (`answer/4`, `configurations/4`); a new verb can give
   its answer as JSON and says what its exit codes mean; nothing new under `exams/` or `fixtures/` means something on
   this machine only (that belongs in `auspex.json`); and no new branch on `harbor.engine` outside `Run/Harbor.cs`,
   `Harbor/Compile.cs` and `Exam/Exam.cs`'s `HarborConfig`. The one engine is rootless podman on Arch and Ubuntu.

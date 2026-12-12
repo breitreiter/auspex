@@ -250,7 +250,7 @@ static class ExamPage
     internal static string Assessed(P.Measure m, string mine, string against)
     {
         var tally = $"higher in {m.Higher}, lower in {m.Lower}{(m.Tied > 0 ? $", the same in {m.Tied}" : "")}";
-        var why = m.Confirmed ? "That is unlikely to be chance." : m.Assessment == P.Measure.Unclear ? "That is too close to even to say." : "Most go one way, but with this few tries that could still be chance.";
+        var why = m.Confirmed ? "That is unlikely to be chance." : m.Assessment == P.Measure.Unclear ? "That is too close to even to say." : m.Assessment == P.Measure.TooFew ? "These tries are too few, or too much alike, to show a difference even if there is one." : "Most go one way, but with this few tries that could still be chance.";
         return Tipped(E(m.Assessment.Replace('_', ' ')), $"Each {mine} try set beside each {against} try, {m.Pairings} pairings: {tally}. {why}", m.Confirmed ? $"d-{m.Direction}" : null);
     }
 
@@ -283,18 +283,18 @@ static class ExamPage
                 {
                     P.PredictionOutcomes.Supported => ("supported", "tag tag-right"),
                     P.PredictionOutcomes.Contradicted => ("contradicted", "tag tag-wrong"),
-                    P.PredictionOutcomes.NoEffect => ("no effect", "tag"),
+                    P.PredictionOutcomes.NoDifference => ("no difference seen", "tag"),
                     P.PredictionOutcomes.Inconclusive => ("inconclusive", "tag tag-none"),
                     _ => ("not run", "tag tag-none"),
                 };
                 var evidence = c.Measure is { Median: { } a, OtherMedian: { } b } m
-                    ? m.Direction == "same" && a == b ? $"{Number(a)}{(c.Check is null ? "" : " stages")} on both sides, in {c.Tries} against {c.AgainstTries} tries"
+                    ? m.Direction == P.Measure.NoDifference && a == b ? $"{Number(a)}{(c.Check is null ? "" : " stages")} on both sides, in {c.Tries} against {c.AgainstTries} tries"
                         : $"{(c.Check is null ? "median" : "held in a median of")} {Number(a)} vs {Number(b)}{(c.Check is null ? "" : " stages")}, p = {Measured.PValue(m.P)}"
                     : c.Outcome == P.PredictionOutcomes.NotRun ? "a side has no graded try" : "";
                 // What each side has, and whether that is enough to confirm anything.
                 string Has(string name, int tries) => $"{E(name)} {(tries == 0 ? "not run yet" : $"{tries} {(tries == 1 ? "try" : "tries")}")}";
                 var has = $"{Has(mine, c.Tries)} · {Has(against, c.AgainstTries)}{(c.Tries > 0 && c.AgainstTries > 0 && !c.CouldConfirm ? ": too few to confirm" : "")}";
-                page.Append($"<div class=\"row pred\"><span><span class=\"mono\">{E(what)}</span> {(c.Direction == P.Predictions.More ? "higher" : "lower")}</span>")
+                page.Append($"<div class=\"row pred\"><span><span class=\"mono\">{E(what)}</span> {(c.Direction == P.Predictions.More ? "higher" : c.Direction == P.Predictions.Same ? "unchanged" : "lower")}</span>")
                     .Append($"<span class=\"outcome\"><span class=\"outcome-line\"><a href=\"{compare}\" style=\"text-decoration:none\" title=\"{E(c.Sentence)}\"><wa-badge class=\"{tag}\" appearance=\"outlined\">{word}</wa-badge></a><span class=\"soft num\">{E(evidence)}</span></span>")
                     .Append($"<span class=\"small dim\">{has}</span></span><span class=\"small dim\">{E(c.Because ?? "")}</span></div>");
             }

@@ -6,8 +6,34 @@ The project was called proctor until 2026-11-28, and entries from before then sa
 Before 1.0 a minor bump means a breaking change to the layout, the file
 formats or the vocabulary; a patch bump does not.
 
-## Unreleased
+## 0.8.0 (unreleased)
 
+- **Breaking: `answer/4` and `configurations/4`.** Three words changed
+  in the files `compare`, `coverage` and `report` write; nothing else
+  about them did.
+  - A measure's `direction`, and a comparison's `verdict`, is
+    `no_difference` where it was `same`: the pairings balance, so none
+    was seen. The sentence says "no difference seen on …". "The same"
+    stated a finding that a handful of Tries a side cannot support.
+  - A Prediction's outcome is `no_difference` where it was `no_effect`.
+  - A measure's `assessment` has a sixth word, `too_few`: not confirmed,
+    no lean, and these Tries could have confirmed no difference however
+    they fell. `unclear` is now only the case where they could have.
+  An Analysis stamped before this reads on; a pinned `unclear` that is
+  now `too_few` is said as having moved.
+- **A Prediction can say `same`**: no change in a Check or a metric. It
+  is contradicted by a confirmed difference and never supported; when
+  none is seen the report says so, and that this does not show the two
+  are the same.
+- **Integrity has its own count.** `failed_integrity` on a
+  Configuration's tries in `stats.json` is the Tries an integrity Check
+  took out, of those graded, apart from the ones a broken Check took
+  out. `summary.md` lists them, and a comparison carries them as a
+  caution, so an agent that cheats more is said to and does not only
+  have fewer Tries.
+- The report's methods text says what the test reacts to (one side being
+  more consistent counts) and that checks held weights a Stage by its
+  number of correctness Checks.
 - **`tool_args` can name a kind of tool, a pattern and the call's result.**
   `kind` (`shell`, `read`, `skill`, …) in place of `name` makes one Check
   work across agents, whose tools have different names; `pattern` is a
