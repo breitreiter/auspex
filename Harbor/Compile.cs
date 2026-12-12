@@ -646,7 +646,8 @@ static class HarborCompile
             sb.Append($"ready_by=$((SECONDS + {(int)Math.Min(ready.Timeout, 600)}))\nuntil bash -c {Shell(ready.Command!)} > \"$out/ready.out\" 2>&1; do [ \"$SECONDS\" -ge \"$ready_by\" ] && break; sleep 2; done\n");
         foreach (var (name, check) in exam.ChecksFor(task))
         {
-            if (check.Spec["script"] is not JsonValue v || !v.TryGetValue<string>(out var script)) continue;
+            // A script that reads the record runs on the host over the attempt's files, never here.
+            if (check.Spec["script"] is not JsonValue v || !v.TryGetValue<string>(out var script) || Checks.OfRecord(check.Spec)) continue;
             var root = check.Level == "fixture" ? "/tests/fixture" : "/tests/exam";
             sb.Append($"check {Shell(name)} {Shell($"{root}/{script}")}\n");
         }
@@ -670,7 +671,7 @@ static class HarborCompile
     /// </summary>
     public static Dictionary<string, string> Outdated(string? taskDir, Exam exam, StageDef task, string key)
     {
-        var names = exam.ChecksFor(task).Where(k => k.Value.Spec.ContainsKey("script")).Select(k => k.Key).ToList();
+        var names = exam.ChecksFor(task).Where(k => Checks.NeedsWorld(k.Value.Spec)).Select(k => k.Key).ToList();
         var tests = taskDir is null ? null : Path.Combine(taskDir, "tests");
         if (names.Count == 0) return [];
         var (testScript, envScript) = taskDir is null ? (null, null) : (VerifierFile(taskDir, exam, task, "test.sh"), VerifierFile(taskDir, exam, task, "env.sh"));
@@ -692,6 +693,9 @@ static class HarborCompile
             ? Path.Combine(fixture.Dir, path["/tests/fixture/".Length..]) : Path.Combine(exam.Dir, path["/tests/exam/".Length..])).Replace('\\', '/');
         var scripts = then.Concat(now).Select(l => Regex.Match(l, @"^check '[^']*' '(/tests/(?:exam|fixture)/[^']*)'$")).Where(m => m.Success)
             .Select(m => FromVerifier(m.Groups[1].Value)).ToHashSet();
+        // A script that reads the record is in no test.sh, and is as much its own check's business.
+        scripts.UnionWith(exam.Stages.SelectMany(s => exam.ChecksFor(s).Values).Where(k => Checks.OfRecord(k.Spec))
+            .Select(k => Path.GetRelativePath(root, Path.Combine(k.Dir, k.Spec["script"]!.GetValue<string>())).Replace('\\', '/')));
 
         var outdated = new Dictionary<string, string>();
         foreach (var name in names)

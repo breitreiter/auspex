@@ -136,7 +136,7 @@ What it is handed, as environment variables:
 | `AUSPEX_TRY_NUMBER` | the try's number among its configuration's |
 | `AUSPEX_ATTEMPT_DIR` | the attempt's directory |
 | `AUSPEX_WORK`, `AUSPEX_WORK_MOUNT` | the repository as the stage left it, and the path the model was told |
-| `AUSPEX_TRANSCRIPT`, `AUSPEX_DIFF` | the transcript and the stage's diff |
+| `AUSPEX_TRANSCRIPT`, `AUSPEX_TRAJECTORY`, `AUSPEX_DIFF` | nb's own log (a bare Try), the Attempt's ATIF trajectory, and the stage's diff |
 | `AUSPEX_EXPECT` | the stage's expected values, merged |
 | `AUSPEX_RUNNER`, `AUSPEX_NB`, `AUSPEX_NB_CONFIG`, `AUSPEX_CONTAINER` | for hooks and a runner |
 
@@ -144,8 +144,12 @@ Where the try is made matters. On the built-in harness with no
 container, a script check runs on your machine whenever you `grade`, so
 a new check grades tries already made. Through Harbor, a script check
 runs in Harbor's verifier when the try is made, offline, with no
-`AUSPEX_TRANSCRIPT`; `grade` reads its verdict back, and if you change
-the script the verdict reads `outdated` until the try is made again.
+transcript; `grade` reads its verdict back, and if you change the
+script the next `grade` has Harbor's verifier answer again from what
+the Try kept. A script that says `"reads": "record"` is the exception:
+it runs on your machine over the Attempt's files, with no workspace,
+and `auspex check <exam> <check>` asks it (or any Check that reads the
+record) of Tries already made with nothing graded, as `check/1`.
 
 ### Hooks
 

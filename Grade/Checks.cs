@@ -108,6 +108,7 @@ record AttemptContext(string ExamDir, string AttemptDir, string WorkDir, string 
         ["AUSPEX_STAGE_JSON"] = JsonSerializer.Serialize(Stage with { When = null }, Exam.JsonOptions),
         ["AUSPEX_EXPECT"] = Expect?.ToJsonString() ?? "{}",
         ["AUSPEX_TRANSCRIPT"] = Path.Combine(AttemptDir, Layout.TranscriptFile),
+        ["AUSPEX_TRAJECTORY"] = Path.Combine(AttemptDir, Layout.TrajectoryFile),
         ["AUSPEX_DIFF"] = Path.Combine(AttemptDir, Layout.DiffFile),
         ["AUSPEX_RUNNER"] = NbRunner,
         ["AUSPEX_NB"] = NbPath,
@@ -128,7 +129,21 @@ static class Checks
     /// <summary>A key that says something about the check rather than being one: <see cref="Description"/> or <see cref="Why"/>.</summary>
     /// <summary>The third: the configurations a check applies in, `axis = value` or `axis != value` joined by `and`, on an exam with axes.</summary>
     public const string When = "when";
-    public static bool IsNote(string key) => key is Description or Why or When;
+    /// <summary>
+    /// The fourth, on a script check: `"reads": "record"` says the script reads only what the try kept (the trajectory,
+    /// the diff, what a service handed over), so it runs on this machine over the attempt's files, through Harbor too,
+    /// with no workspace and no service. Such a check can be written, changed and asked again after the tries are made
+    /// (the user, 2026-12-12). Without it a script needs the world: the workspace, in the fixture's image beside its services.
+    /// </summary>
+    public const string Reads = "reads";
+    public const string Record = "record";
+    public static bool IsNote(string key) => key is Description or Why or When or Reads;
+
+    /// <summary>A script check that reads only what the try kept.</summary>
+    public static bool OfRecord(JsonObject spec) => spec.ContainsKey("script") && spec[Reads] is JsonValue v && v.TryGetValue<string>(out var s) && s == Record;
+
+    /// <summary>A script check that needs the workspace: through Harbor it runs in the verifier when the try is made, and a change to it is graded again there.</summary>
+    public static bool NeedsWorld(JsonObject spec) => spec.ContainsKey("script") && !OfRecord(spec);
 
     static readonly string[] Known =
     [
@@ -174,6 +189,10 @@ static class Checks
             yield return (Why, "a why is a sentence, not an empty string");
         if (spec[When] is { } when && (when is not JsonValue cv || !cv.TryGetValue<string>(out var condition) || Auspex.When.Parse(condition, out _) is null))
             yield return (When, when is JsonValue pv && pv.TryGetValue<string>(out var given) && Auspex.When.Parse(given, out var problem) is null ? problem! : "a condition: `axis = value` or `axis != value`, joined by `and`");
+        if (spec[Reads] is { } reads && (reads is not JsonValue rv || !rv.TryGetValue<string>(out var read) || read != Record))
+            yield return (Reads, $"\"{Record}\" is the one thing a check can say it reads: the trajectory, the diff and what a service handed over, with no workspace. Leave `reads` out for a script that needs the workspace");
+        else if (spec.ContainsKey(Reads) && !spec.ContainsKey("script"))
+            yield return (Reads, "only a script check says what it reads: a built-in or a model check reads the record always");
         if (description is null && spec.ContainsKey("script"))
             yield return (Description, "required for a script check: say in a sentence what the script tests, for the report's reader");
         foreach (var (key, value) in fields)
@@ -356,7 +375,8 @@ static class Checks
     /// <summary>Evaluate a declared check over one attempt. A spec with several fields is their conjunction. The name is what a model check's verdict file and @expect are keyed by.</summary>
     public static Verdict Evaluate(CheckDef check, AttemptContext attempt, Transcript t, string name = "check")
     {
-        var verdicts = check.Spec.Where(f => !IsNote(f.Key)).Select(field => EvaluateField(field.Key, field.Value, check.Dir, name, attempt, t)).ToList();
+        var record = OfRecord(check.Spec);
+        var verdicts = check.Spec.Where(f => !IsNote(f.Key)).Select(field => EvaluateField(field.Key, field.Value, check.Dir, name, attempt, t, record)).ToList();
         if (verdicts.Count == 1) return verdicts[0];
         var worst = verdicts.MaxBy(v => v.Result switch { Verdict.Error => 3, Verdict.NeedsJudge => 2, Verdict.Fail => 1, _ => 0 })!;
         // The parts that decided the verdict lead, so a skimmed reason opens with why it failed. Evidence is every part's.
@@ -367,7 +387,7 @@ static class Checks
     /// <summary>An exam's check: its script path is relative to the exam directory.</summary>
     public static Verdict Evaluate(JsonObject spec, AttemptContext attempt, Transcript t, string name = "check") => Evaluate(new CheckDef(spec, attempt.ExamDir, "exam"), attempt, t, name);
 
-    private static Verdict EvaluateField(string key, JsonNode? value, string scriptDir, string check, AttemptContext attempt, Transcript t)
+    private static Verdict EvaluateField(string key, JsonNode? value, string scriptDir, string check, AttemptContext attempt, Transcript t, bool record = false)
     {
         var (name, negated) = Split(key);
         if (name is Judge.Decide or Judge.JudgeCheck) return Judge.Evaluate(name, (JsonObject)value!, check, attempt, t);
@@ -380,7 +400,7 @@ static class Checks
             if (name != "script" && ValidateSpec(name, value, scriptDir) is { } problem) return Verdict.Err($"{name}: expect.{name} {problem}");
         }
         var verdict = name == "script"
-            ? attempt.ScriptsInVerifier ? VerifierScript(check, attempt) : RunScript(value!.GetValue<string>(), scriptDir, attempt)
+            ? attempt.ScriptsInVerifier && !record ? VerifierScript(check, attempt) : RunScript(value!.GetValue<string>(), scriptDir, attempt, record)
             : BuiltIn(name, value!, attempt, t);
         if (verdict.Result is not Verdict.Error && name != "script" && Found(name, value!, t) is { Count: > 0 } found) verdict = verdict with { Evidence = found };
         if (!negated || verdict.Result is Verdict.Error or Verdict.NeedsJudge) return verdict;
@@ -633,11 +653,20 @@ static class Checks
         return JsonNode.Parse(File.ReadAllText(file))?["duration_ms"]?.GetValue<long>();
     }
 
-    /// <summary>The script contract: runs in the attempt, exit 0/1/2 = pass/fail/needs-judge, first stdout line is the reason.</summary>
-    private static Verdict RunScript(string script, string scriptDir, AttemptContext attempt)
+    /// <summary>
+    /// The script contract: runs in the attempt, exit 0/1/2 = pass/fail/needs-judge, first stdout line is the reason.
+    /// A script that reads the record is told no workspace, and where each service's evidence is among the attempt's files.
+    /// </summary>
+    private static Verdict RunScript(string script, string scriptDir, AttemptContext attempt, bool record = false)
     {
         var path = Path.GetFullPath(Path.Combine(scriptDir, script));
-        var result = Subprocess.Run(path, [], attempt.AttemptDir, attempt.Environment());
+        var env = attempt.Environment();
+        if (record)
+        {
+            env["AUSPEX_WORK"] = env["AUSPEX_WORK_MOUNT"] = "";
+            foreach (var collect in attempt.Fixture?.Def.Image?.Collect ?? []) env[collect.Variable] = Ingest.EvidenceFile(attempt.AttemptDir, collect) ?? "";
+        }
+        var result = Subprocess.Run(path, [], attempt.AttemptDir, env);
         if (!result.Started) return Verdict.Err($"could not run {script}: {result.Stderr}");
         var firstLine = result.Stdout.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0);
         return result.ExitCode switch

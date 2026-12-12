@@ -725,6 +725,44 @@ left it, and `files_touched` reads what that stage itself changed. Each
 stage has its own `checks.json` and `diff.patch`. A stage that was not
 reached is not graded.
 
+### What a Check reads, and when it can be asked again
+
+A Check reads one of two things, and the difference decides what it
+costs to change it after the Tries are made.
+
+**The record** is what a Try kept: the transcript, each Stage's diff,
+and what a Fixture's service handed over (`image.collect`). Every
+built-in and every model Check reads only that, so one can be added,
+reworded and asked again of Tries already made, as often as you like.
+A script can say the same of itself:
+
+```json
+{ "resent-a-refused-call": { "script": "checks/resent.py", "reads": "record",
+    "description": "no call the tool refused was sent again unchanged" } }
+```
+
+Such a script runs on your machine over the Attempt's files, for a Try
+through Harbor as for a bare one. It is given `AUSPEX_TRAJECTORY`,
+`AUSPEX_DIFF`, `AUSPEX_EXPECT` and `AUSPEX_EVIDENCE_<SERVICE>`, and no
+workspace: `AUSPEX_WORK` is empty. It is never `outdated` and never
+needs Harbor.
+
+**The world** is the workspace itself, in the Fixture's image beside
+its services: a build, the acceptance tests, a call to a sandbox API. A
+script with no `reads` needs it. Through Harbor it runs in the verifier
+when the Try is made, and a change to it afterwards is graded again
+there (below), at about half a minute a Stage. Keep these for what you
+can state before any Try exists: the requirements. What you find by
+reading Tries afterwards is a Check on the record.
+
+What neither holds cannot be checked after the fact at all: a process
+the agent left running, a file git ignores, a service's state nobody
+collected. If it matters, have the Fixture collect it, and know that
+only Tries made from then on can answer.
+
+`auspex check <exam> <check>` asks one Check, as `exam.json` has it
+now, of the Tries already made, and grades nothing (`docs/cli.md`).
+
 A check has one of four roles, set by the list under `grading` that
 names it, and a check is in one list at most:
 
@@ -823,10 +861,14 @@ script can read its `fixture.json`), `AUSPEX_EXAM` (its id),
 `AUSPEX_PARAM_<NAME>`, `AUSPEX_STAGE` (the
 stage's id), `AUSPEX_TRY_NUMBER` (the try's number), `AUSPEX_ATTEMPT_DIR`,
 `AUSPEX_WORK`, `AUSPEX_STAGE_JSON`, `AUSPEX_EXPECT`,
-`AUSPEX_TRANSCRIPT`, `AUSPEX_DIFF`, `AUSPEX_RUNNER`, `AUSPEX_NB`,
+`AUSPEX_TRANSCRIPT` (nb's own log, on a bare Try), `AUSPEX_TRAJECTORY`
+(the Attempt's `trajectory.json`, whatever agent made it), `AUSPEX_DIFF`, `AUSPEX_RUNNER`, `AUSPEX_NB`,
 `AUSPEX_NB_CONFIG`, `AUSPEX_CONTAINER` and `AUSPEX_WORK_MOUNT`. A
 script check through Harbor also gets `AUSPEX_EVIDENCE_<SERVICE>` for
-each service the fixture collects from (`image.collect`). A
+each service the fixture collects from (`image.collect`): in the
+verifier the path it had in the service, and for a script that reads
+the record the copy kept in the Attempt (`evidence/<service>/`). In the
+verifier there is no transcript and no trajectory. A
 configuration hook, which runs once and not per try, gets `AUSPEX_EXAM`,
 `AUSPEX_CONFIGURATION`, `AUSPEX_SCENARIO`,
 `AUSPEX_EXAM_DIR` and `AUSPEX_RUNNER`, once for each Scenario. A script exits 0, 1 or 2 for pass, fail or

@@ -145,7 +145,7 @@ in the order the verbs run them. Every file is one concern:
 | file | holds |
 |---|---|
 | `Program.cs` | flag parsing and verb dispatch; `AuspexException` is a user-facing failure; what proctor 0.3 had and this has not (`--arm`, `--tasks`, `--live`, `baseline`, `resume`) refused with what replaces each |
-| `Verbs.cs` | one method per verb: `list`, `run`, `build`, `grade`, `friction`, `report`, `compare`, `coverage`, `predict`, `analysis`, `retire`, `keep`, `publish`; which configurations `--configuration`, `--label` and `--scenario` select (`Verbs.Selected`, `ForRun`); `list --json` (`list/2`); the earlier report moved aside |
+| `Verbs.cs` | one method per verb: `list`, `run`, `build`, `grade`, `check`, `friction`, `report`, `compare`, `coverage`, `predict`, `analysis`, `retire`, `keep`, `publish`; which configurations `--configuration`, `--label` and `--scenario` select (`Verbs.Selected`, `ForRun`); `list --json` (`list/2`); the earlier report moved aside |
 | `Exam/Layout.cs` | paths and file names, nothing else |
 | `Exam/Exam.cs` | `auspex.json` (the host binary and its config, `HarborConfig`), `exam.json` (attempts, stages, the `nb` block with the runner and mounts, hooks, grading), the program template: records, loading, validation (`Problem` = file, field, message); the earlier shape refused with what each part becomes; the merged check set and expect block per stage; the stages of a unit's scenario (`StagesOf`); the exam's hash and each stage's own hash; `axes` and `exclude` refused with what each becomes |
 | `Exam/Scenarios.cs` | an Exam's `scenarios` (`project/plans/whole-configurations-build-5.md`): each a Fixture and its Stages, expanded at load into what the rest of the code reads until slice 6, a reserved Axis named `scenario`, first, with each Stage applying where it holds its own. So a unit's key inside is `scenario=<id>,<the Configuration's key>` and no file or answer carries it: `Split` and `Unit` are the two that know, `Reader` reads a key from a file (with its `scenario`, or a key from before Scenarios by the one term whose Axis is gone and whose Value is a Scenario's id), `Json` writes a report or an answer with the two apart, `Tell` gives a script `AUSPEX_CONFIGURATION` and `AUSPEX_SCENARIO`; the refusals of a Value's `fixture` and a Stage's `when` |
@@ -187,6 +187,7 @@ in the order the verbs run them. Every file is one concern:
 | `Grade/Judge.cs` | `JudgeClient` (the transports), the `decide` check over systemone, the `judge` check over chat, the verdict file as cache, the report's judge provenance |
 | `Grade/Standard.cs` | grades over time: the standard a stage is graded under (its checks, their conditions and scripts, the correctness and integrity lists, the expected values), each grade kept under it in the attempt's `grades/`, whether a check applies in a configuration (`when`), which tries are not yet graded, and what moved between an earlier grade and this one (`Standard.Moves`: narrowed, added, removed) |
 | `Grade/Grade.cs` | checks over a stage's attempt into `checks.json`; whether it passed |
+| `Grade/CheckTrial.cs` | `auspex check <exam> <check>` (`check/1`): one Check, as the Exam on disk has it, asked of Tries already made with nothing graded and no standard made; which Attempts (`Asked`: `--try`, `--linked`, the Attempts its `why` links to first), the verdict beside the last grade's, the step's address; a script that needs the workspace never run for a Try through Harbor |
 | `Friction/Shell.cs` | a shell command as the friction rules read it: words, then actions (one per pipeline, named by its first command, heredoc bodies dropped); POSIX path and glob helpers, since the paths are the container's |
 | `Friction/Friction.cs` | `Surface` (the exam's `surface` block, compiled) and the friction rules: an attempt's trajectory into `friction.json` (schema `friction/4`: the `attempt` it is about, points, each with a checked quote, and the summary by surface part) |
 | `Friction/Reader.cs` | the reader stage of `friction --reader`: an attempt's trajectory rendered as text with a call id per call, the fixed instructions, the reply checked into points with a model source, the reading file kept in the attempt |
@@ -833,9 +834,21 @@ The directories are for reading, not for namespaces: everything is
   even for an empty answer, is how a Try that was read is told from one that was not. What a reader or an agent finds
   becomes a Check, an observation first, and the Check's `why` says where it was seen: one line of the Analysis's
   Markdown (`Analysis.Inline`, `Analysis.WhyLinks`, which `grade` prints), links as viewer addresses. Decided against,
-  the same day: a note on a Try, a findings file, an `examples` field on a Check. Still owed (the check-testing work,
-  `project/todo.md`): trying one Check over Tries with nothing written, which must answer for a script Check through
-  Harbor and not leave it out.
+  the same day: a note on a Try, a findings file, an `examples` field on a Check.
+- **A Check reads the record or the world, and only the first is tuned after the Tries** (the user, 2026-12-12). The
+  record is what a Try kept: the trajectory, each Stage's diff, a service's evidence. Every built-in and model Check
+  reads it, and so does a script that says `"reads": "record"` (`Checks.OfRecord`): it runs on the host over the
+  Attempt's files for a Try through Harbor too (`AUSPEX_TRAJECTORY`, `AUSPEX_DIFF`, `AUSPEX_EVIDENCE_<SERVICE>`,
+  `AUSPEX_WORK` empty), is in no compiled `test.sh`, is never named by `HarborCompile.Outdated` and outdates no
+  Check beside it. A script without the field needs the world (`Checks.NeedsWorld`): the verifier when the Try is
+  made, Harbor's regrade when it changes. This is an exception carved out of leaning on Harbor, made knowingly:
+  Harbor's verifier has no transcript and costs a container a Stage, and the loop Auspex is for (send it, read the
+  Tries, write Checks for what was seen, dial it back) needs a Check written after the fact to be free. World
+  scripts are for requirements known before any Try. `reads` is in `Standard.Hash` like any field of a spec.
+  `auspex check` (`Grade/CheckTrial.cs`) is how a Check is tried: it calls `Checks.Evaluate` and writes nothing but a
+  judge's `verdicts/` files; anything new there must keep writing no `checks.json` and no grade. `Ingest.Trial`
+  copies a service's evidence into the Attempt (`evidence/<service>/`), and `Ingest.EvidenceFile` reads an earlier
+  Attempt's where Harbor left it; `publish` takes none of it.
 - **A practice run ends by saying what to read** (2026-12-11; `Verbs.ReadFirst`): each Stage's tool calls, ending and
   last message, in the agent's words and with none of Auspex's.
 - **Practice is read, never counted** (slice 2 of `whole-configurations-build.md`, 2026-12-05; called a look until

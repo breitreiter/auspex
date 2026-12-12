@@ -8,6 +8,26 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
+- **`auspex check <exam> <check>` tries one Check over Tries already
+  made and grades nothing.** The Check is the one in `exam.json` as it
+  is on disk. It lists the Attempts its `why` links to first, then every
+  Attempt that did not pass or that the last grade answered otherwise,
+  each with the step's address; `--linked` and `--try <id>` narrow it,
+  and `--json` answers as `check/1`. Until now a Check was tuned with
+  `grade`, and every wording tried became a standard with a grade on
+  every Try. A model Check's cost is said first and its answers are kept
+  for the `grade` that follows.
+- **A script Check can say it reads only the record: `"reads": "record"`.**
+  It then runs on the host over the Attempt's files, for a Try through
+  Harbor too, with `AUSPEX_TRAJECTORY` (new, for every script),
+  `AUSPEX_DIFF` and `AUSPEX_EVIDENCE_<SERVICE>`, and no workspace. It is
+  compiled into no verifier, is never `outdated` and never needs a
+  regrade, so it can be written after the Tries are made. Nothing
+  changes for a script without the field. Adding the field to a Check
+  changes the standard, as any change to a Check does.
+- **What a service handed the Checks is kept in the Attempt**
+  (`evidence/<service>/<file>`), for a script that reads the record. An
+  Attempt made before this is read where Harbor left it. Not published.
 - **A stamped Analysis pins its cited Predictions (`analysis/2`).**
   `analysis --stamp` records how each change of a cited Prediction had
   come out (`predictions`), and the page and `list` say when one reads

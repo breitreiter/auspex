@@ -72,11 +72,15 @@ Each stage's `checks.json` now holds the verdict:
 - **"The standard moved" is Auspex telling the truth.** A number can
   change with nothing run again, so `grade` and the report say when a
   check was added, narrowed or removed after tries were first graded.
-- **Through Harbor it is different.** Where a try is made by a coding
-  agent in a container, a script check runs in Harbor's verifier when
-  the try is made, offline and with no `AUSPEX_TRANSCRIPT`. A check
-  added afterwards has no verdict for those tries: it reads `outdated`
-  until they are made again. This recipe was run on the built-in harness
-  with no container, where `grade` runs the script on your machine.
+- **Through Harbor, say what the script reads.** Where a Try is made by
+  a coding agent in a container, a script Check runs in Harbor's
+  verifier when the Try is made, offline and with no transcript; one
+  added or changed afterwards is graded again there by the next `grade`,
+  from what the Try kept, at about half a minute a Stage. A script that
+  only reads what the Try kept says `"reads": "record"` and runs on your
+  machine instead, with `AUSPEX_TRAJECTORY` and `AUSPEX_DIFF` and no
+  workspace, whenever you `grade` or `auspex check`. This recipe was run
+  on the built-in harness with no container, where `grade` runs every
+  script on your machine.
 - A check that should not decide alone can exit 2. The stage is then
   undecided, not wrong.

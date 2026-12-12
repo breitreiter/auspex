@@ -476,6 +476,35 @@ static class Verbs
     }
 
     /// <summary>
+    /// One check, as the exam on disk has it, asked of tries already made, with nothing graded (Grade/CheckTrial.cs).
+    /// What a model check would ask its judge is said before any is asked. Exit 0 with an answer, 1 when there is none to give.
+    /// </summary>
+    public static int Check(string root, string examId, string check, List<string>? tries, bool linked, bool rejudge, bool json, string? configFile)
+    {
+        var exam = LoadExam(root, examId);
+        var asked = CheckTrial.Asked(root, exam, check, Bank.Select(root, exam, Narrowed(exam)).Read, tries, linked);
+        if (asked.Count == 0) throw new AuspexException($"no completed stage of a current or practice try carries check '{check}'{(tries is not null || linked || Narrowed(exam) is not null ? " among those asked for" : "")}, so there is nothing to ask it of");
+        JudgeClient? judges = null;
+        var log = json ? Console.Error : Console.Out;
+        if (asked.Any(a => Checks.AsksAModel(exam.ChecksFor(exam.StageOf(a.Stage))[check].Spec)))
+        {
+            var problems = new List<Problem>();
+            var config = Exam.LoadConfig(root, problems, configFile);
+            if (problems.Count > 0) throw new AuspexException(string.Join("\n", problems));
+            judges = JudgeClient.From(config, null, rejudge, log.WriteLine);
+            if (Auspex.Grade.Cost(root, exam, asked, judges, check) is { Count: > 0 } cost)
+            {
+                log.WriteLine($"check '{check}' asks a model; before any is asked:");
+                foreach (var line in cost) log.WriteLine(line);
+            }
+        }
+        var answer = CheckTrial.Try(root, exam, check, asked, judges, log);
+        if (json) Console.WriteLine(Scenarios.Json(answer, AnswerJson));
+        else foreach (var line in CheckTrial.Said(answer)) Console.WriteLine(line);
+        return 0;
+    }
+
+    /// <summary>
     /// Before grading: each try through Harbor whose script checks changed since it was made is graded again in Harbor's
     /// verifier (Run/Regrade.cs), said first since it takes the engine and about a minute a try. One that cannot be
     /// says why, and its verdicts are outdated as before.

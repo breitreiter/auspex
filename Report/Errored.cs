@@ -33,7 +33,7 @@ static class Errored
         {
             var first = g.OrderBy(f => f.Attempt.Try, StringComparer.Ordinal).First();
             return new ErroredCheck(g.Key, g.Select(f => f.Attempt.Try).Distinct().Count(), g.Select(f => f.Attempt.Configuration).Distinct().ToList(), first.Reason, first.Attempt.Try,
-                g.Any(f => exam.Assistants.FirstOrDefault(v => v.Id == f.Attempt.Configuration) is { IsAgent: true } && exam.ChecksFor(exam.StageOf(f.Attempt.Stage)).GetValueOrDefault(g.Key)?.Spec.ContainsKey("script") == true));
+                g.Any(f => exam.Assistants.FirstOrDefault(v => v.Id == f.Attempt.Configuration) is { IsAgent: true } && exam.ChecksFor(exam.StageOf(f.Attempt.Stage)).GetValueOrDefault(g.Key) is { } check && Checks.NeedsWorld(check.Spec)));
         }).ToList();
     }
 }

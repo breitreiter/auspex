@@ -280,6 +280,21 @@ no axes and no values, and nothing is live.
   never on the host, and see no transcript. What the agent did to a
   fixture's service reaches them only as the fixture's `image.collect`
   hands it over (`AUSPEX_EVIDENCE_<SERVICE>`).
+- **A script that only reads what the Try kept says `"reads": "record"`.**
+  It then runs on the host over the Attempt's files, through Harbor too:
+  `AUSPEX_TRAJECTORY` (the ATIF trajectory, whatever agent made it),
+  `AUSPEX_DIFF`, `AUSPEX_EVIDENCE_<SERVICE>`, and no workspace. It can be
+  written and changed after the Tries are made at no cost. A script with
+  no `reads` needs the workspace, and through Harbor a change to it is
+  half a minute a Stage in the verifier. So: **scripts that need the
+  workspace are for the requirements you can state before any Try**
+  (it builds, the acceptance tests pass, the sandbox took the order),
+  proved with a shakedown and then left alone. Everything you think of
+  after reading a Try is a built-in, a model Check or a record script.
+- **What the Try did not keep, no Check can ask later.** A process left
+  running, a file git ignores, a service's state: if a requirement
+  depends on one, have the Fixture collect it (`image.collect`) before
+  the first counted Try. Collecting it afterwards helps only new Tries.
 - **A coding agent reaches its model and what its fixture provides,
   nothing else.** Code that calls an API needs that API as a service of
   the fixture (`image.services`), reached at `localhost`, which the
@@ -408,15 +423,22 @@ steps, in order:
    steps that show it (the `auspex-analysis` skill has the link form).
 2. **Make it a Check, as an observation** (in no role's list), the same
    session where you can. A built-in before a script: `tool_args` with a
-   `kind`, a `pattern` and the call's own `result` asks most of them and
-   regrades for nothing. Its `why` says where it was seen, as a link:
+   `kind`, a `pattern` and the call's own `result` asks most of them.
+   Where a built-in cannot say it, a script over the trajectory with
+   `"reads": "record"`. Never a script that needs the workspace: the
+   Tries are made. Its `why` says where it was seen, as a link:
    `"why": "Added after [five resends](/<id>/try/<try>/<stage>#s41)."`
-3. **`auspex grade <id>`** applies it to every Try already made. Open the
-   Tries it fires on and a few it does not, and adjust the Check until
-   it fires for the behaviour and not beside it. That is tuning a Check
-   to detect, which is the point of adding one late; the report says the
+3. **`auspex check <id> <check>`** asks it of every Try already made and
+   grades nothing. It lists first the Attempts the `why` links to, then
+   every Attempt that did not pass, each with the step's address. Open
+   those and a few that passed, and edit the Check until it fires for
+   the behaviour and not beside it. Run it as often as you like: it
+   leaves no standard behind. For a model Check, `--linked` first; the
+   judge's cost is said before any is asked. That is tuning a Check to
+   detect, which is the point of adding one late.
+4. **`auspex grade <id>`** when it reads right. The report says the
    standard moved.
-4. **Move it to `grading.quality`** when the user agrees it is a
+5. **Move it to `grading.quality`** when the user agrees it is a
    struggle in this Exam and not, say, the path the skill tells the
    agent to take.
 

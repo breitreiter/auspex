@@ -502,7 +502,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             if (lostAt == stage.Id) { lostSeen = true; End(AttemptStatus.Failed, lost); continue; }
             if (brokeAt is not null) { End(AttemptStatus.Skipped, $"not reached: stage {brokeAt} was stopped ({broke}), and this exam's stages are chained"); continue; }
             if (!steps.TryGetValue(stage.Id!, out var stepDir)) { lost = "Harbor did not run this step"; lostAt = stage.Id; lostSeen = true; End(AttemptStatus.Failed, lost); continue; }
-            var failure = Ingest.Trial(stepDir, attemptDir, assistant, manifest, assistant.IsVendor ? assistant.AgentVersion! : entry.Versions["nb"]);
+            var failure = Ingest.Trial(stepDir, attemptDir, assistant, manifest, assistant.IsVendor ? assistant.AgentVersion! : entry.Versions["nb"], fixture: exam.FixtureOf(stage));
             var exit = failure is null ? ReadJson<CountedCore>(Path.Combine(attemptDir, Layout.CoreFile))?.ExitReason : null;
             if (exit is not null && StageEnd.DidNotRun(exit)) failure = $"did not run: {exit}";
             if (failure is not null) { lost = failure; lostAt = stage.Id; lostSeen = true; End(AttemptStatus.Failed, failure); continue; }
@@ -601,7 +601,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         }
         if (failure is null)
             (trialDir, failure) = HarborRun.Trial(config.Harbor?.Uv ?? new HarborConfig().Uv, entry.Harbor.Version, entry.Harbor.Engine, attemptDir, assistant, taskDir, route, exam.Def.Limits!.WallMs!.Value, HarborCompile.AgentsDir(entryDir), nb, oracle);
-        if (trialDir is not null) failure = Ingest.Trial(trialDir, attemptDir, assistant, manifest, assistant.IsVendor ? assistant.AgentVersion! : entry.Versions["nb"], bridged: oracle is not null);
+        if (trialDir is not null) failure = Ingest.Trial(trialDir, attemptDir, assistant, manifest, assistant.IsVendor ? assistant.AgentVersion! : entry.Versions["nb"], bridged: oracle is not null, fixture: fixture);
         stopwatch.Stop();
         var exitReason = failure is null ? ReadJson<CountedCore>(Path.Combine(attemptDir, Layout.CoreFile))?.ExitReason : null;
         // A stage that did not run loses its try, here as in a try of steps.

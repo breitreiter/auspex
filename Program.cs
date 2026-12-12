@@ -18,6 +18,9 @@ static class Program
                                  scenario and say what it changes against the one it was made from; one made from nothing
                                  is built twice. Kept in exams/<exam>/built.json; --configuration for one with its text
           grade <exam>           run the checks over every stage of every current try; a model check's verdict is kept beside it
+          check <exam> <check>   ask one check, as exam.json has it now, of the tries already made, and grade nothing: for
+                                 trying a new or edited check before `grade`. A script that needs the workspace is not
+                                 run for a try through Harbor; one that says "reads": "record" is. --json: as check/1
           friction <exam>        write friction.json beside each stage's trajectory: where it paid a cost the stage did not ask for; rules only, no model
           report <exam>          write reports/<exam>/explore/: results.jsonl, stats.json, friction.json and summary.md, stamped with what they were built from
           compare <exam> <configuration> [<other>]  as JSON (answer/4): one configuration against another, the other
@@ -62,8 +65,10 @@ static class Program
         --against <name>      compare: the configuration to compare with, as a second name does
         --as-of <time>        compare, coverage: the answer as it stood then (a date, or a UTC time as an answer gives it)
         --judge <a=b>         grade: compare judge b against judge a on the checks that name a; writes b's verdicts beside, never into checks.json (repeatable)
-        --rejudge             grade: call the judges again instead of reusing the verdict files; friction --reader: ask the reader again
+        --rejudge             grade, check: call the judges again instead of reusing the verdict files; friction --reader: ask the reader again
         --reader <judge>      friction: a chat judge reads each stage too and adds what rules cannot see (repair, lost, reread, dead-end, workaround), each with a checked quote; a model call per stage, kept beside it and reused
+        --try <id>            check: only this try, by its id (repeatable)
+        --linked              check: only the tries the check's why links to
         --reason <text>       retire: why, kept with the mark; keep: why it is the same thing, kept with the entry
         --part <part>         keep: the part that moved, as the stop names it (hook.try.setup, fixture.source, lays, ...)
         --start-over          run: make the tries though every earlier one no longer matches; those stay, left out
@@ -99,7 +104,8 @@ static class Program
     {
         var root = Directory.GetCurrentDirectory();
         string? nbPath = null, runner = null, configFile = null, reader = null, against = null, asOf = null, reason = null, dir = null, part = null, by = null;
-        List<string>? with = null;
+        List<string>? with = null, tries = null;
+        var linked = false;
         var stamp = false;
         var (bringBack, anyway, uncommitted, practice, startOver) = (false, false, false, false, false);
         var json = false;
@@ -136,6 +142,8 @@ static class Program
                 case "--practice": practice = true; break;
                 case "--start-over": startOver = true; break;
                 case "--part" when i + 1 < args.Length: part = args[++i]; break;
+                case "--try" when i + 1 < args.Length: (tries ??= []).Add(args[++i]); break;
+                case "--linked": linked = true; break;
                 case "--json": json = true; break;
                 case "--stamp": stamp = true; break;
                 case "--by" when i + 1 < args.Length: by = args[++i]; break;
@@ -173,6 +181,7 @@ static class Program
                 ("predict", [var exam]) => Verbs.Predict(root, exam, null),
                 ("predict", [var exam, var prediction]) => Verbs.Predict(root, exam, prediction),
                 ("grade", [var exam]) => Verbs.Grade(root, exam, judges, rejudge, configFile),
+                ("check", [var exam, var name]) => Verbs.Check(root, exam, name, tries, linked, rejudge, json, configFile),
                 ("friction", [var exam]) => Verbs.Friction(root, exam, reader, rejudge, configFile),
                 ("report", [var exam]) => Verbs.Report(root, exam),
                 ("baseline", _) => Fail(NoLive),

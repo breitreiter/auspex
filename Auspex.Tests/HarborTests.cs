@@ -777,6 +777,66 @@ public class HarborTests
     }
 
     [Fact]
+    public void Grade_AScriptThatReadsTheRecord_RunsHere_IsNeverOutdated_AndIsInNoVerifier()
+    {
+        const string Script = """
+            #!/bin/bash
+            [ -z "$AUSPEX_WORK" ] || { echo "was told a workspace"; exit 3; }
+            grep -q '"Edit"' "$AUSPEX_TRAJECTORY" && grep -q Statement.cs "$AUSPEX_DIFF" && { echo "edited Statement.cs"; exit 0; }
+            echo "no edit of Statement.cs"; exit 1
+            """;
+        var checks = GradeAgentAttempt(_ => { }, afterwards: repo =>
+        {
+            repo.WriteScript("harbor-unit/checks/edited.sh", Script);
+            repo.EditJson("harbor-unit/exam.json", e => e["grading"]!["checks"]!["edited"] = JsonNode.Parse("{\"script\": \"checks/edited.sh\", \"reads\": \"record\", \"description\": \"the agent edited the parser\"}"));
+            var exam = repo.LoadExam("harbor-unit");
+            HarborCompile.Task(Path.Combine(repo.Root, "task-now"), exam, exam.Assistants[0], exam.Stages[0], new AgentRoute(BaseUrl, "k"));
+            Assert.All(Directory.GetFiles(Path.Combine(repo.Root, "task-now"), "test.sh", SearchOption.AllDirectories), f => Assert.DoesNotContain("edited", File.ReadAllText(f)));
+        });
+        // Written after the try was made, and answered from what the try kept; no check beside it is outdated by its script.
+        Assert.Equal((Verdict.Pass, "edited Statement.cs"), (checks["edited"].Result, checks["edited"].Reason));
+        Assert.Equal(new Verdict(Verdict.Pass, "dotnet build: 0 errors"), checks["builds"]);
+        Assert.Equal(Verdict.Pass, checks["tests-pass"].Result);
+
+        // A check that was the verifier's when the try was made, and reads the record now, is asked here too.
+        checks = GradeAgentAttempt(_ => { }, afterwards: repo =>
+        {
+            File.WriteAllText(Path.Combine(repo.Root, "fixtures/ledger/checks/builds.sh"), "#!/bin/bash\necho \"read from the record\"; exit 1\n");
+            var fixture = Path.Combine(repo.Root, "fixtures/ledger/fixture.json");
+            var json = JsonNode.Parse(File.ReadAllText(fixture))!.AsObject();
+            json["checks"]!["builds"]!["reads"] = "record";
+            File.WriteAllText(fixture, json.ToJsonString());
+        });
+        Assert.Equal((Verdict.Fail, "read from the record"), (checks["builds"].Result, checks["builds"].Reason));
+        Assert.Equal(Verdict.Pass, checks["tests-pass"].Result);
+    }
+
+    [Fact]
+    public void Ingest_KeepsWhatAServiceHandedOver_AndAnEarlierAttemptIsReadWhereHarborLeftIt()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("evidence-harbor");
+        var exam = repo.LoadExam("evidence-harbor");
+        var fixture = exam.FixtureOf(exam.Stages[0])!;
+        var collect = Assert.Single(fixture.Def.Image!.Collect!);
+        var attempt = Directory.CreateDirectory(Path.Combine(repo.Root, "attempt")).FullName;
+        var trial = WriteTrial(Path.Combine(repo.Root, "trial"));
+        Directory.CreateDirectory(Path.Combine(trial, "artifacts", "evidence"));
+        File.WriteAllText(Path.Combine(trial, "artifacts", "evidence", "requests.txt"), "GET /alpha\n");
+
+        Assert.Null(Ingest.Trial(trial, attempt, ClaudeCode, NewManifest(), ClaudeCode.AgentVersion!, fixture: fixture));
+
+        var kept = Path.Combine(attempt, "evidence", "tally", "requests.txt");
+        Assert.Equal("GET /alpha\n", File.ReadAllText(kept));
+        Assert.Equal(kept, Ingest.EvidenceFile(attempt, collect));
+
+        Directory.Delete(Path.Combine(attempt, "evidence"), recursive: true);
+        Assert.Null(Ingest.EvidenceFile(attempt, collect));
+        File.WriteAllText(Path.Combine(attempt, "manifest.json"), "{\"agent\": {\"trial\": \"../trial\"}}");
+        Assert.Equal(Path.Combine(trial, "artifacts", "evidence", "requests.txt"), Ingest.EvidenceFile(attempt, collect));
+    }
+
+    [Fact]
     public void Grade_ACheckPointedAtAnotherScript_OrChangedExpectations_IsOutdated()
     {
         var checks = GradeAgentAttempt(_ => { }, afterwards: repo =>

@@ -181,13 +181,16 @@ mostly prose, cheap).
   1). Left from that entry: whether the skills are installed for the
   sessions that work on Auspex. Measuring the guidance is pinned in
   "An Exam on writing Exams, built fresh"
-- [ ] "Tuning Checks after the Tries are made" (last section). The
-  user, 2026-12-12: this is the check-testing work, and it needs a
-  real answer for a script Check through Harbor, which keeps being
-  deferred. Shape agreed: one Check, old or proposed, tried over the
-  current Tries with no grade written; it says how each Attempt its
-  `why` links to came out, every Attempt it fires on with its address,
-  and a judge's cost first. Assume the agent is tuning to detect
+- [x] "Tuning Checks after the Tries are made" (last section), built
+  2026-12-12: `auspex check <exam> <check>` (`check/1`,
+  `Grade/CheckTrial.cs`) asks one Check of the Tries made and grades
+  nothing. The answer for a script through Harbor was the user's: a
+  Check reads the record or the world, and only a Check on the record
+  is tuned afterwards, so a script says `"reads": "record"` and runs on
+  the host; a world script is for requirements known before any Try and
+  keeps Harbor's regrade. Not done: run on a real Bank (only the tests'
+  scripted ones), and the viewer shows neither `evidence/` nor which
+  kind a Check is
 - [x] the skill's lifecycle for a struggle nobody coded for
   (2026-12-12: "A struggle no Check asks about" in `skills/auspex-exam`,
   "What you saw that no Check asks about" in `skills/auspex-analysis`).
@@ -2992,6 +2995,9 @@ has Tries, which no Exam of ours has asked. A skill change is then a
 Configuration at a new pin, with its Prediction first.
 
 ## Tuning Checks after the Tries are made (the user, 2026-12-11)
+
+Built 2026-12-12 as `auspex check` and `"reads": "record"`; see the
+queue's entry. What follows is the entry as it stood.
 
 From "What checks are for" (2026-11-09), which wanted a proposed Check
 tried over old Tries with nothing written. The user's reframing: it

@@ -26,13 +26,8 @@ static class Grade
                 grades.Add(new AttemptGrade(assistant.Id!, c.Id!, n, status, null, null, null));
                 continue;
             }
-            var attempt = Runner.Context(root, a.Entry, exam, assistant, c, n) with { Judges = judges };
-            // A stage's script checks run on the workspace as that stage left it, which the try's own checkout no longer is once a later stage has run: the fixture with the stage's diff, rebuilt beside it.
-            if (!assistant.IsAgent) attempt = attempt with { WorkDir = Layout.WorkAsStageLeftIt(root, exam.Id, Path.GetFileName(attemptDir), a.Try) };
-            // A script check may need the checkout; after it is gone, the fixture plus the diff is the same tree. An agent attempt's scripts ran in the verifier.
-            if (!assistant.IsAgent && attempt.Fixture is not null && exam.ChecksFor(c).Values.Any(k => k.Spec.ContainsKey("script")) && Checkout.Restore(attempt.Fixture, attempt.WorkDir, attemptDir, attempt.Overlays, Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(attemptDir))!, Layout.SetupPatchFile)) is { } error)
-                log.WriteLine($"  {a.Label}  could not restore the checkout: {error}");
-            var checks = Attempt(attempt, exam, Transcript.Read(attemptDir, Before(root, exam, a)));
+            var (attempt, transcript) = Prepared(root, exam, a, judges, log, exam.ChecksFor(c).Values.Any(k => Checks.NeedsWorld(k.Spec)));
+            var checks = Attempt(attempt, exam, transcript);
             var pass = Pass(checks, exam.CorrectnessFor(c));
             var invalid = Invalid(checks, exam.IntegrityFor(c));
             grades.Add(new AttemptGrade(assistant.Id!, c.Id!, n, status, checks, pass, invalid, a.Try));
@@ -42,11 +37,26 @@ static class Grade
     }
 
     /// <summary>
+    /// One completed attempt as its checks read it. With <paramref name="workspace"/>, a bare attempt's checkout is rebuilt
+    /// for a script that needs it: the workspace as that stage left it, which the try's own checkout no longer is once a
+    /// later stage has run, is the fixture with the stage's diff. An agent attempt's such scripts ran in the verifier.
+    /// </summary>
+    public static (AttemptContext Attempt, Transcript Transcript) Prepared(string root, Exam exam, BankAttempt a, JudgeClient? judges, TextWriter log, bool workspace)
+    {
+        var (assistant, stage, attemptDir) = (exam.Assistants.First(v => v.Id == a.Configuration), exam.Stages.First(t => t.Id == a.Stage), a.Dir(root));
+        var attempt = Runner.Context(root, a.Entry, exam, assistant, stage, a.TryNumber) with { Judges = judges };
+        if (!assistant.IsAgent) attempt = attempt with { WorkDir = Layout.WorkAsStageLeftIt(root, exam.Id, Path.GetFileName(attemptDir), a.Try) };
+        if (workspace && !assistant.IsAgent && attempt.Fixture is not null && Checkout.Restore(attempt.Fixture, attempt.WorkDir, attemptDir, attempt.Overlays, Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(attemptDir))!, Layout.SetupPatchFile)) is { } error)
+            log.WriteLine($"  {a.Label}  could not restore the checkout: {error}");
+        return (attempt, Transcript.Read(attemptDir, Before(root, exam, a)));
+    }
+
+    /// <summary>
     /// What grading these attempts would ask of each judge, found without asking: per judge, the verdicts to ask, the votes
     /// they come to, and the verdicts already on file, which cost nothing. A check that does not apply asks no judge. One line
     /// per judge, none when no check asks a model.
     /// </summary>
-    public static List<string> Cost(string root, Exam exam, List<BankAttempt> attempts, JudgeClient judges)
+    public static List<string> Cost(string root, Exam exam, List<BankAttempt> attempts, JudgeClient judges, string? only = null)
     {
         judges.Counted.Clear();
         judges.Counting = true;
@@ -56,7 +66,7 @@ static class Grade
             {
                 var (assistant, c) = (exam.Assistants.First(v => v.Id == a.Configuration), exam.Stages.First(t => t.Id == a.Stage));
                 var attemptDir = a.Dir(root);
-                var asking = exam.ChecksFor(c).Where(k => Standard.Applies(exam, k.Value, a.Configuration) && Checks.ModelChecks(k.Value.Spec).Any()).ToList();
+                var asking = exam.ChecksFor(c).Where(k => (only is null || k.Key == only) && Standard.Applies(exam, k.Value, a.Configuration) && Checks.ModelChecks(k.Value.Spec).Any()).ToList();
                 if (asking.Count == 0 || Runner.ReadStatus(attemptDir) != AttemptStatus.Completed) continue;
                 var attempt = Runner.Context(root, a.Entry, exam, assistant, c, a.TryNumber) with { Judges = judges };
                 var transcript = Transcript.Read(attemptDir, Before(root, exam, a));

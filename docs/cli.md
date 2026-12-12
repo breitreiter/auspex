@@ -28,6 +28,8 @@ auspex grade <exam>          # the checks over every stage of every current try 
 auspex grade <exam> --rejudge   # call the judges again instead of reusing the verdict files
 auspex grade <exam> --judge glm=k2   # compare k2 against glm on the checks glm grades; checks.json is untouched
 auspex grade <exam> --configuration <name>   # only those tries (also --label); the rest keep their grades, so a paid judge pass can be staged
+auspex check <exam> <check>  # ask one check, as exam.json has it now, of the tries already made; nothing is graded ("Trying a Check", below); --json answers as check/1
+auspex check <exam> <check> --linked   # only the tries its why links to; --try <id> (repeatable) names them yourself
 auspex friction <exam>       # friction.json beside each stage's trajectory again: where it paid a cost the stage did not ask for; rules only, no model, no key (grade runs them already)
 auspex friction <exam> --reader haiku   # a chat judge from auspex.json reads each stage too; one model call per stage, kept beside it and reused (--rejudge asks again)
 auspex report <exam>         # reports/<exam>/explore/{results.jsonl,stats.json,friction.json,summary.md}, stamped with what they were built from
@@ -336,6 +338,60 @@ or fail for, of those the check applies to:
 grade: a check just added reads all new. `cannot be regraded from what
 was kept` is a script Check through Harbor that could not be graded
 again, above.
+
+## Trying a Check
+
+A Check is easy to add after the Tries exist, and getting one right
+takes a few goes: it fires beside the behaviour you meant, or not on
+it. `auspex grade` is the wrong tool for that, since every wording you
+try becomes a standard with a grade on every Try.
+
+```bash
+auspex check <exam> <check>             # every current and practice try
+auspex check <exam> <check> --linked    # only the tries the check's why links to
+auspex check <exam> <check> --try <id>  # only that try (repeatable); --configuration, --label and --scenario narrow too
+```
+
+The Check is the one in `exam.json` as it is on disk, new or edited,
+committed or not. Nothing is graded: no `checks.json`, no grade, no
+standard. When you like what it says, `auspex grade` makes it so.
+
+```
+check 'resent-a-refused-call' (observation; built in) asked of 72 stages in 12 tries; nothing is graded and no standard is made
+  where its why points:
+    restructure/3/book-shipment  fail  3 calls matched  /tern-docs/try/20261128-2029-qeh0/book-shipment#s41
+  elsewhere, not a pass or not as on file:
+    as-shipped/2/quote  fail (was pass)  1 call matched  /tern-docs/try/20261128-1907-k3ah/quote#s12
+  70 pass, 2 fail; 1 not as the last grade has it
+```
+
+The Attempts its `why` links to come first: that is where you saw the
+behaviour, so that is where it must fire. Then every Attempt that did
+not pass, or that the last grade answered otherwise, each with the
+address of the step the Check found. A pass that was a pass is counted
+and not listed.
+
+What it costs depends on what the Check reads
+(`docs/configuration.md`, "What a Check reads"):
+
+- A built-in, or a script that says `"reads": "record"`: nothing, and
+  seconds.
+- A model Check: what its judge will be asked is said before any is.
+  The answers are kept in the Attempt's `verdicts/` as ever, so the
+  `grade` that follows pays for none of them again. Try a wording on
+  `--linked` before the whole Bank.
+- A script that needs the workspace: run for a bare Try, and never for
+  a Try through Harbor, where only Harbor's verifier can answer. `check`
+  says how many Tries `grade` would grade again there and shows the
+  verdicts on file.
+
+`--json` answers as `check/1`: `kind` (`built_in`, `model`,
+`script_record`, `script_world`), `role`, `verdicts` (a count by
+verdict), `differ`, `not_run`, `regrade`, `notes`, and `attempts`, each
+with `try`, `configuration`, `scenario`, `stage`, `try_number`,
+`practice`, `linked`, `verdict` (null where not run), `reason`,
+`on_file` and `address`. Exit 0 with an answer; 1 when there is none to
+give (no such Check, no such Try, nothing to ask it of).
 
 ## Practice before measuring
 

@@ -119,13 +119,43 @@ static class Ingest
         return (steps, exception is null ? null : $"harbor: {exception["exception_type"]?.GetValue<string>()}: {Said(exception["exception_message"]?.GetValue<string>())}");
     }
 
+    /// <summary>Where Harbor leaves what a service handed over, under a trial: the path it had in the service, less its leading slash.</summary>
+    static string Collected(string trialDir, FixtureCollect collect) => Path.Combine(trialDir, "artifacts", collect.Path!.TrimStart('/'));
+
+    /// <summary>What the fixture's services handed the checks, copied into the attempt, so a check that reads the record finds it beside the trajectory and the diff. A hook that failed left no file, and none is written.</summary>
+    static void Evidence(string trialDir, string attemptDir, Fixture? fixture)
+    {
+        foreach (var collect in fixture?.Def.Image?.Collect ?? [])
+        {
+            var from = Collected(trialDir, collect);
+            if (!File.Exists(from)) continue;
+            var to = Path.Combine(attemptDir, Layout.EvidenceDir, collect.Service!, Path.GetFileName(collect.Path!));
+            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+            File.Copy(from, to, overwrite: true);
+        }
+    }
+
+    /// <summary>
+    /// A service's evidence among an attempt's files, or null when the try kept none. An attempt ingested before
+    /// 2026-12-12 has no evidence/ of its own, and is read where Harbor left it, under the trial its manifest names.
+    /// </summary>
+    public static string? EvidenceFile(string attemptDir, FixtureCollect collect)
+    {
+        var own = Path.Combine(attemptDir, Layout.EvidenceDir, collect.Service!, Path.GetFileName(collect.Path!));
+        if (File.Exists(own)) return own;
+        var manifest = Path.Combine(attemptDir, Layout.ManifestFile);
+        var trial = File.Exists(manifest) ? JsonNode.Parse(File.ReadAllText(manifest))?["agent"]?["trial"]?.GetValue<string>() : null;
+        return trial is not null && Collected(Path.GetFullPath(Path.Combine(attemptDir, trial)), collect) is var kept && File.Exists(kept) ? kept : null;
+    }
+
     /// <summary>
     /// Lift the trial into the attempt and fill the manifest. Null when the attempt completed; otherwise why it failed
     /// (infrastructure only). The version is the value's pin for a vendor agent, the host nb's for nb. A bridged trial is an
     /// oracle attempt's: nb served over ACP, driven by the simulated user (<see cref="Oracle"/>).
     /// </summary>
-    public static string? Trial(string trialDir, string attemptDir, Assistant assistant, Manifest manifest, string expectedVersion, bool bridged = false)
+    public static string? Trial(string trialDir, string attemptDir, Assistant assistant, Manifest manifest, string expectedVersion, bool bridged = false, Fixture? fixture = null)
     {
+        Evidence(trialDir, attemptDir, fixture);
         var result = JsonNode.Parse(File.ReadAllText(Path.Combine(trialDir, "result.json")))!.AsObject();
         CopyTree(Path.Combine(trialDir, "agent"), Path.Combine(attemptDir, Layout.AgentLogsDir));
         CopyTree(Path.Combine(trialDir, Layout.UserAgentLogsDir), Path.Combine(attemptDir, Layout.UserAgentLogsDir));
