@@ -179,8 +179,8 @@ mostly prose, cheap).
   written from the instructions at planning ("Reading the tries…")
   (2026-12-12: Part 3 of `skills/auspex-exam`, and a paragraph in Part
   1). Left from that entry: whether the skills are installed for the
-  sessions that work on Auspex; measuring a skill change as a
-  Configuration of `agent-onboarding`
+  sessions that work on Auspex. Measuring the guidance is pinned in
+  "An Exam on writing Exams, built fresh"
 - [ ] "Tuning Checks after the Tries are made" (last section). The
   user, 2026-12-12: this is the check-testing work, and it needs a
   real answer for a script Check through Harbor, which keeps being
@@ -2975,6 +2975,21 @@ asks for chat-only Exams. What to carry over, and what not:
 - **Cadence, to decide then**: a new pin when a docs, skill or CLI
   change is meant to help authors; agent pins at most quarterly. Spend
   agreed before any run, with a Prediction per Configuration.
+
+**Hygiene, pinned by the user on 2026-12-12: the Exam must ask whether
+our guidance is followed and does what we expect.** The skills gained a
+good deal that day with none of it tried on an agent (Part 3 of
+`auspex-exam`: a Prediction for every Configuration before its Tries,
+a struggle made an observation Check whose `why` links to the step,
+no fishing; the "docs or memory" rules; "seen, not yet a Check" in
+`auspex-analysis`). Two questions, each its own Checks: did the agent
+do what the guidance says (a Prediction committed before the first
+Try, one practice Try read before the counted ones, a control
+Configuration, no Tries added after a look at the result), and is the
+Exam it wrote better for it (the planted-runs trial above). The loop
+after the first run needs a Stage that starts from an Exam that already
+has Tries, which no Exam of ours has asked. A skill change is then a
+Configuration at a new pin, with its Prediction first.
 
 ## Tuning Checks after the Tries are made (the user, 2026-12-11)
 
