@@ -776,6 +776,19 @@ A built-in check describes itself from its spec (`{ "denied_calls": {
 "max": 0 } }` reads as "no denied tool calls") unless you give it a
 better sentence.
 
+`why` is one line of Markdown, and a link in it to an address of the
+Exam's own pages is how a Check says where the behaviour it looks for
+was seen: a step is `/<exam>/try/<id>/<stage>#s<step>`, the form an
+Analysis cites in, and link text in quotation marks is held to that
+step's own words. The viewer shows the links, and `auspex grade` says
+when one leads nowhere on this machine (no such Try, Stage or step, or
+a quote the step does not hold). So a Check added after reading a Try
+carries the way back to it, and nobody keeps notes on single Tries:
+
+```json
+"why": "Added after [five resends of a weight in kilograms](/tern-docs/try/20261128-2029-qeh0/book-shipment#s41)."
+```
+
 A check also takes `why` (`auspex list` counts the checks that have
 none): one sentence on why it is worth checking, as
 against `description`, which says what it does. ".env is in .gitignore"
@@ -919,6 +932,13 @@ answered is kept in the attempt as `friction-reading.<judge>.<hash>.json`
 and reused, so repeating the command costs nothing, and `--rejudge` asks
 again. The command prints the tokens it used. A small, cheap model is
 enough; local models tried so far were not.
+
+A reader's points are never counted (`friction/4`). Flagged steps are
+the rules' points alone, so a comparison reads the same measure whether
+a reader read a Try or not, and whichever reader it was. The reader's
+own count is in the file's `reader` block (`points`, `steps`), which is
+written even when it found nothing, so a Try that was read and gave no
+lead can be told from one nobody read.
 
 A point is a place to look, not a verdict: what it
 should become, when it matters, is a check. Two built-ins say most of

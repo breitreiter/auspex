@@ -134,6 +134,51 @@ static class Analysis
         };
     }
 
+    /// <summary>
+    /// One line an author wrote (a check's `why`) as the Analysis's Markdown with no paragraph around it, so it sits
+    /// inside a line of a page; a link to an address of this exam is marked as a citation, as the Analysis's are.
+    /// </summary>
+    public static string Inline(string examId, string text)
+    {
+        var document = Markdown.Parse(text, Pipeline);
+        foreach (var link in document.Descendants<LinkInline>().Where(l => !l.IsImage))
+            if (AddressOf(examId, link.Url) is { Kind: not null }) Markdig.Renderers.Html.HtmlAttributesExtensions.GetAttributes(link).AddClass("cite");
+        var written = new StringWriter();
+        var renderer = new Markdig.Renderers.HtmlRenderer(written) { ImplicitParagraph = true };
+        Pipeline.Setup(renderer);
+        renderer.Render(document);
+        return written.ToString().Trim();
+    }
+
+    /// <summary>
+    /// What is wrong with the links in the checks' `why`s, each a sentence: a check says why it was added by linking
+    /// to the step where the behaviour was seen (the user, 2026-12-12), in the Analysis's form, and a link that leads
+    /// nowhere on this machine is said by <c>grade</c>. A try another machine's bank holds is said too, never refused.
+    /// </summary>
+    public static List<string> WhyLinks(string root, Exam exam)
+    {
+        var said = new List<string>();
+        var attempts = new Lazy<List<BankAttempt>>(() => Bank.All(root, exam));
+        foreach (var (name, why) in exam.Whys)
+            foreach (var link in Markdown.Parse(why, Pipeline).Descendants<LinkInline>().Where(l => !l.IsImage))
+            {
+                if (AddressOf(exam.Id, link.Url) is not { } address) continue;
+                void Say(string what) => said.Add($"check '{name}': its why links to {address.Target}, {what}");
+                if (address.Kind is null) { Say($"which is not an address the viewer serves (a step is /{exam.Id}/try/<id>/<stage>#s<step>)"); continue; }
+                if (address.Try is null) continue;
+                var ofTry = attempts.Value.Where(a => a.Try == address.Try).ToList();
+                if (ofTry.Count == 0) { Say($"and the bank here holds no try {address.Try}"); continue; }
+                if (address.Stage is null) continue;
+                if (ofTry.FirstOrDefault(a => a.Stage == address.Stage) is not { } attempt) { Say($"and try {address.Try} has no stage {address.Stage} ({string.Join(", ", ofTry.Select(a => a.Stage))})"); continue; }
+                if (address.Step is null) continue;
+                var file = Path.Combine(attempt.Dir(root), Layout.TrajectoryFile);
+                var step = File.Exists(file) ? (JsonNode.Parse(File.ReadAllText(file))?["steps"] as JsonArray)?.FirstOrDefault(s => s?["step_id"]?.ToString() == address.Step) : null;
+                if (step is null) Say($"and the stage's transcript has no step {address.Step}");
+                else if (QuoteOf(link, why) is { } quote && !Quoted(StepTexts(step), quote)) Say($"and the quote is not in step {address.Step}");
+            }
+        return said;
+    }
+
     /// <summary>Every address of this exam a text cites, in the order written.</summary>
     public static List<AnalysisAddress> Addresses(string examId, string markdown) =>
         Markdown.Parse(markdown, Pipeline).Descendants<LinkInline>().Where(l => !l.IsImage).Select(l => AddressOf(examId, l.Url)).OfType<AnalysisAddress>().ToList();

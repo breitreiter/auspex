@@ -215,7 +215,7 @@ public class StagedRunTests
 
         Assert.Equal([("help", null), ("loops", null), ("after", "not reached")], read.Select(r => (r.Stage, r.Skipped)));
         var file = JsonNode.Parse(File.ReadAllText(Path.Combine(TryDir(repo, 1), "stages", "1-help", "friction.json")))!;
-        Assert.Equal(("friction/3", "help", "1", 1), (file["schema"]!.GetValue<string>(), file["attempt"]!["stage"]!.GetValue<string>(), file["attempt"]!["try_number"]!.GetValue<string>(), file["attempt"]!["place"]!.GetValue<int>()));
+        Assert.Equal(("friction/4", "help", "1", 1), (file["schema"]!.GetValue<string>(), file["attempt"]!["stage"]!.GetValue<string>(), file["attempt"]!["try_number"]!.GetValue<string>(), file["attempt"]!["place"]!.GetValue<int>()));
         // The stage's points are found in its own steps: asking for help is flagged here and not on the stage after.
         Assert.Contains(file["points"]!.AsArray(), p => p!["label"]!.GetValue<string>() == "ran-help");
         Assert.Equal(2, JsonNode.Parse(File.ReadAllText(Path.Combine(TryDir(repo, 1), "stages", "2-loops", "friction.json")))!["attempt"]!["place"]!.GetValue<int>());

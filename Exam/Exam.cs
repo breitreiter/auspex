@@ -324,6 +324,11 @@ sealed class Exam
         Grading.Checks!.Select(k => (k.Key, k.Value))
             .Concat(Stages.SelectMany(c => (FixtureOf(c)?.Checks ?? []).Concat(c.Checks ?? []).Select(k => (k.Key, k.Value))));
 
+    /// <summary>Each check's `why` as its author wrote it, once per name and text: Markdown whose links are viewer addresses (<see cref="Analysis.WhyLinks"/>).</summary>
+    public List<(string Name, string Why)> Whys =>
+        AllChecks().Select(c => (c.Name, Why: c.Spec[Checks.Why] is JsonValue w && w.TryGetValue<string>(out var text) ? text : null))
+            .Where(c => !string.IsNullOrWhiteSpace(c.Why)).Select(c => (c.Name, c.Why!)).Distinct().ToList();
+
     /// <summary>What the stage is about, for a reader: its description, else the first line of its prompt.</summary>
     public static string Describe(StageDef task) => task.Description ?? task.Prompt!.Split('\n')[0].Trim();
 

@@ -111,8 +111,37 @@ static class Verbs
         if (files.Count > 0) Console.WriteLine(Uncommitted.Said(files));
         // A correctness check that errored in the tries already made is likely to error in the next ones too: said before any is made.
         foreach (var broke in Errored.Of(root, exam, Bank.All(root, exam).Where(a => !a.Orphaned && Bank.Stale(exam, a) is null))) Console.WriteLine($"a check errored: {broke.Sentence}");
-        Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files, practice, startOver);
+        var made = Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files, practice, startOver);
+        if (practice && made is not null) ReadFirst(root, exam, made);
         return 0;
+    }
+
+    /// <summary>
+    /// After a practice run, what each stage of each practice try ended with and where it is, and the habit it is for: read one
+    /// try before making the counted ones (the field report of 2026-12-10, item 12: three faults of an exam were in the first
+    /// transcript, and every check came back with a clean verdict). Auspex prints the agent's words and says nothing of them.
+    /// </summary>
+    internal static void ReadFirst(string root, Exam exam, string log, TextWriter? to = null)
+    {
+        const int lines = 12;
+        to ??= Console.Out;
+        var attempts = Bank.Practice(root, exam).Where(a => a.Entry.Id == log && a.Status == AttemptStatus.Completed).ToList();
+        if (attempts.Count == 0) return;
+        to.WriteLine();
+        foreach (var a in attempts)
+        {
+            var dir = a.Dir(root);
+            if (!Transcript.Exists(dir)) continue;
+            var t = Transcript.Read(dir);
+            var said = (t.Answer ?? "").Trim().Split('\n');
+            to.WriteLine($"{Scenarios.Said(a.Configuration)}/{a.TryNumber} {a.Stage}: {t.ToolCalls.Count} tool {(t.ToolCalls.Count == 1 ? "call" : "calls")}, ended {t.Trailer?.ExitReason ?? "with no trailer"}. {(said is [""] ? "It said nothing at the end." : "Its last message:")}");
+            if (said is not [""]) foreach (var line in said.Take(lines)) to.WriteLine($"    {line}");
+            if (said.Length > lines) to.WriteLine($"    … ({said.Length - lines} more lines)");
+            to.WriteLine($"  the whole stage: {Path.GetRelativePath(root, dir)}");
+        }
+        to.WriteLine();
+        to.WriteLine("Read a practice try before making the counted ones: the agent's first moves, what it was told back, and its last message.");
+        to.WriteLine($"`auspex grade {exam.Id}` grades these; then ask of each check that failed whether it failed for the reason the check means.");
     }
 
     /// <summary>
@@ -424,6 +453,7 @@ static class Verbs
         foreach (var line in Auspex.Grade.ByCheck(grades, before)) Console.WriteLine(line);
         if (Auspex.Grade.OutdatedSummary(exam.Id, grades) is { } summary) Console.WriteLine(summary);
         foreach (var broke in Errored.Of(root, exam, selection.Read)) Console.WriteLine($"a check errored: {broke.Sentence}");
+        foreach (var line in Auspex.Analysis.WhyLinks(root, exam)) Console.WriteLine($"a link leads nowhere: {line}");
         foreach (var move in Standard.Moves(root, exam, selection.Current)) Console.WriteLine($"  the standard moved: {move.Sentence}");
         foreach (var spread in Starts.Spread(root, exam, selection.Current.Where(a => a.Counts))) Console.WriteLine($"  {spread.Sentence}");
         if (PracticeSaid(exam, selection.Practice) is { } practised) Console.WriteLine($"  {practised}, graded with the rest and in no number");

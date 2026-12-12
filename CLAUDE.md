@@ -87,7 +87,7 @@ everyone outside this branch. A form that only ever existed on this branch
 
 **The names kept for the rename are gone** (2026-11-28, layer 1 of stage 2 in
 `project/plans/rename-to-auspex.md`). In `manifest.json`, `entry.json`,
-`results.jsonl`, `stats.json` and `friction.json` (`friction/3`) a
+`results.jsonl`, `stats.json` and `friction.json` (`friction/4`) a
 configuration's name is `configuration` and a stage is `stage`; a manifest's
 `place` is the stage's place in its try;
 a log entry's `stage_hashes` is each stage it ran with its own hash (the job's hash in an entry from before 2026-12-05).
@@ -188,7 +188,7 @@ in the order the verbs run them. Every file is one concern:
 | `Grade/Standard.cs` | grades over time: the standard a stage is graded under (its checks, their conditions and scripts, the correctness and integrity lists, the expected values), each grade kept under it in the attempt's `grades/`, whether a check applies in a configuration (`when`), which tries are not yet graded, and what moved between an earlier grade and this one (`Standard.Moves`: narrowed, added, removed) |
 | `Grade/Grade.cs` | checks over a stage's attempt into `checks.json`; whether it passed |
 | `Friction/Shell.cs` | a shell command as the friction rules read it: words, then actions (one per pipeline, named by its first command, heredoc bodies dropped); POSIX path and glob helpers, since the paths are the container's |
-| `Friction/Friction.cs` | `Surface` (the exam's `surface` block, compiled) and the friction rules: an attempt's trajectory into `friction.json` (schema `friction/3`: the `attempt` it is about, points, each with a checked quote, and the summary by surface part) |
+| `Friction/Friction.cs` | `Surface` (the exam's `surface` block, compiled) and the friction rules: an attempt's trajectory into `friction.json` (schema `friction/4`: the `attempt` it is about, points, each with a checked quote, and the summary by surface part) |
 | `Friction/Reader.cs` | the reader stage of `friction --reader`: an attempt's trajectory rendered as text with a call id per call, the fixed instructions, the reply checked into points with a model source, the reading file kept in the attempt |
 | `Publish/Publish.cs` | `publish <exam> --dir`: the published root (`project/plans/team-viewer.md`, part 3), an exam as a viewer reads it: definition, fixtures, the log entries of its current whole tries, per stage the evidence and `grades/`, never `checks.json` or `verdicts/`; the machine's name, home and root replaced in `manifest.json` and `entry.json`, then `auspex.json`'s `publish.scrub`; a key's shape or `publish.refuse` text refuses, what is left of the machine in evidence is listed; built in a staging directory, read back as a bank (`ReadBack`) and only then moved in; `publish/1` |
 | `Setup/providers.json` | `auspex setup`'s provider catalogue, embedded: per kind its form fields (a secret's env variable), the jobs it `serves` (`?` untested) or serves `by_hand`, the site help anchor (never a vendor URL; an anchor once released is permanent), where it lists models. The plan and mockups are `project/plans/setup/` |
@@ -827,6 +827,17 @@ The directories are for reading, not for namespaces: everything is
   (written again once known), and no part of the record, so a start never stales a try. It is said, as the uncommitted
   mark is: `list`, `grade`, `stats.json` `started_differently`, a comparison's caution and its cells'
   `start_differs`. A bare start is never compared with one through Harbor.
+- **A reader's points are leads, never a measure** (the user, 2026-12-12; `friction/4`). `summary.flagged_steps` is
+  the rules' points alone, written so by `FrictionReader.Add` and read so by `Tries.ReadFriction`, which leaves a
+  model's points out of the rollup too (and out of a `friction/3` file that summed them). The `reader` block, written
+  even for an empty answer, is how a Try that was read is told from one that was not. What a reader or an agent finds
+  becomes a Check, an observation first, and the Check's `why` says where it was seen: one line of the Analysis's
+  Markdown (`Analysis.Inline`, `Analysis.WhyLinks`, which `grade` prints), links as viewer addresses. Decided against,
+  the same day: a note on a Try, a findings file, an `examples` field on a Check. Still owed (the check-testing work,
+  `project/todo.md`): trying one Check over Tries with nothing written, which must answer for a script Check through
+  Harbor and not leave it out.
+- **A practice run ends by saying what to read** (2026-12-11; `Verbs.ReadFirst`): each Stage's tool calls, ending and
+  last message, in the agent's words and with none of Auspex's.
 - **Practice is read, never counted** (slice 2 of `whole-configurations-build.md`, 2026-12-05; called a look until
   2026-12-06, when the user had it made a property of a Try under a plainer word). `run --practice` makes one Practice
   Try of each configuration asked for (`Bank.Missing(practice: true)`), is never stopped (`Stop`, uncommitted files, a

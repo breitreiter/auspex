@@ -208,6 +208,41 @@ public class AnalysisTests
         });
     }
 
+    [Fact]
+    public void AChecksWhy_IsTheSameMarkdown_AndALinkThatLeadsNowhereIsSaid()
+    {
+        var (repo, exam) = (Made.Value, Made.Value.LoadExam(Id));
+        var (id, stage, step, message) = AStep(repo, exam);
+        var quote = message[..Math.Min(40, message.Length)];
+        var name = exam.CheckNames[0];
+
+        var html = Analysis.Inline(Id, $"Added after [\"{quote}\"](/{Id}/try/{id}/{stage}#s{step}), see <b>the</b> [docs](https://example.invalid/).");
+        Assert.Contains($"<a href=\"/{Id}/try/{id}/{stage}#s{step}\" class=\"cite\">", html);
+        Assert.Contains("<a href=\"https://example.invalid/\">docs</a>", html);
+        Assert.DoesNotContain("<p>", html);
+        Assert.DoesNotContain("<b>", html);
+
+        List<string> Said(string why)
+        {
+            lock (Writing)
+            {
+                var file = Path.Combine(repo.Root, "exams", Id, "exam.json");
+                var before = File.ReadAllText(file);
+                var json = JsonNode.Parse(before)!;
+                json["grading"]!["checks"]![name]!["why"] = why;
+                File.WriteAllText(file, json.ToJsonString());
+                try { return Analysis.WhyLinks(repo.Root, repo.LoadExam(Id)); }
+                finally { File.WriteAllText(file, before); }
+            }
+        }
+
+        Assert.Empty(Said($"Seen [\"{quote}\"](/{Id}/try/{id}/{stage}#s{step}) and [elsewhere](https://example.invalid/)."));
+        Assert.Equal($"check '{name}': its why links to /{Id}/try/nobody/{stage}#s1, and the bank here holds no try nobody", Assert.Single(Said($"Seen [here](/{Id}/try/nobody/{stage}#s1).")));
+        Assert.EndsWith("and the stage's transcript has no step 99999", Assert.Single(Said($"Seen [here](/{Id}/try/{id}/{stage}#s99999).")));
+        Assert.EndsWith($"and the quote is not in step {step}", Assert.Single(Said($"Seen [\"words it never said\"](/{Id}/try/{id}/{stage}#s{step}).")));
+        Assert.Contains("not an address the viewer serves", Assert.Single(Said($"Seen [here](/{Id}/nowhere/at/all).")));
+    }
+
     [Theory]
     [InlineData("the cheapest price", true)]
     [InlineData("thecheapest   price", true)]                       // whitespace aside, as a judge's quote is held

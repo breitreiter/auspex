@@ -207,7 +207,8 @@ static class Tries
         var order = Friction.StepIds(JsonNode.Parse(File.ReadAllText(trajectory))!.AsObject(), surface);
         var byKind = new Dictionary<(string, string?), HashSet<string>>();
         var firstOf = new Dictionary<(string, string?), string>();
-        foreach (var p in (friction["points"] as JsonArray ?? []).OfType<JsonObject>())
+        // The rules' points only: a reader's are places to look, and a file from before friction/4 summed them in.
+        foreach (var p in (friction["points"] as JsonArray ?? []).OfType<JsonObject>().Where(p => p["source"]?["kind"]?.GetValue<string>() != "model"))
         {
             var label = p["label"]!.GetValue<string>();
             var detail = p["detail"] is JsonArray { Count: > 0 } d ? string.Join("; ", d.Select(x => x!.GetValue<string>())) : null;
@@ -216,7 +217,8 @@ static class Tries
             firstOf.TryAdd((label, detail), p["steps"]![0]!.GetValue<string>());
             steps.UnionWith(from < 0 || to < from ? [p["steps"]![0]!.GetValue<string>()] : order.Skip(from).Take(to - from + 1));
         }
-        var flagged = friction["summary"]?["flagged_steps"]?.GetValue<int>() ?? byKind.Values.SelectMany(s => s).Distinct().Count();
+        var counted = byKind.Values.SelectMany(s => s).Distinct().Count();
+        var flagged = friction["reader"] is null ? friction["summary"]?["flagged_steps"]?.GetValue<int>() ?? counted : counted;
         return (flagged, byKind.Select(k => (k.Key.Item1, k.Key.Item2, k.Value.Count, firstOf[k.Key])).ToList());
     }
 

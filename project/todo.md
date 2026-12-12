@@ -124,13 +124,33 @@ numbers, so first.
   features work sensibly). They are in git history
 
 **5. Reading Tries: friction, findings, the Analysis.**
-- [ ] Camunda 15: friction that blames the agent for the tool's fault
-  (a `cause`); "Reading the tries for what no check asks" (friction's
-  two jobs, a reader's points counted, a stronger reader)
-- [ ] Camunda 12: one Try read before going wide
+- [x] "Reading the tries for what no check asks", settled with the
+  user on 2026-12-12. A reader's points are leads and never counted
+  (`friction/4`); a struggle nobody coded for is named in the Analysis,
+  then made a Check (an observation first), whose `why` links to the
+  step it was seen at (Markdown, viewer addresses; `grade` says a link
+  that leads nowhere). No note on a Try, no findings file, no
+  `examples` field. Checked on 2026-12-11: the two refusal rules match
+  lines of a tool's result, so they do fire on a vendor's agent.
+  Dropped: friction's two jobs (the split above is the answer); a
+  stronger reader and Camunda 15's `cause` as a counted field (a lead
+  may say whose fault it was, since nothing counts it)
+- [ ] the Try's row in `compare` carrying its Checks' answers by name
+  (failed and observation), so an agent gets from a Check to its
+  Tries, and to the unremarked Try that fails differently, without
+  opening files. Agreed 2026-12-12, not built; `answer/4` is
+  unreleased, so no bump. The reader's leads were to go in the row too
+  and do not: friction is being retired
+  (`project/plans/friction-to-checks.md`, the same day), whose step 1
+  changes the same files, so build this with or after it
+- [x] Camunda 12: one Try read before going wide (2026-12-11: a
+  practice run prints each Stage's ending and says to read it first).
+  Left: the step in the skill, which is chunk 6's
 - [ ] the Analysis, not built (last section); an Analysis across Exams
-- [ ] "Deep links to one step": the copy-link control and opening on
-  the fragment (the anchors and the Analysis's citations are built)
+- [x] "Deep links to one step" (2026-12-11: a step's id is its own
+  link; opening and marking the step on the fragment were already
+  built). Left: a copy button (the component is not in the bundle), a
+  step range, and a step on a Try's address in `compare`
 
 **6. What an agent writing an Exam is told** (the skill and the docs;
 mostly prose, cheap).
@@ -138,7 +158,18 @@ mostly prose, cheap).
 - [ ] "What a cold agent tripped on in the getting-started guide"
 - [ ] "The skill does not teach the loop of trying a change"; Checks
   written from the instructions at planning ("Reading the tries…")
-- [ ] "Tuning Checks after the Tries are made" (last section)
+- [ ] "Tuning Checks after the Tries are made" (last section). The
+  user, 2026-12-12: this is the check-testing work, and it needs a
+  real answer for a script Check through Harbor, which keeps being
+  deferred. Shape agreed: one Check, old or proposed, tried over the
+  current Tries with no grade written; it says how each Attempt its
+  `why` links to came out, every Attempt it fires on with its address,
+  and a judge's cost first. Assume the agent is tuning to detect
+- [ ] the skill's lifecycle for a struggle nobody coded for: detect (a
+  reader's leads, or reading), name it in the Analysis under "seen,
+  not yet a Check" with two step links, code it as an observation
+  Check whose `why` links to the step, try it, grade. Some will never
+  be worth a rule and stay in the Analysis
 - [ ] say in the skills and `docs/agent.md` that fishing is not a
   finding (the user, 2026-12-11; rule 7 of
   `learnings/blood-rules/statistics.md`): an agent, which is who mostly

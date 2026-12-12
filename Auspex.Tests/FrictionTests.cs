@@ -66,7 +66,7 @@ public class FrictionTests
         var labels = file["detector"]!["labels"]!.AsArray();
         Assert.Equal(Friction.Labels, labels.Select(l => l!["name"]!.GetValue<string>()));
         Assert.StartsWith("a step where", labels.Single(l => l!["name"]!.GetValue<string>() == "fell-back")!["describes"]!.GetValue<string>());
-        Assert.Equal("friction/3", file["schema"]!.GetValue<string>());
+        Assert.Equal("friction/4", file["schema"]!.GetValue<string>());
         Assert.False(SurfaceOf(file)["worked"]!.GetValue<bool>());
         Assert.Equal(1, SurfaceOf(file)["surface_calls_failed"]!.GetValue<int>());
     }

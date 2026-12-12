@@ -76,8 +76,8 @@ sealed class Surface
 /// </summary>
 static class Friction
 {
-    /// <summary>friction/3 (2026-11-28): the attempt block names its `configuration` and `stage`, and the stage's `place` in the try, where it said `variant`, `task` and `stage`. friction/2 (2026-11-23, check-evidence.md C5.1): labels as objects with their sentence, `rule` and `because` on each evidence item, `flagged_steps`.</summary>
-    public const string Schema = "friction/3";
+    /// <summary>friction/4 (2026-12-12): `summary.flagged_steps` counts the steps inside a rule's point only; a reader's points are in `points` and `by_label` as before and counted in `reader.points` and `reader.steps`, never in the measure. A file with no reader reads as it did. friction/3 (2026-11-28): the attempt block names its `configuration` and `stage`, and the stage's `place` in the try, where it said `variant`, `task` and `stage`. friction/2 (2026-11-23, check-evidence.md C5.1): labels as objects with their sentence, `rule` and `because` on each evidence item, `flagged_steps`.</summary>
+    public const string Schema = "friction/4";
     /// <summary>The rules' own version, apart from auspex's: a file says which rules made it. 0.10 renamed every label so each reads bare.</summary>
     public const string RulesVersion = "0.10";
 
@@ -527,7 +527,7 @@ static class Friction
             if (points.Count(p => p["label"]!.GetValue<string>() == label) is > 0 and var count) byLabel[label] = count;
         var summary = new JsonObject
         {
-            // flagged_steps: the steps inside any point, each once, whatever the label: friction's one measure (C5.3).
+            // flagged_steps: the steps inside any of the rules' points, each once, whatever the label: friction's one measure (C5.3).
             ["steps"] = steps.Count, ["calls"] = steps.Sum(s => s.Calls.Count), ["flagged_steps"] = flagged.Count, ["points"] = points.Count, ["by_label"] = byLabel,
         };
         if (!d.Declared) return summary;

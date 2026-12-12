@@ -85,6 +85,8 @@ public class CrawlTests
         Assert.Contains("Why it is checked: the task is only done when its tests pass", page);
         Assert.Contains("<span class=\"small dim mono\">exams/sample/checks/acceptance.sh</span>", page);
         Assert.Contains("appearance=\"outlined\" href=\"#s3\"", page);
+        // A step offers its own link: its id, which opens the page on that step.
+        Assert.Contains("<a class=\"mono\" href=\"#s3\"", page);
         Assert.Contains("<span class=\"small dim mono\">README.md</span>", page);
         Assert.Contains("1 flagged step", page);
         // Graded before auspex recorded roles: the page says so, and guesses none.

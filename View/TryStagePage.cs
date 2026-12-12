@@ -81,7 +81,7 @@ static class TryStagePage
         }
         page.Append($"{(stages.Count > 0 ? "</div>" : "")}<div class=\"cols\"><aside style=\"display:flex;flex-direction:column;gap:32px\">");
         if (orphaned) page.Append("<div class=\"said soft\">The exam no longer asks this stage in this configuration. The attempt is kept and is in no number; it counts again if the stage comes back as it was.</div>");
-        Checks(page, checks, ids, a.Status == "completed", orphaned);
+        Checks(page, a.Exam, checks, ids, a.Status == "completed", orphaned);
         Friction(page, friction, points, ids);
         page.Append("</aside>");
 
@@ -117,7 +117,7 @@ static class TryStagePage
     };
 
     /// <summary>The verdicts by role, as graded: held or did not hold where there is a preferred answer, yes or no for an observation; and the steps each points at.</summary>
-    static void Checks(StringBuilder page, List<Check> checks, List<string> ids, bool completed, bool orphaned = false)
+    static void Checks(StringBuilder page, string exam, List<Check> checks, List<string> ids, bool completed, bool orphaned = false)
     {
         page.Append("<div class=\"blk blk-top\" aria-label=\"Checks\"><h2>Checks</h2>");
         // A stage that did not complete has nothing to grade, so nothing is asked for.
@@ -140,7 +140,7 @@ static class TryStagePage
                 };
                 page.Append($"<div class=\"ck\" id=\"check-{E(c.Name)}\"><span class=\"{cls} strong\">{E(word)}</span><span class=\"stack\">")
                     .Append($"<span class=\"mono\"{(c.Describes is { } d ? $" title=\"{E(d)}\"" : "")}>{E(c.Name)}</span><span class=\"small soft\">{E(c.Reason)}</span>")
-                    .Append(c.Why is { } why ? $"<span class=\"small dim\">Why it is checked: {E(why)}</span>" : "")
+                    .Append(c.Why is { } why ? $"<span class=\"small dim\">Why it is checked: {P.Analysis.Inline(exam, why)}</span>" : "")
                     .Append(c.Script is { } script ? $"<span class=\"small dim mono\">{E(script)}</span>" : "")
                     .Append(Pills(c.Steps, ids)).Append(c.Files.Count > 0 ? $"<span class=\"small dim mono\">{E(string.Join(" ", c.Files))}</span>" : "").Append("</span></div>");
             }
@@ -210,7 +210,7 @@ static class TryStagePage
             string ResultOf(JsonObject call) => results.FirstOrDefault(r => Bank.Str(r["source_call_id"]) == Bank.Str(call["tool_call_id"])) is { } r ? Content(r["content"]) : "";
 
             // Folded, a step is who spoke and its first line or command with the first line of what came back; open, the whole of each.
-            page.Append($"<wa-details class=\"step{(labels.Count > 0 ? " step-fr" : "")}\" id=\"s{E(id)}\" appearance=\"plain\"><div slot=\"summary\" class=\"step-sum\"><span class=\"mono dim\">{E(id)}</span>")
+            page.Append($"<wa-details class=\"step{(labels.Count > 0 ? " step-fr" : "")}\" id=\"s{E(id)}\" appearance=\"plain\"><div slot=\"summary\" class=\"step-sum\"><a class=\"mono\" href=\"#s{U(id)}\" title=\"Link to step {E(id)}: opens this page on it\">{E(id)}</a>")
                 .Append($"<div style=\"display:flex;flex-direction:column;gap:6px;min-width:0\"><span class=\"who\">{E(who)}</span>");
             if (calls.Count == 0) page.Append($"<div class=\"out out-say\">{E(FirstLine(message))}</div>");
             else page.Append($"<div class=\"cmd\">{E(FirstLine(Gist(calls[0])))}</div><div class=\"out\">{E(FirstLine(ResultOf(calls[0])))}</div>");

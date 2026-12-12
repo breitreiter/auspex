@@ -25,6 +25,22 @@ public class PracticeTests
         return Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys, uncommitted, practice: true);
     }
 
+    // The field report of 2026-12-10, item 12: the first transcript showed what no check did, and nothing said to read it.
+    [Fact]
+    public void APracticeRun_PrintsWhatEachStageEndedWith_AndSaysToReadItFirst()
+    {
+        using var repo = Smoke(tries: 2);
+        var id = Practise(repo, A);
+        var said = new StringWriter();
+        Verbs.ReadFirst(repo.Root, repo.LoadExam("smoke"), id!, said);
+        var text = said.ToString();
+        Assert.Contains($"{A}/1 plain: 0 tool calls, ended ok. Its last message:", text);
+        Assert.Matches(@"Its last message:\r?\n    \S", text);
+        Assert.Contains("  the whole stage: bank", text);
+        Assert.Contains("Read a practice try before making the counted ones", text);
+        Assert.DoesNotContain($"{B}/1", text);
+    }
+
     [Fact]
     public void APracticeTry_MakesOneTryOfEachConfiguration_WhateverTheExamWants_AndFillsNoGap()
     {

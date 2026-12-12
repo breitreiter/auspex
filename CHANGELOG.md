@@ -8,6 +8,29 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
+- **A reader's points are no longer counted (`friction/4`).** Breaking
+  for a file a reader added points to: `summary.flagged_steps` is the
+  steps inside the rules' points only, and the reader's own count is
+  `reader.points` and `reader.steps`. Until now `friction --reader`
+  summed its points into flagged steps, so a comparison of Tries a
+  reader had read with Tries it had not, or Tries read by two readers,
+  mixed two measures and said nothing. A reader's points are places to
+  look. A `friction/3` file is still read: one with no reader reads the
+  same, and one with a reader's points is counted by the rules' points
+  alone, with nothing to run again.
+- **A Check's `why` is Markdown, and its links are viewer addresses.**
+  A Check added after reading a Try links to the step where the
+  behaviour was seen, in the form an Analysis cites in. The viewer
+  renders the links, and `grade` says when one leads nowhere (no such
+  Try, Stage or step here, or a quoted link text the step does not
+  hold). No field was added.
+
+- **`run --practice` prints what each Stage ended with**: its tool
+  calls, how it ended, the agent's last message (twelve lines of it)
+  and where the Stage is, and says to read a Practice Try before making
+  the counted ones.
+- **A step on the transcript page links to itself.** Its id is a link
+  that opens the page on that step, to copy or send.
 - **Breaking: `answer/4` and `configurations/4`.** Three words changed
   in the files `compare`, `coverage` and `report` write; nothing else
   about them did.

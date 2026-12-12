@@ -260,7 +260,9 @@ static class FrictionReader
             .Concat(read.Select(r => (r.First, Kind: 1, Rank: r.Label, r.Point)))
             .OrderBy(x => x.First).ThenBy(x => x.Kind).ThenBy(x => x.Rank).Select(x => x.Point).ToList();
         var ids = steps.Select(s => s.Id).ToList();
-        var flagged = new HashSet<string>();
+        // A reader's points are places to look and never counted (friction/4): flagged steps are the rules' alone, so
+        // a comparison reads one measure whether a reader read a try or not, and whichever reader it was.
+        HashSet<string> flagged = [], led = [];
         var byLabel = new JsonObject();
         for (var n = 0; n < merged.Count; n++)
         {
@@ -268,7 +270,7 @@ static class FrictionReader
             p["id"] = $"p{n + 1}";
             file["points"]!.AsArray().Add(p);
             int a = ids.IndexOf(p["steps"]![0]!.GetValue<string>()), b = ids.IndexOf(p["steps"]![1]!.GetValue<string>());
-            flagged.UnionWith(ids.Skip(a).Take(b - a + 1));
+            (Friction.String(p["source"]!["kind"]) == "model" ? led : flagged).UnionWith(ids.Skip(a).Take(b - a + 1));
             var label = p["label"]!.GetValue<string>();
             byLabel[label] = (byLabel[label]?.GetValue<int>() ?? 0) + 1;
         }
@@ -276,7 +278,7 @@ static class FrictionReader
         summary["points"] = merged.Count;
         summary["flagged_steps"] = flagged.Count;
         summary["by_label"] = byLabel;
-        file["reader"] = new JsonObject { ["model"] = model, ["prompt"] = PromptHash, ["labels"] = Friction.LabelObjects(LabelDefs.Select(l => (l.Name, l.Describes))) };
+        file["reader"] = new JsonObject { ["model"] = model, ["prompt"] = PromptHash, ["points"] = read.Count, ["steps"] = led.Count, ["labels"] = Friction.LabelObjects(LabelDefs.Select(l => (l.Name, l.Describes))) };
         return (answers.Count, kept, dropped, null);
     }
 }

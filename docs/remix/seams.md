@@ -28,7 +28,7 @@ every stage that applies in it. Each stage of the try is an attempt, at
 | `checks.json` | the verdicts of the last grade on this machine, which no report reads, by check name: `result` (`pass`, `fail`, `error`, `needs-judge`, `outdated`, `not-applicable`), `reason`, `describes`, `why`, `script`, `role`, and on a model check `by` (the judge that decided: `judge`, `kind`, `model`, `endpoint` as written) | described |
 | `grades/<standard>.json` | the same verdicts kept under the standard they were graded with, and what the report and the viewer read (the one under the standard as it is now; the file is named by the first 16 hex digits of its hash): `standard`, `exam_hash`, `graded`, `checks` | described |
 | `verdicts/` | a model check's request, responses and votes | the contents are described; the file names are internal |
-| `friction.json` | where the attempt paid a cost the stage did not ask for: `schema`, `attempt`, `points` (each with a checked quote), `summary` | **named**, `friction/3` |
+| `friction.json` | where the attempt paid a cost the stage did not ask for: `schema`, `attempt`, `points` (each with a checked quote), `summary` | **named**, `friction/4` |
 | `program.nb`, `program.jsonl` | the program nb was given, as resolved and as compiled | described |
 | `reward.json`, `verifier/`, `agent/` | what Harbor's verifier and agent wrote, on an attempt made through Harbor | Harbor's |
 

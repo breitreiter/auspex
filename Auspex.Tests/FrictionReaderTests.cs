@@ -91,7 +91,9 @@ public class FrictionReaderTests : IDisposable
         Assert.Equal(0.01, repair["cost_usd"]!.GetValue<double>());
         Assert.Equal("grep -rn \"tokeniser\" vendor/", points[1]!["evidence"]![0]!["quote"]!.GetValue<string>());
         Assert.Equal(2, file["summary"]!["points"]!.GetValue<int>());
-        Assert.Equal(2, file["summary"]!["flagged_steps"]!.GetValue<int>());
+        // A reader's points are places to look: none is a flagged step, which is the rules' count and what a comparison reads.
+        Assert.Equal(0, file["summary"]!["flagged_steps"]!.GetValue<int>());
+        Assert.Equal((2, 2), (file["reader"]!["points"]!.GetValue<int>(), file["reader"]!["steps"]!.GetValue<int>()));
         Assert.Equal("claude-haiku", file["reader"]!["model"]!.GetValue<string>());
         // The model is asked in the measured prompt's names; the file has the names that read bare, with their sentences.
         Assert.Equal("fixes the typo the test caught", repair["evidence"]![0]!["because"]!.GetValue<string>());
