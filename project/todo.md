@@ -171,15 +171,15 @@ mostly prose, cheap).
   files; corrected
 - [ ] "What a cold agent tripped on in the getting-started guide".
   Done 2026-12-12: a shell function in place of the alias; the viewer's
-  token and `--port`. Left, each a decision or code: what an agent with
-  no person does when `setup` refuses (name the fallback, or let setup
-  skip every job with no terminal); `setup --check` exiting 1 after a
-  run made from the example files; steps 2 and 3 never walked cold
+  token and `--port`; `setup` with no terminal skips every job and asks
+  for no key (the user's choice of the two); `setup --check` passes a
+  machine set up by hand. Left: steps 2 and 3 never walked cold
 - [x] "The skill does not teach the loop of trying a change"; Checks
   written from the instructions at planning ("Reading the tries…")
   (2026-12-12: Part 3 of `skills/auspex-exam`, and a paragraph in Part
-  1). Left from that entry: whether the skills are installed for the
-  sessions that work on Auspex. Measuring the guidance is pinned in
+  1). The skills are linked into this account's `~/.claude/skills`
+  (2026-12-12), so every session here has them as they are in the
+  checkout. Measuring the guidance is pinned in
   "An Exam on writing Exams, built fresh"
 - [x] "Tuning Checks after the Tries are made" (last section), built
   2026-12-12: `auspex check <exam> <check>` (`check/1`,
@@ -202,8 +202,13 @@ mostly prose, cheap).
   makes the extra Tries, does not add Tries until a comparison is
   confirmed, rerun for one confirming result, or search the Checks for
   one that came out. Documentation only, no mechanism
-- [ ] "Better names for Predictions"; "A dialog that rewrites an Exam's
-  prose" (waits on chunk 2's rewording)
+- [x] "Better names for Predictions" (2026-12-12): the seven shipped
+  notes reworded to finish "I predict that…", holding only what their
+  changes already say; file names kept, since the Analysis cites them.
+  `docs/configuration.md` and the skill already said what a note holds
+- [ ] "A dialog that rewrites an Exam's prose": chunk 2's rewording is
+  done, so nothing blocks it. It starts by hand on `camunda-skills`
+  with the user, so it needs a session with them
 - [ ] "Setup has no place for a gateway"; "`auspex init`"
 - [x] "Docs or memory": the three things to tell an author
   (2026-12-12, Part 1 of `skills/auspex-exam`: the control first, an

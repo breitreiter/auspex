@@ -22,9 +22,13 @@ Follow these rules through every step of this page.
   file (`~/.config/auspex/env`, or `%LOCALAPPDATA%\auspex\env` on
   Windows), outside the repository. Do not open that file. Config files
   under `exams/` refer to keys as `${VAR}` and must stay that way.
-- **`auspex setup` belongs to the user.** It is interactive, asks for keys
-  at a hidden prompt, and exits with code 2 when there is no terminal. Ask
-  the user to run it in their own terminal and say which choices to make.
+- **A key belongs to the user, and so does `auspex setup` whenever it
+  asks for one.** In a terminal it is interactive and takes keys at a
+  hidden prompt: ask the user to run it there and say which choices to
+  make. Run with no terminal, as an agent runs it, it asks for nothing:
+  it writes this machine's files where they are missing, marks every job
+  not yet answered as skipped for now, and exits 0. That is enough for
+  step 1.
 - **Read the state with `auspex setup --check`.** It prints one plain line
   per provider and per job and never shows a key. A line that starts with
   `problem:` says what to fix, and the exit code is then 1. The models each
@@ -88,7 +92,7 @@ agent's shell.
 
 ## 1. The playground, with no model and no key
 
-Who: you run `auspex setup`. You or your agent run the rest.
+Who: you or your agent. No key is involved yet.
 
 The playground's repository is a small TypeScript CLI, and two of its
 checks build it and run its tests on your machine when you grade, with
@@ -96,7 +100,7 @@ checks build it and run its tests on your machine when you grade, with
 you usually do (your distribution's `nodejs` if it is 22 or later, or nvm).
 
 ```bash
-auspex setup                   # you, in a terminal: choose "Skip for now" at every job
+auspex setup                   # in a terminal: choose "Skip for now" at every job. Run by an agent, it skips them itself
 auspex run playground          # makes its tries; run again, it has nothing to do
 auspex grade playground
 auspex report playground       # then open reports/playground/explore/summary.md

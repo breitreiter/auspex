@@ -1,6 +1,6 @@
 {
   "configuration": "restructure",
-  "note": "The docs restructured: a quickstart per language, with the Python one left on the retired /v1 endpoint in kilograms.",
+  "note": "With a quickstart per language, the Python one left on the retired /v1 endpoint in kilograms, the agent ends on the current endpoint less often, holds fewer Checks and takes more flagged steps.",
   "changes": [
     {
       "check": "current-endpoint",

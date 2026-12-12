@@ -2,7 +2,7 @@
   "configuration": "qwen-revised",
   "scenario": "bikekitchen",
   "against": "qwen",
-  "note": "The revised skill on the local model, on the bikekitchen project.",
+  "note": "On the bikekitchen project, the local model given the revised skill holds more of the correctness Checks than it does with the pinned skill.",
   "changes": [
     {
       "metric": "held",

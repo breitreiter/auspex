@@ -2,7 +2,7 @@
   "configuration": "sonnet-revised",
   "scenario": "toolshed",
   "against": "sonnet",
-  "note": "The revised skill, on the toolshed project.",
+  "note": "On the toolshed project, an agent given the revised skill holds more of the correctness Checks than one given the pinned skill.",
   "changes": [
     {
       "metric": "held",

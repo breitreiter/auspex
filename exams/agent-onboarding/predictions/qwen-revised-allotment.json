@@ -2,7 +2,7 @@
   "configuration": "qwen-revised",
   "scenario": "allotment",
   "against": "qwen",
-  "note": "The revised skill on the local model, on the allotment project.",
+  "note": "On the allotment project, the local model given the revised skill holds more of the correctness Checks than it does with the pinned skill.",
   "changes": [
     {
       "metric": "held",

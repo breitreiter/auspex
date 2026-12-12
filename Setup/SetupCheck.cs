@@ -18,9 +18,19 @@ static class SetupCheck
         var state = SetupState.Load(examsDir);
         if (state is null)
         {
+            // A machine set up by hand, from the example files, works: that setup was not run is said, and is a problem only when its files are missing too.
             output.WriteLine($"setup: not run ({Shown(SetupState.PathIn(examsDir))} does not exist)");
-            output.WriteLine("problem: auspex setup has not been run here; ask the user to run `auspex setup` at a terminal");
-            return 1;
+            var byHand = new[] { Layout.AuspexConfigFile, SetupFiles.NbFile }.Select(f => Path.Combine(examsDir, f)).ToList();
+            if (byHand.FirstOrDefault(f => !File.Exists(f)) is { } lacking)
+            {
+                output.WriteLine($"problem: {Shown(lacking)} does not exist; run `auspex setup`, which writes this machine's files (with no terminal it asks for no key and skips every job)");
+                return 1;
+            }
+            output.WriteLine($"config: {string.Join(", ", byHand.Select(Shown))}, written by hand; setup knows no provider and no key here");
+            output.WriteLine(NbLine(root, examsDir, problems));
+            foreach (var problem in problems) output.WriteLine($"problem: {problem}");
+            if (problems.Count == 0) output.WriteLine("missing: nothing the playground needs; for a provider's key, ask the user to run `auspex setup` at a terminal");
+            return problems.Count == 0 ? 0 : 1;
         }
 
         var configPath = Path.Combine(examsDir, Layout.AuspexConfigFile);

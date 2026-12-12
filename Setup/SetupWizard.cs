@@ -25,11 +25,7 @@ static partial class SetupWizard
     public static async Task<int> RunAsync(string root)
     {
         if (Console.IsInputRedirected || Console.IsOutputRedirected || !AnsiConsole.Profile.Capabilities.Interactive)
-        {
-            Console.Error.WriteLine("auspex setup asks for API keys, so it needs a person at a terminal.");
-            Console.Error.WriteLine("Ask the user to run `auspex setup` themselves. To see what is already set up, run `auspex setup --check`.");
-            return 2;
-        }
+            return Unattended(root, Console.Out);
         var w = new Session(Path.Combine(root, Layout.ExamsDir), EnvFile.DefaultPath());
         var first = SetupState.Load(w.ExamsDir) is null;
         w.State = SetupState.Load(w.ExamsDir) ?? SetupState.Empty();
@@ -72,6 +68,33 @@ static partial class SetupWizard
             w.State.Save(w.ExamsDir);
         }
         Summary(w);
+        return 0;
+    }
+
+    /// <summary>
+    /// Setup with no person at a terminal (an agent, a pipe): everything setup does that needs no key. The machine's
+    /// files are written where they are missing, every job not yet answered is recorded as skipped for now, and no
+    /// key is asked for or read, since a key goes from a person to the env file and never through an agent. Plain
+    /// lines, exit 0: the playground runs after this. Until 2026-12-12 it refused with exit 2, and an agent on its
+    /// own got past it by copying the example files, which it learned from `run`'s error.
+    /// </summary>
+    internal static int Unattended(string root, TextWriter output)
+    {
+        var w = new Session(Path.Combine(root, Layout.ExamsDir), EnvFile.DefaultPath());
+        w.State = SetupState.Load(w.ExamsDir) ?? SetupState.Empty();
+        Prepare(w);
+        var skipped = SetupState.JobOrder.Where(j => w.State.Job(j.Id) is null).Select(j => j.Id).ToList();
+        foreach (var id in skipped) w.State.Jobs[id] = new SetupJob(SetupJob.Later);
+        if (skipped.Count > 0 || !File.Exists(SetupState.PathIn(w.ExamsDir)))
+        {
+            w.State.Save(w.ExamsDir);
+            w.Wrote(SetupState.PathIn(w.ExamsDir), skipped.Count > 0 ? $"skipped for now: {string.Join(", ", skipped)}" : "as it was");
+        }
+        output.WriteLine("auspex setup: no terminal here, so no key was asked for and every job not yet answered is skipped for now.");
+        foreach (var (path, what) in w.Written) output.WriteLine($"wrote {path}: {string.Join(", ", what)}");
+        if (w.Written.Count == 0) output.WriteLine("nothing to write: this machine's files are already here.");
+        output.WriteLine("ready: `auspex run playground` needs no model and no key.");
+        output.WriteLine("A key is typed by a person: ask the user to run `auspex setup` at a terminal when an exam needs a provider. `auspex setup --check` says what is set up.");
         return 0;
     }
 

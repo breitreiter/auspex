@@ -203,7 +203,43 @@ public class SetupFilesTests : IDisposable
     {
         var (exit, output) = await Check();
         Assert.Equal(1, exit);
-        Assert.Contains("problem: auspex setup has not been run here", output);
+        Assert.Contains("problem: exams/auspex.json does not exist; run `auspex setup`".Replace('/', Path.DirectorySeparatorChar), output.Replace(root + Path.DirectorySeparatorChar, ""));
+    }
+
+    [Fact]
+    public async Task Check_OnAMachineSetUpByHand_IsNoProblem()
+    {
+        Directory.CreateDirectory(exams);
+        File.WriteAllText(Path.Combine(exams, "auspex.json"), new JsonObject { ["nb"] = new JsonObject { ["path"] = TestRepo.NbPath } }.ToJsonString());
+        File.WriteAllText(Path.Combine(exams, "nb.json"), "{}");
+        var (exit, output) = await Check();
+        Assert.Equal(0, exit);
+        Assert.Contains("written by hand; setup knows no provider and no key here", output);
+        Assert.DoesNotContain("problem:", output);
+    }
+
+    [Fact]
+    public async Task Setup_WithNoTerminal_WritesTheMachinesFiles_SkipsEveryJob_AndAsksForNoKey()
+    {
+        var said = new StringWriter();
+        Assert.Equal(0, SetupWizard.Unattended(root, said));
+
+        Assert.True(File.Exists(Path.Combine(exams, "auspex.json")) && File.Exists(Path.Combine(exams, "nb.json")) && File.Exists(Path.Combine(exams, ".gitignore")));
+        var state = SetupState.Load(exams)!;
+        Assert.Empty(state.Providers);
+        Assert.All(SetupState.JobOrder, j => Assert.Equal(SetupJob.Later, state.Job(j.Id)!.State));
+        Assert.Contains("no key was asked for", said.ToString());
+        Assert.Contains("ready: `auspex run playground` needs no model and no key.", said.ToString());
+        var (_, check) = await Check();
+        Assert.Contains("job nb: later", check);
+
+        // Run again, or after a person answered a job: nothing a person chose is touched.
+        state.Jobs["sandbox"] = new SetupJob(SetupJob.Set, Where: "local");
+        state.Save(exams);
+        said = new StringWriter();
+        Assert.Equal(0, SetupWizard.Unattended(root, said));
+        Assert.Contains("nothing to write", said.ToString());
+        Assert.Equal(SetupJob.Set, SetupState.Load(exams)!.Job("sandbox")!.State);
     }
 
     [Fact]

@@ -34,8 +34,9 @@ free shakedown, then the paid run they agree to).
   each key could reach are in `exams/setup.json`. Neither holds a key.
 - **Never handle a key.** Not in a command, a file or a message. When an
   exam needs a provider or a job that is not set up, ask the user to run
-  `auspex setup` themselves; it refuses to run without a terminal, on
-  purpose. Config files hold `${VAR}` only.
+  `auspex setup` themselves, in a terminal. Run by you it asks for no
+  key: it only writes the machine's files where they are missing and
+  skips every job. Config files hold `${VAR}` only.
 
 ## Part 1: plan
 

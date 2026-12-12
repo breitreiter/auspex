@@ -8,6 +8,12 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
+- **`auspex setup` with no terminal no longer refuses.** It writes this
+  machine's files where they are missing, records every job not yet
+  answered as skipped for now, asks for no key and exits 0 (it was exit
+  2), so an agent on its own reaches the playground. `setup --check` on a
+  machine set up by hand, with no `setup.json`, says so and is a problem
+  only when the config files are missing too.
 - **`auspex check <exam> <check>` tries one Check over Tries already
   made and grades nothing.** The Check is the one in `exam.json` as it
   is on disk. It lists the Attempts its `why` links to first, then every

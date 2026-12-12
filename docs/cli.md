@@ -10,7 +10,7 @@ exam as it stood, gitignored) and `reports/` (derived, written by
 ## Every command
 
 ```bash
-auspex setup                 # providers and keys, one job at a time (interactive)
+auspex setup                 # providers and keys, one job at a time (interactive); with no terminal it writes this machine's files, skips every job and asks for no key
 auspex setup --check         # what is set up, in plain lines for you or your coding agent; --probe repeats each key check
 auspex list [exam]           # validate; the exam's scenarios, its configurations with what each says and the labels they carry, and each one's current tries against those wanted
 auspex list --label kind=bugfix   # only the exams carrying that label

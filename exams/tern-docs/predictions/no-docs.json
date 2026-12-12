@@ -1,6 +1,6 @@
 {
   "configuration": "no-docs",
-  "note": "No documentation at all: the control.",
+  "note": "With no documentation at all, the agent passes the acceptance tests less often and makes more tool calls.",
   "changes": [
     {
       "check": "acceptance",
