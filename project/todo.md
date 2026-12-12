@@ -9,6 +9,58 @@ created: 2026-09-17
 Small things worth doing that are not worth a plan. An entry here is a
 reminder with enough context to start from, not a design.
 
+## What is next, in three cuts (the user, 2026-12-12)
+
+The chunks below are still the map. This is the order. The first cut is
+to be tied up by the end of Sunday 2026-12-13, with time left over to
+run the demo Exams again and publish them; if it lands early, pick at
+the second.
+
+**This weekend, before more Exams run.**
+- [x] the review of `auspex check`, record scripts and the compressed
+  setup by a second reader, and its fixes (2026-12-12)
+- [x] issue 24 fixed (2026-12-12); the issue is still to close on
+  GitHub, its comment shown to the user first
+- [ ] the user types one key into `auspex setup` at a real terminal
+  (`auspex setup <NAME>`, Enter alone to skip): the hidden prompt has
+  only been driven through a pty
+- [ ] friction retired into Checks (`plans/friction-to-checks.md`,
+  another session's): the user's one open answer, then its step 1. It
+  changes what every comparison counts, so it lands before new Tries.
+  Then the Try's row in `compare` (chunk 5)
+- [ ] steps 2 and 4 of `docs/agent.md` walked cold by an agent, both
+  rewritten on 2026-12-12
+- [ ] "A bare gateway hostname does not resolve for a musl agent";
+  "Drop the pasta AppArmor workaround" (chunk 9)
+- [ ] buffer: `tern-docs` and `agent-onboarding` run again and
+  published, which needs the first item of the next cut
+
+**Prepped, to jump on when it gets real.** Someone asks to see a
+report, and the answer cannot be "in a week".
+- [ ] both public Exams publish cleanly (chunk 8, first entry:
+  `agent-onboarding`'s Tries that match nothing, the unbuilt
+  Configurations, the Predictions under an earlier standard);
+  `deploy.sh --root`; one redeploy of the hosted viewer
+- [ ] a walk of the public site before each publish ("A Playwright
+  walk"). Headless Chrome over an export reads every page from its
+  file, which is most of it
+- [ ] "Share by link": the key and its docs
+- [ ] the runs that wait only on an agreed spend: Codex on
+  `agent-onboarding`, Sonnet on `nb-changes`, Laguna on imp
+
+**Deferred until there is time to plan.**
+- the viewer's layouts (chunk 7: Configurations across Scenarios, the
+  Stages and Configurations sections, how roles are explained, the
+  every-pair page, the sign-in and key pages)
+- "Keep the model's endpoint and key out of the agent's reach"; #9
+- a follow-up turn for a vendor's agent; #8
+- a showcase in place of `tern-docs`; "An Exam on writing Exams, built
+  fresh"; "A dialog that rewrites an Exam's prose"; "An agent told to
+  get out"; "Does a pinned vendor agent change behaviour at the same
+  version?"
+- shipping (chunk 11): CI, a dotnet tool, the README; `auspex init`
+- the judge entries that wait on a spend (chunk 3)
+
 ## The queue (grouped 2026-12-10)
 
 Every open issue and every entry below, sorted into chunks to take one
@@ -188,9 +240,13 @@ mostly prose, cheap).
   Check reads the record or the world, and only a Check on the record
   is tuned afterwards, so a script says `"reads": "record"` and runs on
   the host; a world script is for requirements known before any Try and
-  keeps Harbor's regrade. Not done: run on a real Bank (only the tests'
-  scripted ones), and the viewer shows neither `evidence/` nor which
-  kind a Check is
+  keeps Harbor's regrade. Run on the real Bank from a scratch root
+  (a Python record script over 72 Stages of `tern-docs` in 1.7 s,
+  nothing written). Reviewed by a second reader the same day: a record
+  script now lives under `record/`, which no verifier is compiled with.
+  Not done: the viewer shows neither `evidence/` nor which kind a Check
+  is; `check` marks a judge's verdict file `applied` though no grade
+  holds it; a record script is handed a secret parameter's value
 - [x] the skill's lifecycle for a struggle nobody coded for
   (2026-12-12: "A struggle no Check asks about" in `skills/auspex-exam`,
   "What you saw that no Check asks about" in `skills/auspex-analysis`).

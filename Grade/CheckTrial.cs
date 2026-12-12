@@ -32,12 +32,14 @@ static class CheckTrial
         if (!exam.CheckNames.Contains(check))
             throw new AuspexException($"exam '{exam.Id}' has no check '{check}' ({string.Join(", ", exam.CheckNames)})");
         if (tries?.FirstOrDefault(t => attempts.All(a => a.Try != t)) is { } unknown)
-            throw new AuspexException($"--try {unknown}: no current or practice try of exam '{exam.Id}' has that id; `auspex list {exam.Id}` and the viewer name them");
+            throw new AuspexException($"--try {unknown}: not a current or practice try of exam '{exam.Id}' among those asked for. A stale try is not read, and --configuration, --label and --scenario narrow what is; `auspex list {exam.Id}` and the viewer name the tries");
         var points = linked ? Linked(exam, check) : null;
         if (points is { Count: 0 }) throw new AuspexException($"--linked: the why of check '{check}' links to no try (a step is /{exam.Id}/try/<id>/<stage>#s<step>)");
         return attempts.Where(a => (tries is null || tries.Contains(a.Try)) && (points is null || IsLinked(points, a))
             && Runner.ReadStatus(a.Dir(root)) == AttemptStatus.Completed
-            && exam.ChecksFor(exam.StageOf(a.Stage)).TryGetValue(check, out var def) && Standard.Applies(exam, def, a.Configuration)).ToList();
+            && exam.ChecksFor(exam.StageOf(a.Stage)).TryGetValue(check, out var def) && Standard.Applies(exam, def, a.Configuration)
+            // As `grade` has it: a check of nb's own behaviour is not asked of a vendor's agent.
+            && !(Checks.NbOnly(def.Spec) && exam.Assistants.First(v => v.Id == a.Configuration).IsVendor)).ToList();
     }
 
     /// <summary>The tries, and stages of them, the check's `why` links to: where its author saw what it asks about.</summary>
@@ -46,7 +48,8 @@ static class CheckTrial
 
     static bool IsLinked(List<AnalysisAddress> points, BankAttempt a) => points.Any(p => p.Try == a.Try && (p.Stage is null || p.Stage == a.Stage));
 
-    public static CheckTrialAnswer Try(string root, Exam exam, string check, List<BankAttempt> asked, JudgeClient? judges, TextWriter log)
+    /// <param name="narrowed">Whether the attempts were narrowed on purpose (--try, --linked, a configuration): a linked try left out is then no news.</param>
+    public static CheckTrialAnswer Try(string root, Exam exam, string check, List<BankAttempt> asked, JudgeClient? judges, TextWriter log, bool narrowed = false)
     {
         var points = Linked(exam, check);
         var rows = new List<CheckTrialRow>();
@@ -75,8 +78,8 @@ static class CheckTrial
             notes.Add($"{check} is a script that needs the workspace, so through Harbor only Harbor's verifier can answer it: not run here for {Count(notRun.Count, "stage")} of {Count(notRun.Select(r => r.Try).Distinct().Count(), "try", "tries")}. "
                 + (regrade > 0 ? $"`auspex grade {exam.Id}` grades {Count(regrade, "try", "tries")} again there, from what each kept, at about 30 seconds a stage. " : $"It is as those tries met it, so their verdicts on file stand ({OnFile(notRun)}). ")
                 + $"A check that only reads what the try kept (the trajectory, the diff, a service's evidence) says `\"reads\": \"{Checks.Record}\"` and is asked here in seconds");
-        if (points.FirstOrDefault(p => asked.All(a => a.Try != p.Try)) is { } elsewhere)
-            notes.Add($"its why links to try {elsewhere.Try}, which is not among the tries asked");
+        if (!narrowed && points.Select(p => p.Try!).Distinct().Where(t => asked.All(a => a.Try != t)).ToList() is { Count: > 0 } elsewhere)
+            notes.Add($"its why links to {(elsewhere.Count == 1 ? "a try" : "tries")} the check was not asked of ({string.Join(", ", elsewhere)}): stale, not in this bank, or of a stage that does not carry it");
         var verdicts = rows.Where(r => r.Verdict is not null).GroupBy(r => r.Verdict!).ToDictionary(g => g.Key, g => g.Count());
         return new(Schema, exam.Id, check, exam.RoleOf(check), kind ?? "built_in", verdicts, rows.Count(r => r.Verdict is not null && r.OnFile is not null && r.OnFile != r.Verdict), notRun.Count, regrade, rows, notes);
     }

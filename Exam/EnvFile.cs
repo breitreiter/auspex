@@ -57,7 +57,7 @@ static class EnvFile
         return vars;
     }
 
-    /// <summary>Sets each of the file's variables that the environment does not already hold; returns the names set. A missing file sets nothing.</summary>
+    /// <summary>Sets each of the file's variables that the environment does not already hold a value for (one exported empty holds none); returns the names set. A missing file sets nothing.</summary>
     public static List<string> Load(string path)
     {
         if (!File.Exists(path)) return [];
@@ -65,7 +65,7 @@ static class EnvFile
         var set = new List<string>();
         foreach (var (name, value) in Parse(path))
         {
-            if (Environment.GetEnvironmentVariable(name) is not null) continue;
+            if (Environment.GetEnvironmentVariable(name) is { Length: > 0 }) continue;
             Environment.SetEnvironmentVariable(name, value);
             set.Add(name);
         }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI providers: where to get a key · auspex</title>
-<meta name="description" content="Where to get an API key for each AI provider auspex setup offers, and what to know before you use it.">
+<meta name="description" content="Where to get an API key for each AI provider, and what to know before you use it.">
 <!--
   docs/agent.md links here. auspex setup linked to https://auspex.bot/providers.html#<kind> until
   it stopped holding a list of providers (2026-12-12). An anchor, once released, is permanent: never remove
@@ -31,7 +31,7 @@
 <article class="md">
 
 <h1>AI providers: where to get a key</h1>
-<p><code>auspex setup</code> links to this page when it asks for a key. Each
+<p>Auspex's guide links here from the step where you get a key. Each
 section says where the provider issues keys and what to know before you use
 one. Setup keeps the key in a file in your user profile, never in your
 repository, and checks it by listing the models it can reach, which costs
@@ -88,7 +88,7 @@ nothing.</p>
   <ul>
     <li>For llama-server, Ollama, LM Studio, vLLM, Groq, a gateway of your own, or anything else that speaks OpenAI's chat completions.</li>
     <li>The key, if the server needs one, comes from the server's own documentation; many local servers need none.</li>
-    <li>Setup takes only the name and the key. Ask your coding agent to fill in the rest of the entry in <code>exams/nb.json</code> (the endpoint, the context size, any headers) from the server's documentation; <code>auspex setup --check</code> reports the entry as incomplete until it has an endpoint.</li>
+    <li>Your coding agent writes the entry in <code>exams/nb.json</code> (the endpoint, the context size, any headers) from the server's documentation, with the key as <code>${NAME}</code>; <code>auspex setup</code> then asks you for it.</li>
   </ul>
 </section>
 
@@ -96,7 +96,7 @@ nothing.</p>
   <h2>Azure OpenAI</h2>
   <ul>
     <li>Get a key: in the <a href="https://portal.azure.com/">Azure portal</a>, open your Azure OpenAI resource, then <em>Keys and Endpoint</em>. The endpoint is the resource URL shown there.</li>
-    <li>Setup also asks for the deployment name: the name you gave the deployment, not the model's name.</li>
+    <li>The entry your coding agent writes also names the deployment: the name you gave the deployment, not the model's name.</li>
     <li>Azure does not list deployments with a key, so setup cannot check the key; the first run of an exam on it is the check.</li>
   </ul>
 </section>
@@ -105,7 +105,7 @@ nothing.</p>
   <h2>Azure AI Foundry</h2>
   <ul>
     <li>Get a key: in the <a href="https://ai.azure.com/">Azure AI Foundry portal</a>, open your project, then <em>Keys and Endpoint</em>.</li>
-    <li>Setup also asks for the model as deployed in the project.</li>
+    <li>The entry your coding agent writes also names the model as deployed in the project.</li>
     <li>As with Azure OpenAI, setup cannot check the key; the first run of an exam on it is the check.</li>
   </ul>
 </section>

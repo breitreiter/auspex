@@ -164,7 +164,11 @@ static class HarborCompile
         CopyTree(fixture.Dir, Path.Combine(tests, "fixture"), [Path.GetFullPath(fixture.SourceDir ?? Path.Combine(fixture.Dir, "repo"))]);
         // A Markdown file at the top of an exam or a fixture is for people (a README, the plan an agent wrote): no check is held to one, so none is there to read.
         foreach (var top in new[] { "exam", "fixture" })
+        {
             foreach (var prose in Directory.GetFiles(Path.Combine(tests, top), "*.md")) File.Delete(prose);
+            // record/ is the host's: no verifier runs what is in it, so none holds it.
+            if (Path.Combine(tests, top, Layout.RecordDir) is var record && Directory.Exists(record)) Directory.Delete(record, recursive: true);
+        }
         File.WriteAllText(Path.Combine(tests, "env.sh"), VerifierEnv(exam, assistant.Id!, task));
         var test = Path.Combine(tests, "test.sh");
         File.WriteAllText(test, TestScript(exam, task));
@@ -693,9 +697,6 @@ static class HarborCompile
             ? Path.Combine(fixture.Dir, path["/tests/fixture/".Length..]) : Path.Combine(exam.Dir, path["/tests/exam/".Length..])).Replace('\\', '/');
         var scripts = then.Concat(now).Select(l => Regex.Match(l, @"^check '[^']*' '(/tests/(?:exam|fixture)/[^']*)'$")).Where(m => m.Success)
             .Select(m => FromVerifier(m.Groups[1].Value)).ToHashSet();
-        // A script that reads the record is in no test.sh, and is as much its own check's business.
-        scripts.UnionWith(exam.Stages.SelectMany(s => exam.ChecksFor(s).Values).Where(k => Checks.OfRecord(k.Spec))
-            .Select(k => Path.GetRelativePath(root, Path.Combine(k.Dir, k.Spec["script"]!.GetValue<string>())).Replace('\\', '/')));
 
         var outdated = new Dictionary<string, string>();
         foreach (var name in names)
@@ -725,17 +726,24 @@ static class HarborCompile
     /// </summary>
     static bool ForPeople(string relative) => !relative.Contains('/') && relative.EndsWith(".md", StringComparison.Ordinal);
 
+    /// <summary>
+    /// A file under record/ at the top of an exam's or a fixture's directory is the host's: a script that reads only what a
+    /// try kept, or something such a script reads. None is compiled into a task and none outdates a verdict, which is what
+    /// lets one be written, changed, renamed or deleted after the tries are made.
+    /// </summary>
+    static bool ForHost(string relative) => relative.StartsWith(Layout.RecordDir + "/", StringComparison.Ordinal);
+
     /// <summary>What auspex reads from an exam directory itself; a script sees its checks and expected values through the environment, and the rest is in the task's hash.</summary>
     static bool ExamDefinition(string relative) =>
         relative is Layout.ExamFile or Layout.CombinationsFile or Layout.BuiltFile or Layout.RetiredFile or Layout.KeptFile or Layout.AnalysisFile or Layout.AnalysisStampFile
-        || ForPeople(relative)
+        || ForPeople(relative) || ForHost(relative)
         || relative.StartsWith(Layout.PredictionsDir + "/", StringComparison.Ordinal) && relative.EndsWith(".json", StringComparison.Ordinal);
 
     /// <summary>What auspex reads from a fixture directory itself, and its source, which reaches the verifier as the image's commit and not as a file under tests/.</summary>
     static Func<string, bool> FixtureDefinition(Fixture fixture)
     {
         var source = Path.GetRelativePath(fixture.Dir, fixture.SourceDir ?? Path.Combine(fixture.Dir, "repo")).Replace('\\', '/') + "/";
-        return relative => relative is Layout.FixtureFile || ForPeople(relative) || relative.StartsWith(source, StringComparison.Ordinal);
+        return relative => relative is Layout.FixtureFile || ForPeople(relative) || ForHost(relative) || relative.StartsWith(source, StringComparison.Ordinal);
     }
 
     /// <summary>The files that differ between a compiled copy and the directory it was copied from, by content, added or removed, as paths from the repository root.</summary>

@@ -63,6 +63,19 @@ public class PracticeTests
         Assert.Equal([2, 3], made.Where(a => a.Configuration == A).Select(a => a.TryNumber).Distinct().Order());
     }
 
+    // Issue 24: `grade` looked the configuration up and ended on an unhandled exception.
+    [Fact]
+    public void APracticeTryOfAConfigurationTakenOut_IsOrphaned_AndGradeGoesOn()
+    {
+        using var repo = Smoke(tries: 1);
+        Practise(repo, B);
+        repo.EditJson("smoke/exam.json", e => e["configurations"]!.AsObject().Remove(B));
+        var selection = Bank.Select(repo.Root, repo.LoadExam("smoke"));
+        Assert.Empty(selection.Practice);
+        Assert.Equal(4, selection.Orphaned.Count);
+        Assert.Equal(0, Verbs.Grade(repo.Root, "smoke"));
+    }
+
     [Fact]
     public void APracticeTry_IsGraded_AndTheReportsNumbersAreTheSameWithAndWithoutIt()
     {

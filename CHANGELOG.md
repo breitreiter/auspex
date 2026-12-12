@@ -8,6 +8,12 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
+- **Fixed: `grade` no longer ends on an exception when the Bank holds a
+  Practice Try of a Configuration since taken out of the Exam** (issue
+  24). Its Attempts are orphaned: kept, said, and read by nothing.
+- **The env file no longer loses to a variable exported empty.** A
+  value in `~/.config/auspex/env` is used when the environment holds
+  the name with nothing in it.
 - **`auspex setup` is no longer a wizard.** Breaking for anyone who
   scripted around it. It reads `exams/auspex.json` and `exams/nb.json`,
   asks for each `${VAR}` they name that nothing sets (a key at a prompt
@@ -16,7 +22,9 @@ formats or the vocabulary; a patch bump does not.
   itself is written by you or your coding agent, never by setup, which
   only writes a first copy of each file where there is none. With no
   terminal it asks nothing, says what is not set and exits 0 (it was
-  exit 2). Gone: the provider menu and its catalogue, the jobs,
+  exit 2). Every variable is asked for unseen and never printed, an
+  address as well as a key; a key written into the config itself is a
+  `problem:` in `setup --check`. Gone: the provider menu and its catalogue, the jobs,
   `exams/setup.json` and `exams/sandbox-plan.md` (files left on a
   machine are read by nothing and can be deleted). A gateway is now an
   address and a variable like any other.
@@ -38,7 +46,9 @@ formats or the vocabulary; a patch bump does not.
   Harbor too, with `AUSPEX_TRAJECTORY` (new, for every script),
   `AUSPEX_DIFF` and `AUSPEX_EVIDENCE_<SERVICE>`, and no workspace. It is
   compiled into no verifier, is never `outdated` and never needs a
-  regrade, so it can be written after the Tries are made. Nothing
+  regrade, so it can be written after the Tries are made. It is kept
+  under `record/` in the Exam's or the Fixture's directory (refused
+  elsewhere), and nothing under `record/` outdates a verdict. Nothing
   changes for a script without the field. Adding the field to a Check
   changes the standard, as any change to a Check does.
 - **What a service handed the Checks is kept in the Attempt**

@@ -27,7 +27,10 @@ Follow these rules through every step of this page.
   `exams/auspex.json`, with its key written as `${SOME_NAME}`
   (`docs/configuration.md` has the fields). `auspex setup` then reads
   those two files, asks the user for each variable that nothing sets, at
-  a prompt that shows nothing, keeps it in their env file and tries it.
+  a prompt that shows nothing (an address as well as a key: every
+  variable is treated as a secret), keeps it in their env file and tries
+  it. Never write a key itself into a config file: `setup --check` calls
+  that a problem.
   Ask the user to run it in their own terminal. Run by you, with no
   terminal, it asks for nothing and says what is not set.
 - **Read the state with `auspex setup --check`.** It prints one plain line
@@ -108,7 +111,7 @@ auspex grade playground
 auspex report playground       # then open reports/playground/explore/summary.md
 ```
 
-Skipping every job still writes the config the playground runs on. Its one
+`auspex setup` writes the config the playground runs on. Its one
 configuration is nb on the Mock provider, which answers from a script in
 the prompt, so nothing leaves your machine. This is the loop once (run,
 grade, report), with a report to read before you measure anything.
@@ -146,7 +149,7 @@ your agent run the rest.
    reaches, which costs nothing.
 
 ```bash
-auspex setup --check                 # agent: confirm "key GEMINI_API_KEY: set (env file)" and no problem: line
+auspex setup --check                 # agent: confirm "variable GEMINI_API_KEY: set (env file)" and no problem: line
 auspex run readme-answers            # if it stops part way, run it again
 auspex grade readme-answers
 auspex report readme-answers         # then open reports/readme-answers/explore/summary.md

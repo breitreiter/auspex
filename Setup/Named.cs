@@ -4,17 +4,21 @@ using System.Text.RegularExpressions;
 
 namespace Auspex;
 
-/// <summary>A variable this machine's config names as <c>${NAME}</c>, with every place that names it. Secret when any of those is a key's field: it is then asked for unseen.</summary>
-record NamedVariable(string Name, bool Secret, List<string> Where);
+/// <summary>
+/// A variable this machine's config names as <c>${NAME}</c>, with every place that names it. Every one is treated as a
+/// secret: asked for unseen and never printed. Telling a key from an address by the field's name was tried for a day
+/// and guessed wrong where it mattered (a token in a header, a key in a URL's path).
+/// </summary>
+record NamedVariable(string Name, List<string> Where);
 
 /// <summary>
 /// A place in the config that a key can be tried at, by asking for its model list: an nb provider, a vendor agent's
 /// endpoint, a judge. <see cref="Dialect"/> is how (<see cref="KeyCheck"/>), null where nothing lists models with a
 /// key alone; <see cref="Endpoint"/> and <see cref="Key"/> are as written, <c>${VAR}</c> and all.
 /// </summary>
-record KeyPlace(string Label, string? Dialect, string? Endpoint, string? Key, string? WhyNot = null)
+record KeyPlace(string Label, string? Dialect, string? Endpoint, string? Key, string? WhyNot = null, Dictionary<string, string>? Headers = null)
 {
-    public IEnumerable<string> Variables => Named.In(Endpoint).Concat(Named.In(Key)).Distinct();
+    public IEnumerable<string> Variables => Named.In(Endpoint).Concat(Named.In(Key)).Concat((Headers ?? []).Values.SelectMany(Named.In)).Distinct();
 }
 
 /// <summary>
@@ -72,9 +76,9 @@ static partial class Named
                 case JsonValue v when v.TryGetValue<string>(out var text):
                     foreach (var name in In(text))
                     {
-                        var (where, secret) = ($"{file} {path}", IsSecret(field));
-                        if (found.FindIndex(f => f.Name == name) is >= 0 and var at) found[at] = found[at] with { Secret = found[at].Secret || secret, Where = [.. found[at].Where, where] };
-                        else found.Add(new(name, secret, [where]));
+                        var where = $"{file} {path}";
+                        if (found.FindIndex(f => f.Name == name) is >= 0 and var at) found[at] = found[at] with { Where = [.. found[at].Where, where] };
+                        else found.Add(new(name, [where]));
                     }
                     break;
             }
@@ -82,8 +86,6 @@ static partial class Named
         foreach (var path in new[] { ConfigFile(examsDir), NbFile(examsDir) }) Walk(Read(path), SetupCheck.Shown(path), "", "");
         return found;
     }
-
-    static bool IsSecret(string field) => field.Replace("_", "").ToLowerInvariant() is var f && (f.Contains("key") || f.Contains("token") || f.Contains("secret") || f.Contains("password"));
 
     /// <summary>Every place a key can be tried: nb's providers that are not Mock, each vendor agent's endpoint, each judge.</summary>
     public static List<KeyPlace> Places(string examsDir)
@@ -94,16 +96,18 @@ static partial class Named
         foreach (var entry in (Read(NbFile(examsDir))?["ChatProviders"] as JsonArray ?? []).OfType<JsonObject>())
         {
             var (name, provider, endpoint, key) = (Text(entry["Name"]) ?? "?", Text(entry["Provider"]) ?? Text(entry["Name"]), Text(entry["Endpoint"]), Text(entry["ApiKey"]));
-            if (provider == "Mock" || (endpoint is null && key is null)) continue;
+            var headers = (entry["Headers"] as JsonObject ?? []).Where(h => Text(h.Value) is not null).ToDictionary(h => h.Key, h => Text(h.Value)!);
+            // nb reads a provider's type without regard to case.
+            if (string.Equals(provider, "Mock", StringComparison.OrdinalIgnoreCase) || (endpoint is null && key is null && headers.Count == 0)) continue;
             var label = $"{nbFile} provider \"{name}\"";
-            places.Add(provider switch
+            places.Add((provider ?? "").ToLowerInvariant() switch
             {
-                "Gemini" => new(label, KeyCheck.Gemini, endpoint, key),
-                "Anthropic" => new(label, KeyCheck.Anthropic, endpoint, key),
-                "OpenAI" => new(label, KeyCheck.OpenAI, endpoint, key),
-                "LocalLlm" when endpoint is null => new(label, null, null, key, "it has no Endpoint yet"),
-                "LocalLlm" => new(label, KeyCheck.DialectAt(endpoint), endpoint, key),
-                _ => new(label, null, endpoint, key, $"nb's {provider} lists no models with a key alone"),
+                "gemini" => new(label, KeyCheck.Gemini, endpoint, key, Headers: headers),
+                "anthropic" => new(label, KeyCheck.Anthropic, endpoint, key, Headers: headers),
+                "openai" => new(label, KeyCheck.OpenAI, endpoint, key, Headers: headers),
+                "localllm" when endpoint is null => new(label, null, null, key, "it has no Endpoint yet", headers),
+                "localllm" => new(label, KeyCheck.Compatible, endpoint, key, Headers: headers),
+                _ => new(label, null, endpoint, key, $"nb's {provider} lists no models with a key alone", headers),
             });
         }
         var config = Read(ConfigFile(examsDir));
@@ -113,30 +117,46 @@ static partial class Named
             var label = $"{configFile} agents.{agent}";
             var (endpoint, key) = (Text(node?["base_url"]), Text(node?["api_key"]));
             places.Add(endpoint is null ? new(label, null, null, key, "it has no base_url")
-                : agent == Assistant.ClaudeCode ? new(label, KeyCheck.Anthropic, endpoint, key) : new(label, KeyCheck.DialectAt(endpoint), endpoint, key));
+                : agent == Assistant.ClaudeCode ? new(label, KeyCheck.Anthropic, endpoint, key) : new(label, KeyCheck.Compatible, endpoint, key));
         }
         foreach (var (judge, node) in config?["judges"] as JsonObject ?? [])
         {
             var label = $"{configFile} judges.{judge}";
             var (endpoint, key) = (Text(node?["endpoint"]), Text(node?["api_key"]));
-            places.Add(Text(node?["kind"]) == JudgeDef.Chat && endpoint is not null ? new(label, KeyCheck.DialectAt(endpoint), endpoint, key)
+            places.Add(Text(node?["kind"]) == JudgeDef.Chat && endpoint is not null ? new(label, KeyCheck.Compatible, endpoint, key)
                 : new(label, null, endpoint, key, endpoint is null ? "it has no endpoint" : "a decisions endpoint lists no models"));
         }
         return places;
     }
 
-    /// <summary>Try one place: its model list, asked with its key. Not tried when it has no way to, or a variable it names is set nowhere.</summary>
+    /// <summary>The places whose key is written into the config itself and not named as a variable: what the design forbids, since a coding agent reads these files.</summary>
+    public static List<string> LiteralKeys(string examsDir) =>
+        Places(examsDir).Where(p => p.Key is { Length: > 0 } key && !In(key).Any()).Select(p => p.Label).ToList();
+
+    /// <summary>
+    /// Try one place: its model list, asked with its key and its own headers. Not tried when it has no way to, or a
+    /// variable it names is set nowhere. Every variable's value is handed over as a secret, and so is the host of an
+    /// endpoint a variable makes up, so none can come back in what is said.
+    /// </summary>
     public static async Task<KeyCheckResult> Try(KeyPlace place, HttpClient? http = null)
     {
         if (place.Dialect is null) return KeyCheckResult.NotAvailable(place.WhyNot ?? "nothing to ask");
         if (place.Variables.FirstOrDefault(v => !IsSet(v)) is { } unset) return KeyCheckResult.NotAvailable($"{unset} is not set");
-        return await KeyCheck.RunAsync(place.Dialect, Resolved(place.Key), Resolved(place.Endpoint), http);
+        var endpoint = Resolved(place.Endpoint);
+        var secrets = place.Variables.Select(v => Environment.GetEnvironmentVariable(v)!).ToList();
+        if (In(place.Endpoint).Any() && Uri.TryCreate(endpoint, UriKind.Absolute, out var address)) secrets.Add(address.Host);
+        // An OpenAI-dialect endpoint is OpenRouter's by where it is, which is known only once its variables are.
+        var dialect = place.Dialect == KeyCheck.Compatible && endpoint is not null ? KeyCheck.DialectAt(endpoint) : place.Dialect;
+        return await KeyCheck.RunAsync(dialect, Resolved(place.Key), endpoint, http, secrets: secrets, headers: (place.Headers ?? []).ToDictionary(h => h.Key, h => Resolved(h.Value)!));
     }
 
-    /// <summary>How a try came out, in one line that never holds a key: the models on success, the provider's words on a refusal.</summary>
+    /// <summary>
+    /// How a try came out, in one line that never holds a value: the models on success, the provider's words on a
+    /// refusal. An OpenAI-dialect server "answered", since one that lists its models to anyone proves no key.
+    /// </summary>
     public static string Said(KeyPlace place, KeyCheckResult result, int show = 0) => result.Status switch
     {
-        KeyCheckStatus.Ok => $"{place.Label}: ok, {result.Models.Count} model{(result.Models.Count == 1 ? "" : "s")}"
+        KeyCheckStatus.Ok => $"{place.Label}: {(place.Dialect == KeyCheck.Compatible ? "answered" : "ok")}, {result.Models.Count} model{(result.Models.Count == 1 ? "" : "s")}"
             + (show > 0 && result.Models.Count > 0 ? $": {string.Join(", ", result.Models.Take(show))}{(result.Models.Count > show ? $", and {result.Models.Count - show} more" : "")}" : ""),
         KeyCheckStatus.Failed => $"{place.Label}: {result.Reading} ({result.Words})",
         _ => $"{place.Label}: not tried, {result.Reading}",

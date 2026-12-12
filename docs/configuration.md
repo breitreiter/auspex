@@ -738,15 +738,20 @@ reworded and asked again of Tries already made, as often as you like.
 A script can say the same of itself:
 
 ```json
-{ "resent-a-refused-call": { "script": "checks/resent.py", "reads": "record",
+{ "resent-a-refused-call": { "script": "record/resent.py", "reads": "record",
     "description": "no call the tool refused was sent again unchanged" } }
 ```
 
-Such a script runs on your machine over the Attempt's files, for a Try
-through Harbor as for a bare one. It is given `AUSPEX_TRAJECTORY`,
+Such a script is kept under `record/` in the Exam's directory (or the
+Fixture's), with anything it reads beside it. Nothing under `record/`
+is compiled into a verifier, so adding, changing or deleting a file
+there outdates no verdict. It runs on your machine over the Attempt's
+files, for a Try through Harbor as for a bare one. It is given `AUSPEX_TRAJECTORY`,
 `AUSPEX_DIFF`, `AUSPEX_EXPECT` and `AUSPEX_EVIDENCE_<SERVICE>`, and no
-workspace: `AUSPEX_WORK` is empty. It is never `outdated` and never
-needs Harbor.
+workspace: `AUSPEX_WORK` is empty, and so is `AUSPEX_TRANSCRIPT` where
+the Try has no log of nb's own. On a chained Exam `AUSPEX_DIFF` is the
+workspace's whole change so far, not that Stage's alone. It is never
+`outdated` and never needs Harbor.
 
 **The world** is the workspace itself, in the Fixture's image beside
 its services: a build, the acceptance tests, a call to a sandbox API. A

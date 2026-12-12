@@ -389,7 +389,7 @@ What it costs depends on what the Check reads
 `--json` answers as `check/1`: `kind` (`built_in`, `model`,
 `script_record`, `script_world`), `role`, `verdicts` (a count by
 verdict), `differ`, `not_run`, `regrade`, `notes`, and `attempts`, each
-with `try`, `configuration`, `scenario`, `stage`, `try_number`,
+with `try`, `configuration`, `scenario` (where the Exam has several), `stage`, `try_number`,
 `practice`, `linked`, `verdict` (null where not run), `reason`,
 `on_file` and `address`. Exit 0 with an answer; 1 when there is none to
 give (no such Check, no such Try, nothing to ask it of).

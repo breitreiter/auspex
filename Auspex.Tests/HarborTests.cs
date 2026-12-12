@@ -787,11 +787,16 @@ public class HarborTests
             """;
         var checks = GradeAgentAttempt(_ => { }, afterwards: repo =>
         {
-            repo.WriteScript("harbor-unit/checks/edited.sh", Script);
-            repo.EditJson("harbor-unit/exam.json", e => e["grading"]!["checks"]!["edited"] = JsonNode.Parse("{\"script\": \"checks/edited.sh\", \"reads\": \"record\", \"description\": \"the agent edited the parser\"}"));
+            repo.WriteScript("harbor-unit/record/edited.sh", Script);
+            repo.EditJson("harbor-unit/exam.json", e => e["grading"]!["checks"]!["edited"] = JsonNode.Parse("{\"script\": \"record/edited.sh\", \"reads\": \"record\", \"description\": \"the agent edited the parser\"}"));
             var exam = repo.LoadExam("harbor-unit");
             HarborCompile.Task(Path.Combine(repo.Root, "task-now"), exam, exam.Assistants[0], exam.Stages[0], new AgentRoute(BaseUrl, "k"));
+            // Something the script reads sits beside it, and neither is in the task: no verifier runs them.
+            repo.Write("harbor-unit/record/patterns.txt", "Statement.cs\n");
+            HarborCompile.Task(Path.Combine(repo.Root, "task-now"), exam, exam.Assistants[0], exam.Stages[0], new AgentRoute(BaseUrl, "k"));
             Assert.All(Directory.GetFiles(Path.Combine(repo.Root, "task-now"), "test.sh", SearchOption.AllDirectories), f => Assert.DoesNotContain("edited", File.ReadAllText(f)));
+            Assert.Empty(Directory.GetFiles(Path.Combine(repo.Root, "task-now"), "edited.sh", SearchOption.AllDirectories));
+            Assert.Empty(Directory.GetFiles(Path.Combine(repo.Root, "task-now"), "patterns.txt", SearchOption.AllDirectories));
         });
         // Written after the try was made, and answered from what the try kept; no check beside it is outdated by its script.
         Assert.Equal((Verdict.Pass, "edited Statement.cs"), (checks["edited"].Result, checks["edited"].Reason));
@@ -801,9 +806,13 @@ public class HarborTests
         // A check that was the verifier's when the try was made, and reads the record now, is asked here too.
         checks = GradeAgentAttempt(_ => { }, afterwards: repo =>
         {
-            File.WriteAllText(Path.Combine(repo.Root, "fixtures/ledger/checks/builds.sh"), "#!/bin/bash\necho \"read from the record\"; exit 1\n");
+            Directory.CreateDirectory(Path.Combine(repo.Root, "fixtures/ledger/record"));
+            File.Move(Path.Combine(repo.Root, "fixtures/ledger/checks/builds.sh"), Path.Combine(repo.Root, "fixtures/ledger/record/builds.sh"));
+            File.WriteAllText(Path.Combine(repo.Root, "fixtures/ledger/record/builds.sh"), "#!/bin/bash\necho \"read from the record\"; exit 1\n");
+            File.SetUnixFileMode(Path.Combine(repo.Root, "fixtures/ledger/record/builds.sh"), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             var fixture = Path.Combine(repo.Root, "fixtures/ledger/fixture.json");
             var json = JsonNode.Parse(File.ReadAllText(fixture))!.AsObject();
+            json["checks"]!["builds"]!["script"] = "record/builds.sh";
             json["checks"]!["builds"]!["reads"] = "record";
             File.WriteAllText(fixture, json.ToJsonString());
         });

@@ -283,7 +283,9 @@ no axes and no values, and nothing is live.
   never on the host, and see no transcript. What the agent did to a
   fixture's service reaches them only as the fixture's `image.collect`
   hands it over (`AUSPEX_EVIDENCE_<SERVICE>`).
-- **A script that only reads what the Try kept says `"reads": "record"`.**
+- **A script that only reads what the Try kept says `"reads": "record"`
+  and lives under `record/`** in the Exam's directory, with anything it
+  reads beside it; nothing there is compiled into a verifier.
   It then runs on the host over the Attempt's files, through Harbor too:
   `AUSPEX_TRAJECTORY` (the ATIF trajectory, whatever agent made it),
   `AUSPEX_DIFF`, `AUSPEX_EVIDENCE_<SERVICE>`, and no workspace. It can be
@@ -427,8 +429,8 @@ steps, in order:
 2. **Make it a Check, as an observation** (in no role's list), the same
    session where you can. A built-in before a script: `tool_args` with a
    `kind`, a `pattern` and the call's own `result` asks most of them.
-   Where a built-in cannot say it, a script over the trajectory with
-   `"reads": "record"`. Never a script that needs the workspace: the
+   Where a built-in cannot say it, a script over the trajectory, under
+   `record/` with `"reads": "record"`. Never a script that needs the workspace: the
    Tries are made. Its `why` says where it was seen, as a link:
    `"why": "Added after [five resends](/<id>/try/<try>/<stage>#s41)."`
 3. **`auspex check <id> <check>`** asks it of every Try already made and

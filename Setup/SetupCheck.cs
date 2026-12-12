@@ -21,19 +21,20 @@ static class SetupCheck
         output.WriteLine(NbLine(examsDir, problems));
         output.WriteLine(SandboxLine(examsDir));
 
-        var inFile = EnvFile.Names(envPath);
         foreach (var v in Named.Variables(examsDir))
         {
-            output.WriteLine($"{(v.Secret ? "key" : "variable")} {v.Name}: {KeySource(v.Name, inFile) ?? "not set"}; named in {string.Join("; ", v.Where)}");
-            if (!Named.IsSet(v.Name)) problems.Add($"{v.Name} is not set (not in the environment or {envPath}); ask the user to run `auspex setup` at a terminal, which asks for it{(v.Secret ? " unseen" : "")}");
+            output.WriteLine($"variable {v.Name}: {KeySource(v.Name, envPath) ?? "not set"}; named in {string.Join("; ", v.Where)}");
+            if (!Named.IsSet(v.Name)) problems.Add($"{v.Name} is not set (not in the environment or {envPath}); ask the user to run `auspex setup` at a terminal, which asks for it unseen");
         }
+        foreach (var place in Named.LiteralKeys(examsDir))
+            problems.Add($"{place} holds its key as written, where a coding agent can read it: write it as ${{SOME_NAME}} and ask the user to run `auspex setup`");
         foreach (var place in Named.Places(examsDir))
         {
             if (!probe) { output.WriteLine($"uses a key: {place.Label}{(place.Dialect is null ? $" (cannot be tried: {place.WhyNot})" : "")}"); continue; }
             var result = await Named.Try(place, http);
             output.WriteLine($"tried {Named.Said(place, result, show: 60)}");
             // A refused key is to fix. Anything else (a model not loaded, a server that lists no models this way) is said on the line above and is not setup's to judge.
-            if (result is { Status: KeyCheckStatus.Failed, Reading: KeyCheck.Refused }) problems.Add($"{place.Label}: {result.Reading}; ask the user to run `auspex setup {string.Join(" ", Named.In(place.Key))}`");
+            if (result is { Status: KeyCheckStatus.Failed, Reading: KeyCheck.Refused }) problems.Add($"{place.Label}: {result.Reading}; {(Named.In(place.Key).ToList() is { Count: > 0 } names ? $"ask the user to run `auspex setup {string.Join(" ", names)}`" : "it names no variable for its key (api_key, as ${NAME})")}");
         }
 
         foreach (var problem in problems) output.WriteLine($"problem: {problem}");
@@ -42,8 +43,13 @@ static class SetupCheck
     }
 
     /// <summary>Where a variable is set: the env file or the environment (which wins). Never its value.</summary>
-    public static string? KeySource(string env, HashSet<string> inFile) =>
-        inFile.Contains(env) ? "set (env file)" : Named.IsSet(env) ? "set (environment)" : null;
+    public static string? KeySource(string name, string envPath)
+    {
+        // The environment wins when both hold a value; one exported empty holds none.
+        if (Environment.GetEnvironmentVariable(name) is not { Length: > 0 } value) return null;
+        var inFile = File.Exists(envPath) ? EnvFile.Parse(envPath).Where(v => v.Name == name).Select(v => v.Value).LastOrDefault() : null;
+        return inFile is null ? "set (environment)" : inFile == value ? "set (env file)" : "set (environment, which overrides another value in the env file)";
+    }
 
     /// <summary>A repository path as the user would type it here: relative to the current directory, the platform's separators.</summary>
     public static string Shown(string path)

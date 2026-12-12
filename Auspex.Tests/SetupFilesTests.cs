@@ -71,12 +71,11 @@ public class SetupFilesTests : IDisposable
     }
 
     [Fact]
-    public void TheVariablesAConfigNames_AreFoundWithEveryPlace_AndAKeysFieldMakesOneSecret()
+    public void TheVariablesAConfigNames_AreFoundWithEveryPlace()
     {
         WriteConfig();
         var variables = Named.Variables(exams);
         Assert.Equal([GatewayVar, KeyVar], variables.Select(v => v.Name));
-        Assert.Equal([false, true], variables.Select(v => v.Secret));
         Assert.Equal(
         [
             $"{Shown("auspex.json")} agents.claude-code.api_key", $"{Shown("auspex.json")} judges.glm.api_key", $"{Shown("auspex.json")} judges.jev.api_key",
@@ -117,16 +116,16 @@ public class SetupFilesTests : IDisposable
     {
         WriteConfig();
         Environment.SetEnvironmentVariable(GatewayVar, "http://gateway.test");
-        var asked = new List<(string, bool)>();
+        var asked = new List<string>();
         var http = Gateway();
 
-        var said = await Run(v => { asked.Add((v.Name, v.Secret)); return "sk-secret-value-123"; }, http);
+        var said = await Run(v => { asked.Add(v.Name); return "sk-secret-value-123"; }, http);
 
-        Assert.Equal([(KeyVar, true)], asked);   // the gateway's address is set already
+        Assert.Equal([KeyVar], asked);   // the gateway's address is set already
         Assert.Contains((KeyVar, "sk-secret-value-123"), EnvFile.Parse(env));
         Assert.DoesNotContain("sk-secret-value-123", said);
         Assert.Contains($"{GatewayVar}: set (environment)", said);
-        Assert.Contains($"tried {Shown("nb.json")} provider \"local\": ok, 2 models", said);
+        Assert.Contains($"tried {Shown("nb.json")} provider \"local\": answered, 2 models", said);
         Assert.Contains($"tried {Shown("auspex.json")} agents.claude-code: ok, 2 models", said);
         Assert.Contains($"tried {Shown("auspex.json")} judges.jev: not tried, a decisions endpoint lists no models", said);
         Assert.Equal("sk-secret-value-123", http.Header(1, "x-api-key"));
@@ -134,7 +133,7 @@ public class SetupFilesTests : IDisposable
 
         // Set now, so a second run asks nothing; named on the command line, it is asked again and replaced.
         asked.Clear();
-        await Run(v => { asked.Add((v.Name, v.Secret)); return "x"; }, Gateway());
+        await Run(v => { asked.Add(v.Name); return "x"; }, Gateway());
         Assert.Empty(asked);
         await Run(_ => "sk-another-value-456", Gateway(), KeyVar);
         Assert.Contains((KeyVar, "sk-another-value-456"), EnvFile.Parse(env));
@@ -183,7 +182,7 @@ public class SetupFilesTests : IDisposable
         var (exit, output) = await Check();
         Assert.Equal(1, exit);
         Assert.Contains($"variable {GatewayVar}: set (environment); named in ", output);
-        Assert.Contains($"key {KeyVar}: not set; named in ", output);
+        Assert.Contains($"variable {KeyVar}: not set; named in ", output);
         Assert.Contains($"problem: {KeyVar} is not set", output);
         Assert.Contains($"uses a key: {Shown("auspex.json")} judges.jev (cannot be tried: a decisions endpoint lists no models)", output);
 
@@ -191,7 +190,7 @@ public class SetupFilesTests : IDisposable
         Environment.SetEnvironmentVariable(KeyVar, "sk-secret-value-123");
         (exit, output) = await Check();
         Assert.Equal(0, exit);
-        Assert.Contains($"key {KeyVar}: set (env file)", output);
+        Assert.Contains($"variable {KeyVar}: set (env file)", output);
         Assert.Contains("missing: nothing the config here names", output);
         Assert.DoesNotContain("sk-secret-value-123", output);
         Assert.DoesNotContain("gateway.test", output);
@@ -205,12 +204,93 @@ public class SetupFilesTests : IDisposable
         Environment.SetEnvironmentVariable(KeyVar, "sk-secret-value-123");
         var (exit, output) = await Check(probe: true, Gateway());
         Assert.Equal(0, exit);
-        Assert.Contains($"tried {Shown("auspex.json")} judges.glm: ok, 2 models: m1, m2", output);
+        Assert.Contains($"tried {Shown("auspex.json")} judges.glm: answered, 2 models: m1, m2", output);
 
         (exit, output) = await Check(probe: true, Gateway(HttpStatusCode.Unauthorized));
         Assert.Equal(1, exit);
         Assert.Contains($"problem: {Shown("auspex.json")} agents.claude-code: the key was refused; ask the user to run `auspex setup {KeyVar}`", output);
         Assert.DoesNotContain("sk-secret-value-123", output);
+    }
+
+    // The review of 2026-12-12: each of these showed a value, or crashed, or said the wrong thing.
+
+    [Fact]
+    public async Task ATokenInAHeader_IsAVariableLikeAnyOther_AndIsSentWhenThePlaceIsTried()
+    {
+        Directory.CreateDirectory(exams);
+        File.WriteAllText(Path.Combine(exams, "auspex.json"), new JsonObject { ["nb"] = new JsonObject { ["path"] = TestRepo.NbPath } }.ToJsonString());
+        File.WriteAllText(Path.Combine(exams, "nb.json"), new JsonObject
+        {
+            ["ChatProviders"] = new JsonArray(new JsonObject
+            {
+                ["Name"] = "gw", ["Provider"] = "localllm", ["Endpoint"] = "http://gateway.test/v1", ["MaxContextTokens"] = 1000,
+                ["Headers"] = new JsonObject { ["cf-aig-authorization"] = $"Bearer ${{{KeyVar}}}" },
+            }),
+        }.ToJsonString());
+        Assert.Equal([KeyVar], Named.Variables(exams).Select(v => v.Name));
+        var http = Gateway();
+        var said = await Run(_ => "tok-secret-value-789", http);
+        Assert.Contains($"tried {Shown("nb.json")} provider \"gw\": answered, 2 models", said);
+        Assert.Equal("Bearer tok-secret-value-789", http.Header(0, "cf-aig-authorization"));
+        Assert.DoesNotContain("tok-secret-value-789", said);
+    }
+
+    [Fact]
+    public async Task NoSecretComesBack_WhateverTheProviderEchoes_AndAnAddressThatCannotBeAskedIsSaid()
+    {
+        WriteConfig();
+        Environment.SetEnvironmentVariable(KeyVar, "sk-secret-value-123");
+        // The provider quotes the key far into a long body, across where the excerpt is cut, and the address too.
+        Environment.SetEnvironmentVariable(GatewayVar, "http://gateway.test");
+        var echo = new SetupTests.RoutedHttp(("/models", HttpStatusCode.Unauthorized, new string('x', 190) + " sk-secret-value-123 at http://gateway.test/openrouter/v1/models"));
+        var (_, output) = await Check(probe: true, echo);
+        Assert.DoesNotContain("sk-secret", output);
+        Assert.DoesNotContain("gateway.test", output);
+
+        // An address with no scheme is an answer, not a stack trace.
+        Environment.SetEnvironmentVariable(GatewayVar, "gateway.test:9");
+        (var exit, output) = await Check(probe: true, Gateway());
+        Assert.Contains("is not an address that can be asked", output);
+        Assert.DoesNotContain("gateway.test", output);
+        Assert.Equal(0, exit);   // not a refused key, so not a problem line
+    }
+
+    [Fact]
+    public async Task Check_SaysWhichValueIsUsed_WhenTheShellAndTheEnvFileDisagree_AndAnEmptyExportIsNotSet()
+    {
+        WriteConfig();
+        Environment.SetEnvironmentVariable(GatewayVar, "http://gateway.test");
+        EnvFile.Set(env, KeyVar, "sk-in-the-file-0001");
+        Environment.SetEnvironmentVariable(KeyVar, "sk-in-the-shell-0002");
+        Assert.Contains($"variable {KeyVar}: set (environment, which overrides another value in the env file)", (await Check()).Output);
+        Assert.Contains($"{KeyVar} is also exported in your shell", await Run(_ => "sk-typed-again-0003", Gateway(), KeyVar));
+
+        Environment.SetEnvironmentVariable(KeyVar, "");
+        var (exit, output) = await Check();
+        Assert.Contains($"variable {KeyVar}: not set", output);
+        Assert.Equal(1, exit);
+    }
+
+    [Fact]
+    public async Task Check_AKeyWrittenIntoTheConfig_IsAProblem()
+    {
+        WriteConfig();
+        Environment.SetEnvironmentVariable(GatewayVar, "http://gateway.test");
+        Environment.SetEnvironmentVariable(KeyVar, "sk-secret-value-123");
+        var file = Path.Combine(exams, "nb.json");
+        File.WriteAllText(file, File.ReadAllText(file).Replace($"${{{KeyVar}}}", "sk-written-in-the-file"));
+        var (exit, output) = await Check();
+        Assert.Equal(1, exit);
+        Assert.Contains($"problem: {Shown("nb.json")} provider \"local\" holds its key as written", output);
+        Assert.DoesNotContain("sk-written-in-the-file", output);
+    }
+
+    [Fact]
+    public async Task Setup_NamedWithNoTerminal_SaysItIsSetAndToBeAskedAgain()
+    {
+        WriteConfig();
+        Environment.SetEnvironmentVariable(KeyVar, "sk-secret-value-123");
+        Assert.Contains($"{KeyVar}: set (environment); to be asked for again", await Run(null, null, KeyVar));
     }
 
     [Fact]

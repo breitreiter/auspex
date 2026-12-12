@@ -78,14 +78,14 @@ public class CheckTrialTests
     {
         var (repo, _) = Graded();
         using var _r = repo;
-        repo.WriteScript("smoke/checks/wrote.sh", """
+        repo.WriteScript("smoke/record/wrote.sh", """
             #!/bin/bash
             [ -z "$AUSPEX_WORK" ] || { echo "was told a workspace: $AUSPEX_WORK"; exit 3; }
             [ -s "$AUSPEX_TRAJECTORY" ] || { echo "no trajectory"; exit 3; }
             grep -q made.txt "$AUSPEX_DIFF" && { echo "made.txt is in the diff"; exit 0; }
             echo "made.txt is not in the diff"; exit 1
             """);
-        repo.EditJson("smoke/exam.json", e => e["grading"]!["checks"]!["wrote"] = new JsonObject { ["script"] = "checks/wrote.sh", ["reads"] = "record", ["description"] = "the diff holds made.txt" });
+        repo.EditJson("smoke/exam.json", e => e["grading"]!["checks"]!["wrote"] = new JsonObject { ["script"] = "record/wrote.sh", ["reads"] = "record", ["description"] = "the diff holds made.txt" });
 
         var answer = Tried(repo, "wrote");
 
@@ -103,6 +103,10 @@ public class CheckTrialTests
         Assert.Contains(repo.Problems("smoke"), p => p.Message.Contains("only a script check says what it reads"));
         repo.EditJson("smoke/exam.json", e => e["grading"]!["checks"]!["ran-bash"]!["reads"] = "workspace");
         Assert.Contains(repo.Problems("smoke"), p => p.Message.Contains("\"record\" is the one thing a check can say it reads"));
+        // And it is kept under record/, which no verifier is compiled with.
+        repo.WriteScript("smoke/checks/elsewhere.sh", "#!/bin/bash\nexit 0\n");
+        repo.EditJson("smoke/exam.json", e => e["grading"]!["checks"]!["ran-bash"] = new JsonObject { ["script"] = "checks/elsewhere.sh", ["reads"] = "record", ["description"] = "d" });
+        Assert.Contains(repo.Problems("smoke"), p => p.Message.Contains("a script that reads the record is kept under record/ (\"record/elsewhere.sh\")"));
     }
 
     [Fact]
@@ -113,7 +117,7 @@ public class CheckTrialTests
         var exam = repo.LoadExam("smoke");
         var read = Bank.Select(repo.Root, exam).Read;
         Assert.StartsWith("exam 'smoke' has no check 'nope' (", Assert.Throws<AuspexException>(() => CheckTrial.Asked(repo.Root, exam, "nope", read, null, false)).Message);
-        Assert.StartsWith("--try 20260101-0000-none: no current or practice try", Assert.Throws<AuspexException>(() => CheckTrial.Asked(repo.Root, exam, "exit_ok", read, ["20260101-0000-none"], false)).Message);
+        Assert.StartsWith("--try 20260101-0000-none: not a current or practice try of exam 'smoke' among those asked for", Assert.Throws<AuspexException>(() => CheckTrial.Asked(repo.Root, exam, "exit_ok", read, ["20260101-0000-none"], false)).Message);
         Assert.StartsWith("--linked: the why of check 'exit_ok' links to no try", Assert.Throws<AuspexException>(() => CheckTrial.Asked(repo.Root, exam, "exit_ok", read, null, true)).Message);
     }
 }

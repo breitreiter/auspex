@@ -157,6 +157,14 @@ public class SetupTests
     }
 
     [Fact]
+    public async Task AVendorsEndpointGivenAsItsV1Url_IsAskedAtTheSamePlace()
+    {
+        var http = new RoutedHttp(("/v1/models", HttpStatusCode.OK, Captured("openai")));
+        await Check(KeyCheck.OpenAI, "sk-test", http, "https://api.openai.com/v1");
+        Assert.Equal("/v1/models", http.Requests[0].RequestUri!.AbsolutePath);
+    }
+
+    [Fact]
     public async Task AKeyQuotedInAnError_IsRedacted()
     {
         var http = new RoutedHttp(("/v1/models", HttpStatusCode.Unauthorized, """{"error":{"message":"Incorrect API key provided: sk-proj-abcdef123456"}}"""));

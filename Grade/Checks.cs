@@ -193,6 +193,8 @@ static class Checks
             yield return (Reads, $"\"{Record}\" is the one thing a check can say it reads: the trajectory, the diff and what a service handed over, with no workspace. Leave `reads` out for a script that needs the workspace");
         else if (spec.ContainsKey(Reads) && !spec.ContainsKey("script"))
             yield return (Reads, "only a script check says what it reads: a built-in or a model check reads the record always");
+        else if (OfRecord(spec) && spec["script"] is JsonValue sv && sv.TryGetValue<string>(out var kept) && !kept.Replace('\\', '/').StartsWith(Layout.RecordDir + "/", StringComparison.Ordinal))
+            yield return ("script", $"a script that reads the record is kept under {Layout.RecordDir}/ (\"{Layout.RecordDir}/{Path.GetFileName(kept)}\"), with anything it reads beside it: that directory is never compiled into a verifier, so changing what is in it outdates no verdict");
         if (description is null && spec.ContainsKey("script"))
             yield return (Description, "required for a script check: say in a sentence what the script tests, for the report's reader");
         foreach (var (key, value) in fields)
@@ -664,6 +666,8 @@ static class Checks
         if (record)
         {
             env["AUSPEX_WORK"] = env["AUSPEX_WORK_MOUNT"] = "";
+            // nb's own log is a bare try's; where there is none the variable is empty, never a path to nothing.
+            if (!File.Exists(env["AUSPEX_TRANSCRIPT"])) env["AUSPEX_TRANSCRIPT"] = "";
             foreach (var collect in attempt.Fixture?.Def.Image?.Collect ?? []) env[collect.Variable] = Ingest.EvidenceFile(attempt.AttemptDir, collect) ?? "";
         }
         var result = Subprocess.Run(path, [], attempt.AttemptDir, env);

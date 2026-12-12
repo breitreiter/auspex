@@ -77,8 +77,8 @@ Each stage's `checks.json` now holds the verdict:
   verifier when the Try is made, offline and with no transcript; one
   added or changed afterwards is graded again there by the next `grade`,
   from what the Try kept, at about half a minute a Stage. A script that
-  only reads what the Try kept says `"reads": "record"` and runs on your
-  machine instead, with `AUSPEX_TRAJECTORY` and `AUSPEX_DIFF` and no
+  only reads what the Try kept says `"reads": "record"`, lives under
+  `record/`, and runs on your machine instead, with `AUSPEX_TRAJECTORY` and `AUSPEX_DIFF` and no
   workspace, whenever you `grade` or `auspex check`. This recipe was run
   on the built-in harness with no container, where `grade` runs every
   script on your machine.

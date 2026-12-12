@@ -43,69 +43,91 @@ static class KeyCheck
     /// <summary>
     /// <paramref name="endpoint"/> is the entry's own: for an OpenAI-compatible place the <c>/v1</c> URL, and without
     /// it the check is not available; for a vendor's dialect the root, the vendor's own API when none is given.
+    /// <paramref name="secrets"/> is every value that must not be shown, the key among them: each is taken out of
+    /// whatever the provider or the network said, as it is and URL-encoded, before anything is cut or returned.
+    /// <paramref name="headers"/> are the entry's own, sent as they are. Whatever goes wrong is an answer, never an exception.
     /// </summary>
-    public static async Task<KeyCheckResult> RunAsync(string dialect, string? key, string? endpoint = null, HttpClient? http = null, CancellationToken ct = default)
+    public static async Task<KeyCheckResult> RunAsync(string dialect, string? key, string? endpoint = null, HttpClient? http = null, CancellationToken ct = default,
+        IReadOnlyCollection<string>? secrets = null, IReadOnlyDictionary<string, string>? headers = null)
     {
-        http ??= DefaultHttp;
+        var hidden = (secrets ?? []).Append(key ?? "").Where(s => s.Length >= 4).SelectMany(s => new[] { s, Uri.EscapeDataString(s) }).Distinct().OrderByDescending(s => s.Length).ToList();
+        string Clean(string? text) => Excerpt(hidden.Aggregate(text ?? "", (t, secret) => t.Replace(secret, "****")));
+        var result = await Ask(dialect, key, endpoint, http ?? DefaultHttp, headers ?? new Dictionary<string, string>(), ct);
+        return result.Status == KeyCheckStatus.Failed ? result with { Words = Clean(result.Words), Reading = Clean(result.Reading) } : result;
+    }
+
+    static async Task<KeyCheckResult> Ask(string dialect, string? key, string? endpoint, HttpClient http, IReadOnlyDictionary<string, string> more, CancellationToken ct)
+    {
         var root = (endpoint ?? BaseOf(dialect))?.TrimEnd('/');
-        if (dialect == OpenRouter && root is not null && root.EndsWith("/v1", StringComparison.Ordinal)) root = root[..^3];
+        // A vendor's dialect is asked at the root: an entry that names the /v1 URL means the same place.
+        if (dialect is OpenRouter or OpenAI or Anthropic && root is not null && root.EndsWith("/v1", StringComparison.Ordinal)) root = root[..^3];
+        (string, string)[] With(params (string, string)[] own) => [.. own, .. more.Select(h => (h.Key, h.Value))];
+        const string NotAnAddress = "the endpoint is not an address that can be asked (it needs http:// or https://), or it answered in another shape; is it right?";
+        if (root is not null && !(Uri.TryCreate(root, UriKind.Absolute, out var address) && address.Scheme is "http" or "https")) return KeyCheckResult.Failed("", NotAnAddress);
         try
         {
             return dialect switch
             {
-                Gemini => await ListGemini(http, root!, key!, ct),
-                Anthropic => await List(http, $"{root}/v1/models?limit=1000", key, ct, ("x-api-key", key!), ("anthropic-version", "2023-06-01")),
-                OpenAI => await List(http, $"{root}/v1/models", key, ct, Bearer(key)),
-                OpenRouter => await ListOpenRouter(http, root!, key!, ct),
+                Gemini => await ListGemini(http, root!, key ?? "", ct, With(("x-goog-api-key", key ?? ""))),
+                Anthropic => await List(http, $"{root}/v1/models?limit=1000", ct, With(("x-api-key", key ?? ""), ("anthropic-version", "2023-06-01"))),
+                OpenAI => await List(http, $"{root}/v1/models", ct, With(Bearer(key))),
+                OpenRouter => await ListOpenRouter(http, root!, ct, With(Bearer(key))),
                 Compatible when root is null => KeyCheckResult.NotAvailable("no endpoint yet"),
-                Compatible => await List(http, $"{root}/models", key, ct, key is { Length: > 0 } ? [Bearer(key)] : []),
+                Compatible => await List(http, $"{root}/models", ct, With(key is { Length: > 0 } ? [Bearer(key)] : [])),
                 _ => KeyCheckResult.NotAvailable($"no key check for {dialect}"),
             };
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
         {
-            var host = Uri.TryCreate(root, UriKind.Absolute, out var u) ? u.Host : root;
-            return KeyCheckResult.Failed(Redact(e.InnerException?.Message ?? e.Message, key), $"could not reach {host}; is the endpoint right?");
+            var host = Uri.TryCreate(root, UriKind.Absolute, out var u) ? u.Host : "the endpoint";
+            return KeyCheckResult.Failed(e.InnerException?.Message ?? e.Message, $"could not reach {host}; is the endpoint right?");
+        }
+        // An address with no scheme, a header no request takes, an answer of another shape: said, never thrown.
+        catch (Exception e) when (e is InvalidOperationException or NotSupportedException or UriFormatException or FormatException or ArgumentException or NullReferenceException or System.Text.Json.JsonException)
+        {
+            return KeyCheckResult.Failed(e.Message, NotAnAddress);
         }
     }
 
     /// <summary>Gemini lists embedding and other non-chat models too; only those that generate content are kept.</summary>
-    static async Task<KeyCheckResult> ListGemini(HttpClient http, string root, string key, CancellationToken ct)
+    static async Task<KeyCheckResult> ListGemini(HttpClient http, string root, string key, CancellationToken ct, (string, string)[] headers)
     {
-        var (body, failed) = await Get(http, $"{root}/v1beta/models?pageSize=1000", key, ct, ("x-goog-api-key", key));
+        var (body, failed) = await Get(http, $"{root}/v1beta/models?pageSize=1000", ct, headers);
         if (failed is not null) return failed;
-        return KeyCheckResult.Ok(body!["models"]!.AsArray()
+        if (body?["models"] is not JsonArray listed) return KeyCheckResult.Failed(body?.ToJsonString() ?? "", "the answer was not a model list; is the endpoint right?");
+        return KeyCheckResult.Ok(listed
             .Where(m => m!["supportedGenerationMethods"]?.AsArray().Any(x => (string?)x == "generateContent") == true)
             .Select(m => ((string)m!["name"]!).Replace("models/", "")));
     }
 
     /// <summary>OpenRouter's model list is public, so the key is proved by its own endpoint first.</summary>
-    static async Task<KeyCheckResult> ListOpenRouter(HttpClient http, string root, string key, CancellationToken ct)
+    static async Task<KeyCheckResult> ListOpenRouter(HttpClient http, string root, CancellationToken ct, (string, string)[] headers)
     {
-        var (_, failed) = await Get(http, $"{root}/v1/key", key, ct, Bearer(key));
-        return failed ?? await List(http, $"{root}/v1/models", key, ct, Bearer(key));
+        var (_, failed) = await Get(http, $"{root}/v1/key", ct, headers);
+        return failed ?? await List(http, $"{root}/v1/models", ct, headers);
     }
 
     /// <summary>The OpenAI-shaped list, which Anthropic, OpenRouter and every OpenAI-compatible server share: <c>data[].id</c>.</summary>
-    static async Task<KeyCheckResult> List(HttpClient http, string url, string? key, CancellationToken ct, params (string, string)[] headers)
+    static async Task<KeyCheckResult> List(HttpClient http, string url, CancellationToken ct, (string, string)[] headers)
     {
-        var (body, failed) = await Get(http, url, key, ct, headers);
+        var (body, failed) = await Get(http, url, ct, headers);
         if (failed is not null) return failed;
         return body?["data"] is JsonArray data
             ? KeyCheckResult.Ok(data.Select(m => (string?)m?["id"]).OfType<string>())
-            : KeyCheckResult.Failed(Redact(Excerpt(body?.ToJsonString() ?? ""), key), "the answer was not a model list; is the endpoint right?");
+            : KeyCheckResult.Failed(body?.ToJsonString() ?? "", "the answer was not a model list; is the endpoint right?");
     }
 
-    static async Task<(JsonNode? Body, KeyCheckResult? Failed)> Get(HttpClient http, string url, string? key, CancellationToken ct, params (string Name, string Value)[] headers)
+    /// <summary>What comes back is as the provider said it: <see cref="RunAsync"/> takes every secret out and cuts it, once, on the way out.</summary>
+    static async Task<(JsonNode? Body, KeyCheckResult? Failed)> Get(HttpClient http, string url, CancellationToken ct, (string Name, string Value)[] headers)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         foreach (var (name, value) in headers) request.Headers.TryAddWithoutValidation(name, value);
         using var response = await http.SendAsync(request, ct);
         var text = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
-            return (null, KeyCheckResult.Failed(Redact(ProviderWords(text, response.StatusCode), key), Reading(response.StatusCode, text)));
+            return (null, KeyCheckResult.Failed(ProviderWords(text, response.StatusCode), Reading(response.StatusCode, text)));
         try { return (JsonNode.Parse(text), null); }
-        catch (System.Text.Json.JsonException) { return (null, KeyCheckResult.Failed(Redact(Excerpt(text), key), "the answer was not JSON; is the endpoint right?")); }
+        catch (System.Text.Json.JsonException) { return (null, KeyCheckResult.Failed(text, "the answer was not JSON; is the endpoint right?")); }
     }
 
     /// <summary>How a refusal reads, the same for every kind. Gemini refuses a bad key with 400, not 401.</summary>
@@ -128,7 +150,7 @@ static class KeyCheck
                 return $"{(int)status} {(error is JsonValue ? (string?)error : (string?)error["message"])}";
         }
         catch (System.Text.Json.JsonException) { }
-        return $"{(int)status} {Excerpt(body)}";
+        return $"{(int)status} {body}";
     }
 
     static string Excerpt(string text)
@@ -136,9 +158,6 @@ static class KeyCheck
         var line = text.ReplaceLineEndings(" ").Trim();
         return line.Length <= 200 ? line : line[..200] + "…";
     }
-
-    /// <summary>A provider's error may quote what it was sent; a key never reaches the screen or a file.</summary>
-    static string Redact(string text, string? key) => key is { Length: >= 8 } ? text.Replace(key, "****") : text;
 
     static (string, string) Bearer(string? key) => ("Authorization", $"Bearer {key}");
 }

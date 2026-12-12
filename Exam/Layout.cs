@@ -80,6 +80,8 @@ static class Layout
     public const string VerifierDir = "verifier";
     /// <summary>In an attempt through Harbor: what each of the fixture's services handed the checks as the stage ended (image.collect), one directory a service.</summary>
     public const string EvidenceDir = "evidence";
+    /// <summary>In an exam's or a fixture's directory: the scripts that read only the record, and whatever they read beside them. Run on the host and never compiled into a verifier, so nothing in it outdates a verdict.</summary>
+    public const string RecordDir = "record";
     /// <summary>In a try made through Harbor: what its script checks were last graded again with (Run/Regrade.cs), the task as compiled then (`task/`, without its environment) and `regrade.json`.</summary>
     public const string RegradeDir = "regrade";
     public const string RegradeFile = "regrade.json";

@@ -11,7 +11,7 @@ namespace Auspex;
 /// </summary>
 static class Setup
 {
-    /// <summary>Reads one value for a variable from the person, or null when they skip it. A secret is read unseen.</summary>
+    /// <summary>Reads one value for a variable from the person, unseen, or null when they skip it.</summary>
     public delegate string? Ask(NamedVariable variable);
 
     /// <param name="again">Variables to ask for though they are set: a key to replace.</param>
@@ -25,7 +25,7 @@ static class Setup
         foreach (var name in again.Where(n => variables.All(v => v.Name != n)))
         {
             if (!EnvFile.IsName(name)) throw new AuspexException($"{name} is not a variable's name");
-            variables.Add(new(name, Secret: true, ["named on the command line; no config names it yet"]));
+            variables.Add(new(name, ["named on the command line; no config names it yet"]));
         }
         if (variables.Count == 0)
         {
@@ -35,26 +35,29 @@ static class Setup
         }
 
         var wanted = variables.Where(v => !Named.IsSet(v.Name) || again.Contains(v.Name)).ToList();
-        foreach (var v in variables.Except(wanted)) output.WriteLine($"{v.Name}: {SetupCheck.KeySource(v.Name, EnvFile.Names(envPath))}");
+        foreach (var v in variables.Except(wanted)) output.WriteLine($"{v.Name}: {SetupCheck.KeySource(v.Name, envPath)}");
         if (ask is null)
         {
-            foreach (var v in wanted) output.WriteLine($"{v.Name}: not set; named in {string.Join("; ", v.Where)}");
-            if (wanted.Count > 0) output.WriteLine($"No terminal here, so nothing was asked. Ask the user to run `auspex setup` at a terminal: it asks for {(wanted.Count == 1 ? "this one" : "these")} and tries {(wanted.Count == 1 ? "it" : "them")}.");
+            foreach (var v in wanted) output.WriteLine($"{v.Name}: {SetupCheck.KeySource(v.Name, envPath) ?? "not set"}; {(Named.IsSet(v.Name) ? "to be asked for again" : $"named in {string.Join("; ", v.Where)}")}");
+            if (wanted.Count > 0) output.WriteLine($"No terminal here, so nothing was asked. Ask the user to run `auspex setup{(again.Count > 0 ? " " + string.Join(" ", again) : "")}` at a terminal: it asks for {(wanted.Count == 1 ? "this one" : "these")} and tries {(wanted.Count == 1 ? "it" : "them")}.");
             return 0;
         }
+        // A value exported in the shell wins over the env file, so one kept there would be ignored by the next run: said, since setup cannot unset it.
+        var exported = wanted.Where(v => SetupCheck.KeySource(v.Name, envPath) is { } source && source.Contains("environment")).Select(v => v.Name).ToList();
 
         var entered = new HashSet<string>();
         foreach (var v in wanted)
         {
             output.WriteLine();
             output.WriteLine($"{v.Name}, named in {string.Join("; ", v.Where)}");
-            output.WriteLine(v.Secret ? "  Paste it and press Enter. Nothing is shown as you type. Enter alone skips it." : "  Type it and press Enter. Enter alone skips it.");
+            output.WriteLine("  Paste or type it and press Enter. Nothing is shown. Enter alone skips it.");
             var value = ask(v)?.Trim();
             if (string.IsNullOrEmpty(value)) { output.WriteLine("  skipped"); continue; }
             EnvFile.Set(envPath, v.Name, value);
             Environment.SetEnvironmentVariable(v.Name, value);
             entered.Add(v.Name);
             output.WriteLine($"  kept in {envPath}");
+            if (exported.Contains(v.Name)) output.WriteLine($"  {v.Name} is also exported in your shell, and that value wins over the env file in every later run: unset it there, or change it there too.");
         }
 
         var tried = Named.Places(examsDir).Where(p => p.Variables.Any(entered.Contains)).ToList();
@@ -73,17 +76,24 @@ static class Setup
         return 0;
     }
 
-    /// <summary>The person at the terminal, or null when there is none.</summary>
-    public static Ask? Terminal() => Console.IsInputRedirected || Console.IsOutputRedirected ? null : v =>
+    /// <summary>
+    /// The person at the terminal, or null when there is none. Every value is read unseen. What was typed before the
+    /// prompt is thrown away, and so is what a paste leaves after its Enter (the line feed of a CRLF), which the next
+    /// prompt would otherwise take for an answer.
+    /// </summary>
+    public static Ask? Terminal() => Console.IsInputRedirected || Console.IsOutputRedirected ? null : _ =>
     {
+        static void Drain() { while (Console.KeyAvailable) Console.ReadKey(intercept: true); }
+        Drain();
         Console.Write("  > ");
-        if (!v.Secret) return Console.ReadLine();
         var typed = new StringBuilder();
-        while (Console.ReadKey(intercept: true) is var key && key.Key != ConsoleKey.Enter)
+        while (Console.ReadKey(intercept: true) is var key && key.Key != ConsoleKey.Enter && key.KeyChar is not ('\r' or '\n'))
         {
             if (key.Key == ConsoleKey.Backspace) { if (typed.Length > 0) typed.Length--; }
             else if (!char.IsControl(key.KeyChar)) typed.Append(key.KeyChar);
         }
+        Thread.Sleep(50);
+        Drain();
         Console.WriteLine();
         return typed.ToString();
     };

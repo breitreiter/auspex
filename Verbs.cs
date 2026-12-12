@@ -498,7 +498,7 @@ static class Verbs
                 foreach (var line in cost) log.WriteLine(line);
             }
         }
-        var answer = CheckTrial.Try(root, exam, check, asked, judges, log);
+        var answer = CheckTrial.Try(root, exam, check, asked, judges, log, narrowed: tries is not null || linked || Narrowed(exam) is not null);
         if (json) Console.WriteLine(Scenarios.Json(answer, AnswerJson));
         else foreach (var line in CheckTrial.Said(answer)) Console.WriteLine(line);
         return 0;

@@ -124,8 +124,9 @@ static class Bank
     /// <summary>Its try's record matches today's, and today's has no such stage as the one this attempt is of.</summary>
     static bool IsOrphaned(Exam exam, BankAttempt a)
     {
-        // A practice try is never stale, so it is held to less: its attempt is orphaned when no stage of that id applies now.
-        if (a.Practice) return exam.Assistants.Any(v => v.Id == a.Configuration) && !exam.StagesOf(a.Configuration).Any(s => s.Id == a.Stage);
+        // A practice try is never stale, so it is held to less: its attempt is orphaned when no stage of that id applies now,
+        // which is every stage once its configuration is no longer declared (issue 24: `grade` looked that configuration up and crashed).
+        if (a.Practice) return !exam.Assistants.Any(v => v.Id == a.Configuration) || !exam.StagesOf(a.Configuration).Any(s => s.Id == a.Stage);
         if (a.Met is null || Stale(exam, a) is not null) return false;
         // A current try has every stage as it is now, or as it was kept: what is left over is of a stage no longer asked.
         return !exam.MetOf(a.Configuration).Stages.Any(s => s.Id == a.Stage);
