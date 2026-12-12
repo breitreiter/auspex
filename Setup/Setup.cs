@@ -19,27 +19,43 @@ static class Setup
     {
         var examsDir = Path.Combine(root, Layout.ExamsDir);
         envPath ??= EnvFile.DefaultPath();
-        foreach (var (path, what) in SetupFiles.Ensure(examsDir)) output.WriteLine($"wrote {SetupCheck.Shown(path)}: {what}");
+        // Setup starts a root wherever it is run, so it says where, in full: run from the wrong directory, that is how a person notices.
+        var fresh = !Directory.Exists(examsDir);
+        if (SetupFiles.Ensure(examsDir) is { Count: > 0 } wrote)
+        {
+            output.WriteLine($"{(fresh ? "There was no exams/ directory here, so setup made one" : "Setup wrote into")}: {Path.GetFullPath(examsDir)}");
+            foreach (var (path, what) in wrote) output.WriteLine($"  {Path.GetFileName(path)}: {what}");
+            if (fresh) output.WriteLine("If your exams live somewhere else, delete that directory and run setup there.");
+            output.WriteLine();
+        }
 
         var variables = Named.Variables(examsDir);
-        foreach (var name in again.Where(n => variables.All(v => v.Name != n)))
+        var unnamed = again.Where(n => variables.All(v => v.Name != n)).ToList();
+        foreach (var name in unnamed)
         {
             if (!EnvFile.IsName(name)) throw new AuspexException($"{name} is not a variable's name");
-            variables.Add(new(name, ["named on the command line; no config names it yet"]));
+            variables.Add(new(name, []));
         }
         if (variables.Count == 0)
         {
-            output.WriteLine($"The config here names no variable, so there is no key to ask for. `auspex run playground` needs none.");
-            output.WriteLine("When an exam needs a provider, your coding agent adds it to exams/nb.json or exams/auspex.json with its key as ${NAME}; run `auspex setup` again then.");
+            output.WriteLine("No key is needed yet: the config here names no variable.");
+            output.WriteLine("When an exam needs a provider, your coding agent adds it to exams/nb.json or exams/auspex.json with its key written as ${NAME}. Run `auspex setup` again then, and it asks you for the key.");
             return 0;
         }
 
+        // Where a variable is used, short: the first place and how many more. `setup --check` lists them all.
+        string Used(NamedVariable v) => v.Where.Count == 0 ? "No config here names it yet, so nothing uses it until an entry says ${" + v.Name + "}."
+            : $"Used by {v.Where[0]}{(v.Where.Count > 1 ? $" and {v.Where.Count - 1} more {(v.Where.Count == 2 ? "place" : "places")}" : "")}.";
         var wanted = variables.Where(v => !Named.IsSet(v.Name) || again.Contains(v.Name)).ToList();
-        foreach (var v in variables.Except(wanted)) output.WriteLine($"{v.Name}: {SetupCheck.KeySource(v.Name, envPath)}");
+        foreach (var v in variables.Except(wanted)) output.WriteLine($"{v.Name} is {SetupCheck.KeySource(v.Name, envPath)}.");
         if (ask is null)
         {
-            foreach (var v in wanted) output.WriteLine($"{v.Name}: {SetupCheck.KeySource(v.Name, envPath) ?? "not set"}; {(Named.IsSet(v.Name) ? "to be asked for again" : $"named in {string.Join("; ", v.Where)}")}");
-            if (wanted.Count > 0) output.WriteLine($"No terminal here, so nothing was asked. Ask the user to run `auspex setup{(again.Count > 0 ? " " + string.Join(" ", again) : "")}` at a terminal: it asks for {(wanted.Count == 1 ? "this one" : "these")} and tries {(wanted.Count == 1 ? "it" : "them")}.");
+            foreach (var v in wanted) output.WriteLine($"{v.Name} is {SetupCheck.KeySource(v.Name, envPath) ?? "not set"}. {Used(v)}");
+            if (wanted.Count > 0)
+            {
+                output.WriteLine("Nothing was asked, because there is no terminal here. Ask the user to run this in their own terminal:");
+                output.WriteLine($"  {ForTheUser(root, again)}");
+            }
             return 0;
         }
         // A value exported in the shell wins over the env file, so one kept there would be ignored by the next run: said, since setup cannot unset it.
@@ -49,15 +65,16 @@ static class Setup
         foreach (var v in wanted)
         {
             output.WriteLine();
-            output.WriteLine($"{v.Name}, named in {string.Join("; ", v.Where)}");
-            output.WriteLine("  Paste or type it and press Enter. Nothing is shown. Enter alone skips it.");
+            var now = SetupCheck.KeySource(v.Name, envPath) is { } held ? $"{held}. A new value replaces it" : "not set";
+            output.WriteLine($"{v.Name} is {now}. {Used(v)}");
+            output.WriteLine("Paste or type its value and press Enter. Nothing is shown as you type. Enter alone skips it.");
             var value = ask(v)?.Trim();
-            if (string.IsNullOrEmpty(value)) { output.WriteLine("  skipped"); continue; }
+            if (string.IsNullOrEmpty(value)) { output.WriteLine("Skipped. Nothing was changed."); continue; }
             EnvFile.Set(envPath, v.Name, value);
             Environment.SetEnvironmentVariable(v.Name, value);
             entered.Add(v.Name);
-            output.WriteLine($"  kept in {envPath}");
-            if (exported.Contains(v.Name)) output.WriteLine($"  {v.Name} is also exported in your shell, and that value wins over the env file in every later run: unset it there, or change it there too.");
+            output.WriteLine($"Kept in {envPath}.");
+            if (exported.Contains(v.Name)) output.WriteLine($"{v.Name} is also exported in your shell, and that value wins over the env file in every later run: unset it there, or change it there too.");
         }
 
         var tried = Named.Places(examsDir).Where(p => p.Variables.Any(entered.Contains)).ToList();
@@ -67,13 +84,26 @@ static class Setup
         {
             var result = await Named.Try(place, http);
             refused |= result.Status == KeyCheckStatus.Failed;
-            output.WriteLine($"tried {Named.Said(place, result)}");
+            output.WriteLine($"Tried {Named.Said(place, result)}");
         }
         if (refused) output.WriteLine("To enter one again: `auspex setup <NAME>`.");
-        var left = variables.Where(v => !Named.IsSet(v.Name)).Select(v => v.Name).ToList();
-        if (left.Count > 0) output.WriteLine($"Still not set: {string.Join(", ", left)}.");
-        output.WriteLine("`auspex setup --check` says all of this again, for you or your coding agent; `--probe` tries every key and lists the models each reaches.");
+        if (variables.Where(v => !Named.IsSet(v.Name)).Select(v => v.Name).ToList() is { Count: > 0 } left)
+            output.WriteLine($"\nStill not set: {string.Join(", ", left)}.");
+        if (entered.Count > 0) output.WriteLine("`auspex setup --check` shows what is set; with `--probe` it tries every key and lists the models each reaches.");
         return 0;
+    }
+
+    /// <summary>
+    /// `auspex setup` as a line a person can paste into any terminal: the directory first, since setup works on the
+    /// root it is run in, and this program by its full path, since `auspex` may be a command only in the agent's shell
+    /// (a function, a source build) and not in the person's.
+    /// </summary>
+    public static string ForTheUser(string root, IEnumerable<string> names)
+    {
+        static string Quoted(string path) => path.All(c => char.IsLetterOrDigit(c) || c is '/' or '.' or '_' or '-' or ':' or '\\') ? path : $"'{path.Replace("'", "'\\''")}'";
+        var program = Environment.ProcessPath is { } process && Path.GetFileNameWithoutExtension(process) == "dotnet" && Environment.GetCommandLineArgs() is [var dll, ..]
+            ? $"dotnet {Quoted(Path.GetFullPath(dll))}" : Quoted(Environment.ProcessPath ?? "auspex");
+        return $"cd {Quoted(Path.GetFullPath(root))} && {program} setup{string.Concat(names.Select(n => " " + n))}";
     }
 
     /// <summary>
@@ -85,7 +115,7 @@ static class Setup
     {
         static void Drain() { while (Console.KeyAvailable) Console.ReadKey(intercept: true); }
         Drain();
-        Console.Write("  > ");
+        Console.Write("> ");
         var typed = new StringBuilder();
         while (Console.ReadKey(intercept: true) is var key && key.Key != ConsoleKey.Enter && key.KeyChar is not ('\r' or '\n'))
         {

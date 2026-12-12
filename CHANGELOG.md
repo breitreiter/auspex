@@ -8,6 +8,9 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
+- **`run` warns when an agent's host is a name with no dot** (`library`):
+  a statically linked agent such as Codex may never resolve it inside
+  its container. Spell it in full.
 - **Fixed: `grade` no longer ends on an exception when the Bank holds a
   Practice Try of a Configuration since taken out of the Exam** (issue
   24). Its Attempts are orphaned: kept, said, and read by nothing.

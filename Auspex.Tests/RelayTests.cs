@@ -156,6 +156,13 @@ public class RelayTests
     }
 
     /// <summary>A host inside the range an engine gives its container networks is warned of, by address or by name, and no other.</summary>
+    [Fact]
+    public void ADotlessHost_IsWarnedOf_AndAFullName_AnAddressOrThisMachineIsNot()
+    {
+        Assert.StartsWith("library is a name with no dot in it.", HarborRun.DotlessWarning("library"));
+        Assert.All(new[] { "library.lan", "10.0.0.7", "[::1]", "localhost", "api.anthropic.com" }, host => Assert.Null(HarborRun.DotlessWarning(host)));
+    }
+
     [Theory]
     [InlineData("podman", "10.88.0.5", true)]
     [InlineData("podman", "10.89.3.2", true)]

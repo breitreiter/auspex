@@ -38,7 +38,9 @@ static class SetupCheck
         }
 
         foreach (var problem in problems) output.WriteLine($"problem: {problem}");
-        if (problems.Count == 0) output.WriteLine("missing: nothing the config here names");
+        // `auspex` may be a command in this shell only (a function, a source build): the line the user can paste anywhere.
+        if (problems.Any(p => p.Contains("ask the user to run"))) output.WriteLine($"for the user's terminal: {Setup.ForTheUser(root, [])}");
+        if (problems.Count == 0) output.WriteLine("nothing to fix: every variable the config here names is set");
         return problems.Count == 0 ? 0 : 1;
     }
 
@@ -48,7 +50,7 @@ static class SetupCheck
         // The environment wins when both hold a value; one exported empty holds none.
         if (Environment.GetEnvironmentVariable(name) is not { Length: > 0 } value) return null;
         var inFile = File.Exists(envPath) ? EnvFile.Parse(envPath).Where(v => v.Name == name).Select(v => v.Value).LastOrDefault() : null;
-        return inFile is null ? "set (environment)" : inFile == value ? "set (env file)" : "set (environment, which overrides another value in the env file)";
+        return inFile is null ? "set in the environment" : inFile == value ? "set in the env file" : "set in the environment, which overrides another value in the env file";
     }
 
     /// <summary>A repository path as the user would type it here: relative to the current directory, the platform's separators.</summary>

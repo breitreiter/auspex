@@ -38,7 +38,9 @@ free shakedown, then the paid run they agree to).
   the entry to `exams/nb.json` or `exams/auspex.json` with its key as
   `${SOME_NAME}`, and ask the user to run `auspex setup` in a terminal:
   it asks them for each variable nothing sets, unseen, and tries it. Run
-  by you it asks for nothing and says what is not set.
+  by you it asks for nothing, says what is not set, and prints the exact
+  line to give the user (the directory and the program in full): pass
+  that on, since `auspex` may not be a command in their terminal.
 
 ## Part 1: plan
 

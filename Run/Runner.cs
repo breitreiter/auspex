@@ -155,7 +155,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         int Per(Assistant v) => Math.Max(1, exam.StagesOf(v.Id!).Count);
         var width = exam.Assistants.Max(v => Scenarios.Said(v.Id!).Length);
         var stages = $"{exam.Stages.Count} stage{(exam.Stages.Count == 1 ? "" : "s")}";
-        log.WriteLine($"{exam.Id}: {(exam.Scenarios.Count > 0 ? $"{stages} in {exam.Scenarios.Count} scenarios" : $"one job of {stages}")}, {TryCount(exam.Tries)} wanted");
+        log.WriteLine($"{exam.Id}: {(exam.Scenarios.Count > 0 ? $"{stages} in {exam.Scenarios.Count} scenarios" : stages)}, {TryCount(exam.Tries)} wanted");
         // Two configurations are compared try against try, and under 4 tries a side nothing can be confirmed (3 against 5 can).
         if (exam.Assistants.Count > 1 && Tries.MinP(exam.Tries, exam.Tries) >= 0.05)
             log.WriteLine($"  note: {TryCount(exam.Tries)} a configuration can show a difference between two and never confirm one; 4 a configuration can, unless they come out alike");
@@ -211,7 +211,10 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             var made = attempts.Where(a => a.Assistant.IsAgent).Select(a => (a.Assistant, a.Stage)).Distinct().ToList();
             relay = Relay(id, exam, made, assistant => Route(root, config, nb, assistant));
             foreach (var host in made.SelectMany(p => HarborCompile.Hosts(Route(root, config, nb, p.Assistant), exam.FixtureOf(p.Stage)!)).Distinct().Where(h => !HostRelay.Loopback(h)))
+            {
                 if (HarborRun.SubnetWarning(config.HarborOrDefault.Engine, host, System.Net.Dns.GetHostAddresses) is { } warning) log.WriteLine($"warning: {warning}");
+                if (HarborRun.DotlessWarning(host) is { } dotless) log.WriteLine($"warning: {dotless}");
+            }
         }
         var dir = Layout.LogEntry(root, id);
         Directory.CreateDirectory(dir);

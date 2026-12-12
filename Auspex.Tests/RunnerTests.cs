@@ -138,7 +138,7 @@ public class RunnerTests
         // Nothing is missing, so the same command makes nothing.
         var (again, log) = RunAgain(repo);
         Assert.Null(again);
-        Assert.Equal($"smoke: one job of 4 stages, 2 tries wanted\n  note: 2 tries a configuration can show a difference between two and never confirm one; 4 a configuration can, unless they come out alike\n  {A}  2 of 2 tries\n  {B}  2 of 2 tries\nnothing to make\n", log);
+        Assert.Equal($"smoke: 4 stages, 2 tries wanted\n  note: 2 tries a configuration can show a difference between two and never confirm one; 4 a configuration can, unless they come out alike\n  {A}  2 of 2 tries\n  {B}  2 of 2 tries\nnothing to make\n", log);
         Assert.Single(Directory.GetDirectories(Path.Combine(repo.Root, "log")));
     }
 

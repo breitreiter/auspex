@@ -45,7 +45,7 @@ static class Verbs
             var levels = exam.Stages.SelectMany(c => exam.ChecksFor(c).Select(k => (k.Key, k.Value.Level))).Distinct().GroupBy(k => k.Level).ToList();
             var fixtures = exam.Stages.Select(c => c.Fixture).OfType<string>().Distinct().Count();
             var byLevel = levels.Count < 2 ? "" : " (" + string.Join(", ", levels.Select(g => $"{g.Count()} of {g.Key switch { "exam" => "the exam's", "fixture" => fixtures == 1 ? "the fixture's" : "the fixtures'", _ => "the stages' own" }}")) + ")";
-            var size = exam.Scenarios.Count > 0 ? Count(exam.Stages.Count, "stage") : $"one job of {Count(exam.Stages.Count, "stage")}";
+            var size = Count(exam.Stages.Count, "stage");
             Console.WriteLine($"  {size}, {Count(levels.Sum(g => g.Count()), "check")}{byLevel}, {TryCount(exam.Tries)} wanted{(exam.Judged ? "; judged" : "")}");
             Console.WriteLine($"  stages: {string.Join(", ", exam.Stages.Select(c => c.Id))}");
             // A stage's id is its label on screen; these will not read as one (plans/bank.md, B9). Said, never refused.

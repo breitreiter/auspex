@@ -41,7 +41,7 @@ public class StagedRunTests
         Stage(repo, 1, true, ("write", "MOCK:tool=bash echo one > made.txt"), ("read", "MOCK:tool=bash cat made.txt"), ("say", "MOCK:response=done"));
         var (id, log) = Run(repo);
 
-        Assert.Contains("one job of 3 stages, 1 try wanted", log);
+        Assert.Contains("3 stages, 1 try wanted", log);
         Assert.Contains($"{K}/1  whole", log);
         Assert.Contains("1 try made: 1 whole", log);
         Assert.Equal(["1-write", "2-read", "3-say"], Directory.GetDirectories(Path.Combine(TryDir(repo, 1), "stages")).Select(Path.GetFileName).Order(StringComparer.Ordinal));

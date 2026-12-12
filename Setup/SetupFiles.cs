@@ -13,8 +13,8 @@ static class SetupFiles
 {
     public const string NbFile = "nb.json", GitIgnore = ".gitignore";
 
-    /// <summary>Everything in exams/ that names this machine, and so is never committed; the last two are what setup wrote until 2026-12-12.</summary>
-    public static readonly string[] Ignored = [Layout.AuspexConfigFile, NbFile, "setup.json", "sandbox-plan.md"];
+    /// <summary>What in exams/ names this machine, and so is never committed.</summary>
+    public static readonly string[] Ignored = [Layout.AuspexConfigFile, NbFile];
 
     static readonly JsonSerializerOptions Write = new() { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
@@ -34,18 +34,23 @@ static class SetupFiles
     public static List<(string Path, string What)> Ensure(string examsDir)
     {
         var wrote = new List<(string, string)>();
-        if (EnsureGitIgnore(examsDir)) wrote.Add((Path.Combine(examsDir, GitIgnore), "this machine's config kept out of git"));
-        if (Path.Combine(examsDir, Layout.AuspexConfigFile) is var auspex && !File.Exists(auspex)) { Save(auspex, FreshAuspex()); wrote.Add((auspex, "nb from PATH, nb.json beside it")); }
-        if (Path.Combine(examsDir, NbFile) is var nb && !File.Exists(nb)) { Save(nb, FreshNb()); wrote.Add((nb, "nb's Mock provider, for the playground")); }
+        if (Path.Combine(examsDir, Layout.AuspexConfigFile) is var auspex && !File.Exists(auspex)) { Save(auspex, FreshAuspex()); wrote.Add((auspex, "where nb is (on your PATH) and where its config is")); }
+        if (Path.Combine(examsDir, NbFile) is var nb && !File.Exists(nb)) { Save(nb, FreshNb()); wrote.Add((nb, "nb's config, with the scripted provider the playground runs on")); }
+        if (EnsureGitIgnore(examsDir)) wrote.Add((Path.Combine(examsDir, GitIgnore), "keeps those two files out of git"));
         return wrote;
     }
 
-    /// <summary>Adds to <c>exams/.gitignore</c> each of the machine's files it does not already name. Returns whether it changed.</summary>
+    /// <summary>
+    /// Adds to <c>exams/.gitignore</c> each of the machine's files that git does not already ignore here (a repository
+    /// whose own .gitignore names them, as Auspex's does, gets no second file). Returns whether it changed.
+    /// </summary>
     public static bool EnsureGitIgnore(string examsDir)
     {
         var path = Path.Combine(examsDir, GitIgnore);
         var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : [];
-        var missing = Ignored.Where(f => !lines.Any(l => l.Trim() == f || l.Trim() == "/" + f)).ToList();
+        Directory.CreateDirectory(examsDir);
+        bool Ignores(string file) => Subprocess.Run("git", ["check-ignore", "-q", file], examsDir) is { Started: true, ExitCode: 0 };
+        var missing = Ignored.Where(f => !lines.Any(l => l.Trim() == f || l.Trim() == "/" + f) && !Ignores(f)).ToList();
         if (missing.Count == 0) return false;
         if (lines.Count == 0) lines.Add("# Written by auspex setup: this machine's config; keys live in your profile, never here.");
         lines.AddRange(missing);

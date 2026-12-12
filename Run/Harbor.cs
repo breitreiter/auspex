@@ -91,6 +91,17 @@ static class HarborRun
     }
 
     /// <summary>
+    /// A host an agent is to reach by a name with no dot in it (`library`), and the sentence that says so, or null. Inside
+    /// a task's container such a name resolves only through the search list, which a statically linked agent does not
+    /// try: Codex, a musl binary, asked for the bare name and failed every lookup until its timeout, while Claude Code
+    /// and Qwen Code on glibc resolved it (seen under Docker, 2026-11; not measured again on podman). A warning and never
+    /// a refusal: on some machines it resolves.
+    /// </summary>
+    public static string? DotlessWarning(string host) =>
+        host.Contains('.') || host.Contains(':') || HostRelay.Loopback(host) ? null
+        : $"{host} is a name with no dot in it. Inside a container it resolves only through the search list, which a statically linked agent (Codex) does not try, so its every call can fail to look the name up until the attempt times out. Spell it in full where the route is given ({host}.lan, or whatever this network's domain is)";
+
+    /// <summary>
     /// Under podman, what would fail a trial partway that is cheap to see first: the compose frontend `podman compose`
     /// delegates to, the banner it prints before delegating, and whether short names resolve. Harbor's egress sidecar builds `FROM gogost/gost`, which podman
     /// refuses with no search registry; podman-compose has no `compose ls` (Harbor's preflight) and rejects

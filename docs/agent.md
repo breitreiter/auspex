@@ -32,7 +32,11 @@ Follow these rules through every step of this page.
   it. Never write a key itself into a config file: `setup --check` calls
   that a problem.
   Ask the user to run it in their own terminal. Run by you, with no
-  terminal, it asks for nothing and says what is not set.
+  terminal, it asks for nothing, says what is not set, and prints the
+  line to give the user: the directory and the program in full, because
+  `auspex` may be a command in your shell only (a function, a source
+  build) and setup works on the directory it is run in. Give them that
+  line, not "run `auspex setup`".
 - **Read the state with `auspex setup --check`.** It prints one plain line
   per variable the config names and per place a key is used, and never a
   value. A line that starts with `problem:` says what to fix, and the exit
@@ -55,7 +59,8 @@ Follow these rules through every step of this page.
   working.
 - **Leave the machine's files out of git.** `exams/auspex.json` and
   `exams/nb.json` are this machine's; setup writes a first copy of each
-  where there is none, lists them in `exams/.gitignore`, and never edits
+  where there is none, lists them in `exams/.gitignore` unless git
+  already ignores them there, and never edits
   one that exists. Add only the entries an exam needs. They belong to
   this root: a second directory of exams elsewhere has its own.
 - **Never open the host's loopback interface to containers**, and never
@@ -79,8 +84,10 @@ git clone https://github.com/breitreiter/auspex && cd auspex
 
 The installer puts `auspex`, the viewer `auspex-view` and the built-in
 harness `nb` in `~/.local/bin`, checking the download against the
-release's checksums; it prints where `harbor.nb` is for step 4. Each
-release bundles the nb it was made with.
+release's checksums. Each release bundles the nb it was made with. It
+also prints a path for `harbor.nb`: that is for an Exam that runs nb
+itself in a container, which none of the steps here does
+(`docs/porting-to-agent-neutral.md`).
 
 macOS and Windows are not supported. To try Auspex there anyway, build it
 from source with the .NET 10 SDK:
@@ -90,10 +97,14 @@ git clone https://github.com/breitreiter/nb && (cd nb && dotnet build)
 git clone https://github.com/breitreiter/auspex && cd auspex && dotnet build
 export PATH="$PWD/../nb/bin/Debug/net10.0:$PATH"            # auspex finds nb on PATH
 auspex_dll="$PWD/bin/Debug/net10.0/auspex.dll"; auspex() { dotnet "$auspex_dll" "$@"; }
+view_dll="$PWD/View/bin/Debug/net10.0/auspex-view.dll"; auspex-view() { dotnet "$view_dll" "$@"; }
 ```
 
-A function and not an alias, because an alias does not expand in an
-agent's shell.
+Functions and not aliases, because an alias does not expand in an
+agent's shell. They last only for the shell they are typed in, and an
+agent's shell is often new for every command: put the last three lines
+in a file, with the paths written out in full, and `source` it at the
+start of each command.
 
 ## 1. The playground, with no model and no key
 
@@ -149,7 +160,7 @@ your agent run the rest.
    reaches, which costs nothing.
 
 ```bash
-auspex setup --check                 # agent: confirm "variable GEMINI_API_KEY: set (env file)" and no problem: line
+auspex setup --check                 # agent: confirm "variable GEMINI_API_KEY: set in the env file" and no problem: line
 auspex run readme-answers            # if it stops part way, run it again
 auspex grade readme-answers
 auspex report readme-answers         # then open reports/readme-answers/explore/summary.md
@@ -163,7 +174,8 @@ configurations: `as-shipped` is the README as it ships, and
 script. The report shows how `for-scripts` differs from `as-shipped`,
 try against try.
 
-The run is 48 requests. On Gemini's free tier that costs nothing, though
+The run is 48 requests, which an agent agrees with you before it starts,
+as for any run on a hosted model. On Gemini's free tier that costs nothing, though
 Google may use free-tier requests to improve its models. The free tier
 allows only a few requests a minute, so the run takes a few minutes.
 
@@ -174,8 +186,10 @@ stage's `stderr.txt` under `bank/readme-answers/` has Google's
 `PERMISSION_DENIED`, "The Gemini API free tier is not available for this
 project". Nothing was spent. Either make a key in a new project in AI
 Studio, or use OpenAI, which is paid: a few cents for the whole run on
-GPT-5.4 nano. For OpenAI, add the provider in setup as *OpenAI*, keep the
-name `openai`, and before the first `run` change who does the work in
+GPT-5.4 nano. For OpenAI, your agent adds the entry
+`{ "Name": "openai", "Provider": "OpenAI", "ApiKey": "${OPENAI_API_KEY}" }`
+to `exams/nb.json`, you run `auspex setup` and paste the key, and before
+the first `run` you change who does the work in
 `exams/readme-answers/exam.json`, on `as-shipped` (`for-scripts` is made
 from it, so it follows):
 

@@ -103,7 +103,9 @@ public class SetupFilesTests : IDisposable
 
         Assert.True(File.Exists(Path.Combine(exams, "auspex.json")) && File.Exists(Path.Combine(exams, "nb.json")) && File.Exists(Path.Combine(exams, ".gitignore")));
         Assert.False(File.Exists(Path.Combine(exams, "setup.json")));
-        Assert.Contains("names no variable, so there is no key to ask for", said);
+        Assert.Contains("No key is needed yet: the config here names no variable.", said);
+        // It says where, in full, since it starts a root wherever it is run.
+        Assert.Contains($"There was no exams/ directory here, so setup made one: {exams}", said);
         Assert.False(File.Exists(env));
         // Run again, nothing is written again and nothing a person wrote is touched.
         File.WriteAllText(Path.Combine(exams, "nb.json"), "{ \"mine\": true }");
@@ -124,10 +126,10 @@ public class SetupFilesTests : IDisposable
         Assert.Equal([KeyVar], asked);   // the gateway's address is set already
         Assert.Contains((KeyVar, "sk-secret-value-123"), EnvFile.Parse(env));
         Assert.DoesNotContain("sk-secret-value-123", said);
-        Assert.Contains($"{GatewayVar}: set (environment)", said);
-        Assert.Contains($"tried {Shown("nb.json")} provider \"local\": answered, 2 models", said);
-        Assert.Contains($"tried {Shown("auspex.json")} agents.claude-code: ok, 2 models", said);
-        Assert.Contains($"tried {Shown("auspex.json")} judges.jev: not tried, a decisions endpoint lists no models", said);
+        Assert.Contains($"{GatewayVar} is set in the environment.", said);
+        Assert.Contains($"Tried {Shown("nb.json")} provider \"local\": answered, 2 models", said);
+        Assert.Contains($"Tried {Shown("auspex.json")} agents.claude-code: ok, 2 models", said);
+        Assert.Contains($"Tried {Shown("auspex.json")} judges.jev: not tried, a decisions endpoint lists no models", said);
         Assert.Equal("sk-secret-value-123", http.Header(1, "x-api-key"));
         Assert.Equal("http://gateway.test/anthropic/v1/models?limit=1000", http.Requests[1].RequestUri!.ToString());
 
@@ -145,13 +147,13 @@ public class SetupFilesTests : IDisposable
         WriteConfig();
         Environment.SetEnvironmentVariable(GatewayVar, "http://gateway.test");
         var said = await Run(_ => "sk-bad-value-0000", Gateway(HttpStatusCode.Unauthorized));
-        Assert.Contains($"tried {Shown("nb.json")} provider \"local\": the key was refused (401 bad key)", said);
+        Assert.Contains($"Tried {Shown("nb.json")} provider \"local\": the key was refused (401 bad key)", said);
         Assert.Contains($"To enter one again: `auspex setup <NAME>`.", said);
 
         Environment.SetEnvironmentVariable(KeyVar, null);
         File.Delete(env);
         said = await Run(_ => "");
-        Assert.Contains("  skipped", said);
+        Assert.Contains("Skipped. Nothing was changed.", said);
         Assert.Contains($"Still not set: {KeyVar}.", said);
         Assert.False(File.Exists(env));
     }
@@ -161,8 +163,8 @@ public class SetupFilesTests : IDisposable
     {
         WriteConfig();
         var said = await Run(null);
-        Assert.Contains($"{KeyVar}: not set; named in ", said);
-        Assert.Contains("No terminal here, so nothing was asked. Ask the user to run `auspex setup` at a terminal", said);
+        Assert.Contains($"{KeyVar} is not set. Used by {Shown("auspex.json")} agents.claude-code.api_key and 3 more places.", said);
+        Assert.Contains($"Nothing was asked, because there is no terminal here. Ask the user to run this in their own terminal:{Environment.NewLine}  cd {root} && ", said);
         Assert.False(File.Exists(env));
     }
 
@@ -181,7 +183,7 @@ public class SetupFilesTests : IDisposable
         Environment.SetEnvironmentVariable(GatewayVar, "http://gateway.test");
         var (exit, output) = await Check();
         Assert.Equal(1, exit);
-        Assert.Contains($"variable {GatewayVar}: set (environment); named in ", output);
+        Assert.Contains($"variable {GatewayVar}: set in the environment; named in ", output);
         Assert.Contains($"variable {KeyVar}: not set; named in ", output);
         Assert.Contains($"problem: {KeyVar} is not set", output);
         Assert.Contains($"uses a key: {Shown("auspex.json")} judges.jev (cannot be tried: a decisions endpoint lists no models)", output);
@@ -190,8 +192,8 @@ public class SetupFilesTests : IDisposable
         Environment.SetEnvironmentVariable(KeyVar, "sk-secret-value-123");
         (exit, output) = await Check();
         Assert.Equal(0, exit);
-        Assert.Contains($"variable {KeyVar}: set (env file)", output);
-        Assert.Contains("missing: nothing the config here names", output);
+        Assert.Contains($"variable {KeyVar}: set in the env file", output);
+        Assert.Contains("nothing to fix: every variable the config here names is set", output);
         Assert.DoesNotContain("sk-secret-value-123", output);
         Assert.DoesNotContain("gateway.test", output);
     }
@@ -230,7 +232,7 @@ public class SetupFilesTests : IDisposable
         Assert.Equal([KeyVar], Named.Variables(exams).Select(v => v.Name));
         var http = Gateway();
         var said = await Run(_ => "tok-secret-value-789", http);
-        Assert.Contains($"tried {Shown("nb.json")} provider \"gw\": answered, 2 models", said);
+        Assert.Contains($"Tried {Shown("nb.json")} provider \"gw\": answered, 2 models", said);
         Assert.Equal("Bearer tok-secret-value-789", http.Header(0, "cf-aig-authorization"));
         Assert.DoesNotContain("tok-secret-value-789", said);
     }
@@ -262,7 +264,7 @@ public class SetupFilesTests : IDisposable
         Environment.SetEnvironmentVariable(GatewayVar, "http://gateway.test");
         EnvFile.Set(env, KeyVar, "sk-in-the-file-0001");
         Environment.SetEnvironmentVariable(KeyVar, "sk-in-the-shell-0002");
-        Assert.Contains($"variable {KeyVar}: set (environment, which overrides another value in the env file)", (await Check()).Output);
+        Assert.Contains($"variable {KeyVar}: set in the environment, which overrides another value in the env file", (await Check()).Output);
         Assert.Contains($"{KeyVar} is also exported in your shell", await Run(_ => "sk-typed-again-0003", Gateway(), KeyVar));
 
         Environment.SetEnvironmentVariable(KeyVar, "");
@@ -290,7 +292,9 @@ public class SetupFilesTests : IDisposable
     {
         WriteConfig();
         Environment.SetEnvironmentVariable(KeyVar, "sk-secret-value-123");
-        Assert.Contains($"{KeyVar}: set (environment); to be asked for again", await Run(null, null, KeyVar));
+        Assert.Contains($"{KeyVar} is set in the environment. Used by ", await Run(null, null, KeyVar));
+        // A name no config holds is said to be that, once.
+        Assert.Contains("AUSPEX_TEST_NOWHERE is not set. No config here names it yet, so nothing uses it until an entry says ${AUSPEX_TEST_NOWHERE}.", await Run(null, null, "AUSPEX_TEST_NOWHERE"));
     }
 
     [Fact]
@@ -301,5 +305,15 @@ public class SetupFilesTests : IDisposable
         var lines = File.ReadAllLines(Path.Combine(exams, ".gitignore"));
         Assert.Contains("auspex.json", lines);
         Assert.Contains("nb.json", lines);
+    }
+
+    [Fact]
+    public void GitIgnore_IsNotWritten_WhereGitAlreadyIgnoresTheMachinesFiles()
+    {
+        Directory.CreateDirectory(exams);
+        Subprocess.Run("git", ["init", "-q"], root);
+        File.WriteAllText(Path.Combine(root, ".gitignore"), "exams/auspex.json\nexams/nb.json\n");
+        Assert.False(SetupFiles.EnsureGitIgnore(exams));
+        Assert.False(File.Exists(Path.Combine(exams, ".gitignore")));
     }
 }

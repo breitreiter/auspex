@@ -28,10 +28,25 @@ the second.
   another session's): the user's one open answer, then its step 1. It
   changes what every comparison counts, so it lands before new Tries.
   Then the Try's row in `compare` (chunk 5)
-- [ ] steps 2 and 4 of `docs/agent.md` walked cold by an agent, both
-  rewritten on 2026-12-12
-- [ ] "A bare gateway hostname does not resolve for a musl agent";
-  "Drop the pasta AppArmor workaround" (chunk 9)
+- [x] steps 1 to 4 of `docs/agent.md` walked cold by an agent
+  (2026-12-12, a clean clone built from source; the agent's half of
+  step 2, steps 3 and 4 read). Step 1 worked as written. Fixed from it:
+  the OpenAI fallback still said "add the provider in setup"; the
+  `harbor.nb` line pointed at a step that never uses it; no
+  `auspex-view` for a source build; the functions do not outlast an
+  agent's shell; "one job of N stages" in `run` and `list`. Left: `setup
+  --help` prints the general usage; `summary.md` reads "nb on Mock mock"
+  and lacks a blank line before "How this was counted"; the installer
+  route and a real key were not exercised
+- [x] "A bare gateway hostname does not resolve for a musl agent"
+  (2026-12-12): `run` warns when an agent's host is a name with no dot
+  (`HarborRun.DotlessWarning`). Seen under Docker; not measured again on
+  podman, so it is a warning and says "can"
+- [ ] "Drop the pasta AppArmor workaround": checked 2026-12-12 on
+  Ubuntu 26.04.1. The update on offer (passt
+  `0.0~git20260120.386b5f5-1ubuntu0.1`) fixes another bug (LP#2165771)
+  and carries no signal rule, so §6 of `docs/podman.md` still stands.
+  Nothing to do until LP#2154379 ships
 - [ ] buffer: `tern-docs` and `agent-onboarding` run again and
   published, which needs the first item of the next cut
 
