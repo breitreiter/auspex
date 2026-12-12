@@ -8,6 +8,27 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **`tool_args` can name a kind of tool, a pattern and the call's result.**
+  `kind` (`shell`, `read`, `skill`, …) in place of `name` makes one Check
+  work across agents, whose tools have different names; `pattern` is a
+  regular expression held to every string among the call's arguments;
+  `result` is one the same call's own result must match. A Check that
+  uses none of them reads as before.
+- **A Check in a role's list need not reach every Stage.** One that only
+  some Stages declare has its role where it is asked. Until now
+  `grading.correctness`, `integrity` and `quality` refused it. A name
+  nothing declares is still refused.
+- **A judge may quote code from a diff without its `+` and `-`
+  markers.** Such a quote was discarded as not verbatim, which left
+  `judge` Checks over `diff` at `error` (13 of 48 refused quotes in the
+  verdicts looked at). Each side of the diff is checked apart, so a
+  quote cannot join old code to new. A verdict that was `error` is asked
+  again by the next `grade`, as always.
+- **The `tool_calls` window shows the end of a long call.** Arguments
+  over 400 characters were cut after the first 400, which hid a command
+  at the end of a heredoc from the judge. They now show their start and
+  their end. **A model Check over `tool_calls` is asked again** for each
+  Attempt that has a call that long, since the request changed.
 - **`exams/exam-authoring` is retired**, with `fixtures/authoring-ledger`,
   `authoring-stock` and `authoring-widgets`. It graded the Exams an agent
   wrote with whatever Auspex the checkout had last built, not the one

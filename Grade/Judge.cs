@@ -438,12 +438,20 @@ static class Judge
         if (label is not (Yes or No or Unknown)) return new JudgeVote(label, null, null, reasoning, $"label '{label}' is not yes, no or unknown");
         var evidence = (json["evidence"] as JsonArray)?.Select(e => e?.ToString() ?? "").Where(e => e.Length > 0).ToList() ?? [];
         var joined = string.Join("\n", parts.Values);
-        string[] material = [Normalise(joined), Normalise(Unescape(joined))];
+        List<string> material = [Normalise(joined), Normalise(Unescape(joined))];
+        // A judge quotes code from a diff as code, without the markers: each side of the diff is material too, apart, so no quote stitches old to new.
+        if (parts.TryGetValue("diff", out var diff)) material.AddRange([Normalise(Side(diff, '+')), Normalise(Side(diff, '-'))]);
         var unverified = evidence.Where(e => !material.Any(m => m.Contains(Normalise(e), StringComparison.Ordinal))).ToList();
         if (unverified.Count > 0) return new JudgeVote(label, null, evidence, reasoning, $"evidence not found verbatim in the material: \"{Cut(unverified[0])}\"");
         if (label != Unknown && evidence.Count == 0) return new JudgeVote(label, null, evidence, reasoning, "no evidence quoted");
         return new JudgeVote(label, null, evidence, reasoning, null);
     }
+
+    /// <summary>One side of a unified diff as the code it shows: the lines that side has (context, and its own marker's), each with the marker cut; headers stay as they are, so nothing joins across a hunk.</summary>
+    internal static string Side(string diff, char marker) => string.Join("\n", diff.Split('\n')
+        .Where(l => !l.StartsWith("+++", StringComparison.Ordinal) && !l.StartsWith("---", StringComparison.Ordinal))
+        .Where(l => l.Length == 0 || l[0] == marker || l[0] is not ('+' or '-'))
+        .Select(l => l.Length > 0 && (l[0] == marker || l[0] == ' ') ? l[1..] : l));
 
     // A judge quotes JSON as it reads it: compacted, and with string escapes undone. So a
     // quote is compared with all whitespace removed, against the window raw and unescaped.

@@ -682,8 +682,38 @@ Checks live at three levels and a stage carries the union: the exam's
 `grading.checks` on every stage, a fixture's `checks` on every stage run
 on it, and a stage's own `checks` on that stage alone, for the outcome
 only it can state. A name declared at two levels is a problem. A check
-named in a role's list that the exam does not declare must reach every
-stage from its fixture or its own block.
+named in a role's list (`correctness`, `integrity`, `quality`) has that
+role wherever it is asked: one that only some stages declare decides
+those stages and is not held against the others, so two stages that ask
+different things each keep a check of their own. A name that nothing
+declares is refused.
+
+### A check on what the agent called
+
+`tool_args` passes when some call matches everything it names:
+
+| field | means |
+|---|---|
+| `name` | the tool, as the agent calls it (`Bash` on Claude Code, `run_shell_command` on Qwen Code) |
+| `kind` | in place of `name`: what the tool does, the same for every agent: `shell`, `read`, `write`, `edit`, `search`, `web`, `skill`, `agent`, `plan`, `ask`, `memory`, `schedule`, `meta` |
+| `args` | argument name to expected value; with `match: regex` a string is a pattern. `mode: exact` allows no other argument, apart from `ignore` globs |
+| `pattern` | a regular expression that some string among the call's arguments must match, whatever the argument is called |
+| `result` | a regular expression the same call's own result must match |
+
+An exam with more than one agent names a `kind`, or the check fails on
+every agent whose tool has another name ("no call to Bash"). Agents name
+their arguments differently too, so with a kind use `pattern` and not
+`args`:
+
+```json
+"deployed-itself": { "tool_args": { "kind": "shell", "pattern": "\\bc8ctl deploy\\b", "result": "deployed" }, "description": "the agent ran the deploy itself, and it went through" }
+```
+
+Without `result`, the check says a command was issued and nothing about
+what came of it. `result` reads that one call's output. Whether the work
+had its effect later (the order was processed, the job completed) is not
+in any one call: ask the fixture's service with a script check
+(`docs/service-fixtures.md`).
 
 A check on the transcript reads that stage's transcript. A check on the
 workspace (`files_touched`, a script) sees the workspace as that stage
@@ -888,7 +918,7 @@ enough; local models tried so far were not.
 
 A point is a place to look, not a verdict: what it
 should become, when it matters, is a check. Two built-ins say most of
-them: `tool_args` with `match: regex` for what an attempt did, and
+them: `tool_args` with a `pattern` for what an attempt did, and
 `result_matches` (a regular expression over every tool result) for what
 it was shown, usually negated:
 
@@ -943,7 +973,8 @@ named extractions (`answer`, `answer_json`, `prompt`, `tool_calls`,
 systemone judge one typed question and reads the probability: yes/no
 without `options`, one label of several with them. `judge` asks a chat
 model a criterion, several times at temperature 0, and reads a label with
-verbatim evidence; every quote is checked against the window, a vote with
+verbatim evidence; every quote is checked against the window (code quoted
+from a `diff` may leave out the `+` and `-` markers, within one side), a vote with
 an unverifiable quote is discarded, a split or an `unknown` is `needs-judge`,
 and the reasoning stays in the stage's `verdicts/` file and never reaches the
 report.
@@ -966,8 +997,9 @@ a sentence each) `expect` is required. `judge` takes `votes` (default 3) and
 expects yes unless told no; fewer than two usable votes (one when `votes` is
 1) is `error`, not `needs-judge`. A window part that is empty, such as
 `diff` on a stage that changed nothing or `answer_json` with no JSON
-fence, is `error` before any call. `tool_calls` cuts each call's arguments
-at 400 characters and shows no output; `tool_results` keeps each result's
+fence, is `error` before any call. `tool_calls` shows each call's
+arguments in 400 characters, a longer one as its start and its end with
+the count left out between, and shows no output; `tool_results` keeps each result's
 first 40 lines; `max_window` caps the parts together. No window or prompt
 carries the configuration, the model or the try's number. A verdict is kept in
 `verdicts/` and reused by the next `grade`; its hash covers the request,

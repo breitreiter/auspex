@@ -61,8 +61,10 @@ numbers, so first.
   (2026-12-11: `agent-onboarding` already does; `exam-authoring` did not
   and is retired, the user's call). Left: "An Exam on writing Exams,
   built fresh"
-- [ ] "Retry a stage that did not run, in place"; "A freeze for an exam
-  and setup worth protecting"
+- [x] "Retry a stage that did not run, in place"; "A freeze for an exam
+  and setup worth protecting" (2026-12-11, the user's calls: the retry
+  is deferred, since it helps only a bare Exam; the freeze is closed as
+  met by the Stop)
 - [x] to confirm and close: #21 and "Adding an axis should not stale the
   tries already made" (replayed on a scratch `smoke`, 2026-12-10: all
   three of the issue's rules hold); "A fixture's services are in no
@@ -70,15 +72,32 @@ numbers, so first.
   2026-12-11
 
 **3. What a Check can ask.**
-- [ ] Camunda 4: `tool_args` by kind of call
-- [ ] Camunda 14: a call followed by its result
-- [ ] Camunda 17: a role's Check that only some Stages declare
-- [ ] #8: a Check that waits on another
-- [ ] #1: an answer sorted into a vocabulary, graded against lists
-- [ ] "What checks are for": a proposed Check tried over old Tries; the
-  `tool_calls` window cutting arguments
-- [ ] judges: "Ids in the judge's material", "Find out why glm's
-  multi-line diff quotes fail", "Try more open models as the judge"
+- [x] Camunda 4: `tool_args` by kind of call (2026-12-11: `kind`, and
+  `pattern` over the arguments). Left: `tools_used`, `tools_used_any`
+  and `tool_sequence` still name tools
+- [x] Camunda 14: a call followed by its result (2026-12-11: `result`,
+  the call's own). Left, and said in the docs: an effect seen only in a
+  later call is a script Check's to ask of the service
+- [x] Camunda 17: a role's Check that only some Stages declare
+  (2026-12-11: it has the role where it is asked)
+- [ ] #8: a Check that waits on another (parked 2026-12-11, as before:
+  a tidier failure list and fewer rebuilds for about two days)
+- [x] #1: an answer sorted into a vocabulary (closed not planned,
+  2026-12-11, the user: an old proctor issue)
+- [x] "What checks are for": the `tool_calls` window keeps a long
+  call's start and end (2026-12-11; `ran-tests` on `code-change` is
+  asked again where a call is that long). The proposed Check tried
+  over old Tries moved to chunk 6, reframed by the user: see "Tuning
+  Checks after the Tries are made"
+- [x] "Find out why glm's multi-line diff quotes fail" (2026-12-11:
+  confirmed on 79 captured verdicts, 13 of 48 refused quotes; each side
+  of a diff is material with its markers cut)
+- [ ] judges, waiting on an agreed spend: "Ids in the judge's
+  material", "Try more open models as the judge". Beyond both, the
+  user, 2026-12-11: give the judge tools to look around in a Try, in
+  place of a block of text
+- [ ] "collect the trajectory always" (from chunk 2): parked until a
+  script Check reads the transcript in Harbor's verifier
 
 **4. What a comparison can say.**
 - [ ] Camunda 5: a Prediction of "no change", and a word for "no
@@ -104,6 +123,7 @@ mostly prose, cheap).
 - [ ] "What a cold agent tripped on in the getting-started guide"
 - [ ] "The skill does not teach the loop of trying a change"; Checks
   written from the instructions at planning ("Reading the tries…")
+- [ ] "Tuning Checks after the Tries are made" (last section)
 - [ ] "Better names for Predictions"; "A dialog that rewrites an Exam's
   prose" (waits on chunk 2's rewording)
 - [ ] "Setup has no place for a gateway"; "`auspex init`"
@@ -1413,6 +1433,17 @@ most quarterly.
 
 ## A freeze for an exam and setup worth protecting
 
+**Closed 2026-12-11** (the user), as met without a ceremony. `run` and
+`publish` stop (exit 3) when a Configuration has Tries and none matches
+the Exam as it is now, naming the parts that moved and the Tries, and
+`list` says beforehand that `run` will stop. Fewer edits cost Tries at
+all: prose, a rename, a changed script Check (the regrade), a start
+`build` measures as unchanged. Nothing is deleted, and `keep` brings
+stale Tries back on the author's word. Not built, and only if wanted: a
+warning before the edit is committed, as a `list` flag that exits
+non-zero (with a JSON answer) when an Exam has Tries that no longer
+match, for a pre-commit hook or CI. What follows is the entry as written.
+
 From the user, 2026-11-16. Changing an exam's job or a variant empties its bank
 (`plans/bank.md`, B2), which is right and unavoidable. Early on that happens
 constantly and costs nothing. Later a careless edit can turn hundreds of
@@ -1435,6 +1466,20 @@ image and the kept diff, run the script, record that the image is a later
 build.
 
 ## Retry a stage that did not run, in place (2026-11-23)
+
+**Deferred 2026-12-11** (the user). It helps only a bare Exam: Harbor
+owns the steps of a trial, and every Exam with costly Tries
+(`tern-docs`, `code-change`, `agent-onboarding`, `nb-changes`) runs
+through Harbor. Bare, with several Stages and a real model, there is
+one: `readme-answers`, six Stages on a free tier. nb already retries a
+rate limit itself (ten times by default) before it ends with
+`rate_limited`, so this would only add attempts after nb gave up. Pick
+it up if `readme-answers` loses Tries for new users in practice, and
+then for Exams that are not chained only, where the runner already
+restores the workspace before each Stage: `rate_limited` and
+`provider_error`, two retries, the count in the Stage's manifest. A
+chained Exam needs the per-Stage snapshot first. What follows is the
+entry as written.
 
 A stage that did not run (a provider error, a rate limit) loses the whole
 try, every finished stage with it (`plans/bank.md`, "How a stage ends").
@@ -2884,4 +2929,25 @@ asks for chat-only Exams. What to carry over, and what not:
 - **Cadence, to decide then**: a new pin when a docs, skill or CLI
   change is meant to help authors; agent pins at most quarterly. Spend
   agreed before any run, with a Prediction per Configuration.
+
+## Tuning Checks after the Tries are made (the user, 2026-12-11)
+
+From "What checks are for" (2026-11-09), which wanted a proposed Check
+tried over old Tries with nothing written. The user's reframing: it
+need not be built as written, but the problem is real. Checks are
+meant to be easy to add after the Tries exist, and part of that is
+being able to fiddle with a Check until the grading is tuned and the
+author is happy with what they see. Judge inference is an understood
+cost here and worth it: it is nearly always cheaper to grade again
+than to run again. So a model Check is in scope, not only built-ins.
+
+What exists: a changed Check is a regrade (through Harbor too, since
+2026-12-11), and each standard's grade is kept, but every wording
+tried becomes a standard with a grade on every Try. What to design:
+a way to try a wording over some Tries and see the verdicts beside
+the ones on file before it becomes the standard; what it costs said
+first (`Grade.Cost` already counts judge calls); and the skill
+teaching the loop. The Camunda report's item 14 is the same need from
+the other side: its author found hollow Checks only by reading 48
+transcripts with a script.
 

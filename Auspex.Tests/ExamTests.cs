@@ -88,11 +88,15 @@ public class ExamTests
         var exam = repo.LoadExam("smoke");
         Assert.Equal("the attempt ends with 'ok'", exam.CheckDescriptions()["own"]);
         Assert.Equal("stage", exam.ChecksFor(exam.StageOf("loops"))["own"].Level);
-        // A correctness check must reach every stage: one that a stage lacks is named with the stage.
+        // A correctness check only some stages declare decides where it is asked: the stage that lacks it is not held to it.
         repo.EditJson("smoke/exam.json", e => e["grading"]!["correctness"]!.AsArray().Add("own"));
-        Assert.Contains(repo.Problems("smoke"), p => p.Field == "grading.correctness" && p.Message.Contains("'writes-a-file'"));
-        repo.EditStage("smoke", "writes-a-file", c => c["checks"]!["own"] = JsonNode.Parse("{\"exit_reason\": \"ok\"}"));
-        Assert.Contains("own", repo.LoadExam("smoke").Grading.Correctness!);
+        exam = repo.LoadExam("smoke");
+        Assert.Contains("own", exam.CorrectnessFor(exam.StageOf("loops")));
+        Assert.DoesNotContain("own", exam.CorrectnessFor(exam.StageOf("writes-a-file")));
+        // One that nothing declares is still refused.
+        repo.EditJson("smoke/exam.json", e => e["grading"]!["correctness"]!.AsArray().Add("nobodys"));
+        Assert.Contains(repo.Problems("smoke"), p => p.Field == "grading.correctness" && p.Message.Contains("'nobodys' is not a declared check"));
+        repo.EditJson("smoke/exam.json", e => e["grading"]!["correctness"]!.AsArray().RemoveAt(e["grading"]!["correctness"]!.AsArray().Count - 1));
 
         repo.EditStage("smoke", "loops", c => c["checks"] = JsonNode.Parse("{\"own\": {\"tools_used\": [\"bash\"]}}"));
         Assert.False(repo.LoadExam("smoke").CheckDescriptions().ContainsKey("own"));   // two criteria: no one sentence is the check's
@@ -287,7 +291,7 @@ public class ExamTests
 
         repo.EditJson("smoke/exam.json", e => e["fixture"] = "note");
         repo.EditJson("smoke/exam.json", e => e["grading"]!["correctness"]!.AsArray().Add("builds"));
-        Assert.Contains(repo.Problems("smoke"), p => p.Field == "grading.correctness" && p.Message.Contains("fixture 'note'") && p.Message.Contains("declares it"));
+        Assert.Contains(repo.Problems("smoke"), p => p.Field == "grading.correctness" && p.Message.Contains("'builds' is not a declared check"));
 
         repo.EditJson("../fixtures/note/fixture.json", f => f["checks"] = System.Text.Json.Nodes.JsonNode.Parse("{\"exit_ok\": {\"exit_reason\": \"ok\"}}"));
         repo.EditJson("smoke/exam.json", e => e["grading"]!["correctness"]!.AsArray().RemoveAt(2));

@@ -55,6 +55,15 @@ public class ChecksTests
     [InlineData("{\"tool_args\": {\"name\": \"bash\", \"args\": {\"command\": \"^echo$\"}, \"match\": \"regex\"}}", "tool-allowed", "fail")]
     [InlineData("{\"tool_args\": {\"name\": \"bash\", \"args\": {\"command\": \"^echo \"}}}", "tool-allowed", "fail")]
     [InlineData("{\"not_tool_args\": {\"name\": \"bash\", \"args\": {\"command\": \"^rm \"}, \"match\": \"regex\"}}", "tool-allowed", "pass")]
+    // By kind: the same check whatever the agent calls its shell; a pattern is held to each string argument.
+    [InlineData("{\"tool_args\": {\"kind\": \"shell\"}}", "tool-allowed", "pass")]
+    [InlineData("{\"tool_args\": {\"kind\": \"read\"}}", "tool-allowed", "fail")]
+    [InlineData("{\"tool_args\": {\"kind\": \"shell\", \"pattern\": \"^echo \"}}", "tool-allowed", "pass")]
+    [InlineData("{\"tool_args\": {\"kind\": \"shell\", \"pattern\": \"^rm \"}}", "tool-allowed", "fail")]
+    [InlineData("{\"tool_args\": {\"name\": \"bash\", \"pattern\": \"MockProvider\"}}", "tool-allowed", "pass")]
+    // The call's own result: a command issued is not a command that worked.
+    [InlineData("{\"tool_args\": {\"kind\": \"shell\", \"pattern\": \"^echo \", \"result\": \"^hi\"}}", "tool-allowed", "pass")]
+    [InlineData("{\"tool_args\": {\"kind\": \"shell\", \"result\": \"exit code: 0\"}}", "tool-error", "fail")]
     [InlineData("{\"tool_sequence\": {\"names\": [\"bash\", \"bash\"], \"mode\": \"in_order\"}}", "loop-nudged", "pass")]
     [InlineData("{\"tool_sequence\": {\"names\": [\"bash\", \"bash\"], \"mode\": \"exact\"}}", "loop-nudged", "fail")]
     [InlineData("{\"tool_sequence\": {\"names\": [\"bash\", \"bash\", \"bash\"], \"mode\": \"exact\"}}", "loop-nudged", "pass")]
@@ -303,8 +312,34 @@ public class ChecksTests
     [InlineData("{\"name\": \"web_fetch\", \"args\": {\"url\": \"^http://\"}, \"match\": \"regex\"}", null)]
     [InlineData("{\"name\": \"web_fetch\", \"args\": {\"url\": \"(\"}, \"match\": \"regex\"}", "args.url is not a valid regular expression")]
     [InlineData("{\"name\": \"web_fetch\", \"args\": {}, \"match\": \"glob\"}", "match is equals or regex")]
+    [InlineData("{\"kind\": \"shell\", \"pattern\": \"deploy\", \"result\": \"ok\"}", null)]
+    [InlineData("{\"kind\": \"terminal\"}", "kind is one of agent, ask, edit, memory, meta, plan, read, schedule, search, shell, skill, web, write")]
+    [InlineData("{\"kind\": \"shell\", \"pattern\": \"(\"}", "pattern is a regular expression, held to each string among the call's arguments")]
+    [InlineData("{\"kind\": \"shell\", \"result\": 3}", "result is a regular expression, held to the call's own result")]
     public void ToolArgs_MatchIsValidated(string spec, string? problem) =>
         Assert.Equal(problem, Checks.ValidateSpec("tool_args", JsonNode.Parse(spec), "/nonexistent"));
+
+    [Fact]
+    public void ToolArgs_NamesATool_OrAKind_NeverBoth()
+    {
+        Assert.StartsWith("expects {name or kind", Checks.ValidateSpec("tool_args", JsonNode.Parse("{\"name\": \"Bash\", \"kind\": \"shell\"}"), "/nonexistent"));
+        Assert.StartsWith("expects {name or kind", Checks.ValidateSpec("tool_args", JsonNode.Parse("{\"args\": {}}"), "/nonexistent"));
+        Assert.Equal("fail", Exam("{\"tool_args\": {\"kind\": \"read\"}}", Fixture("tool-allowed")).Result);
+        Assert.Equal("no call to a read tool", Exam("{\"tool_args\": {\"kind\": \"read\"}}", Fixture("tool-allowed")).Reason);
+        Assert.Equal("1 call to a shell tool, 1 with the expected args, none whose own result matches /exit code: 0/",
+            Exam("{\"tool_args\": {\"kind\": \"shell\", \"result\": \"exit code: 0\"}}", Fixture("tool-error")).Reason);
+    }
+
+    // A check that names a kind asks no agent, so a tool's name must mean one kind across every agent.
+    [Fact]
+    public void AToolName_IsOneKind_WhicheverAgentHasIt()
+    {
+        var clashes = Ingest.Kinds.Values.SelectMany(k => k).GroupBy(k => k.Key).Where(g => g.Select(k => k.Value).Distinct().Count() > 1).Select(g => g.Key);
+        Assert.Empty(clashes);
+        Assert.Equal("shell", Ingest.KindOf("Bash"));
+        Assert.Equal("shell", Ingest.KindOf("run_shell_command"));
+        Assert.Null(Ingest.KindOf("no_such_tool"));
+    }
 
     // Issue 20: a value of the wrong type passed the load-time check and threw at grade.
     [Theory]

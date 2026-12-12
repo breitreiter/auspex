@@ -690,18 +690,13 @@ sealed class Exam
             }
         }
 
-        // A correctness or integrity check the exam does not declare must reach every stage: from its fixture or its own block.
+        // A check in a role list that the exam does not declare is a fixture's or a stage's own, and has the role where it is asked:
+        // a stage that does not carry it is not held to it (the field report of 2026-12-10, item 17). One no stage carries is a typo.
         string? Undeclared(string name)
         {
             if (def.Grading.Checks.ContainsKey(name)) return null;
-            foreach (var c in tasks)
-            {
-                if (c.Checks?.ContainsKey(name) == true) continue;
-                var fixture = c.Fixture is null ? null : fixtures.GetValueOrDefault(c.Fixture);
-                if (fixture is null) return $"'{name}' is not a declared check, and stage '{c.Id}' neither declares it nor names a fixture that could";
-                if (!fixture.Checks.ContainsKey(name)) return $"'{name}' is not a declared check, and neither fixture '{fixture.Id}' nor stage '{c.Id}' declares it";
-            }
-            return tasks.Count == 0 ? $"'{name}' is not a declared check" : null;
+            bool Carries(StageDef c) => c.Checks?.ContainsKey(name) == true || (c.Fixture is not null && fixtures.GetValueOrDefault(c.Fixture)?.Checks.ContainsKey(name) == true);
+            return tasks.Any(Carries) ? null : $"'{name}' is not a declared check: neither the exam, a fixture nor a stage declares it";
         }
         if (def.Grading.Pass is not null) Add("grading.pass", "renamed: these are \"correctness\", the checks that together decide right or wrong");
         if (def.Grading.Validity is not null) Add("grading.validity", "renamed: these are \"integrity\", the checks that decide whether a try counts at all");

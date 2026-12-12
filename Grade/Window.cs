@@ -71,7 +71,16 @@ static class Window
         _ => null,
     };
 
-    static string Cut(string s, int max) => s.Length <= max ? s : s[..max] + "…";
+    /// <summary>
+    /// A long argument list keeps its start and its end, with what was left out counted between them: a command's last
+    /// line is often the one a question is about (the tests run at the end of a heredoc), and the start alone hid it.
+    /// </summary>
+    static string Cut(string s, int max)
+    {
+        if (s.Length <= max) return s;
+        var tail = max * 3 / 8;
+        return $"{s[..(max - tail)]} … ({s.Length - max} characters left out) … {s[^tail..]}";
+    }
 
     static string FirstLines(string s, int n)
     {

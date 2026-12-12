@@ -86,6 +86,14 @@ static class Ingest
     };
 
     /// <summary>
+    /// A tool's kind whichever agent called it, for a check that names a kind. No name means two things across the agents
+    /// (KindsTests holds that), so the grader needs no agent to ask.
+    /// </summary>
+    public static string? KindOf(string tool) => ByName.GetValueOrDefault(tool);
+    static readonly Dictionary<string, string> ByName = Kinds.Values.SelectMany(k => k).GroupBy(k => k.Key).ToDictionary(g => g.Key, g => g.First().Value);
+    public static readonly List<string> KindNames = Kinds.Values.SelectMany(k => k.Values).Distinct().Order().ToList();
+
+    /// <summary>
     /// A multi-step trial's steps, each made to read as a trial of its own: Harbor keeps a step's agent logs, verifier
     /// output and artifacts under steps/&lt;name&gt;/ in a trial's own shape, and its result inside the trial's
     /// result.json, which is written out beside them here. Returns each step's directory by name, for the steps Harbor

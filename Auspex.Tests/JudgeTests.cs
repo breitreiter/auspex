@@ -324,6 +324,43 @@ public class JudgeTests
         Assert.Contains("not found verbatim", e.Reason);
     }
 
+    // Measured on 79 captured verdicts (2026-12-11): 13 of 48 refused quotes were code quoted across added lines, without the diff's markers.
+    [Fact]
+    public void Judge_VerifiesAQuoteOfCodeFromADiff_WithoutItsMarkers_AndNeverAcrossOldAndNew()
+    {
+        const string diff = "diff --git a/Run.cs b/Run.cs\n--- a/Run.cs\n+++ b/Run.cs\n@@ -1,4 +1,5 @@\n     public async Task<string> RunAsync(Options options)\n     {\n-        var attempts = 1;\n+        var attempts = options.Retry + 1;\n+        var delay = 0;\n     }\n";
+        const string spec = "{\"judge\": {\"ask\": \"?\", \"window\": \"diff\", \"votes\": 1}}";
+        var t = Fixture("plain", diff);
+
+        // context and added lines as the new code reads; context and the removed line as the old code read
+        Assert.Equal("pass", Exam(spec, t, Client(chat: new ScriptedChat(Answer("yes", "{\n        var attempts = options.Retry + 1;\n        var delay = 0;")))).Result);
+        Assert.Equal("pass", Exam(spec, t, Client(chat: new ScriptedChat(Answer("yes", "{\n        var attempts = 1;\n    }")))).Result);
+        // old stitched to new is in neither side
+        var stitched = Exam(spec, t, Client(chat: new ScriptedChat(Answer("yes", "var attempts = 1;\n        var attempts = options.Retry + 1;"))));
+        Assert.Equal("error", stitched.Result);
+        Assert.Contains("not found verbatim", stitched.Reason);
+    }
+
+    [Fact]
+    public void AToolCallsWindow_KeepsTheEndOfALongCommand()
+    {
+        var command = "cat > notes.txt <<'EOF'\n" + string.Concat(Enumerable.Repeat("a line of the note\n", 60)) + "EOF\ndotnet test";
+        var lines = new[]
+        {
+            new JsonObject { ["type"] = "user", ["turn"] = 0, ["text"] = "Do it." },
+            new JsonObject { ["type"] = "tool_call", ["turn"] = 1, ["id"] = "c1", ["name"] = "bash", ["arguments"] = new JsonObject { ["command"] = command }, ["approved"] = "allow" },
+            new JsonObject { ["type"] = "tool_result", ["turn"] = 1, ["id"] = "c1", ["output"] = "ok" },
+            JsonNode.Parse("{\"type\":\"result\",\"turn\":null,\"exit_reason\":\"ok\",\"usage\":{\"input\":10,\"output\":5,\"total\":15},\"turns\":1,\"tool_calls\":1,\"provider\":\"Mock\"}")!,
+        };
+        var t = Transcript.Parse(string.Join("\n", lines.Select(l => l.ToJsonString())));
+        var (parts, _) = Window.Extract("tool_calls", Attempt(Client()), t, 24_000);
+        var shown = parts!["tool_calls"];
+        Assert.StartsWith("1. bash {\"command\":\"cat ", shown);
+        Assert.Contains("characters left out) …", shown);
+        Assert.EndsWith("dotnet test\"}", shown);
+        Assert.True(shown.Length < 500);
+    }
+
     [Fact]
     public void Judge_VerifiesQuotesOfJsonIgnoringWhitespaceAndEscapes()
     {

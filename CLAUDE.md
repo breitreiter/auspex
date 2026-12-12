@@ -131,7 +131,8 @@ has 72 paid tries in the bank of this machine: a change under
 `exams/tern-docs/` or `fixtures/tern-shop/` beyond a definition file or a
 README outdates or stales them.
 
-**Not built** of `project/plans/bank.md`: the freeze. Its back-fill, a new or
+**The freeze** of `project/plans/bank.md` was closed on 2026-12-11 as met by the Stop
+(`project/todo.md`). Its back-fill, a new or
 changed script Check graded over Tries already made through Harbor, is
 `Run/Regrade.cs` (2026-12-11).
 
@@ -324,8 +325,8 @@ The directories are for reading, not for namespaces: everything is
   union.** The exam's `grading.checks` reach every stage; a fixture's
   `checks` reach every stage run on it; a stage's own `checks` reach that stage
   (`Exam.ChecksFor`, exam then fixture then stage). A name at two levels is
-  a problem. A `correctness` or `integrity` check the exam does not declare must
-  reach every stage from its fixture or its own block. A stage's scripts
+  a problem. A check in a role's list that the exam does not declare has the role where it is asked
+  (2026-12-11; until then it had to reach every stage): `Exam.CorrectnessFor` already read only what a stage carries. A stage's scripts
   resolve against the exam directory. A check's rate is over the times it
   was asked, so a stage-only check reports over one stage.
 - **The fixture is the world; what is under test is a value's.** An exam
@@ -660,7 +661,10 @@ The directories are for reading, not for namespaces: everything is
   so neither names the machine that graded. `Exam.Load` resolves each
   model check's judge when handed the config's judges; the test helper
   passes none, and `grade` resolves again itself.
-- **A model check sees a window, never the transcript.** `Window.Known`
+- **A model check sees a window, never the transcript.** A change to what a window renders (`Window.Text`, `Cut`)
+  changes the request, so every verdict over that window is asked again, on paid judges: the `tool_calls` cut became
+  start-and-end on 2026-12-11 with that known. The fuller answer, deferred by the user the same day: give the judge
+  tools to look around in the Try, not a block of text. `Window.Known`
   is the whole vocabulary; an empty part or a total over the judge's
   `max_window` is `error` before any call, because a decider answers an
   empty or cut state confidently. The configuration, the model's name and the try's number are
@@ -692,7 +696,15 @@ The directories are for reading, not for namespaces: everything is
   the endpoint's own words and no request. Nothing is lost, since the next
   `grade` asks an `error` again. The OpenAI SDK's retries are off
   (`ClientRetryPolicy(0)`), or each request is four underneath.
-- **A judge's evidence is verified, its reasoning discarded.** Every quote
+- **A Check names a kind of tool through one table, and asks no agent** (2026-12-11). `tool_args` takes `kind` in
+  place of `name`: `Ingest.KindOf` is `Ingest.Kinds` read by tool name across every agent, so a tool's name must mean
+  one kind whichever agent has it (`ChecksTests.AToolName_IsOneKind_WhicheverAgentHasIt`); a new tool in `Kinds` that
+  clashes fails there. `pattern` is held to every string among a call's arguments, since agents name arguments
+  differently; `result` to the result with the call's own id. Only `tool_args` takes a kind: `tools_used`,
+  `tools_used_any` and `tool_sequence` still name tools.
+- **A judge's evidence is verified, its reasoning discarded.** A quote of a `diff` part is also held to each side of
+  the diff with its markers cut (`Judge.Side`, 2026-12-11), apart, so none joins old code to new; the viewer's
+  `Quote.Find` does not know that form, so such a quote is not marked on the page. Every quote
   must be a substring of the window with all whitespace removed from both,
   against the window as written or with its JSON string escapes undone
   (a judge quotes JSON compacted and unescaped); a vote with

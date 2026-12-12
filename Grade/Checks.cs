@@ -253,7 +253,10 @@ static class Checks
             },
             "tools_used" => $"uses {List(v)}",
             "tools_used_any" => $"uses at least one of {List(v)}",
-            "tool_args" => $"calls {v!["name"]} with {(v["match"]?.GetValue<string>() == "regex" ? "arguments matching the expected patterns" : "the expected arguments")}",
+            "tool_args" => $"calls {(v!["kind"] is { } kind ? $"a {kind} tool" : v["name"])}"
+                + (v["args"] is JsonObject { Count: > 0 } ? $" with {(v["match"]?.GetValue<string>() == "regex" ? "arguments matching the expected patterns" : "the expected arguments")}" : "")
+                + (v["pattern"] is { } pattern ? $", an argument matching /{pattern}/" : "")
+                + (v["result"] is { } result ? $", and gets a result matching /{result}/" : ""),
             "tool_sequence" => $"calls {List(v!["names"])} {(v["mode"]?.GetValue<string>() == "exact" ? "and nothing else" : "in that order")}",
             "files_touched" => v!["mode"]!.GetValue<string>() switch
             {
@@ -318,7 +321,10 @@ static class Checks
             "oracle_hit" when !IsStrings(value) || value!.AsArray().Count == 0 => "expects a non-empty list of answer sheet entry ids",
             "answer_words" when value is not JsonObject || (value["min"] is null && value["max"] is null) => "expects {min} and/or {max}",
             "answer_words" when value!["min"] is { } n && !IsWhole(n) || value["max"] is { } x && !IsWhole(x) => "min and max are whole numbers",
-            "tool_args" when !IsString(value?["name"]) => "expects {name, args, mode: partial|exact, match: equals|regex, ignore: [globs]}",
+            "tool_args" when IsString(value?["name"]) == IsString(value?["kind"]) => "expects {name or kind, args, mode: partial|exact, match: equals|regex, ignore: [globs], pattern, result}: one of name (a tool as the agent calls it) and kind (what the tool does, the same for every agent)",
+            "tool_args" when value!["kind"] is { } k && !Ingest.KindNames.Contains(k.GetValue<string>()) => $"kind is one of {string.Join(", ", Ingest.KindNames)}",
+            "tool_args" when value!["pattern"] is { } p && (!IsString(p) || !IsRegex(p.GetValue<string>())) => "pattern is a regular expression, held to each string among the call's arguments",
+            "tool_args" when value!["result"] is { } r && (!IsString(r) || !IsRegex(r.GetValue<string>())) => "result is a regular expression, held to the call's own result",
             "tool_args" when value!["args"] is { } and not JsonObject => "args is an object of argument name to expected value",
             "tool_args" when value!["ignore"] is { } i && !IsStrings(i) => "ignore is a list of globs",
             "tool_args" when value!["mode"] is { } m && !IsOneOf(m, "partial", "exact") => "mode is partial or exact",
@@ -483,17 +489,25 @@ static class Checks
             }
             case "tool_args":
             {
-                var toolName = v["name"]!.GetValue<string>();
+                var said = ToolSaid(v);
                 var expected = v["args"] as JsonObject ?? new JsonObject();
                 var exact = v["mode"]?.GetValue<string>() == "exact";
                 var regex = v["match"]?.GetValue<string>() == "regex";
                 var ignore = (v["ignore"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
-                var calls = t.ToolCalls.Where(c => c.Name == toolName).ToList();
-                if (calls.Count == 0) return new Verdict(Verdict.Fail, $"no call to {toolName}");
-                bool matched;
-                try { matched = calls.Any(c => ArgsMatch(expected, c.Arguments ?? new JsonObject(), exact, regex, ignore)); }
+                var pattern = v["pattern"]?.GetValue<string>();
+                var result = v["result"]?.GetValue<string>();
+                var calls = t.ToolCalls.Where(c => IsTool(v, c)).ToList();
+                if (calls.Count == 0) return new Verdict(Verdict.Fail, $"no call to {said}");
+                List<ToolCall> matched;
+                try { matched = calls.Where(c => ArgsMatch(expected, c.Arguments ?? new JsonObject(), exact, regex, ignore) && (pattern is null || Strings(c.Arguments).Any(a => Regex.IsMatch(a, pattern)))).ToList(); }
                 catch (ArgumentException e) { return Verdict.Err($"tool_args: {e.Message}"); } // a pattern from the stage's expect is unchecked until now
-                return Verdict.Of(matched, matched ? $"{toolName} called with the expected args" : $"{calls.Count} call{(calls.Count == 1 ? "" : "s")} to {toolName}, none with the expected args");
+                var count = $"{calls.Count} call{(calls.Count == 1 ? "" : "s")} to {said}";
+                if (matched.Count == 0) return new Verdict(Verdict.Fail, $"{count}, none with the expected args");
+                if (result is null) return new Verdict(Verdict.Pass, $"{said} called with the expected args");
+                // The call's own result, by its id: a command issued is not a command that worked.
+                var came = matched.Any(c => t.ToolResults.Any(r => r.Id == c.Id && Regex.IsMatch(r.Output, result)));
+                return Verdict.Of(came, came ? $"{said} called with the expected args, and its result matches /{result}/"
+                    : $"{count}, {matched.Count} with the expected args, none whose own result matches /{result}/");
             }
             case "tool_sequence":
             {
@@ -543,7 +557,7 @@ static class Checks
                 return Steps(t.ToolCalls.Where(c => wanted.Contains(c.Name)).Select(c => c.Step));
             }
             case "tool_args":
-                return Steps(t.ToolCalls.Where(c => c.Name == v["name"]?.GetValue<string>()).Select(c => c.Step));
+                return Steps(t.ToolCalls.Where(c => IsTool(v, c)).Select(c => c.Step));
             case "tool_sequence":
             {
                 var names = Names(v["names"]);
@@ -573,6 +587,21 @@ static class Checks
                 return [];
         }
     }
+
+    /// <summary>Whether a call is to the tool a tool_args check names: by the agent's own name for it, or by its kind, which is the same for every agent.</summary>
+    private static bool IsTool(JsonNode v, ToolCall c) =>
+        v["kind"]?.GetValue<string>() is { } kind ? Ingest.KindOf(c.Name) == kind : c.Name == v["name"]?.GetValue<string>();
+
+    private static string ToolSaid(JsonNode v) => v["kind"]?.GetValue<string>() is { } kind ? $"a {kind} tool" : v["name"]!.GetValue<string>();
+
+    /// <summary>Every string among a call's arguments, at any depth: an agent names its arguments its own way, so a pattern is held to each.</summary>
+    private static IEnumerable<string> Strings(JsonNode? node) => node switch
+    {
+        JsonValue value when value.TryGetValue<string>(out var text) => [text],
+        JsonObject o => o.SelectMany(kv => Strings(kv.Value)),
+        JsonArray a => a.SelectMany(Strings),
+        _ => [],
+    };
 
     /// <summary>In regex mode a string expectation is a pattern over a string argument; anything else compares as JSON.</summary>
     private static bool ArgsMatch(JsonObject expected, JsonObject actual, bool exact, bool regex, List<string> ignore)
