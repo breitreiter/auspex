@@ -314,8 +314,9 @@ sections above:
 - **Exit 2** is `--stamp` with no `--by`, or `--by`/`--with` without
   `--stamp`.
 - **Not built:** the Stage page marking the quoted span when opened
-  from a quote (second round, as planned); a Prediction's outcome
-  pinned; the byline in `publish --json`.
+  from a quote (second round, as planned); the byline in
+  `publish --json` (dropped, 2026-12-12). A Prediction's outcome is
+  pinned since 2026-12-12 (`analysis/2`).
 
 `tern-docs` has the worked example as its Analysis.
 

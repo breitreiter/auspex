@@ -8,6 +8,13 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
+- **A stamped Analysis pins its cited Predictions (`analysis/2`).**
+  `analysis --stamp` records how each change of a cited Prediction had
+  come out (`predictions`), and the page and `list` say when one reads
+  otherwise now, as they do for a comparison. A stamp written as
+  `analysis/1` is still read and says nothing of Predictions until the
+  Analysis is stamped again.
+
 - **A reader's points are no longer counted (`friction/4`).** Breaking
   for a file a reader added points to: `summary.flagged_steps` is the
   steps inside the rules' points only, and the reader's own count is

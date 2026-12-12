@@ -152,8 +152,9 @@ numbers, so first.
   `analysis/1`, so a bump). Deleted: the byline in `publish --json`
   (nobody asked); a form for the writer's own counts (a count worth
   keeping becomes an observation Check); an Analysis across Exams
-- [ ] a cited Prediction's outcome pinned by `analysis --stamp`, so
-  "the Prediction held" is said to have moved when it has
+- [x] a cited Prediction's outcome pinned by `analysis --stamp`
+  (2026-12-12, `analysis/2`), so "the Prediction held" is said to have
+  moved when it has
 - [x] "Deep links to one step" (2026-12-11: a step's id is its own
   link; opening and marking the step on the fragment were already
   built). Left: a copy button (the component is not in the bundle), a
@@ -161,10 +162,25 @@ numbers, so first.
 
 **6. What an agent writing an Exam is told** (the skill and the docs;
 mostly prose, cheap).
-- [ ] Camunda 1, 2, 3, 7, 8; the docs halves of 10, 11 and 13
-- [ ] "What a cold agent tripped on in the getting-started guide"
-- [ ] "The skill does not teach the loop of trying a change"; Checks
+- [x] Camunda 1, 2, 3, 7, 8; the docs halves of 10, 11 and 13
+  (2026-12-12). Most were already said (a root of your own, `/app`,
+  `image.ready`, the Stage that ends at the first stop, any executable
+  as a script). Added to the skill: `auspex` when it is no command,
+  `/app` among the gotchas, the exit for a broken environment. The
+  skill and `docs/agent.md` still said `run` refuses uncommitted
+  files; corrected
+- [ ] "What a cold agent tripped on in the getting-started guide".
+  Done 2026-12-12: a shell function in place of the alias; the viewer's
+  token and `--port`. Left, each a decision or code: what an agent with
+  no person does when `setup` refuses (name the fallback, or let setup
+  skip every job with no terminal); `setup --check` exiting 1 after a
+  run made from the example files; steps 2 and 3 never walked cold
+- [x] "The skill does not teach the loop of trying a change"; Checks
   written from the instructions at planning ("Reading the tries…")
+  (2026-12-12: Part 3 of `skills/auspex-exam`, and a paragraph in Part
+  1). Left from that entry: whether the skills are installed for the
+  sessions that work on Auspex; measuring a skill change as a
+  Configuration of `agent-onboarding`
 - [ ] "Tuning Checks after the Tries are made" (last section). The
   user, 2026-12-12: this is the check-testing work, and it needs a
   real answer for a script Check through Harbor, which keeps being
@@ -172,12 +188,12 @@ mostly prose, cheap).
   current Tries with no grade written; it says how each Attempt its
   `why` links to came out, every Attempt it fires on with its address,
   and a judge's cost first. Assume the agent is tuning to detect
-- [ ] the skill's lifecycle for a struggle nobody coded for: detect (a
-  reader's leads, or reading), name it in the Analysis under "seen,
-  not yet a Check" with two step links, code it as an observation
-  Check whose `why` links to the step, try it, grade. Some will never
-  be worth a rule and stay in the Analysis
-- [ ] say in the skills and `docs/agent.md` that fishing is not a
+- [x] the skill's lifecycle for a struggle nobody coded for
+  (2026-12-12: "A struggle no Check asks about" in `skills/auspex-exam`,
+  "What you saw that no Check asks about" in `skills/auspex-analysis`).
+  It says to grade and read what the Check fires on; the trial pass
+  above will replace that step when it exists
+- [x] say in the skills and `docs/agent.md` that fishing is not a
   finding (the user, 2026-12-11; rule 7 of
   `learnings/blood-rules/statistics.md`): an agent, which is who mostly
   makes the extra Tries, does not add Tries until a comparison is
@@ -186,8 +202,13 @@ mostly prose, cheap).
 - [ ] "Better names for Predictions"; "A dialog that rewrites an Exam's
   prose" (waits on chunk 2's rewording)
 - [ ] "Setup has no place for a gateway"; "`auspex init`"
-- [ ] "Docs or memory": the three things to tell an author
-- [ ] the field report moved into `project/learnings/`
+- [x] "Docs or memory": the three things to tell an author
+  (2026-12-12, Part 1 of `skills/auspex-exam`: the control first, an
+  integrity Check that the Try met it, a planted detail)
+- [x] the field report moved into `project/learnings/`
+  (2026-12-12, `camunda-exam-field-report.md`, with a table of where
+  each item went). Its row in `learnings/README.md` is not added: that
+  file has another session's uncommitted edits
 
 **7. The viewer's pages.**
 - [ ] each Configuration's one line against the baseline across the

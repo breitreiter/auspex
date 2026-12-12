@@ -25,6 +25,10 @@ free shakedown, then the paid run they agree to).
   answering from a document), `exams/tern-docs` (a coding agent, with
   docs served beside it), `exams/code-change` (one question in three
   repositories).
+- **If `auspex` is not a command**, it was built from a checkout: call it
+  as `dotnet <checkout>/bin/Debug/net10.0/auspex.dll`, or define a shell
+  function for it. An `alias` does not expand in an agent's shell. Every
+  `auspex …` below means that.
 - **Run `auspex setup --check`** in the user's repository. It says which
   providers exist, which jobs are set up and what is missing; the model ids
   each key could reach are in `exams/setup.json`. Neither holds a key.
@@ -94,6 +98,28 @@ read and let the user correct you.
    work (docs, tools, a prompt), one pinned agent can serve for months.
    Agree which, and what would be a reason to move the pin.
 
+**When what is under test is something the agent reads** (docs, a
+skill, a tool's help), three things decide whether the Exam can show
+anything, and all three are planned here:
+
+- **The control comes first.** One Configuration has none of it. If that
+  one scores as the others do, the model already knew, and no revision
+  can move the result: find that out before paying for the rest.
+- **A Try that never met it should not count.** An `integrity` Check
+  that the docs answered from inside the container, or that the agent
+  opened at least one page (`tool_args` with a `kind` and a `pattern`),
+  takes such a Try out.
+- **Plant what only it says.** Correctness Checks cannot tell memory
+  from reading while the two agree. Give the work one detail that exists
+  nowhere else (an endpoint's path, a renamed key, an unconventional
+  flag) and check for it in the result.
+
+**Checks from the instructions.** Every "use X" and "do not Y" in a
+Stage's prompt, and in what the agent is given to read, is a Check you
+can write before any Try. List them and propose one each, as an
+observation or in `grading.quality`, until the user says one decides
+right or wrong.
+
 Write the plan as a short `exams/<id>/PLAN.md`: the question in one
 sentence, the stages with their checks, the configurations to run and what each is made from, the number of tries and the cost,
 and what result would change the user's mind. Get approval before Part 2.
@@ -120,7 +146,7 @@ practice (`run --practice`), so it is never counted.
 ### Where the files go
 
 In the user's repository, `exams/` at the root holds their exams and
-`fixtures/` their fixtures; auspex runs from that root (or `--root`).
+`fixtures/` their fixtures; the root is the directory auspex is run in.
 Never build the user's exam inside the Auspex clone, which holds the
 examples only.
 `auspex setup` already wrote `exams/auspex.json`, `exams/nb.json` and
@@ -128,11 +154,11 @@ examples only.
 needs; setup tracks its own and leaves the rest alone.
 
 Commit the exam and its fixtures before a run that matters. `auspex run`
-refuses while a file of either is not committed to git, because a try
-made from it could not be made again as it was. While you are still
-shaking the exam down, `--uncommitted` goes on: those tries are counted,
-marked wherever they are read, and never published. Never pass it for a
-run the user is paying for.
+says which files of either are not committed to git and goes on: those
+tries are counted, marked wherever they are read as made from
+uncommitted files, and never published. That is fine while you shake
+the exam down, and never for a run the user is paying for. A practice
+run is not marked.
 
 ```
 exams/<id>/exam.json      description, attempts, fixture, stages (id, about, prompt, expect, its own checks), baseline (the one configuration the others are compared with), configurations (each whole, or `from` another with what it changes), grading (checks, correctness, integrity, quality), labels
@@ -157,6 +183,9 @@ no axes and no values, and nothing is live.
   starts a new conversation, so it cannot say yes. If the exam is about
   what the agent does once allowed, give the permission in the prompt.
   An answer sheet (`oracle`) answers a question mid-stage on nb only.
+- **Through Harbor the checkout is at `/app`.** A prompt that names a
+  path names it there, or relative to the checkout; bare, the work
+  directory is wherever auspex made it.
 - **Write for the person who opens the report.** The exam's
   `description` says in a sentence or two what the exam exists to find
   out, never what you changed in it. A prediction's `note` finishes the
@@ -240,7 +269,11 @@ no axes and no values, and nothing is live.
   own.** A stage with an answer sheet beside a vendor's agent is refused.
 - **Script checks** exit 0 pass, 1 fail, 2 needs a judge, anything else
   "could not grade"; the first line of stdout is the reason; each needs a
-  `description`. They read `AUSPEX_WORK`, `AUSPEX_DIFF`,
+  `description`. A script is any executable with a `#!` line. "Could not
+  grade" is the exit for a broken environment (the service the check
+  needs never answered): on a correctness check it takes the try out of
+  every number and is flagged wherever the tries are read, where exit 1
+  would have called the agent wrong. They read `AUSPEX_WORK`, `AUSPEX_DIFF`,
   `AUSPEX_TRANSCRIPT` and `AUSPEX_EXPECT`, each parameter as
   `AUSPEX_PARAM_<NAME>`, and the configuration's name as
   `AUSPEX_CONFIGURATION`; never its labels. Through Harbor they run in an offline verifier,
@@ -275,7 +308,7 @@ no axes and no values, and nothing is live.
   Editing one or its files makes another thing; once the old one has made tries,
   `run` stops on the edit under the same name (exit 3) and asks which it
   is, so give it a new name and keep the old one. Never answer the stop
-  for the user: `auspex keep` and `run --start-over` are their word. A stage taken out, renamed or reworded by mistake is the one case you can undo yourself: put its id, prompt and answer sheet back exactly as the tries met them and its attempts count again ("Bringing a stage back" in `docs/cli.md` says where the old text is kept). `auspex build` is not an answer of yours either, but it is safe to run: it keeps tries only where the starting workspace it builds is the one they began from, and says so in the report. Hooks are the exam's: one that branches on an axis to
+  for the user: `auspex keep` and `run --start-over` are their word. A stage taken out, renamed or reworded by mistake is the one case you can undo yourself: put its id, prompt and answer sheet back exactly as the tries met them and its attempts count again ("Bringing a stage back" in `docs/cli.md` says where the old text is kept). `auspex build` is not an answer of yours either, but it is safe to run: it keeps tries only where the starting workspace it builds is the one they began from, and says so in the report. Hooks are the exam's: one that branches on the configuration to
   change what the agent sees hides that difference from auspex; put it
   in the configuration (its `files` from git can pick `paths` of a revision).
 - **A stage added, reworded or renamed makes every try stale.** A stage
@@ -334,10 +367,72 @@ no axes and no values, and nothing is live.
 5. Then the agreed run: `auspex run <id>`, then `auspex grade <id>` and
    `auspex report <id>` (they read every current try of the exam,
    whenever it was made). Walk the user through
-   `reports/<id>/explore/summary.md`: each configuration against the one
-   it was made from, the stages that failed and their quoted reasons.
+   `reports/<id>/explore/summary.md`: each configuration against the
+   exam's baseline, the stages that failed and their quoted reasons.
    `auspex compare <id> <configuration>` answers one comparison as JSON, with what it could not
    have shown; the skill for reading those is `auspex-answers`.
 
 If a check fails a stage that looks right to you, the check is the suspect
 before the agent is.
+
+## Part 3: an exam that has tries
+
+The first run is the start. What Auspex is for is the loop after it:
+read the Tries, change one thing, say what you expect, and see.
+
+### Trying a change
+
+1. **Name the problem from the Tries**, with a step you can link to.
+2. **Add a Configuration** made `from` the one it changes, with a `note`
+   saying what it changes. Never edit a Configuration that has Tries.
+3. **Write a Prediction for every Configuration you are about to run**
+   (`exams/<id>/predictions/<name>.json`: the Configuration, the Scenario
+   where the Exam has several, and each change expected as a Check or a
+   metric with `more` or `less`, and a `because`). One you expect not to
+   move says `same`. `same` can be contradicted and never supported,
+   since no difference seen is not sameness.
+4. **Commit, then `auspex predict <id>`**, before the first Try. A
+   Prediction written after its Tries is reported as post hoc.
+5. `auspex build <id>`, the Tries, `grade`, `report`. Read how each
+   Prediction came out; a miss is said as plainly as a hit, and is the
+   more useful of the two.
+
+### A struggle no Check asks about
+
+Reading Tries turns up behaviour nobody planned for: the agent resends
+a call the tool refused, or works around the thing under test. The
+steps, in order:
+
+1. **Say it in the Analysis**, under a heading for what was seen and is
+   not yet a Check: the pattern, how to recognise it, and links to two
+   steps that show it (the `auspex-analysis` skill has the link form).
+2. **Make it a Check, as an observation** (in no role's list), the same
+   session where you can. A built-in before a script: `tool_args` with a
+   `kind`, a `pattern` and the call's own `result` asks most of them and
+   regrades for nothing. Its `why` says where it was seen, as a link:
+   `"why": "Added after [five resends](/<id>/try/<try>/<stage>#s41)."`
+3. **`auspex grade <id>`** applies it to every Try already made. Open the
+   Tries it fires on and a few it does not, and adjust the Check until
+   it fires for the behaviour and not beside it. That is tuning a Check
+   to detect, which is the point of adding one late; the report says the
+   standard moved.
+4. **Move it to `grading.quality`** when the user agrees it is a
+   struggle in this Exam and not, say, the path the skill tells the
+   agent to take.
+
+Some patterns are never worth a rule. They stay in the Analysis, with
+their links.
+
+### Fishing is not a finding
+
+You are the one who makes the extra Tries, so this is yours to hold:
+
+- Decide how many Tries before the run. Do not add Tries until a
+  comparison is confirmed, and do not run again hoping for the result.
+- Do not search the Checks, the Scenarios or the measures for one that
+  came out and report it as the finding. A Prediction written first is
+  what separates a result from a pick.
+- A Check tuned after the Tries is an observation or a quality Check.
+  Changing what decides right and wrong after seeing the results, to
+  move a comparison, is the same fault.
+- "Too few to say" and "no difference seen" are results. Report them.

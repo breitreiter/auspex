@@ -80,8 +80,11 @@ from source with the .NET 10 SDK:
 git clone https://github.com/breitreiter/nb && (cd nb && dotnet build)
 git clone https://github.com/breitreiter/auspex && cd auspex && dotnet build
 export PATH="$PWD/../nb/bin/Debug/net10.0:$PATH"            # auspex finds nb on PATH
-alias auspex="dotnet $PWD/bin/Debug/net10.0/auspex.dll"
+auspex_dll="$PWD/bin/Debug/net10.0/auspex.dll"; auspex() { dotnet "$auspex_dll" "$@"; }
 ```
+
+A function and not an alias, because an alias does not expand in an
+agent's shell.
 
 ## 1. The playground, with no model and no key
 
@@ -107,7 +110,9 @@ grade, report), with a report to read before you measure anything.
 
 `summary.md` is the report as text. To read the same tries in a browser,
 down to each transcript, start the viewer from the repository's root. It
-prints the address to open, reads the files Auspex wrote and changes none:
+prints the address to open, reads the files Auspex wrote and changes none.
+The address carries a token for that start, and a page fetched without
+it is refused; `--port` picks the port:
 
 ```bash
 auspex-view .
@@ -192,10 +197,15 @@ auspex build <id>              # shows what each configuration changes against t
 ```
 
 Commit the exam and its fixtures before the run you pay for. `auspex run`
-stops while a file of either is not committed to git, since a try made
-from it could not be made again as it was. `--uncommitted` goes on while
-the exam is still being shaken down; those tries are counted, marked in
-every report, and left out when you publish.
+says which files of either are not committed to git and goes on, since
+a try made from them could not be made again as it was: those tries are
+counted, marked in every report, and left out when you publish.
+
+Decide how many tries before the run, and write what you expect as a
+prediction first. Adding tries until a comparison is confirmed, running
+again for a better result, or picking the one check that came out is
+fishing, and the agent that makes the tries is the one who has to not
+do it.
 
 When the exam needs a provider you have not added, run `auspex setup`.
 

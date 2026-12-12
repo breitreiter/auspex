@@ -99,9 +99,10 @@ auspex analysis <exam> --stamp --by "<harness>, <model>" [--with "<name>"]
 ```
 
 The stamp writes `analysis.json` beside the Markdown: the byline, and
-what each cited comparison read at that moment. From then on the page
-and `auspex list` say what has moved: a comparison whose word changed
-("leaned worse when written, confirmed worse now"), a cited Try that no
+what each cited comparison read and how each cited Prediction had come
+out at that moment. From then on the page and `auspex list` say what
+has moved: a comparison whose word changed ("leaned worse when written,
+confirmed worse now"), a Prediction whose outcome changed, a cited Try that no
 longer counts, Tries made since, or the text itself edited after the
 stamp. Never edit `analysis.json` by hand. Commit the two files
 together.
@@ -131,6 +132,19 @@ These are examples. Headings are yours to choose.
   two things tried before that a reader would otherwise try again.
 
 `exams/tern-docs/analysis.md` is a worked example of the second shape.
+
+## What you saw that no Check asks about
+
+Reading transcripts turns up behaviour nobody planned a Check for. Give
+it a short section of its own, "Seen, not yet a Check" or your wording:
+the pattern, how to recognise it, and links to two steps that show it.
+Keep the section when you rewrite, until each pattern is one of three
+things: a Check (then cite its numbers and drop the description), shown
+not to recur, or judged not worth a rule, which you say. That section
+is what stops the next writer reading every transcript again to find
+the same thing. Do not keep notes on single Tries anywhere else; a Try
+worth pointing at is quoted here. Making it a Check is in the
+`auspex-exam` skill, "A struggle no Check asks about".
 
 ## When it has moved
 

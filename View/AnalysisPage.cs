@@ -51,7 +51,7 @@ static class AnalysisPage
             var attributes = link.GetAttributes();
             attributes.AddClass(kind == "step" && P.Analysis.QuoteOf(link, markdown) is not null ? "cite quote" : "cite");
             attributes.AddProperty("title", Cites[kind]);
-            var pinned = kind == "comparison" ? address.Canonical(e.Id) : address.Try is { } id ? $"/{e.Id}/try/{id}" : null;
+            var pinned = kind == "comparison" ? address.Canonical(e.Id) : kind == "prediction" ? $"/{e.Id}#prediction-{address.Prediction}" : address.Try is { } id ? $"/{e.Id}/try/{id}" : null;
             // A comparison cited with no `against` was pinned under the baseline's name.
             var said = pinned is null || moved is null ? null
                 : moved.ByAddress.GetValueOrDefault(pinned) ?? (kind == "comparison" && address.Against is null && exam.Baseline is { } baseline ? moved.ByAddress.GetValueOrDefault((address with { Against = baseline }).Canonical(e.Id)) : null);

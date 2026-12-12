@@ -540,10 +540,13 @@ nothing to fix, 1 with a problem, and 2 when `--stamp` is given no
 `--by`. `--json` answers as `analysis-check/1`.
 
 `--stamp` does the same and, with nothing to fix, writes
-`exams/<exam>/analysis.json` (`analysis/1`): who wrote this edition
+`exams/<exam>/analysis.json` (`analysis/2`; a stamp written as
+`analysis/1`, which pinned no Prediction, is still read): who wrote this edition
 (`written_by`, and `with` for each person who changed what it says),
 when, the hash of the Markdown that was checked, and for each cited
-comparison its verdict and each measure's assessment at that moment.
+comparison its verdict and each measure's assessment at that moment,
+and for each cited Prediction how each of its changes had come out
+(`predictions`).
 `--with` may be given more than once, carries over from the last stamp
 when left off, and `--with ""` takes the names off. Nothing but
 `--stamp` writes that file.

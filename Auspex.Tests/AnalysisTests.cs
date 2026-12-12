@@ -160,7 +160,7 @@ public class AnalysisTests
         {
             var (check, stamp) = Analysis.Stamp(repo.Root, exam, "Test Harness, test-model", ["Ada"]);
             Assert.NotNull(stamp);
-            Assert.Equal(("analysis/1", "Test Harness, test-model", false), (stamp.Schema, stamp.WrittenBy, check.EditedSinceStamp));
+            Assert.Equal(("analysis/2", "Test Harness, test-model", false), (stamp.Schema, stamp.WrittenBy, check.EditedSinceStamp));
             Assert.Equal(["Ada"], stamp.With);
             Assert.Equal("Test Harness, test-model, with Ada", Analysis.Byline(stamp));
             var pin = Assert.Single(stamp.Comparisons);
@@ -191,6 +191,40 @@ public class AnalysisTests
             Assert.StartsWith("worse on checks held when written, better here, worse there now; checks held in billing: confirmed worse when written, ", moved.ByAddress[pin.Address]);
             Assert.EndsWith(" now", moved.ByAddress[pin.Address]);
             Assert.Equal($"rewritten against shipped: {moved.ByAddress[pin.Address]}.", Assert.Single(moved.Lines));
+            return 0;
+        });
+    }
+
+    [Fact]
+    public void AStamp_PinsHowACitedPredictionCameOut_AndSaysWhenItReadsOtherwise()
+    {
+        var markdown = $"The guide was [predicted](/{Id}#prediction-calls) to take more calls.\n";
+        With(markdown, (repo, _) =>
+        {
+            var file = Path.Combine(repo.Root, "exams", Id, "predictions", "calls.json");
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, """{"configuration": "rewritten", "scenario": "billing", "changes": [{"metric": "tool_calls", "direction": "more"}], "written": "2026-12-01"}""");
+            try
+            {
+                var exam = repo.LoadExam(Id);
+                var (check, written) = Analysis.Stamp(repo.Root, exam, "Test Harness, test-model", null);
+                Assert.Empty(check.Problems.Select(p => p.Message));
+                var stamp = written!;
+                var pin = Assert.Single(stamp.Predictions!);
+                Assert.Equal(("calls", "tool_calls more"), (pin.Name, Assert.Single(pin.Changes).Key));
+                Assert.Empty(Analysis.Moved(repo.Root, exam, Analysis.ReadStamp(exam.Dir)!, markdown).Lines);
+
+                var other = pin.Changes["tool_calls more"] == "supported" ? "contradicted" : "supported";
+                var moved = Analysis.Moved(repo.Root, exam, stamp with { Predictions = [pin with { Changes = new() { ["tool_calls more"] = other } }] }, markdown);
+                var said = $"tool_calls more: {other} when written, {pin.Changes["tool_calls more"].Replace('_', ' ')} now";
+                Assert.Equal(said, moved.ByAddress[$"/{Id}#prediction-calls"]);
+                Assert.Equal($"The prediction calls: {said}.", Assert.Single(moved.Lines));
+
+                // A stamp from before predictions were pinned is still read, and says nothing of them.
+                File.WriteAllText(Analysis.StampFileOf(exam), File.ReadAllText(Analysis.StampFileOf(exam)).Replace("analysis/2", "analysis/1"));
+                Assert.Equal("analysis/1", Analysis.ReadStamp(exam.Dir)!.Schema);
+            }
+            finally { Directory.Delete(Path.GetDirectoryName(file)!, true); }
             return 0;
         });
     }

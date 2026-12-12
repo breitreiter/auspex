@@ -16,11 +16,14 @@ record AnalysisCellPin(string? Scenario, string State, Dictionary<string, string
 /// <summary>A cited try, and what it was when the Analysis was stamped: current, stale, practice or lost.</summary>
 record AnalysisTryPin(string Id, string State);
 
+/// <summary>What a cited prediction's changes had come to when the Analysis was stamped (analysis/2): each change by what it names and its direction, with its outcome.</summary>
+record AnalysisPredictionPin(string Name, Dictionary<string, string> Changes);
+
 /// <summary>
-/// exams/&lt;exam&gt;/analysis.json (analysis/1), written by `auspex analysis --stamp` and nothing else: who wrote the
+/// exams/&lt;exam&gt;/analysis.json (analysis/2; analysis/1, which pinned no prediction, is still read), written by `auspex analysis --stamp` and nothing else: who wrote the
 /// Analysis, when it was checked, the hash of the Markdown that was checked, and what each citation read then.
 /// </summary>
-record AnalysisStamp(string Schema, string WrittenBy, List<string>? With, string Stamped, string Markdown, List<AnalysisPin> Comparisons, List<AnalysisTryPin> Tries, List<string> Configurations);
+record AnalysisStamp(string Schema, string WrittenBy, List<string>? With, string Stamped, string Markdown, List<AnalysisPin> Comparisons, List<AnalysisTryPin> Tries, List<string> Configurations, List<AnalysisPredictionPin>? Predictions = null);
 
 /// <summary>Something to fix, or something said: the sentence, the line of the Markdown it is about, and the link's target.</summary>
 record AnalysisNote(string Message, int? Line = null, string? Link = null);
@@ -51,7 +54,7 @@ record AnalysisAddress(string? Kind, string Target, string? Configuration = null
 /// </summary>
 static class Analysis
 {
-    public const string Schema = "analysis/1", CheckSchema = "analysis-check/1";
+    public const string Schema = "analysis/2", Earlier = "analysis/1", CheckSchema = "analysis-check/1";
     /// <summary>The lead is everything before the first heading, and a page may show it alone; over this it is refused. The whole is a warning over the second.</summary>
     public const int LeadWords = 60, BodyWords = 500;
 
@@ -66,7 +69,7 @@ static class Analysis
     {
         var file = Path.Combine(examDir, Layout.AnalysisStampFile);
         if (!File.Exists(file)) return null;
-        try { return JsonSerializer.Deserialize<AnalysisStamp>(File.ReadAllText(file), Exam.JsonOptions) is { Schema: Schema, WrittenBy: not null, Markdown: not null } stamp ? stamp : null; }
+        try { return JsonSerializer.Deserialize<AnalysisStamp>(File.ReadAllText(file), Exam.JsonOptions) is { Schema: Schema or Earlier, WrittenBy: not null, Markdown: not null } stamp ? stamp : null; }
         catch (JsonException) { return null; }
     }
 
@@ -248,12 +251,14 @@ static class Analysis
     /// The Analysis held to what the exam and its bank hold. Problems stop a stamp; warnings are said. Pins is what a
     /// stamp would record, whether or not one is written.
     /// </summary>
-    public static (AnalysisCheck Check, List<AnalysisPin> Comparisons, List<AnalysisTryPin> Tries, List<string> Configurations) Check(string root, Exam exam)
+    public static (AnalysisCheck Check, List<AnalysisPin> Comparisons, List<AnalysisTryPin> Tries, List<string> Configurations, List<AnalysisPredictionPin> Predictions) Check(string root, Exam exam)
     {
         var markdown = Read(exam.Dir) ?? throw new AuspexException($"exam '{exam.Id}' has no Analysis: it is a file, {Layout.ExamsDir}/{exam.Id}/{Layout.AnalysisFile}, plain Markdown, written by the person's agent");
         var document = Markdown.Parse(markdown, Pipeline);
         var (problems, warnings, citations) = (new List<AnalysisNote>(), new List<AnalysisNote>(), new List<CitationAnswer>());
         var (pins, tryPins, cited) = (new List<AnalysisPin>(), new List<AnalysisTryPin>(), new List<string>());
+        var predictionPins = new List<AnalysisPredictionPin>();
+        var outcomes = new Lazy<List<AnalysisPredictionPin>>(() => PredictionPins(root, exam));
 
         var (lead, words) = (Words(Lead(document)), Words(document));
         if (lead == 0) problems.Add(new($"there is no lead: the text before the first heading says what the exam asks and what it shows now, in at most {LeadWords} words, and a page may show it alone"));
@@ -306,7 +311,11 @@ static class Analysis
                     cites = "a page of the exam";
                     break;
                 case "prediction":
-                    if (predictions.Value.Contains(address.Prediction!)) cites = $"the prediction {address.Prediction}";
+                    if (predictions.Value.Contains(address.Prediction!))
+                    {
+                        cites = $"the prediction {address.Prediction}";
+                        if (predictionPins.All(p => p.Name != address.Prediction) && outcomes.Value.FirstOrDefault(p => p.Name == address.Prediction) is { } outcome) predictionPins.Add(outcome);
+                    }
                     else Problem($"{address.Prediction}: not a prediction of '{exam.Id}' ({string.Join(", ", predictions.Value.DefaultIfEmpty("it has none"))})");
                     break;
                 case "configuration":
@@ -361,18 +370,30 @@ static class Analysis
         var stamp = ReadStamp(exam.Dir);
         var moved = stamp is null ? [] : Moved(root, exam, stamp, markdown).Lines;
         return (new AnalysisCheck(CheckSchema, exam.Id, $"{Layout.ExamsDir}/{exam.Id}/{Layout.AnalysisFile}", words, lead, stamp?.WrittenBy, stamp?.With, stamp?.Stamped,
-            stamp is null ? null : stamp.Markdown != HashOf(markdown), problems, warnings, citations, moved), pins, tryPins, cited);
+            stamp is null ? null : stamp.Markdown != HashOf(markdown), problems, warnings, citations, moved), pins, tryPins, cited, predictionPins);
     }
 
     /// <summary>Check, and when nothing is a problem write the stamp. With is carried over from the last stamp when not given; an empty one takes the names off.</summary>
     public static (AnalysisCheck Check, AnalysisStamp? Stamp) Stamp(string root, Exam exam, string by, List<string>? with)
     {
-        var (check, comparisons, tries, configurations) = Check(root, exam);
+        var (check, comparisons, tries, configurations, predictions) = Check(root, exam);
         if (check.Problems.Count > 0) return (check, null);
         var names = (with ?? ReadStamp(exam.Dir)?.With)?.Select(n => n.Trim()).Where(n => n.Length > 0).ToList();
-        var stamp = new AnalysisStamp(Schema, by.Trim(), names is { Count: > 0 } ? names : null, Answers.Iso(DateTime.UtcNow), HashOf(Read(exam.Dir)!), comparisons, tries, configurations);
+        var stamp = new AnalysisStamp(Schema, by.Trim(), names is { Count: > 0 } ? names : null, Answers.Iso(DateTime.UtcNow), HashOf(Read(exam.Dir)!), comparisons, tries, configurations, predictions.Count > 0 ? predictions : null);
         File.WriteAllText(StampFileOf(exam), JsonSerializer.Serialize(stamp, Verbs.AnswerJson) + "\n");
         return (check with { WrittenBy = stamp.WrittenBy, With = stamp.With, Stamped = stamp.Stamped, EditedSinceStamp = false, Moved = [] }, stamp);
+    }
+
+    /// <summary>Each prediction of the exam with how its changes come out against the tries now, as the report says them.</summary>
+    static List<AnalysisPredictionPin> PredictionPins(string root, Exam exam)
+    {
+        var problems = new List<Problem>();
+        var predictions = Predictions.Load(root, exam, problems);
+        if (problems.Count > 0 || predictions.Count == 0) return [];
+        var current = Bank.Select(root, exam).Current;
+        var stats = Configurations.Compute(root, exam, current, Bank.Of(root, exam), Results.Collect(root, exam, current), null, predictions).Stats;
+        return (stats.Predictions ?? []).Select(p => new AnalysisPredictionPin(p.Name,
+            p.Changes.GroupBy(c => $"{c.Check ?? c.Metric} {c.Direction}").ToDictionary(g => g.Key, g => g.First().Outcome))).ToList();
     }
 
     // ---- what moved -----------------------------------------------------------------------------------------------
@@ -421,6 +442,21 @@ static class Analysis
             catch (AuspexException e) { said = $"cannot be read now ({e.Message.Split(": ")[0].TrimEnd('.')})"; }
             byAddress[pin.Address] = said;
             lines.Add($"{name}: {said}.");
+        }
+        if (stamp.Predictions is { Count: > 0 } pinned)
+        {
+            var now = PredictionPins(root, exam);
+            static string Came(string outcome) => outcome.Replace('_', ' ');
+            foreach (var pin in pinned)
+            {
+                var changes = now.FirstOrDefault(p => p.Name == pin.Name)?.Changes;
+                var differences = changes is null ? ["cannot be read now"]
+                    : pin.Changes.Where(c => changes.GetValueOrDefault(c.Key) != c.Value)
+                        .Select(c => $"{c.Key}: {Came(c.Value)} when written, {(changes.GetValueOrDefault(c.Key) is { } o ? Came(o) : "not a change it names")} now").ToList();
+                if (differences.Count == 0) continue;
+                byAddress[$"/{exam.Id}#prediction-{pin.Name}"] = string.Join("; ", differences);
+                lines.Add($"The prediction {pin.Name}: {string.Join("; ", differences)}.");
+            }
         }
         var states = TryStates(root, exam);
         foreach (var pin in (stamp.Tries ?? []).Where(t => t.State == "current"))
