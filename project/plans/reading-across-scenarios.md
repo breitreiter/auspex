@@ -267,7 +267,13 @@ change is to how Tries on file are read.
    were the last, both settled that day (rule 5).
 3. **Rule 1 in `Configurations.Compare`:** pool always; the tally and
    the Scenarios each way as fields; the verdict's values; the
-   sentence. The `Said` fault of finding 8 with it.
+   sentence. The `Said` fault of finding 8 with it. Built 2026-12-13:
+   `Measure.Pointing` on every measure read across Scenarios, the
+   verdict `reverses` (`Configurations.Reverses`), the sentence and
+   both methods texts, `docs/cli.md` and `skills/auspex-answers` on
+   the verdict. `findings` still reads each Scenario apart until step
+   4, so a cost confirmed only across Scenarios is in `read_as_one`
+   and not yet in the sentence. Schemas are not bumped until step 7.
 4. **Rules 2 and 3 in the files,** with the fields the artifact
    settled: a cell among several Scenarios without `confirmed` and
    assessment; `by_check` as counts in each Scenario and over them;

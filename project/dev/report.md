@@ -15,8 +15,11 @@ what applies everywhere.
   Nothing is Live and there is no mark, file or verb for it. `Configurations.Compare` is the one place a Configuration is
   compared with another, by name: try against try by Mann–Whitney on the correctness
   checks held, the quality checks held and each cost, in each Scenario and
-  across them by van Elteren, "better here, worse there" when Scenarios
-  disagree. The report compares each Configuration with the Exam's baseline;
+  across them by van Elteren, always where more than one was compared, whichever way each points (rule 1 of
+  `project/plans/reading-across-scenarios.md`, 2026-12-13). A measure read across them carries the tally of pairings
+  and `Pointing`, how many Scenarios point each way; the verdict is `reverses` only where one Scenario is confirmed
+  better on checks held and another confirmed worse. Why a reading could confirm nothing ("this many tries" or "tries
+  this much alike") is whether the counts alone could (`tooFew` in `Compare`), never a guess from 0 and 0. The report compares each Configuration with the Exam's baseline;
   `compare --label` is a list of such answers with no number across them. The report, `compare` and the viewer read that; nothing else
   compares. Fewer than 4 tries a side (or 3 against 5) can never confirm
   (`Tries.MinP` of two counts), and `run` says so. Once there are tries, what

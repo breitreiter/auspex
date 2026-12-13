@@ -30,9 +30,10 @@ record ComparedCell(string? Scenario, string Key, string OtherKey, string State,
 }
 
 /// <summary>
-/// The cells of a comparison read as one: stratified by scenario, so a try is only ever ranked against tries made in the
-/// same one (van Elteren). That is an assumption the report states: that the difference is the same kind of thing in
-/// each. Covered and Of count the scenarios compared and the scenarios there are.
+/// The cells of a comparison read as one, always where more than one scenario was compared, whichever way each points:
+/// stratified by scenario, so a try is only ever ranked against tries made in the same one (van Elteren). Each measure
+/// carries the tally of pairings over the scenarios and how they point (<see cref="Measure.Pointing"/>). Real opposite
+/// effects cancel here, which the report states. Covered and Of count the scenarios compared and the scenarios there are.
 /// </summary>
 record Pooled(int Covered, int Of, bool CanConfirm, Measure Held, Measure? ToolCalls = null, Measure? Tokens = null, Measure? Duration = null)
 {
@@ -127,7 +128,8 @@ static class Configurations
             + "Every configuration is compared with the exam's baseline, the one configuration its author named as the standard to beat, try against try, in each scenario, by the Mann–Whitney test with an exact two-sided p. "
             + "Where more than one scenario was compared they are also read as one, by the van Elteren test: a try is ranked only against tries made in the same scenario, "
             + "so the scenarios may differ from each other without that counting as a difference between the configurations. Reading them as one assumes the difference is the same kind of thing in each; the scenarios are always shown. "
-            + "Where the scenarios point different ways the comparison is better here, worse there, and they are not read as one. "
+            + "They are read as one whichever way each points, and the tally of pairings and how many scenarios point each way are given beside it; real opposite differences cancel when read as one. "
+            + "Where one scenario is confirmed better on correctness checks held and another confirmed worse, the comparison reverses. "
             + "A difference is confirmed at p < 0.05. Each measure also carries one word, its assessment, read from the same pairings: better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; for anything nearer to even, too_few when these tries could have confirmed no difference however they fell, and unclear when they could have. A lean describes the tries on file and is no finding. A direction of no_difference means the pairings balance: none was seen, which does not show the two are the same. A configuration with no counted try is not run, never no change. The test asks whether one side's tries tend to be higher, so it also reacts to one side being more consistent, and checks held weights a stage by how many correctness checks it has. "
             + "A label is what its author typed, for finding a configuration; no number is worked out from one. "
             + "A try in which a stage did not run is lost and is in no number; a try with a stage that failed an integrity check is listed and not counted (failed_integrity counts them, of the tries graded), and so is one in which a correctness check errored, since a check that errors decided nothing.";
@@ -149,8 +151,8 @@ static class Configurations
     /// <summary>
     /// One configuration against another, by name: the one place a comparison is worked out, for the report (each
     /// configuration against what it was made from) and for a query alike. It is made in each scenario, or only the one
-    /// given. Where the scenarios compared point different ways it is "better here, worse there", and they are not
-    /// read as one: opposite differences would cancel into "the same".
+    /// given. Where more than one was compared they are read as one, whichever way each points; it reverses only where
+    /// one is confirmed better on correctness checks held and another confirmed worse.
     /// </summary>
     public static Comparison Compare(Exam exam, IReadOnlyDictionary<string, ConfigurationTries> byKey, string one, string against, string? scenario = null, IReadOnlyList<StandardMove>? moves = null,
         IReadOnlyList<UncommittedTries>? uncommitted = null, StartsRead? starts = null, IReadOnlyList<KeptTries>? kept = null, IReadOnlyList<OtherRunnerTries>? otherRunner = null, IReadOnlyList<ResultRow>? rows = null,
@@ -170,20 +172,25 @@ static class Configurations
                 is var cell && state == "compared" && starts?.Between(c.Key, other.Key) is var (differs, why) ? cell with { StartDiffers = differs, StartNotCompared = why, ByCheck = ByCheck(mine!, theirs!), Quality = QualityOf(mine!, theirs!) } : cell with { ByCheck = state == "compared" ? ByCheck(mine!, theirs!) : null, Quality = state == "compared" ? QualityOf(mine!, theirs!) : null });
         }
         var compared = cells.Where(c => c.State == "compared").ToList();
-        var disagree = compared.Any(c => c.Held!.Direction == "better") && compared.Any(c => c.Held!.Direction == "worse");
+        // It reverses only where a scenario is confirmed better and another confirmed worse: any other split is in the tally, and read as one.
+        var reverses = compared.Any(c => c.Held!.Confirmed && c.Held.Direction == "better") && compared.Any(c => c.Held!.Confirmed && c.Held.Direction == "worse");
         Pooled? pooled = null;
-        if (compared.Count > 1 && !disagree)
+        if (compared.Count > 1)
         {
             var strata = compared.Select(c => (Mine: byKey[c.Key], Theirs: byKey[c.OtherKey])).ToList();
-            var held = Stratified(strata.Select(s => (Held(s.Mine), Held(s.Theirs))).ToList(), higherIsBetter: true);
+            var held = Pointed(Stratified(strata.Select(s => (Held(s.Mine), Held(s.Theirs))).ToList(), higherIsBetter: true), c => c.Held);
             pooled = new Pooled(compared.Count, cells.Count, held.Floor < Alpha, held,
-                FewerAcross(r => r.ToolCalls), FewerAcross(r => r.TokensIn), FewerAcross(r => r.DurationMs))
+                FewerAcross(r => r.ToolCalls, c => c.ToolCalls), FewerAcross(r => r.TokensIn, c => c.Tokens), FewerAcross(r => r.DurationMs, c => c.Duration))
             {
-                Quality = strata.All(s => Quality(s.Mine) is not null && Quality(s.Theirs) is not null) ? Stratified(strata.Select(s => (Quality(s.Mine)!, Quality(s.Theirs)!)).ToList(), higherIsBetter: true) : null,
+                Quality = strata.All(s => Quality(s.Mine) is not null && Quality(s.Theirs) is not null) ? Pointed(Stratified(strata.Select(s => (Quality(s.Mine)!, Quality(s.Theirs)!)).ToList(), higherIsBetter: true), c => c.Quality) : null,
             };
-            Measure? FewerAcross(Func<TryRow, double?> of) => strata.All(s => Numbers(s.Mine, of) is not null && Numbers(s.Theirs, of) is not null)
-                ? Stratified(strata.Select(s => (Numbers(s.Mine, of)!, Numbers(s.Theirs, of)!)).ToList(), higherIsBetter: false) : null;
+            Measure? FewerAcross(Func<TryRow, double?> of, Func<ComparedCell, Measure?> cell) => strata.All(s => Numbers(s.Mine, of) is not null && Numbers(s.Theirs, of) is not null)
+                ? Pointed(Stratified(strata.Select(s => (Numbers(s.Mine, of)!, Numbers(s.Theirs, of)!)).ToList(), higherIsBetter: false), cell) : null;
+            Measure Pointed(Measure across, Func<ComparedCell, Measure?> cell) => across with { Pointing = new Pointing(
+                compared.Count(c => cell(c)?.Direction == "better"), compared.Count(c => cell(c)?.Direction == "worse"), compared.Count(c => cell(c)?.Direction == Measure.NoDifference)) };
         }
+        // Whether these counts of tries could confirm nothing however their values fell: then "this many tries" is why, and otherwise that they came out alike.
+        var tooFew = compared.Count == 1 ? Tries.MinP(compared[0].Tries, compared[0].OtherTries) >= Alpha : MinP(compared.Select(c => (c.Tries, c.OtherTries)).ToList()) >= Alpha;
         var notRun = cells.Where(c => c.State != "compared").Select(c => Place(c.Scenario) + c.State switch { "not_run" => "", "other_not_run" => $" (no {against} there)", _ => " (neither side)" }).ToList();
         var inIt = cells.SelectMany(k => new[] { k.Key, k.OtherKey }).Distinct().ToList();
         var cautions = new List<string>();
@@ -213,11 +220,11 @@ static class Configurations
         // Where a side's tries did not all begin from the same workspace: a difference may come from where they started.
         foreach (var spread in (starts?.Spread ?? []).Where(u => inIt.Contains(u.Configuration)))
             cautions.Add($"Not all from one start: {spread.Sentence}.");
-        var verdict = compared.Count == 0 ? "nothing_to_compare" : disagree ? "better_here_worse_there" : (pooled?.Held ?? compared[0].Held!).Direction;
+        var verdict = compared.Count == 0 ? "nothing_to_compare" : reverses ? Reverses : (pooled?.Held ?? compared[0].Held!).Direction;
         var findings = Findings(compared);
         // Where every counted try on both sides held every correctness check, correctness has nothing left to say: the sentence says so and leads with quality.
         var saturated = compared.Count > 0 && compared.All(c => new[] { byKey[c.Key], byKey[c.OtherKey] }.All(v => v.Rows.Where(r => r.Invalid is null).All(r => r.Passed)));
-        var sentence = Sentence($"{one} against {against}", cells, compared, pooled, notRun, disagree, saturated) + Found(saturated ? findings.Where(f => f.Measure != QualityName).ToList() : findings, compared.Count);
+        var sentence = Sentence($"{one} against {against}", cells, compared, pooled, notRun, tooFew, reverses, saturated) + Found(saturated ? findings.Where(f => f.Measure != QualityName).ToList() : findings, compared.Count);
         return new Comparison(one, against, cells, pooled, notRun, sentence + string.Concat(cautions.Select(c => " " + c)), cautions.Count > 0 ? cautions : null, verdict, set.Differs(one, against),
             Differences.Count(cells.SelectMany(c => new[] { c.Held, c.Quality, c.ToolCalls, c.Tokens, c.Duration }.Concat((c.ByCheck ?? []).Select(k => (Measure?)k.Measure)))), findings.Count > 0 ? findings : null);
 
@@ -241,6 +248,8 @@ static class Configurations
     }
 
     const string QualityName = "quality checks held";
+    /// <summary>The verdict where one scenario is confirmed better on correctness checks held and another confirmed worse (`better_here_worse_there` until answer/6).</summary>
+    public const string Reverses = "reverses";
 
     /// <summary>Every measure the scenarios compared confirmed, apart from checks held: each check, then quality checks held, tool calls, tokens and time, by the word confirmed.</summary>
     static List<Finding> Findings(List<ComparedCell> compared)
@@ -268,43 +277,48 @@ static class Configurations
     static string Place(string? scenario) => scenario ?? "the one scenario";
 
     /// <summary>The comparison in a sentence that says its scope: what was found, in which scenarios, and which were not run.</summary>
-    static string Sentence(string name, List<ComparedCell> cells, List<ComparedCell> compared, Pooled? pooled, List<string> notRun, bool disagree = false, bool saturated = false)
+    static string Sentence(string name, List<ComparedCell> cells, List<ComparedCell> compared, Pooled? pooled, List<string> notRun, bool tooFew, bool reverses = false, bool saturated = false)
     {
         var gaps = notRun.Count == 0 ? "" : $" Not run: {string.Join("; ", notRun)}.";
         if (compared.Count == 0) return $"{name}: nothing to compare yet.{gaps}";
         if (saturated)
         {
-            // Quality is read as one where the scenarios were; with several and no one reading, each scenario's own is in the cells.
-            var (quality, n, k, can) = compared.Count == 1 ? (compared[0].Quality, compared[0].Tries, compared[0].OtherTries, compared[0].Quality?.Floor < Alpha) : (pooled?.Quality, 0, 0, pooled?.Quality?.Floor < Alpha);
+            var quality = compared.Count == 1 ? compared[0].Quality : pooled?.Quality;
             var where = compared.Count == 1 ? compared[0].Scenario is { } s ? $", in {s}" : "" : $", over {compared.Count} of {cells.Count} scenarios";
             // The costs that lean and are not confirmed: here they are all that tells the two apart, and a reader of this sentence alone would miss them. A confirmed one is a finding, said after.
             (string Name, Measure? Of)[] costs = compared.Count == 1
                 ? [("tool calls", compared[0].ToolCalls), ("tokens", compared[0].Tokens), ("time", compared[0].Duration)]
                 : [("tool calls", pooled?.ToolCalls), ("tokens", pooled?.Tokens), ("time", pooled?.Duration)];
             string Leaning(string assessment, string word) => costs.Where(c => c.Of?.Assessment == assessment).Select(c => c.Name).ToList() is { Count: > 0 } names ? $" Leaning {word}, not confirmed: {string.Join(", ", names)}." : "";
+            var said = quality is null ? null : Said(quality, QualityName, quality.Floor < Alpha, tooFew);
             return $"{name}{where}: every try on both sides held every correctness check, so correctness does not tell them apart. "
-                + (quality is null ? "No quality check was asked of both." : char.ToUpperInvariant(Said(quality, QualityName, n, k, can)[0]) + Said(quality, QualityName, n, k, can)[1..] + ".")
+                + (said is null ? "No quality check was asked of both." : char.ToUpperInvariant(said[0]) + said[1..] + ".")
                 + Leaning("leans_worse", "worse") + Leaning("leans_better", "better") + gaps;
         }
-        if (disagree)
-            return $"{name}: better here, worse there on correctness checks held. "
-                + string.Join(" ", compared.GroupBy(c => c.Held!.Direction).Select(g => $"{char.ToUpperInvariant(g.Key[0])}{g.Key[1..]} in {string.Join(", ", g.Select(c => Place(c.Scenario) + (c.Held!.Confirmed ? $" (confirmed, p = {P(c.Held.P)})" : "")))}."))
-                // Opposite directions read alone sound like a finding; where no scenario's difference is confirmed, the sentence says so itself.
-                + (compared.Any(c => c.Held!.Direction != Measure.NoDifference && c.Held.Confirmed) ? "" : " None of these is confirmed.")
-                + $" They are not read as one, since opposite differences would cancel.{gaps}";
         if (pooled is null)
         {
             var only = compared[0];
-            return $"{name}{(only.Scenario is not null ? $", in {only.Scenario}" : "")}: {Said(only.Held!, "correctness checks held", only.Tries, only.OtherTries, only.Held!.Floor < Alpha)}.{gaps}";
+            return $"{name}{(only.Scenario is not null ? $", in {only.Scenario}" : "")}: {Said(only.Held!, "correctness checks held", only.Held!.Floor < Alpha, tooFew)}.{gaps}";
         }
-        var directions = compared.GroupBy(c => c.Held!.Direction).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} in {g.Count()}").ToList();
-        return $"{name}, over {compared.Count} of {cells.Count} scenarios ({string.Join(", ", directions)}): read as one, {Said(pooled.Held, "correctness checks held", 0, 0, pooled.CanConfirm)}.{gaps}";
+        var asOne = $"read as one, {Said(pooled.Held, "correctness checks held", pooled.CanConfirm, tooFew)}";
+        if (reverses)
+        {
+            string Confirmed(string direction) => string.Join(", ", compared.Where(c => c.Held!.Confirmed && c.Held.Direction == direction).Select(c => $"{Place(c.Scenario)} (p = {P(c.Held!.P)})"));
+            return $"{name}, over {compared.Count} of {cells.Count} scenarios: reverses on correctness checks held, confirmed better in {Confirmed("better")} and confirmed worse in {Confirmed("worse")}. "
+                + $"Opposite differences cancel when {char.ToLowerInvariant(asOne[0])}{asOne[1..]}.{gaps}";
+        }
+        return $"{name}, over {compared.Count} of {cells.Count} scenarios ({Points(pooled.Held.Pointing!)}): {asOne}.{gaps}";
     }
 
-    static string Said(Measure m, string name, int n, int k, bool canConfirm) =>
+    /// <summary>How the scenarios point, the most first: "better in 2, worse in 1".</summary>
+    static string Points(Pointing p) => string.Join(", ", new[] { ("better", p.Better), ("worse", p.Worse), (Measure.NoDifference, p.NoDifference) }
+        .Where(x => x.Item2 > 0).OrderByDescending(x => x.Item2).Select(x => $"{x.Item1} in {x.Item2}"));
+
+    /// <summary>A measure in words. Where it could confirm nothing, why: these counts of tries (tooFew), or tries this much alike.</summary>
+    static string Said(Measure m, string name, bool canConfirm, bool tooFew) =>
         // No difference seen is never "the same": that would be a finding these counts cannot support. Where the tries could have confirmed nothing, the sentence says so itself.
-        m.Direction == Measure.NoDifference ? $"no difference seen on {name}" + (canConfirm ? "" : $", which {(n + k > 0 && Tries.MinP(n, k) >= Alpha ? "this many tries" : "tries this much alike")} could not have shown to differ")
-        : $"{m.Direction} on {name}, " + (m.Confirmed ? $"confirmed (p = {P(m.P)})" : canConfirm ? $"not confirmed (p = {P(m.P)})" : $"which {(Tries.MinP(n, k) < Alpha ? "tries this much alike" : "this many tries")} cannot confirm (p = {P(m.P)})");
+        m.Direction == Measure.NoDifference ? $"no difference seen on {name}" + (canConfirm ? "" : $", which {(tooFew ? "this many tries" : "tries this much alike")} could not have shown to differ")
+        : $"{m.Direction} on {name}, " + (m.Confirmed ? $"confirmed (p = {P(m.P)})" : canConfirm ? $"not confirmed (p = {P(m.P)})" : $"which {(tooFew ? "this many tries" : "tries this much alike")} cannot confirm (p = {P(m.P)})");
 
     static string P(double p) => p < 0.001 ? "<0.001" : p.ToString("0.###", CultureInfo.InvariantCulture);
 

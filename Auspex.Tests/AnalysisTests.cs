@@ -83,7 +83,7 @@ public class AnalysisTests
         var (id, stage, step, message) = AStep(repo, exam);
         var quote = message[..Math.Min(40, message.Length)];
         var check = Checked($"""
-            The rewritten guide is [better here, worse there](/{Id}/compare?configuration=rewritten&against=shipped).
+            The rewritten guide is [better on checks held](/{Id}/compare?configuration=rewritten&against=shipped).
 
             ## Where
 
@@ -95,7 +95,7 @@ public class AnalysisTests
         Assert.Empty(check.Problems);
         Assert.Equal("analysis-check/1", check.Schema);
         Assert.Equal(["comparison", "comparison", "configuration", "try", "attempt", "step"], check.Citations.Select(c => c.Kind));
-        Assert.Equal("rewritten against shipped: better here, worse there", check.Citations[0].Cites);
+        Assert.Equal("rewritten against shipped: better on checks held", check.Citations[0].Cites);
         Assert.StartsWith("rewritten against shipped in billing: ", check.Citations[1].Cites);
         Assert.Equal(quote, check.Citations[5].Quote);
         Assert.Equal(8, check.LeadWords);
@@ -155,7 +155,7 @@ public class AnalysisTests
     [Fact]
     public void AStamp_PinsWhatEachComparisonRead_AndWhatMovedIsReadFromThePins()
     {
-        var markdown = $"The guide is [better here, worse there](/{Id}/compare?configuration=rewritten).\n";
+        var markdown = $"The guide is [better on checks held](/{Id}/compare?configuration=rewritten).\n";
         With(markdown, (repo, exam) =>
         {
             var (check, stamp) = Analysis.Stamp(repo.Root, exam, "Test Harness, test-model", ["Ada"]);
@@ -165,8 +165,9 @@ public class AnalysisTests
             Assert.Equal("Test Harness, test-model, with Ada", Analysis.Byline(stamp));
             var pin = Assert.Single(stamp.Comparisons);
             // The baseline is written into the pin's address, so the same comparison cited two ways is one pin.
-            Assert.Equal(($"/{Id}/compare?configuration=rewritten&against=shipped", "better_here_worse_there"), (pin.Address, pin.Verdict));
-            Assert.Null(pin.Measures);
+            Assert.Equal(($"/{Id}/compare?configuration=rewritten&against=shipped", "better"), (pin.Address, pin.Verdict));
+            // The two scenarios are read as one, so the pin holds that reading too.
+            Assert.Equal(["held", "tool_calls", "tokens", "duration"], pin.Measures!.Keys);
             Assert.Equal(["billing", "returns"], pin.Cells.Select(c => c.Scenario));
             Assert.Equal(Answers.Compare(repo.Root, exam, "rewritten", null, null, null).Cells.Select(c => c.Held!.Assessment), pin.Cells.Select(c => c.Measures["held"]));
             Assert.All(pin.Cells, c => Assert.Equal(["held", "tool_calls", "tokens", "duration"], c.Measures.Keys));
@@ -194,7 +195,7 @@ public class AnalysisTests
             Assert.NotEqual("worse", pin.Cells[0].Measures["held"]);
             var then = read with { Comparisons = [pin with { Verdict = "worse", Cells = [pin.Cells[0] with { Measures = new() { ["held"] = "worse" } }, pin.Cells[1]] }] };
             var moved = Analysis.Moved(repo.Root, exam, then, markdown);
-            Assert.StartsWith("worse on checks held when written, better here, worse there now; checks held in billing: confirmed worse when written, ", moved.ByAddress[pin.Address]);
+            Assert.StartsWith("worse on checks held when written, better on checks held now; checks held in billing: confirmed worse when written, ", moved.ByAddress[pin.Address]);
             Assert.EndsWith(" now", moved.ByAddress[pin.Address]);
             Assert.Equal($"rewritten against shipped: {moved.ByAddress[pin.Address]}.", Assert.Single(moved.Lines));
             return 0;

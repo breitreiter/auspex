@@ -84,8 +84,10 @@ configuration that changes one and not the others, which may not exist.
    "Better" in one scenario is not "better".
 3. **Not run is not "no difference".** A cell whose state is not
    `compared` and a configuration with no tries are gaps. Name them as gaps.
-4. **`better_here_worse_there` has no summary.** Say where it was better
-   and where it was worse. Do not net them out.
+4. **`reverses` has no summary.** One scenario was confirmed better and
+   another confirmed worse: say where each, and do not net them out.
+   Elsewhere the reading across scenarios is the one to quote, with its
+   `pointing` ("worse in 2, better in 1") beside it.
 5. **"Not confirmed" and "the same" are not "no effect".** Read `power`.
    With few tries nothing but a landslide can be confirmed, and then the
    answer says nothing either way. Each measure's `assessment` is

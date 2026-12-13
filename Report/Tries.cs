@@ -52,10 +52,16 @@ record Measure(string Direction, int Higher, int Lower, int Tied, int Pairings, 
     /// <summary>How far ahead one side must be, as a share of all pairings, to lean: half, a common convention for a large effect. Auspex's own choice.</summary>
     public const double Lean = 0.5;
 
+    /// <summary>On a measure read across Scenarios, how the Scenarios compared point, each read alone; null on a measure of one. Describes, as the tally does: the p is the measure's.</summary>
+    public Pointing? Pointing { get; init; }
+
     public string Assessment => Confirmed ? Direction
         : Direction != NoDifference && Pairings > 0 && Math.Abs(Higher - Lower) >= Lean * Pairings ? $"leans_{Direction}"
         : Floor >= Tries.Alpha ? TooFew : Unclear;
 }
+
+/// <summary>How the Scenarios of a measure read across them point, each read alone: in how many the first side was better, worse, or neither.</summary>
+record Pointing(int Better, int Worse, int NoDifference);
 
 /// <summary>A correctness check that did not hold in a stage: in how many counted tries, and the reason the first of them gave, with that try's id.</summary>
 record NotHeld(string Check, int Tries, string? Reason, string? Try = null);

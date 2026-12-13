@@ -29,13 +29,17 @@ public class AnswersTests
     }
 
     [Fact]
-    public void AComparison_ThatPointsDifferentWays_IsBetterHereWorseThere_AndIsNotReadAsOne()
+    public void AComparison_ThatPointsDifferentWays_IsReadAsOne_WithHowItsScenariosPoint()
     {
         var (repo, exam) = Graded();
         // The other defaults to what the first was made from.
         var answer = Answers.Compare(repo.Root, exam, "rewritten", null, null, null);
 
-        Assert.Equal(("answer/5", "rewritten", "shipped", "better_here_worse_there", null), (answer.Schema, answer.Configuration, answer.Against, answer.Verdict, answer.Confirmed));
+        // Better in billing and worse in returns, neither confirmed against the other: it does not reverse, and the verdict is the one reading across both.
+        Assert.Equal(("answer/5", "rewritten", "shipped"), (answer.Schema, answer.Configuration, answer.Against));
+        Assert.False(answer.Cells.Any(c => c.Held!.Confirmed) && answer.Cells.All(c => c.Held!.Confirmed));
+        Assert.Equal((answer.ReadAsOne!.Held.Direction, answer.ReadAsOne.Held.Confirmed), (answer.Verdict, answer.Confirmed!.Value));
+        Assert.Equal(new Pointing(1, 1, 0), answer.ReadAsOne.Held.Pointing);
         // Every measure confirmed apart from checks held is named with where, in the answer and in its sentence; each is one a cell confirmed.
         Assert.Equal(answer.Findings is { Count: > 0 }, answer.Sentence.Contains("Confirmed apart from that:"));
         foreach (var f in answer.Findings ?? [])
@@ -47,9 +51,7 @@ public class AnswersTests
         }
         Assert.Equal(answer.Cells.Where(c => c.State == "compared").Sum(c => c.ByCheck!.Count(k => k.Measure.Confirmed) + new[] { c.Held, c.ToolCalls, c.Tokens, c.Duration }.Count(m => m is { Confirmed: true })), answer.ConfirmedDifferences!.Confirmed);
         Assert.Null(answer.Scenario);
-        Assert.Null(answer.ReadAsOne);
-        Assert.Contains("better here, worse there", answer.Sentence);
-        Assert.Contains("Better in billing. Worse in returns.", answer.Sentence);
+        Assert.Contains("over 2 of 2 scenarios (better in 1, worse in 1): read as one, ", answer.Sentence);
         Assert.Equal(["billing", "returns"], answer.Cells.Select(c => c.Scenario));
         Assert.Equal(["better", "worse"], answer.Cells.Select(c => c.Held!.Direction));
         Assert.Equal([["billing-question"], ["returns-question"]], answer.Cells.Select(c => c.Stages));

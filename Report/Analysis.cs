@@ -420,7 +420,8 @@ static class Analysis
     public static string Verdict(string verdict) => verdict switch
     {
         "better" => "better on checks held", "worse" => "worse on checks held", "no_difference" or "same" => "no difference seen on checks held",
-        "better_here_worse_there" => "better here, worse there", "nothing_to_compare" => "nothing to compare", _ => verdict.Replace('_', ' '),
+        // A pin written before answer/6 says the old word.
+        "better_here_worse_there" => "better here, worse there", Configurations.Reverses => "reverses between scenarios", "nothing_to_compare" => "nothing to compare", _ => verdict.Replace('_', ' '),
     };
 
     /// <summary>A measure's assessment in words: what it was when written, and what it is now.</summary>

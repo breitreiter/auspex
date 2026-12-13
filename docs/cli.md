@@ -489,8 +489,11 @@ a shakedown, for setup problems and plain failures.
 
 In an Exam with Scenarios the comparison is made in each, each is
 shown, and they are also read as one, a try ranked only against tries
-made in its own Scenario. Where they point different ways the answer is
-"better here, worse there" and they are not read as one.
+made in its own Scenario, whichever way each points. Beside each reading
+is how many Scenarios point each way (`pointing`). Opposite differences
+cancel when read as one; where one Scenario is confirmed better on
+correctness Checks held and another confirmed worse, the verdict is
+`reverses`.
 
 In an Exam that names no baseline nothing is compared until you ask:
 `auspex compare <exam> <one> <other>`. What a Configuration was made
