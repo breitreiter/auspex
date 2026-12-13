@@ -23,7 +23,6 @@ static class ComparePage
     [
         new("Checks held", t => t.Held, Count, c => c.Held, OutOf: t => t.Of),
         new("Quality checks held", t => t.QualityHeld, Count, c => c.Quality, OutOf: t => t.QualityAsked),
-        new("Friction · flagged steps", t => t.Flagged, Count, c => c.Flagged),
         new("Tool calls", t => t.ToolCalls, Count, c => c.ToolCalls),
         new("Tokens read", t => t.Tokens, Tokens, c => c.Tokens),
         new("Time", t => t.DurationMs, Time, c => c.Duration),

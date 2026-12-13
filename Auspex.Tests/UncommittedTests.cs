@@ -81,10 +81,10 @@ public class UncommittedTests
         Assert.Equal([1], said.Tries);
         Assert.Equal("Try 1 of a was made from uncommitted files (exams/smoke/exam.json): it is counted, and cannot be made again as it was.", said.Sentence);
 
-        var (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
+        var stats = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
         Assert.Equal(1, stats.Configurations.Single(c => c.Key == TestRepo.A).Tries!.Tries);
         Assert.Equal(said.Sentence, Assert.Single(stats.Uncommitted!).Sentence);
-        Assert.Contains("## Made from uncommitted files", Configurations.Markdown(stats, new FrictionRollup("", "smoke", [], null)));
+        Assert.Contains("## Made from uncommitted files", Configurations.Markdown(stats));
 
         var machine = new PublishMachine("testbox", "/home/tester", repo.Root);
         var nothing = Assert.Throws<AuspexException>(() => Publish.Make(repo.Root, exam, Path.Combine(repo.Root, "published"), null, machine));

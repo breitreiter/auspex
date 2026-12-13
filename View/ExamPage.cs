@@ -19,7 +19,6 @@ static class ExamPage
     internal static readonly Column[] Columns =
     [
         new("Checks held", t => t.Held, Count, c => c.Held, t => t.Of),
-        new("Friction · flagged steps", t => t.Flagged, Count, c => c.Flagged),
         new("Tool calls", t => t.ToolCalls, Count, c => c.ToolCalls),
         new("Tokens read", t => t.TokensIn, Tokens, c => c.Tokens),
         new("Time", t => t.DurationMs, Time, c => c.Duration),

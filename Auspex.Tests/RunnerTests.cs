@@ -413,10 +413,10 @@ public class RunnerTests
         Assert.Equal((A, "Try 2 of a was made with no runner, not in the one the exam names (`--runner`): it is counted with the rest."), (said.Configuration, said.Sentence));
 
         Grade.Attempts(repo.Root, exam, selection.Current, TextWriter.Null);
-        var (stats, _) = Configurations.Compute(repo.Root, exam, selection.Current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, selection.Current), null);
+        var stats = Configurations.Compute(repo.Root, exam, selection.Current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, selection.Current), null);
         Assert.Equal(2, stats.Configurations.Single(c => c.Key == A).Tries!.Tries);
         Assert.Equal(said.Sentence, Assert.Single(stats.OtherRunner!).Sentence);
-        Assert.Contains("## Made with another runner", Configurations.Markdown(stats, new FrictionRollup("", "smoke", [], null)));
+        Assert.Contains("## Made with another runner", Configurations.Markdown(stats));
     }
 
     [Fact]

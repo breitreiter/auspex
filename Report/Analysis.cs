@@ -247,13 +247,13 @@ static class Analysis
     // ---- the check ------------------------------------------------------------------------------------------------
 
     /// <summary>The measures of a comparison a pin keeps, each by its name in the files and its assessment.</summary>
-    static Dictionary<string, string> Assessments(Measure? held, Measure? quality, Measure? flagged, Measure? toolCalls, Measure? tokens, Measure? duration) =>
-        new (string Name, Measure? Measure)[] { ("held", held), ("quality_held", quality), ("flagged_steps", flagged), ("tool_calls", toolCalls), ("tokens", tokens), ("duration", duration) }
+    static Dictionary<string, string> Assessments(Measure? held, Measure? quality, Measure? toolCalls, Measure? tokens, Measure? duration) =>
+        new (string Name, Measure? Measure)[] { ("held", held), ("quality_held", quality), ("tool_calls", toolCalls), ("tokens", tokens), ("duration", duration) }
             .Where(m => m.Measure is not null).ToDictionary(m => m.Name, m => m.Measure!.Assessment);
 
     static AnalysisPin PinOf(string address, ComparisonAnswer answer) => new(address, answer.Configuration, answer.Against, answer.Scenario, answer.Verdict,
-        answer.ReadAsOne is { } pooled ? Assessments(pooled.Held, pooled.Quality, pooled.Flagged, pooled.ToolCalls, pooled.Tokens, pooled.Duration) : null,
-        answer.Cells.Select(c => new AnalysisCellPin(c.Scenario, c.State, Assessments(c.Held, c.Quality, c.Flagged, c.ToolCalls, c.Tokens, c.Duration))).ToList());
+        answer.ReadAsOne is { } pooled ? Assessments(pooled.Held, pooled.Quality, pooled.ToolCalls, pooled.Tokens, pooled.Duration) : null,
+        answer.Cells.Select(c => new AnalysisCellPin(c.Scenario, c.State, Assessments(c.Held, c.Quality, c.ToolCalls, c.Tokens, c.Duration))).ToList());
 
     /// <summary>What a try is now, by its id: current, stale, practice, lost; null when the bank reads no such try.</summary>
     static Dictionary<string, string> TryStates(string root, Exam exam)
@@ -409,7 +409,7 @@ static class Analysis
         var predictions = Predictions.Load(root, exam, problems);
         if (problems.Count > 0 || predictions.Count == 0) return [];
         var current = Bank.Select(root, exam).Current;
-        var stats = Configurations.Compute(root, exam, current, Bank.Of(root, exam), Results.Collect(root, exam, current), null, predictions).Stats;
+        var stats = Configurations.Compute(root, exam, current, Bank.Of(root, exam), Results.Collect(root, exam, current), null, predictions);
         return (stats.Predictions ?? []).Select(p => new AnalysisPredictionPin(p.Name,
             p.Changes.GroupBy(c => $"{c.Check ?? c.Metric} {c.Direction}").ToDictionary(g => g.Key, g => g.First().Outcome))).ToList();
     }

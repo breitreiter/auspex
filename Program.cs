@@ -21,9 +21,8 @@ static class Program
           check <exam> <check>   ask one check, as exam.json has it now, of the tries already made, and grade nothing: for
                                  trying a new or edited check before `grade`. A script that needs the workspace is not
                                  run for a try through Harbor; one that says "reads": "record" is. --json: as check/1
-          friction <exam>        write friction.json beside each stage's trajectory: where it paid a cost the stage did not ask for; rules only, no model
-          report <exam>          write reports/<exam>/explore/: results.jsonl, stats.json, friction.json and summary.md, stamped with what they were built from
-          compare <exam> <configuration> [<other>]  as JSON (answer/4): one configuration against another, the other
+          report <exam>          write reports/<exam>/explore/: results.jsonl, stats.json and summary.md, stamped with what they were built from
+          compare <exam> <configuration> [<other>]  as JSON (answer/5): one configuration against another, the other
                                  defaulting to the exam's "baseline"; scenario by scenario and read as one,
                                  what the two say differently, what was not run, when the tries were made and what
                                  so few could have shown. With --label <key=value> in place of a name: each
@@ -56,7 +55,7 @@ static class Program
         --root <dir>          the repository root holding exams/ (default: current directory)
         --config <file>       list, run, grade: this machine's config in place of exams/auspex.json
         --label <k[=glob]>    list: only exams carrying the label, or the label with a matching value (repeatable).
-                              run, build, grade, friction, report, keep, compare: only the configurations carrying it
+                              run, build, grade, report, keep, compare: only the configurations carrying it
         --nb <path>           the nb binary (default: exams/auspex.json nb.path, else PATH)
         --runner <script>     the script that runs nb (default: the exam's nb.runner); none runs nb bare
         --configuration <name>  only the configuration of this name; without it or --label, run makes every
@@ -66,8 +65,7 @@ static class Program
         --against <name>      compare: the configuration to compare with, as a second name does
         --as-of <time>        compare, coverage: the answer as it stood then (a date, or a UTC time as an answer gives it)
         --judge <a=b>         grade: compare judge b against judge a on the checks that name a; writes b's verdicts beside, never into checks.json (repeatable)
-        --rejudge             grade, check: call the judges again instead of reusing the verdict files; friction --reader: ask the reader again
-        --reader <judge>      friction: a chat judge reads each stage too and adds what rules cannot see (repair, lost, reread, dead-end, workaround), each with a checked quote; a model call per stage, kept beside it and reused
+        --rejudge             grade, check: call the judges again instead of reusing the verdict files
         --try <id>            check: only this try, by its id (repeatable)
         --linked              check: only the tries the check's why links to
         --reason <text>       retire: why, kept with the mark; keep: why it is the same thing, kept with the entry
@@ -76,7 +74,7 @@ static class Program
         --bring-back          retire: undo it
         --uncommitted         run: accepted and does nothing; run no longer stops for uncommitted files (goes in the next version)
         --practice            run: a practice try of each configuration asked for, to be read: nothing stops it, and it is never counted
-                              (graded and read for friction, listed by list, in no report, comparison or prediction)
+                              (graded, listed by list, in no report, comparison or prediction)
                               publish: take the practice tries too, marked as such by their log entries
         --anyway              retire: does nothing now; the refusal it passed went when comparisons moved to the baseline
         --stamp               analysis: write analysis.json when nothing is to fix; needs --by
@@ -97,6 +95,7 @@ static class Program
         NoWithin = "--within went with axes: a comparison is two configurations, made in each scenario. Hold it to one with --scenario <id>",
         NoResume = "there is no resume: `auspex run <exam>` makes the tries each configuration lacks, and a try a run lost is made again whole",
         NoTasks = "--tasks went with tasks: an exam is one job of stages, and a stage is never run alone",
+        NoFriction = "friction went in 0.9.0, with `auspex friction` and --reader: where an agent struggled is asked by Checks. Read the tries, then write a Check for what you saw (docs/configuration.md, \"Suggested Checks: where an agent struggled\"), and try it over the tries already made with `auspex check <exam> <check>`",
         NoLive = "`baseline` and --live went with arms, and nothing is live now: a configuration is compared with the one exam.json names as \"baseline\", or with the one named (`auspex compare <exam> <one> <other>`)";
 
     const string NoTo = "publish --to <viewer> is not built yet: `auspex publish <exam> --dir <directory>` writes the published root as files";
@@ -104,7 +103,7 @@ static class Program
     static int Main(string[] args)
     {
         var root = Directory.GetCurrentDirectory();
-        string? nbPath = null, runner = null, configFile = null, reader = null, against = null, asOf = null, reason = null, dir = null, part = null, by = null;
+        string? nbPath = null, runner = null, configFile = null, against = null, asOf = null, reason = null, dir = null, part = null, by = null;
         List<string>? with = null, tries = null;
         var linked = false;
         var stamp = false;
@@ -150,7 +149,7 @@ static class Program
                 case "--by" when i + 1 < args.Length: by = args[++i]; break;
                 case "--with" when i + 1 < args.Length: (with ??= []).Add(args[++i]); break;
                 case "--rejudge": rejudge = true; break;
-                case "--reader" when i + 1 < args.Length: reader = args[++i]; break;
+                case "--reader": return Fail(NoFriction);
                 case "--check": check = true; break;
                 case "--probe": probe = true; break;
                 case "-h" or "--help": Console.WriteLine(Usage); return 0;
@@ -183,7 +182,7 @@ static class Program
                 ("predict", [var exam, var prediction]) => Verbs.Predict(root, exam, prediction),
                 ("grade", [var exam]) => Verbs.Grade(root, exam, judges, rejudge, configFile),
                 ("check", [var exam, var name]) => Verbs.Check(root, exam, name, tries, linked, rejudge, json, configFile),
-                ("friction", [var exam]) => Verbs.Friction(root, exam, reader, rejudge, configFile),
+                ("friction", _) => Fail(NoFriction),
                 ("report", [var exam]) => Verbs.Report(root, exam),
                 ("baseline", _) => Fail(NoLive),
                 ("resume", _) => Fail(NoResume),

@@ -32,7 +32,7 @@ public static class Pages
         if (held.Count == 0) return Close(page.Append("<div class=\"said soft\">Nothing here.</div>"));
 
         ExamPage.Section(page, practice is not null ? "Practice tries" : earlier ? "Earlier attempts" : "In the bank", practice is not null
-            ? "Made by `auspex run --practice`, to be read: graded and read for friction like any try, and in no number, comparison or prediction. Each is listed under the configuration it ran as."
+            ? "Made by `auspex run --practice`, to be read: graded like any try, and in no number, comparison or prediction. Each is listed under the configuration it ran as."
             : earlier
             ? "Made by an earlier version, whose files this one does not read. They are still in the bank, are no configuration's tries and are in no number. Each is listed as the bank holds it."
             : "Auspex cannot read this exam as it stands, so nothing is counted. Each try is listed as the bank holds it, under the name it is filed by.");

@@ -59,9 +59,9 @@ what applies everywhere.
   entry marked `look: true`). `Bank.Of` is the bank without Practice, so every reader of it (gaps, stale, the report,
   `compare`, `coverage`, predictions, adoption) never sees one; `Bank.All` has them and numbers new tries after them;
   `Bank.Practice` and `BankSelection.Practice` are them, and `BankSelection.Read` (current and Practice) is what
-  `grade` and `friction` read. `list` names them, `stats.json` `practice` counts them, the viewer lists them at
+  `grade` reads. `list` names them, `stats.json` `practice` counts them, the viewer lists them at
   `/{exam}/practice` (`Measured.Practice`), and `publish --practice` takes them. Anything new that reads the bank
-  picks `Bank.Of` unless it grades or reads friction.
+  picks `Bank.Of` unless it grades.
 - **A try is whole or it is not counted** (slice 3 of `whole-configurations-build.md`, 2026-12-05; the user, after
   lining stages up across tries was gamed out and dropped). Where the stages are not chained (`Parts.Apart`), the
   `stages` part has moved only when the try lacks a stage as it is now (`Parts.Lacking`): the try is stale, "lacks
@@ -108,7 +108,7 @@ what applies everywhere.
   `bank/<exam>/tries/<try id>/` (directly under `bank/<exam>/` for one made before 2026-12-06, read where it is:
   `Layout.Try`). Nothing is continued: a try whose run died, or
   that lost a stage, is made again whole by the next `run`, and its
-  directory stays. `grade`, `friction` and `report` read the current tries
+  directory stays. `grade` and `report` read the current tries
   and list the stale ones; a new or changed check is a regrade of every
   current try, never a rerun, except a script check through Harbor, whose
   verdicts are graded again in Harbor's verifier by the next `grade` (`Run/Regrade.cs`), and are `outdated` only

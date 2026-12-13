@@ -28,7 +28,6 @@ every stage that applies in it. Each stage of the try is an attempt, at
 | `checks.json` | the verdicts of the last grade on this machine, which no report reads, by check name: `result` (`pass`, `fail`, `error`, `needs-judge`, `outdated`, `not-applicable`), `reason`, `describes`, `why`, `script`, `role`, and on a model check `by` (the judge that decided: `judge`, `kind`, `model`, `endpoint` as written) | described |
 | `grades/<standard>.json` | the same verdicts kept under the standard they were graded with, and what the report and the viewer read (the one under the standard as it is now; the file is named by the first 16 hex digits of its hash): `standard`, `exam_hash`, `graded`, `checks` | described |
 | `verdicts/` | a model check's request, responses and votes | the contents are described; the file names are internal |
-| `friction.json` | where the attempt paid a cost the stage did not ask for: `schema`, `attempt`, `points` (each with a checked quote), `summary` | **named**, `friction/4` |
 | `program.nb`, `program.jsonl` | the program nb was given, as resolved and as compiled | described |
 | `reward.json`, `verifier/`, `agent/` | what Harbor's verifier and agent wrote, on an attempt made through Harbor | Harbor's |
 
@@ -51,8 +50,7 @@ entry lists is not seen by any verb. `exams-seen/<hash>.json` is the
 exam's definition as it stood under each hash, kept once.
 
 A try is **current** when the hashes it was made under are the hashes of
-the exam today, and **stale** otherwise. `grade`, `friction` and
-`report` read current tries only.
+the exam today, and **stale** otherwise. `grade` and `report` read current tries only.
 
 ### The report
 
@@ -64,7 +62,6 @@ built.
 |---|---|---|
 | `stats.json` | every number of the report: `axes`, `stages` (each check's role), `configurations` (per configuration its tries, what each held, per-stage tallies), `comparisons` (each value against its axis's live value, with a `sentence`), `predictions`, `lost`, `excluded`, and `built_from`, the stamp of what it was built from | **named**, `configurations/1` |
 | `results.jsonl` | one row per stage of every current try: `configuration`, `stage`, `try_number`, `status`, `exit_reason`, `usage`, `tool_calls`, `denied_calls`, `duration_ms`, `checks` (name to verdict), `pass`, `reasons`, `labels` | described |
-| `friction.json` | what recurs as friction across a configuration's tries | **named**, `friction-rollup/2` |
 | `summary.md` | the same numbers for a person | internal layout |
 
 Every number is computed once, for `stats.json`. `summary.md` and the
@@ -92,7 +89,6 @@ All in [cli.md](../cli.md). Which of them a program can read:
 | `publish <exam> --dir <dir> --json` | a published root in `<dir>`, and JSON on standard output: what was published, which files still name this machine, or which refused it | **named**, `publish/1` |
 | `report <exam>` | the files above | as above |
 | `grade <exam>` | `checks.json` and `grades/` in each attempt | described |
-| `friction <exam>` | `friction.json` in each attempt | named |
 | `run <exam>` | the tries, and a log entry | described |
 | `list`, `build`, `predict` | lines for a person | internal |
 | `setup --check` | plain lines for an agent; a line starting `problem:` says what to fix | described |

@@ -43,7 +43,7 @@ public class StagesTests
     {
         var exam = repo.LoadExam("smoke");
         var current = Bank.Select(repo.Root, exam).Current;
-        var (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
+        var stats = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
         return System.Text.Json.JsonSerializer.Serialize(stats.Configurations, Exam.JsonOptions);
     }
 
@@ -51,7 +51,7 @@ public class StagesTests
     {
         var exam = repo.LoadExam("smoke");
         var current = Bank.Select(repo.Root, exam).Current;
-        var (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
+        var stats = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
         return stats.Configurations.Single(c => c.Key == A).Tries!.Rows.Single();
     }
 
@@ -173,7 +173,7 @@ public class StagesTests
         Assert.All(row.Stages, s => Assert.Equal(s.Id == "loops" ? "wrong" : "undecided", s.Result));
         var exam = repo.LoadExam("smoke");
         var current = Bank.Select(repo.Root, exam).Current;
-        var (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
+        var stats = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
         Assert.Equal(0, stats.Configurations.Single(c => c.Key == A).Tries!.Tries);
         var broke = Assert.Single(stats.ErroredChecks!);
         Assert.Equal(("answer-nonempty", 1, false), (broke.Check, broke.Tries, broke.ThroughHarbor));
@@ -198,9 +198,9 @@ public class StagesTests
         Assert.True(TheTry(repo).FailedIntegrity);
         var exam = repo.LoadExam("smoke");
         var current = Bank.Select(repo.Root, exam).Current;
-        var stats = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null).Stats;
+        var stats = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
         Assert.All(stats.Configurations, c => Assert.Equal((1, 0), (c.Tries!.FailedIntegrity, c.Tries.Tries)));
-        Assert.Contains($"- {stats.Configurations[0].Name}: 1 of 1 graded tries", Configurations.Markdown(stats, new FrictionRollup("friction-rollup/2", exam.Id, [], null)));
+        Assert.Contains($"- {stats.Configurations[0].Name}: 1 of 1 graded tries", Configurations.Markdown(stats));
 
         Remove(repo, "loops");
         Assert.Equal(0, Verbs.Grade(repo.Root, "smoke"));

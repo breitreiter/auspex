@@ -11,12 +11,12 @@ namespace Auspex;
 record TryStage(string Id, string Result, int? Held = null, int? Of = null);
 
 /// <summary>
-/// One try, as two numbers: the correctness checks it held, of every correctness check the job has (a stage not reached holds
-/// nothing), and its flagged steps, null until the friction rules (`grade`, or `auspex friction`) have read every stage it ran. <c>Invalid</c> is the
+/// One try: the correctness checks it held, of every correctness check the job has (a stage not reached holds
+/// nothing). <c>Invalid</c> is the
 /// why the try is not counted: the first integrity check a stage of it failed (the exam's author said such a try says nothing), or a
 /// correctness check that errored and left a stage undecided (the check's failure, not the agent's). Listed, and in no number.
 /// </summary>
-record TryRow(int N, string? Made, int Held, int Of, bool Passed, int? Flagged, string? BrokeAt, string? Invalid, int Undecided,
+record TryRow(int N, string? Made, int Held, int Of, bool Passed, string? BrokeAt, string? Invalid, int Undecided,
     List<TryStage> Stages, int? ToolCalls, long? TokensIn, long? DurationMs)
 {
     /// <summary>Whether the try is not counted because an integrity check failed, as against a correctness check that errored: the first is about the agent, and is counted on its own.</summary>
@@ -76,7 +76,7 @@ record CheckRate(string Check, string Role, int Held, int Asked);
 /// FailedIntegrity is, of the invalid ones, those an integrity check failed: integrity's own rate, over Rows, so that an agent
 /// that cheats more is said to, and does not only have fewer tries.
 /// </summary>
-record ConfigurationTries(string Id, int Tries, int Lost, int Invalid, int Passed, Spread? Held, Spread? Flagged,
+record ConfigurationTries(string Id, int Tries, int Lost, int Invalid, int Passed, Spread? Held,
     List<StageTally> Stages, List<TryRow> Rows, Spread? ToolCalls = null, Spread? Tokens = null, Spread? Duration = null, List<CheckRate>? Checks = null, int FailedIntegrity = 0)
 {
     /// <summary>The quality checks that apply in this configuration, over its stages, and what its counted tries held of them; null and 0 when none applies.</summary>
@@ -94,40 +94,18 @@ record StageInfo(string Id, int Place, string About, List<string> CorrectnessChe
 record TriesRead(List<StageInfo> Stages, List<ConfigurationTries> Configurations, List<LostTry> Lost);
 
 /// <summary>
-/// One kind of friction in a configuration's tries: a label and what the rule fired on (a reader's points have no detail and
-/// group by label). In how many tries, how many flagged steps when it happens, and its flagged steps over all the tries
-/// divided by their number, which is what the kinds sort by. <c>Example</c> is a stage where it happened, as try/stage;
-/// <c>Places</c> is every stage of every counted try where it happened, each with the first step it was flagged at.
-/// </summary>
-record FrictionKind(string Label, string? Detail, List<string> Stages, int In, int Of, Spread When, double PerTry, string Example, List<FrictionPlace>? Places = null);
-
-/// <summary>One stage of one try where a kind of friction happened: the try's number, the stage, and the first step flagged there.</summary>
-record FrictionPlace(int Try, string Stage, string Step);
-
-/// <summary>One label of friction in a configuration's tries: its flagged steps a try, over all the counted tries. A step may carry several labels, so the labels add up to more than the flagged steps.</summary>
-record FrictionLabel(string Label, double PerTry);
-
-record ConfigurationFriction(string Id, int Tries, double PerTry, List<FrictionKind> Kinds, List<FrictionLabel>? Labels = null);
-
-/// <summary>reports/&lt;exam&gt;/explore/friction.json: what recurs across a configuration's tries (check-evidence.md, C5.4).</summary>
-record FrictionRollup(string Schema, string Exam, List<ConfigurationFriction> Configurations, BuiltFrom? BuiltFrom);
-
-/// <summary>
 /// The tries of an exam, read out of its bank. A try is the unit: every stage that applies in its configuration once,
 /// in one workspace. Stages share that workspace and so share causes, which makes a stage never a unit of comparison
-/// (plans/bank.md). Two sets of tries are compared try against try, on correctness checks held and on flagged steps, by
+/// (plans/bank.md). Two sets of tries are compared try against try, on correctness checks held and on what each cost, by
 /// Mann–Whitney (<see cref="Compare"/>); which sets, and what is held still between them, is the report's
 /// (<see cref="Configurations"/>).
 /// </summary>
 static class Tries
 {
-    public const string FrictionSchema = "friction-rollup/2";
     internal const double Alpha = 0.05;
 
-    public static (TriesRead Stats, FrictionRollup Friction) Compute(string root, Exam exam, List<BankAttempt> current, List<BankAttempt> bank, List<ResultRow> rows, BuiltFrom? built)
+    public static TriesRead Compute(string root, Exam exam, List<BankAttempt> current, List<BankAttempt> bank, List<ResultRow> rows)
     {
-        var surface = new Surface(exam.Def.Surface);
-        var kinds = new Dictionary<string, List<(int Try, string Stage, string Label, string? Detail, int Steps, string Step)>>();
         var keys = new List<ConfigurationTries>();
         var ids = exam.Assistants.Select(v => v.Id!).Where(v => current.Any(a => a.Configuration == v)).ToList();
 
@@ -138,19 +116,17 @@ static class Tries
             // Of the correctness checks that apply in this configuration: one that does not apply is no part of what a try can hold.
             var of = stages.Sum(s => Standard.PassIn(exam, s, key).Count);
             var qualityOf = stages.Sum(s => Standard.QualityIn(exam, s, key).Count);
-            var found = kinds[key] = [];
             var tryRows = new List<TryRow>();
             foreach (var group in current.Where(a => a.Configuration == key).GroupBy(a => a.TryNumber).OrderBy(g => g.Key))
             {
                 var n = group.Key;
                 var perStage = stages.Select(s => (Stage: s, Attempt: group.FirstOrDefault(a => a.Stage == s.Id), Row: rows.FirstOrDefault(r => r.Configuration == key && r.TryNumber == n && r.Stage == s.Id))).ToList();
                 int held = 0, undecided = 0, quality = 0, qualityAsked = 0;
-                int? flagged = 0;
                 string? invalid = null, errored = null;
                 var results = new List<TryStage>();
-                foreach (var (stage, attempt, row) in perStage)
+                foreach (var (stage, _, row) in perStage)
                 {
-                    if (row?.Checks is null) { results.Add(new TryStage(stage.Id!, row?.Status == AttemptStatus.Skipped ? "not_reached" : "undecided")); if (row?.Status == AttemptStatus.Completed) flagged = null; continue; }
+                    if (row?.Checks is null) { results.Add(new TryStage(stage.Id!, row?.Status == AttemptStatus.Skipped ? "not_reached" : "undecided")); continue; }
                     var pass = Standard.PassIn(exam, stage, key);
                     held += pass.Count(c => row.Checks.GetValueOrDefault(c) == Verdict.Pass);
                     var preferred = Standard.QualityIn(exam, stage, key);
@@ -163,21 +139,17 @@ static class Tries
                         errored ??= $"{stage.Id}: {broke} errored and decided nothing ({row.Reasons?.GetValueOrDefault(broke) ?? "no verdict"})";
                     results.Add(new TryStage(stage.Id!, row.Invalid is not null ? "invalid" : row.Pass switch { true => "right", false => "wrong", null => "undecided" },
                         pass.Count(c => row.Checks.GetValueOrDefault(c) == Verdict.Pass), pass.Count));
-                    var points = ReadFriction(root, attempt!, surface);
-                    if (points is null) { flagged = null; continue; }
-                    if (flagged is not null) flagged += points.Value.Flagged;
-                    found.AddRange(points.Value.Kinds.Select(k => (n, stage.Id!, k.Label, k.Detail, k.Steps, k.Step)));
                 }
                 var manifests = group.Select(a => Path.Combine(a.Dir(root), Layout.ManifestFile)).Where(File.Exists).Select(Runner.ReadManifest).ToList();
                 var ran = perStage.Where(p => p.Row is { Status: AttemptStatus.Completed }).Select(p => p.Row!).ToList();
-                tryRows.Add(new TryRow(n, manifests.Select(m => m.Started).Where(s => s is not null).Min(), held, of, held == of, flagged,
+                tryRows.Add(new TryRow(n, manifests.Select(m => m.Started).Where(s => s is not null).Min(), held, of, held == of,
                     perStage.Any(p => p.Row?.Status == AttemptStatus.Skipped) ? perStage.Last(p => p.Row?.Status == AttemptStatus.Completed).Stage.Id : null,
                     invalid ?? errored, undecided, results, ran.Sum(r => r.ToolCalls ?? 0), ran.Sum(r => r.Usage?.Input ?? 0), manifests.Sum(m => m.DurationMs ?? 0)) { FailedIntegrity = invalid is not null, QualityHeld = qualityOf > 0 ? quality : null, QualityAsked = qualityOf > 0 ? qualityAsked : null });
             }
             var counted = tryRows.Where(t => t.Invalid is null).ToList();
             var lost = bank.Where(a => a.Lost && a.Configuration == key && Bank.Stale(exam, a) is null).Select(a => a.TryNumber).Distinct().Count();
             keys.Add(new ConfigurationTries(key, counted.Count, lost, tryRows.Count - counted.Count, counted.Count(t => t.Passed),
-                SpreadOf(counted.Select(t => (double)t.Held)), counted.Count > 0 && counted.All(t => t.Flagged is not null) ? SpreadOf(counted.Select(t => (double)t.Flagged!.Value)) : null,
+                SpreadOf(counted.Select(t => (double)t.Held)),
                 stages.Select(s =>
                 {
                     var graded = counted.Select(t => t.Stages.First(x => x.Id == s.Id)).Where(x => x.Of is > 0).ToList();
@@ -205,54 +177,8 @@ static class Tries
                 return new LostTry(g.Key.Configuration, g.Key.TryNumber, at.Stage, (File.Exists(manifest) ? Runner.ReadManifest(manifest).StatusReason : null) ?? at.Status);
             }).ToList();
 
-        var rollup = keys.Select(v => Rollup(v, kinds[v.Id])).ToList();
-        return (new TriesRead(
-                exam.Stages.Select((s, i) => new StageInfo(s.Id!, i + 1, Exam.Describe(s), exam.CorrectnessFor(s), exam.ChecksFor(s).Keys.ToDictionary(k => k, exam.RoleOf))).ToList(), keys, lostTries),
-            new FrictionRollup(FrictionSchema, exam.Id, rollup, built));
-    }
-
-    /// <summary>A stage's friction.json as kinds: each label and detail with the steps its points cover, and the stage's flagged steps. Null when the stage has not been read.</summary>
-    static (int Flagged, List<(string Label, string? Detail, int Steps, string Step)> Kinds)? ReadFriction(string root, BankAttempt a, Surface surface)
-    {
-        var dir = a.Dir(root);
-        var file = Path.Combine(dir, Layout.FrictionFile);
-        var trajectory = Path.Combine(dir, Layout.TrajectoryFile);
-        if (!File.Exists(file) || !File.Exists(trajectory)) return null;
-        var friction = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
-        // A point names its first and last step; how many steps lie between is read off the steps as friction numbered them.
-        var order = Friction.StepIds(JsonNode.Parse(File.ReadAllText(trajectory))!.AsObject(), surface);
-        var byKind = new Dictionary<(string, string?), HashSet<string>>();
-        var firstOf = new Dictionary<(string, string?), string>();
-        // The rules' points only: a reader's are places to look, and a file from before friction/4 summed them in.
-        foreach (var p in (friction["points"] as JsonArray ?? []).OfType<JsonObject>().Where(p => p["source"]?["kind"]?.GetValue<string>() != "model"))
-        {
-            var label = p["label"]!.GetValue<string>();
-            var detail = p["detail"] is JsonArray { Count: > 0 } d ? string.Join("; ", d.Select(x => x!.GetValue<string>())) : null;
-            int from = order.IndexOf(p["steps"]![0]!.GetValue<string>()), to = order.IndexOf(p["steps"]![1]!.GetValue<string>());
-            if (!byKind.TryGetValue((label, detail), out var steps)) byKind[(label, detail)] = steps = [];
-            firstOf.TryAdd((label, detail), p["steps"]![0]!.GetValue<string>());
-            steps.UnionWith(from < 0 || to < from ? [p["steps"]![0]!.GetValue<string>()] : order.Skip(from).Take(to - from + 1));
-        }
-        var counted = byKind.Values.SelectMany(s => s).Distinct().Count();
-        var flagged = friction["reader"] is null ? friction["summary"]?["flagged_steps"]?.GetValue<int>() ?? counted : counted;
-        return (flagged, byKind.Select(k => (k.Key.Item1, k.Key.Item2, k.Value.Count, firstOf[k.Key])).ToList());
-    }
-
-    static ConfigurationFriction Rollup(ConfigurationTries v, List<(int Try, string Stage, string Label, string? Detail, int Steps, string Step)> found)
-    {
-        var counted = v.Rows.Where(t => t.Invalid is null).Select(t => t.N).ToHashSet();
-        var n = counted.Count;
-        var kinds = found.Where(f => counted.Contains(f.Try)).GroupBy(f => (f.Label, f.Detail)).Select(g =>
-        {
-            var perTry = g.GroupBy(f => f.Try).Select(t => (double)t.Sum(f => f.Steps)).ToList();
-            var example = g.OrderBy(f => f.Try).First();
-            return new FrictionKind(g.Key.Label, g.Key.Detail, g.Select(f => f.Stage).Distinct().ToList(), perTry.Count, n, SpreadOf(perTry)!, Math.Round(perTry.Sum() / n, 2), $"{example.Try}/{example.Stage}",
-                g.OrderBy(f => f.Try).Select(f => new FrictionPlace(f.Try, f.Stage, f.Step)).ToList());
-        }).OrderByDescending(k => k.PerTry).ThenBy(k => k.Label, StringComparer.Ordinal).ThenBy(k => k.Detail, StringComparer.Ordinal).ToList();
-        var flagged = v.Rows.Where(t => t.Invalid is null && t.Flagged is not null).Select(t => (double)t.Flagged!.Value).ToList();
-        var labels = n == 0 ? [] : found.Where(f => counted.Contains(f.Try)).GroupBy(f => f.Label).Select(g => new FrictionLabel(g.Key, Math.Round((double)g.Sum(f => f.Steps) / n, 2)))
-            .OrderByDescending(l => l.PerTry).ThenBy(l => l.Label, StringComparer.Ordinal).ToList();
-        return new ConfigurationFriction(v.Id, n, flagged.Count == 0 ? 0 : Math.Round(flagged.Average(), 2), kinds, labels);
+        return new TriesRead(
+            exam.Stages.Select((s, i) => new StageInfo(s.Id!, i + 1, Exam.Describe(s), exam.CorrectnessFor(s), exam.ChecksFor(s).Keys.ToDictionary(k => k, exam.RoleOf))).ToList(), keys, lostTries);
     }
 
     public static Measure Compare(List<double> mine, List<double> theirs, bool higherIsBetter)

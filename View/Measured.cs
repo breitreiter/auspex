@@ -42,16 +42,16 @@ static class Measured
     /// </summary>
     public static (P.ConfigurationsFile? Stats, string? Problem) Stats(string root, P.Exam exam) => Report(root, exam) is var (report, problem) ? (report?.Stats, problem) : default;
 
-    /// <summary>The same with what recurs as friction in each configuration's tries, and each try's id by its number, which is its address here.</summary>
+    /// <summary>The same with each try's id by its number, which is its address here.</summary>
     public static (Reported? Report, string? Problem) Report(string root, P.Exam exam) => Asked(() =>
     {
         var current = P.Bank.Select(root, exam).Current;
         var problems = new List<P.Problem>();
         var predictions = P.Predictions.Load(root, exam, problems);
         if (problems.Count > 0) throw new P.AuspexException(string.Join("\n", problems));
-        var (stats, friction) = P.Configurations.Compute(root, exam, current, P.Bank.Of(root, exam), P.Results.Collect(root, exam, current), null, predictions);
+        var stats = P.Configurations.Compute(root, exam, current, P.Bank.Of(root, exam), P.Results.Collect(root, exam, current), null, predictions);
         var ids = current.Select(a => (a.Configuration, a.TryNumber, Id: a.Entry.IdOf(a.Configuration, a.TryNumber))).Where(a => a.Id is not null).Distinct().ToDictionary(a => (a.Configuration, a.TryNumber), a => a.Id!);
-        return new Reported(stats, friction, ids);
+        return new Reported(stats, ids);
     });
 
     /// <summary>The ids of the exam's practice tries (`auspex run --practice`): tries made to be read, which no configuration counts.</summary>
@@ -66,7 +66,7 @@ static class Measured
         Asked(() => P.Bank.Of(root, exam).Select(a => (a, Why: P.Bank.Stale(exam, a))).Where(x => x.Why is not null)
             .GroupBy(x => x.a.Try).Select(g => new StaleTry(g.Key, g.First().a.Configuration, g.First().Why!)).ToList());
 
-    public sealed record Reported(P.ConfigurationsFile Stats, P.FrictionRollup Friction, Dictionary<(string Configuration, int Try), string> TryIds);
+    public sealed record Reported(P.ConfigurationsFile Stats, Dictionary<(string Configuration, int Try), string> TryIds);
 
     static (T? Answer, string? Problem) Asked<T>(Func<T> ask) where T : class
     {

@@ -95,10 +95,10 @@ public class StopTests
         Assert.Contains("nothing to make", repo.Run("smoke").Log);
 
         // The report and a comparison that read them say so, with the reason and the date.
-        var (stats, friction) = Configurations.Compute(repo.Root, exam, selection.Current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, selection.Current), null);
+        var stats = Configurations.Compute(repo.Root, exam, selection.Current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, selection.Current), null);
         Assert.Equal([A, B], stats.Kept!.Select(k => k.Configuration));
         Assert.Contains($"hook.try.setup, on the author's word, {entry.Date}: \"a comment, nothing run\"", stats.Kept![0].Sentence);
-        Assert.Contains("## Kept as the same thing", Configurations.Markdown(stats, friction));
+        Assert.Contains("## Kept as the same thing", Configurations.Markdown(stats));
         var compared = Answers.Compare(repo.Root, exam, "b", "a", null, null);
         Assert.Equal(2, compared.Cautions.Count(c => c.Contains("counted as the same thing: hook.try.setup, on the author's word")));
 

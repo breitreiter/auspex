@@ -2,7 +2,7 @@
 type: plan
 title: Friction to Checks — the second measure becomes the quality role, and the rules become suggested Checks
 created: 2026-12-12
-status: agreed in outline with the user, 2026-12-12. Step 1 built the same day and reviewed by the user on 2026-12-13; steps 2 and 3 built 2026-12-13 (session auspex-3c); step 4 not started
+status: agreed in outline with the user, 2026-12-12. Step 1 built the same day and reviewed by the user on 2026-12-13; steps 2 and 3 built 2026-12-13 (session auspex-3c); step 4's non-viewer half built 2026-12-13, the viewer half (the Stage page, its script and styles, the viewer's notes) open
 ---
 
 # Friction to Checks
@@ -218,6 +218,20 @@ The `surface` blocks stay in both Exams until step 4 refuses them.
   `project/archive/` or a CHANGELOG entry, and nowhere else.
 - Version 0.9.0 and its CHANGELOG entry: what broke, and that nothing
   reads the old form.
+
+**Built, 2026-12-13, the non-viewer half.** As listed, with these
+particulars: `configurations/6` and `answer/5`; the two refusals in
+files are tested (`ExamTests`, `PredictionsTests`), the verb's and the
+flag's are not, as no refused verb is. The model's fields had to come
+off the viewer's Configuration, Exam and comparison pages for it to
+build, so those are done. A stamped Analysis that pinned
+`flagged_steps` reads "not compared now" and is not refused.
+`project/view/friction-contract.md` is in `project/archive/`. Open, the
+viewer half: `View/TryStagePage.cs` reads an Attempt's `friction.json`
+itself and still shows a Friction section and step marks, with
+`page.js`, `one.css`, the sample Bank and its crawl tests;
+`View/CLAUDE.md`, the style guide and `project/view/*.md` still
+describe friction.
 
 ## What this supersedes
 

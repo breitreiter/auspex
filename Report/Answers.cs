@@ -9,7 +9,7 @@ namespace Auspex;
 // could have shown, what moved together, and an address for every number. JSON on standard output.
 
 /// <summary>One try behind a number: its id, when it was made, what it held, and where it is (the viewer's address, and the bank's directory for whoever has the files).</summary>
-record TryAddress(string Id, string Made, int Held, int Of, int? Flagged, string? Invalid, string Address, string Path, int? ToolCalls = null, long? Tokens = null, long? DurationMs = null, int? QualityHeld = null, int? QualityAsked = null)
+record TryAddress(string Id, string Made, int Held, int Of, string? Invalid, string Address, string Path, int? ToolCalls = null, long? Tokens = null, long? DurationMs = null, int? QualityHeld = null, int? QualityAsked = null)
 {
     /// <summary>
     /// What its checks answered, by name, wherever the answer is worth a look: every check that did not pass (failed, or
@@ -31,9 +31,9 @@ record SideAnswer(string Name, string Says, string Address, List<TryAddress> Tri
 /// were asked alike. State is compared, or which side has no counted try. CouldConfirm and SmallestP say what these
 /// counts of tries could have shown at best.
 /// </summary>
-record CellAnswer(string? Scenario, List<string> Stages, string State, SideAnswer Configuration, SideAnswer Against, Measure? Held, Measure? Flagged, bool CouldConfirm, double SmallestP, List<CheckHeld>? Checks = null,
+record CellAnswer(string? Scenario, List<string> Stages, string State, SideAnswer Configuration, SideAnswer Against, Measure? Held, bool CouldConfirm, double SmallestP, List<CheckHeld>? Checks = null,
     Measure? ToolCalls = null, Measure? Tokens = null, Measure? Duration = null,
-    List<CheckCompared>? ByCheck = null, List<StageCompared>? ByStage = null, List<LabelCompared>? Friction = null, double? FlaggedPerTry = null, double? OtherFlaggedPerTry = null, StartDiffers? StartDiffers = null, string? StartNotCompared = null)
+    List<CheckCompared>? ByCheck = null, List<StageCompared>? ByStage = null, StartDiffers? StartDiffers = null, string? StartNotCompared = null)
 {
     public Measure? Quality { get; init; }
 }
@@ -51,9 +51,6 @@ record CheckCompared(string Check, string Role, string? About, int Held, int Ask
 /// of a fixture axis, say), and then nothing is compared.
 /// </summary>
 record StageCompared(string Stage, StageTally? Configuration, StageTally? Against, Measure? Measure);
-
-/// <summary>One label of friction in one setting: flagged steps a try on each side.</summary>
-record LabelCompared(string Label, double PerTry, double OtherPerTry);
 
 /// <summary>One correctness check in one setting: in how many of each side's counted tries it held. Counts only; no test is made of one check.</summary>
 record CheckHeld(string Stage, string Check, string? About, int Held, int Tries, int Against, int AgainstTries);
@@ -85,7 +82,7 @@ record CoverageAnswer(string Schema, string Exam, string AsOf, string Address, L
 
 static class Answers
 {
-    public const string Schema = "answer/4";
+    public const string Schema = "answer/5";
     const double Alpha = 0.05;
 
     /// <summary>When a try was made, from its id (yyyyMMdd-HHmm-xxxx, UTC): the one time every try carries without opening it.</summary>
@@ -135,7 +132,7 @@ static class Answers
         var then = all.Where(x => x.Made <= at).ToList();
         var current = then.Select(x => x.Attempt).ToList();
         var rows = Results.Collect(root, exam, current);
-        var (tries, rollup) = Tries.Compute(root, exam, current, Bank.Of(root, exam), rows, null);
+        var tries = Tries.Compute(root, exam, current, Bank.Of(root, exam), rows);
         var byKey = tries.Configurations.ToDictionary(v => v.Id);
         var moves = Standard.Moves(root, exam, current);
         var comparison = Configurations.Compare(exam, byKey, one, against, scenario, moves, Uncommitted.Of(exam, current), Starts.Read(root, exam, current), Kept.Of(exam, current), OtherRunner.Of(exam, current), rows, Errored.Of(root, exam, current), AgentErrorTries.Of(rows, current));
@@ -162,7 +159,7 @@ static class Answers
             var name = Scenarios.Split(key).Configuration;
             var made = byKey.GetValueOrDefault(key)?.Rows.Where(r => ids.ContainsKey((key, r.N))).Select(r => (Row: r, Id: ids[(key, r.N)])).ToList() ?? [];
             return new SideAnswer(name, set.Says(name), ConfigurationAddress(exam, key),
-                made.Select(m => new TryAddress(m.Id, Iso(MadeAt(m.Id)!.Value), m.Row.Held, m.Row.Of, m.Row.Flagged, m.Row.Invalid, $"/{exam.Id}/try/{m.Id}", TryPath(root, exam, m.Id), m.Row.ToolCalls, m.Row.TokensIn, m.Row.DurationMs, m.Row.QualityHeld, m.Row.QualityAsked) { Checks = ChecksOfTry(key, m.Row.N) }).ToList());
+                made.Select(m => new TryAddress(m.Id, Iso(MadeAt(m.Id)!.Value), m.Row.Held, m.Row.Of, m.Row.Invalid, $"/{exam.Id}/try/{m.Id}", TryPath(root, exam, m.Id), m.Row.ToolCalls, m.Row.TokensIn, m.Row.DurationMs, m.Row.QualityHeld, m.Row.QualityAsked) { Checks = ChecksOfTry(key, m.Row.N) }).ToList());
         }
         // Which check: in how many of each side's counted tries each correctness check held. Counts, so a reader can see where a difference sits.
         List<CheckHeld>? ChecksOf(ComparedCell c)
@@ -184,16 +181,9 @@ static class Answers
             return mine.Stages.Select(s => s.Id).Union(theirs.Stages.Select(s => s.Id)).Select(id => (Id: id, Mine: mine.Stages.FirstOrDefault(s => s.Id == id), Theirs: theirs.Stages.FirstOrDefault(s => s.Id == id))).Select(s =>
                 new StageCompared(s.Id, s.Mine, s.Theirs, s.Mine is not null && s.Theirs is not null && Shares(mine, s.Id) is { Count: > 0 } a && Shares(theirs, s.Id) is { Count: > 0 } b ? Tries.Compare(a, b, higherIsBetter: true) : null)).ToList();
         }
-        List<LabelCompared>? ByLabel(ComparedCell c)
-        {
-            if (c.State != "compared" || byKey[c.Key].Flagged is null || byKey[c.OtherKey].Flagged is null) return null;
-            var (mine, theirs) = (rollup.Configurations.FirstOrDefault(v => v.Id == c.Key)?.Labels ?? [], rollup.Configurations.FirstOrDefault(v => v.Id == c.OtherKey)?.Labels ?? []);
-            return mine.Select(l => l.Label).Union(theirs.Select(l => l.Label)).Select(l => new LabelCompared(l, mine.FirstOrDefault(x => x.Label == l)?.PerTry ?? 0, theirs.FirstOrDefault(x => x.Label == l)?.PerTry ?? 0))
-                .OrderByDescending(l => Math.Max(l.PerTry, l.OtherPerTry)).ToList();
-        }
-        var cells = comparison.Cells.Select(c => new CellAnswer(c.Scenario, exam.StagesOf(c.Key).Select(s => s.Id!).ToList(), c.State, Side(c.Key), Side(c.OtherKey), c.Held, c.Flagged,
+        var cells = comparison.Cells.Select(c => new CellAnswer(c.Scenario, exam.StagesOf(c.Key).Select(s => s.Id!).ToList(), c.State, Side(c.Key), Side(c.OtherKey), c.Held,
             (c.Held?.Floor ?? Tries.MinP(c.Tries, c.OtherTries)) < Alpha, c.Held?.Floor ?? Tries.MinP(c.Tries, c.OtherTries), ChecksOf(c), c.ToolCalls, c.Tokens, c.Duration,
-            ByCheck(c), ByStage(c), ByLabel(c), c.State == "compared" ? rollup.Configurations.FirstOrDefault(v => v.Id == c.Key)?.PerTry : null, c.State == "compared" ? rollup.Configurations.FirstOrDefault(v => v.Id == c.OtherKey)?.PerTry : null, c.StartDiffers, c.StartNotCompared) { Quality = c.Quality }).ToList();
+            ByCheck(c), ByStage(c), c.StartDiffers, c.StartNotCompared) { Quality = c.Quality }).ToList();
 
         // What these counts of tries could have shown at best. A difference not confirmed is not a difference shown to be absent.
         var compared = cells.Where(c => c.State == "compared").ToList();
@@ -244,12 +234,11 @@ static class Answers
             + "and absent when there is none (nothing compared, or better here and worse there: then each cell has its own). "
             + "differs is what the two configurations say differently, read from their definitions; start_differs in a cell is where the workspaces their tries started from differed, which was measured. "
             + "says on a side is derived from the definition, never typed. A label is what its author typed, for finding a configuration: nothing here is worked out from one. "
-            + "quality on a measure's place and quality_held on a try are the quality checks it held, of quality_asked that were asked and answered: what its author prefers and does not require, compared like held and never joined with it; absent where no quality check applies. checks on a try is each check there that did not pass, whatever its role, and each observation with its answer, by stage, with the verdict's reason; a check that passed and has a role is left out. flagged is a try's steps inside any friction point, when friction was run. checks in a cell counts, per correctness check, the tries of each side that held it; it tests nothing. "
+            + "quality on a measure's place and quality_held on a try are the quality checks it held, of quality_asked that were asked and answered: what its author prefers and does not require, compared like held and never joined with it; absent where no quality check applies. checks on a try is each check there that did not pass, whatever its role, and each observation with its answer, by stage, with the verdict's reason; a check that passed and has a role is left out. checks in a cell counts, per correctness check, the tries of each side that held it; it tests nothing. "
             + "A scenario not run is not run, never no difference. tries_since counts tries made after as_of in these configurations: the numbers are as they stood at as_of. "
             + "findings is every measure confirmed apart from checks held, which alone makes the verdict: a check or a measure of the whole try, the word for it, the scenarios where it was confirmed (in) and those compared where it was not (not_in); with many measures some are confirmed by chance, and confirmed_differences counts them all, each check included. by_check and by_stage give each check and each stage on both sides, compared the same way (a check on the stages of a try in which it held, a stage on the share of its correctness checks a try held); both sides go through the same stages of a scenario; "
-            + "friction is flagged steps a try by label: " + string.Join("; ", Friction.LabelDefs.Select(l => $"{l.Name}, {l.Describes}")) + ". "
             + "In a measure, median and other_median are each side's median over its tries and change is the first less the second, as a share of the second (0.29 is 29% more); "
-            + "direction is better or worse by the measure's own sense (more checks held, of either role, is better; more flagged steps, tool calls, tokens or time is worse), and for a check with no preferred answer better only means more often. "
+            + "direction is better or worse by the measure's own sense (more checks held, of either role, is better; more tool calls, tokens or time is worse), and for a check with no preferred answer better only means more often. "
             + "assessment is the one word for a measure, read from its pairings (higher, lower, tied): better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; for anything nearer to even, too_few when these tries could have confirmed no difference however they fell, and unclear when they could have. A lean describes the tries on file and is no finding. A direction of no_difference means the pairings balance: none was seen, which does not show the two are the same. "
             + "confirmed_differences counts the measures in these cells that are confirmed, of those compared; with many measures some are confirmed by chance. "
             + "A prediction's direction is what its author expected (more or less) and its measure reads like any other. "

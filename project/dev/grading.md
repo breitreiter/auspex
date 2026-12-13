@@ -1,6 +1,6 @@
 # Grading, Checks and judges
 
-Read before working on how a Stage is graded: `Grade/`, `Friction/`, `Exam/Judges.cs`, a Check spec, a role's list,
+Read before working on how a Stage is graded: `Grade/`, `Exam/Judges.cs`, a Check spec, a role's list,
 a judge, a window, a verdict file. Moved out of the root `CLAUDE.md` on 2026-12-13; the root still holds
 what applies everywhere.
 
@@ -23,28 +23,12 @@ what applies everywhere.
   a sentence in `grade`'s output, in the report ("The standard moved") and in every comparison that reads the tries
   concerned, because a number can move with nothing re-run. Before a judged grade asks anything, `Grade.Cost` counts
   what it would ask of each judge and what is already on file (`JudgeClient.Counting`).
-- **Friction is beside grading, not in it, and `grade` runs its rules.** The rules write
-  `friction.json` in an attempt and read only `trajectory.json` and the
-  exam's `surface`; no check or verdict reads either, but the report does: flagged steps are half of every
-  comparison, so `grade` runs the rules wherever the file is missing or was written under another `RulesVersion` or
-  surface (`Friction.Rules`; it was a verb of its own until 2026-12-01, and an agent that skipped it as optional got
-  a report with every flagged-steps column "not read"). A file a reader added points to is never rewritten by
-  `grade`; it says to run `auspex friction --reader` again. `auspex friction` reads every stage again. The rules
-  have their own version (`Friction.RulesVersion`, in every file and
-  every point), bumped whenever a rule changes what it flags. They were
-  ported from a Python trial in the viewer's old repository (`project/trials/friction.py` there;
-  the contract is `project/view/friction-contract.md` here) and held to
-  identical output on 702 trajectories when ported; a rule change is made in one
-  place now, here. The rules call no model. `--reader <judge>` adds the
-  reader stage (`FrictionReader`): one chat call per attempt through
-  `JudgeClient`, so throttling and the test fakes are the judges'. It
-  picks from five labels and must quote the call; a point is written
-  only when the call exists, the label is in the list and the quote is
-  in that call, and its reason is a note, never a count. What was sent
-  and answered is `friction-reading.<judge>.<hash>.json` in the attempt,
-  the cache and the record; `--rejudge` asks again. `Instructions` is
-  the wording the measurements were made with, pinned by hash in
-  `FrictionReaderTests`: change it knowingly, and measure again.
+- **There is no friction** (0.9.0, 2026-12-13; `project/plans/friction-to-checks.md`). Where an agent struggled is
+  asked by Checks an author writes from what the Tries showed (`docs/configuration.md`, "Suggested Checks: where an
+  agent struggled"), tried over Tries already made with `auspex check`. The rules, the reader, the `friction` verb,
+  the `surface` block and the flagged-steps measure are gone, each refused with what it became; `friction.json` and
+  `friction-reading.*.json` in Attempts already made stay on disk and nothing reads them. Nothing new may count steps
+  by a rule of Auspex's own: a struggle is a Check, with a role its author chose.
 - **A check has one of four roles, by the list that names it** (the user, 2026-11-26; `Roles`, `Exam.RoleOf`). In
   `grading.correctness` it says whether the stage was completed as intended: together those decide right or wrong, and
   none may ask a model (a `judge` or `decide` check there is refused). In `grading.integrity` it decides whether the
@@ -153,13 +137,9 @@ what applies everywhere.
   the expectation itself or `{ask, expect}`; `ask: "@expect"` reads the
   `ask` from there, so a shared `correct` check carries a per-stage rubric,
   and the verdict hash makes it a per-stage verdict file.
-- **A reader's points are leads, never a measure** (the user, 2026-12-12; `friction/4`). `summary.flagged_steps` is
-  the rules' points alone, written so by `FrictionReader.Add` and read so by `Tries.ReadFriction`, which leaves a
-  model's points out of the rollup too (and out of a `friction/3` file that summed them). The `reader` block, written
-  even for an empty answer, is how a Try that was read is told from one that was not. What a reader or an agent finds
-  becomes a Check, an observation first, and the Check's `why` says where it was seen: one line of the Analysis's
+- **What a person or an agent finds in a Try becomes a Check** (the user, 2026-12-12), an observation first, and the Check's `why` says where it was seen: one line of the Analysis's
   Markdown (`Analysis.Inline`, `Analysis.WhyLinks`, which `grade` prints), links as viewer addresses. Decided against,
-  the same day: a note on a Try, a findings file, an `examples` field on a Check.
+  that day: a note on a Try, a findings file, an `examples` field on a Check.
 - **A Check reads the record or the world, and only the first is tuned after the Tries** (the user, 2026-12-12). The
   record is what a Try kept: the trajectory, each Stage's diff, a service's evidence. Every built-in and model Check
   reads it, and so does a script that says `"reads": "record"` (`Checks.OfRecord`): it runs on the host over the

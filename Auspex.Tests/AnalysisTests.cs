@@ -169,7 +169,7 @@ public class AnalysisTests
             Assert.Null(pin.Measures);
             Assert.Equal(["billing", "returns"], pin.Cells.Select(c => c.Scenario));
             Assert.Equal(Answers.Compare(repo.Root, exam, "rewritten", null, null, null).Cells.Select(c => c.Held!.Assessment), pin.Cells.Select(c => c.Measures["held"]));
-            Assert.All(pin.Cells, c => Assert.Equal(["held", "tool_calls", "tokens", "duration"], c.Measures.Keys.Where(k => k != "flagged_steps")));
+            Assert.All(pin.Cells, c => Assert.Equal(["held", "tool_calls", "tokens", "duration"], c.Measures.Keys));
             Assert.Equal(["rewritten", "shipped"], stamp.Configurations);
 
             // Read back as written, and nothing has moved.

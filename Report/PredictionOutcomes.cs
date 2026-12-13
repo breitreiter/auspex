@@ -45,7 +45,7 @@ static class PredictionOutcomes
                 var (a, b) = (Numbers(mine, c.Configuration.Key), Numbers(theirs, c.Against.Key));
                 if (a is null or { Count: 0 } || b is null or { Count: 0 })
                     return new ChangeOutcome(p.Check, p.Metric, p.Direction!, p.Because, NotRun, a?.Count ?? 0, b?.Count ?? 0, null, false,
-                        $"Predicted {said}: not run yet ({(a is null or { Count: 0 } ? name : other)} has no graded try{(p.Metric == "flagged_steps" && (a is null || b is null) ? ", or friction has not been run on every stage" : p.Metric == "quality_held" && (a is null || b is null) ? ", or no quality check applies there" : "")}).");
+                        $"Predicted {said}: not run yet ({(a is null or { Count: 0 } ? name : other)} has no graded try{(p.Metric == "quality_held" && (a is null || b is null) ? ", or no quality check applies there" : "")}).");
                 // The measure reads as the comparison's own does: more of a check or of checks held is better, more steps, calls, tokens or time worse.
                 var measure = Tries.Compare(a, b, higherIsBetter: p.Check is not null || p.Metric is "held" or "quality_held");
                 var could = measure.Floor < Alpha;
@@ -69,12 +69,12 @@ static class PredictionOutcomes
         }).ToList();
     }
 
-    /// <summary>The number a change is about, for one try: the stages in which its check held, or the try's own count. Null when it cannot be read (friction not run).</summary>
+    /// <summary>The number a change is about, for one try: the stages in which its check held, or the try's own count. Null when it cannot be read.</summary>
     static double? Number(ChangeDef p, TryRow row, string key, List<ResultRow> rows) => p.Check is { } check
         ? rows.Count(r => r.Configuration == key && r.TryNumber == row.N && r.Checks?.GetValueOrDefault(check) == Verdict.Pass)
         : p.Metric switch
         {
-            "held" => row.Held, "quality_held" => row.QualityHeld, "flagged_steps" => row.Flagged, "tool_calls" => row.ToolCalls, "tokens" => row.TokensIn, "duration" => row.DurationMs, _ => null,
+            "held" => row.Held, "quality_held" => row.QualityHeld, "tool_calls" => row.ToolCalls, "tokens" => row.TokensIn, "duration" => row.DurationMs, _ => null,
         };
 
     static string P(double p) => p < 0.001 ? "<0.001" : p.ToString("0.###", CultureInfo.InvariantCulture);

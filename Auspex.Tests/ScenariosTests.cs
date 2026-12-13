@@ -159,7 +159,7 @@ public class ScenariosTests
         var current = Bank.Select(repo.Root, exam).Current;
         Grade.Attempts(repo.Root, exam, current, TextWriter.Null);
         var rows = Results.Collect(repo.Root, exam, current);
-        var (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), rows, null);
+        var stats = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), rows, null);
 
         // As computed, a row is a configuration in a scenario; the one comparison is rewritten against what it was made from, in each scenario, read across them.
         Assert.Equal(4, stats.Configurations.Count);
@@ -172,7 +172,7 @@ public class ScenariosTests
         Assert.Equal(["shipped", "rewritten"], stats.Totals!.Select(t => t.Name));
         Assert.All(stats.Totals!, t => Assert.Equal(2 * exam.Tries, t.Tries));
         // Every measure compared is counted: five of the whole try and one for each check, in each scenario.
-        Assert.Equal(docs.Cells.Sum(c => new[] { c.Held, c.Flagged, c.ToolCalls, c.Tokens, c.Duration }.Count(m => m is not null) + c.ByCheck!.Count), docs.ConfirmedDifferences!.Of);
+        Assert.Equal(docs.Cells.Sum(c => new[] { c.Held, c.ToolCalls, c.Tokens, c.Duration }.Count(m => m is not null) + c.ByCheck!.Count), docs.ConfirmedDifferences!.Of);
         Assert.All(docs.Cells, c => Assert.NotEmpty(c.ByCheck!));
 
         // As written: the configuration's name, the scenario beside it, and the unit's one string nowhere.
@@ -195,7 +195,7 @@ public class ScenariosTests
 
         // An answer: one configuration against another is asked in every scenario, or in the one named.
         var answer = JsonNode.Parse(Scenarios.Json(Answers.Compare(repo.Root, exam, "rewritten", null, null, null), Verbs.AnswerJson))!;
-        Assert.Equal(("answer/4", "rewritten", "shipped"), (answer["schema"]!.GetValue<string>(), answer["configuration"]!.GetValue<string>(), answer["against"]!.GetValue<string>()));
+        Assert.Equal(("answer/5", "rewritten", "shipped"), (answer["schema"]!.GetValue<string>(), answer["configuration"]!.GetValue<string>(), answer["against"]!.GetValue<string>()));
         Assert.Equal(["here", "there"], answer["cells"]!.AsArray().Select(c => c!["scenario"]!.GetValue<string>()));
         Assert.Equal([["read"], ["write"]], answer["cells"]!.AsArray().Select(c => c!["stages"]!.AsArray().Select(x => x!.GetValue<string>()).ToList()));
         Assert.DoesNotMatch("scenario%3D|scenario=[^\"&]*,", answer.ToJsonString());

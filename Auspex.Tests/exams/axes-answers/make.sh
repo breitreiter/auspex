@@ -20,6 +20,5 @@ auspex build axes-answers > "$root/build.txt"
 # Every configuration but long, which is left as a hole.
 for name in shipped rewritten terse-two rewritten-long; do auspex run axes-answers --configuration "$name" | tail -1; done
 auspex grade axes-answers | tail -3
-auspex friction axes-answers > /dev/null
 auspex report axes-answers
 echo "made: $root"

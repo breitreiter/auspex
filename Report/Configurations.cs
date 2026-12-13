@@ -22,7 +22,7 @@ record ConfigurationRow(string Key, string Name, string? From, Dictionary<string
 /// counted try (not_run, other_not_run, neither_run). The measures are null unless compared. Held makes the verdict; of
 /// the rest fewer is better (the user, 2026-11-27), and each is null when a try on either side lacks the number.
 /// </summary>
-record ComparedCell(string? Scenario, string Key, string OtherKey, string State, int Tries, int OtherTries, Measure? Held, Measure? Flagged,
+record ComparedCell(string? Scenario, string Key, string OtherKey, string State, int Tries, int OtherTries, Measure? Held,
     Measure? ToolCalls = null, Measure? Tokens = null, Measure? Duration = null, StartDiffers? StartDiffers = null, string? StartNotCompared = null, List<CheckCompared>? ByCheck = null)
 {
     /// <summary>Quality checks held, try against try, more being better: the second measure, which makes no verdict. Null where no quality check applies on a side.</summary>
@@ -34,14 +34,14 @@ record ComparedCell(string? Scenario, string Key, string OtherKey, string State,
 /// same one (van Elteren). That is an assumption the report states: that the difference is the same kind of thing in
 /// each. Covered and Of count the scenarios compared and the scenarios there are.
 /// </summary>
-record Pooled(int Covered, int Of, bool CanConfirm, Measure Held, Measure? Flagged, Measure? ToolCalls = null, Measure? Tokens = null, Measure? Duration = null)
+record Pooled(int Covered, int Of, bool CanConfirm, Measure Held, Measure? ToolCalls = null, Measure? Tokens = null, Measure? Duration = null)
 {
     public Measure? Quality { get; init; }
 }
 
 /// <summary>
-/// How many of a comparison's measures are confirmed differences, of those compared: in each scenario compared, six
-/// of the whole try (checks held, quality checks held, flagged steps, tool calls, tokens, time; fewer where a try on either side lacks the
+/// How many of a comparison's measures are confirmed differences, of those compared: in each scenario compared, five
+/// of the whole try (checks held, quality checks held, tool calls, tokens, time; fewer where a try on either side lacks the
 /// number) and one for each check both sides were asked. A count for a page to show; each measure says its own p, and
 /// with many measures some are confirmed by chance, which is why none but checks held makes the verdict.
 /// </summary>
@@ -52,7 +52,7 @@ record Differences(int Confirmed, int Of)
 
 /// <summary>
 /// One measure a comparison confirmed, apart from correctness checks held, which the verdict is: a check by its name
-/// (with its role) or a measure of the whole try (flagged steps, tool calls, tokens, time), the word for it (better or
+/// (with its role) or a measure of the whole try (tool calls, tokens, time), the word for it (better or
 /// worse; differs for an observation, which has no preferred answer), the scenarios where it was confirmed so, and
 /// the scenarios compared where it was not. Read in each scenario apart; nothing is compared along them.
 /// </summary>
@@ -78,7 +78,7 @@ record PracticeMade(int Tries, List<string> Configurations);
 
 static class Configurations
 {
-    public const string Schema = "configurations/5";
+    public const string Schema = "configurations/6";
     const double Alpha = 0.05;
 
     /// <summary>Each label key the exam's configurations carry, with its values and how many configurations carry each: a mistyped label shows here as a value of one.</summary>
@@ -86,7 +86,7 @@ static class Configurations
         exam.Configurations.Wholes.Values.SelectMany(w => w.Labels.SelectMany(l => l.Value.Select(v => (l.Key, Value: v)))).GroupBy(l => l.Key).OrderBy(g => g.Key, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.GroupBy(l => l.Value).OrderBy(v => v.Key, StringComparer.Ordinal).ToDictionary(v => v.Key, v => v.Count()));
 
-    public static (ConfigurationsFile Stats, FrictionRollup Friction) Compute(string root, Exam exam, List<BankAttempt> current, List<BankAttempt> bank, List<ResultRow> rows, BuiltFrom? built, List<Prediction>? predictions = null)
+    public static ConfigurationsFile Compute(string root, Exam exam, List<BankAttempt> current, List<BankAttempt> bank, List<ResultRow> rows, BuiltFrom? built, List<Prediction>? predictions = null)
     {
         var set = exam.Configurations;
         var judges = Judge.Uses(root, exam, current);
@@ -101,7 +101,7 @@ static class Configurations
         var errored = Auspex.Errored.Of(root, exam, current);
         var agentErrors = AgentErrorTries.Of(rows, current);
         var starts = Starts.Read(root, exam, current);
-        var (tries, friction) = Tries.Compute(root, exam, current, bank, rows, built);
+        var tries = Tries.Compute(root, exam, current, bank, rows);
         var byKey = tries.Configurations.ToDictionary(v => v.Id);
         var standing = Auspex.Built.Stand(exam);
         var retired = Retired.Load(exam);
@@ -123,8 +123,7 @@ static class Configurations
         var comparisons = set.Wholes.Values.Where(w => exam.Baseline is not null && w.Name != exam.Baseline)
             .Select(w => Compare(exam, byKey, w.Name, exam.Baseline!, moves: moves, uncommitted: uncommitted, starts: starts, kept: kept, otherRunner: otherRunner, rows: rows, errored: errored, agentErrors: agentErrors)).ToList();
 
-        var methods = "A configuration is whole: who does the work, what it sets and the files it lays, under one name. A try is one configuration in one scenario, once through that scenario's stages in one workspace, and gives two numbers: "
-            + "the correctness checks it held, and its flagged steps (the steps inside any friction point). "
+        var methods = "A configuration is whole: who does the work, what it sets and the files it lays, under one name. A try is one configuration in one scenario, once through that scenario's stages in one workspace, and gives the correctness checks it held, the quality checks it held where any is asked, and what it cost in tool calls, tokens and time. "
             + "Every configuration is compared with the exam's baseline, the one configuration its author named as the standard to beat, try against try, in each scenario, by the Mann–Whitney test with an exact two-sided p. "
             + "Where more than one scenario was compared they are also read as one, by the van Elteren test: a try is ranked only against tries made in the same scenario, "
             + "so the scenarios may differ from each other without that counting as a difference between the configurations. Reading them as one assumes the difference is the same kind of thing in each; the scenarios are always shown. "
@@ -132,7 +131,7 @@ static class Configurations
             + "A difference is confirmed at p < 0.05. Each measure also carries one word, its assessment, read from the same pairings: better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; for anything nearer to even, too_few when these tries could have confirmed no difference however they fell, and unclear when they could have. A lean describes the tries on file and is no finding. A direction of no_difference means the pairings balance: none was seen, which does not show the two are the same. A configuration with no counted try is not run, never no change. The test asks whether one side's tries tend to be higher, so it also reacts to one side being more consistent, and checks held weights a stage by how many correctness checks it has. "
             + "A label is what its author typed, for finding a configuration; no number is worked out from one. "
             + "A try in which a stage did not run is lost and is in no number; a try with a stage that failed an integrity check is listed and not counted (failed_integrity counts them, of the tries graded), and so is one in which a correctness check errored, since a check that errors decided nothing.";
-        return (new ConfigurationsFile(Schema, exam.Id, exam.Chained, exam.Scenarios, LabelCounts(exam),
+        return new ConfigurationsFile(Schema, exam.Id, exam.Chained, exam.Scenarios, LabelCounts(exam),
                 tries.Stages, configurations, comparisons, tries.Lost, methods, built, moves.Count > 0 ? moves : null,
                 predictions is { Count: > 0 } ? PredictionOutcomes.Compute(exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null,
                 uncommitted.Count > 0 ? uncommitted : null, starts.Spread.Count > 0 ? starts.Spread : null,
@@ -140,7 +139,7 @@ static class Configurations
                 kept.Count > 0 ? kept : null, otherRunner.Count > 0 ? otherRunner : null, exam.Baseline,
                 configurations.GroupBy(c => c.Name).Select(g => new ConfigurationTotal(g.Key, g.Sum(c => c.Tries?.Tries ?? 0), g.Sum(c => c.Tries?.Passed ?? 0), g.Sum(c => c.Stale))).ToList(),
                 bank.Where(a => Bank.Stale(exam, a) is not null).Select(a => a.Try).Distinct().Count(),
-                errored.Count > 0 ? errored : null, agentErrors.Count > 0 ? agentErrors : null), friction);
+                errored.Count > 0 ? errored : null, agentErrors.Count > 0 ? agentErrors : null);
     }
 
     /// <summary>The tries, by configuration and number, with a completed stage that holds no grade under the standard as it is now.</summary>
@@ -167,7 +166,6 @@ static class Configurations
             var state = n > 0 && m > 0 ? "compared" : n == 0 && m == 0 ? "neither_run" : n == 0 ? "not_run" : "other_not_run";
             cells.Add(new ComparedCell(c.Scenario, c.Key, other.Key, state, n, m,
                 state == "compared" ? Tries.Compare(Held(mine!), Held(theirs!), higherIsBetter: true) : null,
-                state == "compared" && Flagged(mine!) is { } f && Flagged(theirs!) is { } g ? Tries.Compare(f, g, higherIsBetter: false) : null,
                 state == "compared" ? Fewer(mine!, theirs!, r => r.ToolCalls) : null, state == "compared" ? Fewer(mine!, theirs!, r => r.TokensIn) : null, state == "compared" ? Fewer(mine!, theirs!, r => r.DurationMs) : null)
                 is var cell && state == "compared" && starts?.Between(c.Key, other.Key) is var (differs, why) ? cell with { StartDiffers = differs, StartNotCompared = why, ByCheck = ByCheck(mine!, theirs!), Quality = QualityOf(mine!, theirs!) } : cell with { ByCheck = state == "compared" ? ByCheck(mine!, theirs!) : null, Quality = state == "compared" ? QualityOf(mine!, theirs!) : null });
         }
@@ -177,10 +175,8 @@ static class Configurations
         if (compared.Count > 1 && !disagree)
         {
             var strata = compared.Select(c => (Mine: byKey[c.Key], Theirs: byKey[c.OtherKey])).ToList();
-            var flagged = strata.All(s => Flagged(s.Mine) is not null && Flagged(s.Theirs) is not null)
-                ? Stratified(strata.Select(s => (Flagged(s.Mine)!, Flagged(s.Theirs)!)).ToList(), higherIsBetter: false) : null;
             var held = Stratified(strata.Select(s => (Held(s.Mine), Held(s.Theirs))).ToList(), higherIsBetter: true);
-            pooled = new Pooled(compared.Count, cells.Count, held.Floor < Alpha, held, flagged,
+            pooled = new Pooled(compared.Count, cells.Count, held.Floor < Alpha, held,
                 FewerAcross(r => r.ToolCalls), FewerAcross(r => r.TokensIn), FewerAcross(r => r.DurationMs))
             {
                 Quality = strata.All(s => Quality(s.Mine) is not null && Quality(s.Theirs) is not null) ? Stratified(strata.Select(s => (Quality(s.Mine)!, Quality(s.Theirs)!)).ToList(), higherIsBetter: true) : null,
@@ -223,7 +219,7 @@ static class Configurations
         var saturated = compared.Count > 0 && compared.All(c => new[] { byKey[c.Key], byKey[c.OtherKey] }.All(v => v.Rows.Where(r => r.Invalid is null).All(r => r.Passed)));
         var sentence = Sentence($"{one} against {against}", cells, compared, pooled, notRun, disagree, saturated) + Found(saturated ? findings.Where(f => f.Measure != QualityName).ToList() : findings, compared.Count);
         return new Comparison(one, against, cells, pooled, notRun, sentence + string.Concat(cautions.Select(c => " " + c)), cautions.Count > 0 ? cautions : null, verdict, set.Differs(one, against),
-            Differences.Count(cells.SelectMany(c => new[] { c.Held, c.Quality, c.Flagged, c.ToolCalls, c.Tokens, c.Duration }.Concat((c.ByCheck ?? []).Select(k => (Measure?)k.Measure)))), findings.Count > 0 ? findings : null);
+            Differences.Count(cells.SelectMany(c => new[] { c.Held, c.Quality, c.ToolCalls, c.Tokens, c.Duration }.Concat((c.ByCheck ?? []).Select(k => (Measure?)k.Measure)))), findings.Count > 0 ? findings : null);
 
         // Check by check: each side's count, and the two compared as every measure is, a try giving the stages in which it held the check. None without the rows.
         List<CheckCompared>? ByCheck(ConfigurationTries mine, ConfigurationTries theirs)
@@ -242,18 +238,17 @@ static class Configurations
         // Quality checks held: compared only where a quality check applies on both sides.
         static List<double>? Quality(ConfigurationTries v) => v.QualityChecks > 0 ? v.Rows.Where(r => r.Invalid is null).Select(r => (double)(r.QualityHeld ?? 0)).ToList() : null;
         static Measure? QualityOf(ConfigurationTries mine, ConfigurationTries theirs) => Quality(mine) is { } a && Quality(theirs) is { } b ? Tries.Compare(a, b, higherIsBetter: true) : null;
-        static List<double>? Flagged(ConfigurationTries v) => v.Rows.Where(r => r.Invalid is null).ToList() is var counted && counted.All(r => r.Flagged is not null) ? counted.Select(r => (double)r.Flagged!.Value).ToList() : null;
     }
 
     const string QualityName = "quality checks held";
 
-    /// <summary>Every measure the scenarios compared confirmed, apart from checks held: each check, then quality checks held, flagged steps, tool calls, tokens and time, by the word confirmed.</summary>
+    /// <summary>Every measure the scenarios compared confirmed, apart from checks held: each check, then quality checks held, tool calls, tokens and time, by the word confirmed.</summary>
     static List<Finding> Findings(List<ComparedCell> compared)
     {
         var read = new List<(string Name, string? Role, Func<ComparedCell, Measure?> Of)>();
         foreach (var check in compared.SelectMany(c => c.ByCheck ?? []).Select(k => (k.Check, k.Role)).Distinct())
             read.Add((check.Check, check.Role, c => c.ByCheck?.FirstOrDefault(k => k.Check == check.Check)?.Measure));
-        read.AddRange([(QualityName, null, c => c.Quality), ("flagged steps", null, c => c.Flagged), ("tool calls", null, c => c.ToolCalls), ("tokens", null, c => c.Tokens), ("time", null, c => c.Duration)]);
+        read.AddRange([(QualityName, null, c => c.Quality), ("tool calls", null, c => c.ToolCalls), ("tokens", null, c => c.Tokens), ("time", null, c => c.Duration)]);
         var found = new List<Finding>();
         foreach (var (name, role, of) in read)
         {
@@ -284,8 +279,8 @@ static class Configurations
             var where = compared.Count == 1 ? compared[0].Scenario is { } s ? $", in {s}" : "" : $", over {compared.Count} of {cells.Count} scenarios";
             // The costs that lean and are not confirmed: here they are all that tells the two apart, and a reader of this sentence alone would miss them. A confirmed one is a finding, said after.
             (string Name, Measure? Of)[] costs = compared.Count == 1
-                ? [("flagged steps", compared[0].Flagged), ("tool calls", compared[0].ToolCalls), ("tokens", compared[0].Tokens), ("time", compared[0].Duration)]
-                : [("flagged steps", pooled?.Flagged), ("tool calls", pooled?.ToolCalls), ("tokens", pooled?.Tokens), ("time", pooled?.Duration)];
+                ? [("tool calls", compared[0].ToolCalls), ("tokens", compared[0].Tokens), ("time", compared[0].Duration)]
+                : [("tool calls", pooled?.ToolCalls), ("tokens", pooled?.Tokens), ("time", pooled?.Duration)];
             string Leaning(string assessment, string word) => costs.Where(c => c.Of?.Assessment == assessment).Select(c => c.Name).ToList() is { Count: > 0 } names ? $" Leaning {word}, not confirmed: {string.Join(", ", names)}." : "";
             return $"{name}{where}: every try on both sides held every correctness check, so correctness does not tell them apart. "
                 + (quality is null ? "No quality check was asked of both." : char.ToUpperInvariant(Said(quality, QualityName, n, k, can)[0]) + Said(quality, QualityName, n, k, can)[1..] + ".")
@@ -393,7 +388,7 @@ static class Configurations
         }
     }
 
-    public static string Markdown(ConfigurationsFile stats, FrictionRollup friction)
+    public static string Markdown(ConfigurationsFile stats)
     {
         var md = new StringBuilder();
         md.AppendLine($"# {stats.Exam}").AppendLine();
@@ -404,7 +399,7 @@ static class Configurations
             md.AppendLine();
         }
         md.AppendLine("## Configurations").AppendLine();
-        md.AppendLine("| Configuration | Tries | Passed | Checks held | Quality checks held | Flagged steps | |").AppendLine("|---|---|---|---|---|---|---|");
+        md.AppendLine("| Configuration | Tries | Passed | Checks held | Quality checks held | |").AppendLine("|---|---|---|---|---|---|");
         foreach (var c in stats.Configurations)
         {
             var said = Auspex.Scenarios.Said(c.Key);
@@ -412,9 +407,9 @@ static class Configurations
                 c.NotGraded > 0 ? $"{c.NotGraded} not yet graded" : null }.OfType<string>());
             md.AppendLine(c.State switch
             {
-                "not_run" => $"| {said} | **not run** (0 of {c.Wanted}) | | | | | {notes} |",
-                "not_graded" => $"| {said} | **not yet graded** | | | | | {notes} |",
-                _ => $"| {said} | {c.Made} of {c.Wanted} | {c.Tries!.Passed} | {Range(c.Tries.Held)} of {c.CorrectnessChecks} | {(c.Tries.Quality is null ? "none asked" : $"{Range(c.Tries.Quality)} of {c.Tries.QualityChecks}")} | {Range(c.Tries.Flagged)} | {notes} |",
+                "not_run" => $"| {said} | **not run** (0 of {c.Wanted}) | | | | {notes} |",
+                "not_graded" => $"| {said} | **not yet graded** | | | | {notes} |",
+                _ => $"| {said} | {c.Made} of {c.Wanted} | {c.Tries!.Passed} | {Range(c.Tries.Held)} of {c.CorrectnessChecks} | {(c.Tries.Quality is null ? "none asked" : $"{Range(c.Tries.Quality)} of {c.Tries.QualityChecks}")} | {notes} |",
             });
         }
         if (stats.Configurations.Where(c => c.Tries is { FailedIntegrity: > 0 }).ToList() is { Count: > 0 } cheated)
@@ -488,13 +483,13 @@ static class Configurations
             {
                 md.AppendLine($"**{c.Sentence}**").AppendLine();
                 if (c.Cells.Count < 2) continue;
-                md.AppendLine($"| Scenario | Tries | {c.Against}'s tries | Checks held | p | Quality checks held | p | Flagged steps | p |").AppendLine("|---|---|---|---|---|---|---|---|---|");
+                md.AppendLine($"| Scenario | Tries | {c.Against}'s tries | Checks held | p | Quality checks held | p |").AppendLine("|---|---|---|---|---|---|---|");
                 foreach (var cell in c.Cells)
                     md.AppendLine(cell.State == "compared"
-                        ? $"| {Place(cell.Scenario)} | {cell.Tries} | {cell.OtherTries} | {cell.Held!.Direction} | {P(cell.Held.P)} | {cell.Quality?.Direction ?? "none asked"} | {(cell.Quality is null ? "" : P(cell.Quality.P))} | {cell.Flagged?.Direction ?? "not read"} | {(cell.Flagged is null ? "" : P(cell.Flagged.P))} |"
-                        : $"| {Place(cell.Scenario)} | {cell.Tries} | {cell.OtherTries} | **not run** | | | | | |");
+                        ? $"| {Place(cell.Scenario)} | {cell.Tries} | {cell.OtherTries} | {cell.Held!.Direction} | {P(cell.Held.P)} | {cell.Quality?.Direction ?? "none asked"} | {(cell.Quality is null ? "" : P(cell.Quality.P))} |"
+                        : $"| {Place(cell.Scenario)} | {cell.Tries} | {cell.OtherTries} | **not run** | | | |");
                 if (c.Pooled is { } pooled)
-                    md.AppendLine($"| read as one ({pooled.Covered} of {pooled.Of}) | | | {pooled.Held.Direction} | {P(pooled.Held.P)} | {pooled.Quality?.Direction ?? "none asked"} | {(pooled.Quality is null ? "" : P(pooled.Quality.P))} | {pooled.Flagged?.Direction ?? "not read"} | {(pooled.Flagged is null ? "" : P(pooled.Flagged.P))} |");
+                    md.AppendLine($"| read as one ({pooled.Covered} of {pooled.Of}) | | | {pooled.Held.Direction} | {P(pooled.Held.P)} | {pooled.Quality?.Direction ?? "none asked"} | {(pooled.Quality is null ? "" : P(pooled.Quality.P))} |");
                 md.AppendLine();
             }
         }

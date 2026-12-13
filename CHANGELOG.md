@@ -6,6 +6,35 @@ The project was called proctor until 2026-11-28, and entries from before then sa
 Before 1.0 a minor bump means a breaking change to the layout, the file
 formats or the vocabulary; a patch bump does not.
 
+## 0.9.0 (unreleased)
+
+- **Breaking: friction is removed, whole.** Where an agent struggled is
+  asked by Checks you write from what the Tries showed
+  (`docs/configuration.md`, "Suggested Checks: where an agent
+  struggled"), tried over Tries already made with `auspex check` and
+  given a role like any other. Auspex no longer flags steps by rules of
+  its own, and no model reads a Try for it. What went, and what each is
+  now:
+  - `auspex friction` and `--reader` are refused. Read the Tries and
+    write a Check.
+  - The `surface` block in `exam.json` is refused. What it named goes
+    into the Checks: a command, a docs path, a host.
+  - A Prediction's metric `flagged_steps` is refused: name
+    `quality_held`, or the Check that asks what was meant.
+  - `grade` no longer writes `friction.json` in an Attempt, `report` no
+    longer writes one beside `stats.json`, and `publish` no longer
+    carries it. A `friction.json` or `friction-reading.*.json` already
+    in a Bank stays there and nothing reads it.
+  - `configurations/6` and `answer/5`: `flagged` is gone from a Try, a
+    Configuration's Tries, a cell and the reading as one; `friction`,
+    `flagged_per_try` and `other_flagged_per_try` are gone from a
+    cell of `compare`. `summary.md` loses the Flagged steps columns.
+    Nothing reads the earlier forms: build the report again.
+  - A stamped Analysis that pinned flagged steps says of it "not
+    compared now" until it is stamped again.
+  - The viewer's Configuration, Exam and comparison pages no longer
+    show flagged steps or a Friction section.
+
 ## 0.8.0 (unreleased)
 
 - **Suggested Checks** for where an agent struggled, in

@@ -333,7 +333,7 @@ is written: everything the other says, then this one's own on top.
 
 **Labels** are yours. Auspex stores them, prints them and filters on
 them (`--label key` or `--label key=glob` on `run`, `build`, `grade`,
-`friction`, `report`, `keep` and `compare`), and never works anything
+`report`, `keep` and `compare`), and never works anything
 out from one. A label can change nothing a Try meets: it is in no hash,
 no hook's environment, no template and no Check. That is what makes a
 typed word enough. `auspex list <exam>` prints each label key with its
@@ -496,7 +496,7 @@ before the tries it is about:
   "written": "2026-11-25T16:24Z",
   "changes": [
     { "check": "current-endpoint", "direction": "less", "because": "an agent that copies the quickstart whole ends up on /v1" },
-    { "metric": "flagged_steps", "direction": "more", "because": "the units are only in the reference now" }
+    { "metric": "tool_calls", "direction": "more", "because": "the units are only in the reference now, so the agent has to go looking" }
   ]
 }
 ```
@@ -508,7 +508,7 @@ out when the prediction is about a narrower change than "better than
 the current standard", such as the revised docs on one agent against
 the old docs on that agent. In an exam with Scenarios, `scenario` says
 which one the prediction is about. A change is a `check` or a `metric`
-(`held`, `quality_held`, `flagged_steps`, `tool_calls`, `tokens`, `duration`) with
+(`held`, `quality_held`, `tool_calls`, `tokens`, `duration`) with
 `more`, `less` or `same`. A change of `same` predicts no change. It
 can be contradicted, by a confirmed difference, and is never
 supported: when no difference is seen the report says that, and that
@@ -959,110 +959,6 @@ fixture's image, so its interpreter must be there.
 Through Harbor the checkout is at `/app` in the agent's container, bare
 it is `AUSPEX_WORK` on the host: a prompt that names a path names it
 there.
-
-## The surface under test
-
-An exam usually tests one thing inside a fixture that holds many: a CLI, an
-MCP server, a docs site. An attempt can pass without ever using it, by going
-round. `surface` in `exam.json` says what the thing is, so
-the friction rules (run by `grade`, or `auspex friction <exam>`) can sort each
-attempt's actions by it. It is optional, and no check reads it.
-
-```json
-"surface": {
-  "description": "Tern's documentation site, served at localhost:8080",
-  "tools": ["mcp__tern__*"],
-  "commands": ["tern"],
-  "hosts": ["localhost:8080"],
-  "docs": ["/opt/tern/docs/*", "/opt/tern/README.md", "tool:Skill"],
-  "internals": ["/opt/tern/*"],
-  "fails": ["<title>Not found</title>"],
-  "substitutes": { "commands": ["git log", "gh"], "tools": [], "hosts": ["localhost:8081"] }
-}
-```
-
-| field | what it names |
-|---|---|
-| `tools` | tool names that are the surface; a glob |
-| `commands` | shell commands that are the surface, matched against the first word of an action |
-| `hosts` | a surface reached by URL: a host and port named in any argument of an action, or in a tool call's `url` |
-| `docs` | paths that describe the surface (globs), or `tool:<name>` for a tool that reads them |
-| `internals` | the surface's own source and private notes; reading them is going round the published surface |
-| `fails` | regular expressions (.NET) that mark the result of a call to the surface as a failure, beside a 4xx or 5xx status line |
-| `substitutes` | the other ways to meet the same need: `commands` (a prefix of an action, so `git log` and not `git status`), `tools`, `hosts` |
-
-Paths are the container's. In a glob `*` crosses directories, so
-`/opt/tern/docs/*` is everything under it. A compound shell call is split
-into actions, one per pipeline, named by the pipeline's first command; a
-heredoc's body is not read; `cd` is followed; a script the agent wrote that
-calls a surface command counts as the surface when it is run.
-
-`friction.json` holds a `summary` and `points`. With a surface declared the
-summary says whether the attempt reached it, which it reached first, whether a
-call to it worked, how many of its calls failed, whether a substitute was
-used, and the actions and cost on, about and around the surface, on
-substitutes, and on everything else. A point is a stretch of adjacent steps
-with one label:
-
-| label | a step where | needs a surface |
-|---|---|---|
-| `read-internals` | the agent read the surface's own source or notes, or went looking for where it is installed | yes |
-| `used-substitute` | the agent used a declared substitute for the surface | yes |
-| `fell-back` | the agent used a substitute within two steps of a call to the surface that failed | yes |
-| `searched-docs` | the agent searched the surface's docs | yes |
-| `ran-help` | `--help`, `-h` or `man` | no |
-| `inline-script` | a script run inline, or a file written to scratch | yes |
-| `machine-refused` | the machine refused: command not found, permission, timeout, network | no |
-| `harness-refused` | the agent's own tool refused: output too large, a rejected call, an edit that did not apply | no |
-
-Each label reads on its own, met bare as a code in a table; the file
-carries each label's sentence (`detector.labels`, `[{name, describes}]`),
-so a viewer words nothing itself. Every point carries a quote from the
-call it cites, checked the way a judge's quote is checked; a point with no
-quote that is in the call is not written. Each evidence item says which
-`rule` fired and `because`: one sentence the rule writes from what it
-already holds ("used localhost:8081, a declared substitute, one step after
-the call to localhost:8080 at s8.1 failed (HTTP 404)"). The summary's
-`flagged_steps` counts the steps inside any point, each once, whatever the
-label: friction's one measure. The rules use no model, so the same trajectory and declaration
-give the same file.
-
-Rules see what a call was and what came back, not what it was for.
-`auspex friction <exam> --reader <judge>` adds a reader: a chat judge from
-`auspex.json` reads each attempt once and names five more kinds of point,
-`fixed-own-work` (fixing its own work after something it ran failed),
-`wasted-read` (a search or read that led to nothing used later), `reread`,
-`bad-instruction` (following an instruction that could not work as given)
-and `workaround`. The reader is asked in its prompt's original words
-(`repair`, `lost`, `dead-end`), which keep every kept reading valid, and
-its answers are written under these names. The reader must quote the
-call, and a point is written only when the call exists, the label is one
-of the five and the quote is in that call; its one-line reason is the
-evidence's `because`, and is kept as a note too. Its points carry
-`"source": {"kind": "model", ...}`, so they can always be told from the
-rules'. It is one model call per attempt, of the attempt's length (a few
-thousand to a few tens of thousands of tokens); what was sent and
-answered is kept in the attempt as `friction-reading.<judge>.<hash>.json`
-and reused, so repeating the command costs nothing, and `--rejudge` asks
-again. The command prints the tokens it used. A small, cheap model is
-enough; local models tried so far were not.
-
-A reader's points are never counted (`friction/4`). Flagged steps are
-the rules' points alone, so a comparison reads the same measure whether
-a reader read a Try or not, and whichever reader it was. The reader's
-own count is in the file's `reader` block (`points`, `steps`), which is
-written even when it found nothing, so a Try that was read and gave no
-lead can be told from one nobody read.
-
-A point is a place to look, not a verdict: what it
-should become, when it matters, is a check. Two built-ins say most of
-them: `tool_args` with a `pattern` for what an attempt did, and
-`result_matches` (a regular expression over every tool result) for what
-it was shown, usually negated:
-
-```json
-"no-dead-end": { "not_result_matches": "ask the user to run\\s+`tern setup`", "description": "the docs never send the agent to an instruction it cannot follow" }
-```
 
 ## Oracles
 

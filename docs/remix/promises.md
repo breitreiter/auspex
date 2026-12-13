@@ -22,7 +22,7 @@ because Auspex is before 1.0, and it says so wherever that matters.
 Every seam on the [seams page](seams.md) is at one of these.
 
 **Named.** The file carries a `schema` field with a name and a number:
-`answer/1`, `configurations/1`, `friction/3`, `friction-rollup/1`,
+`answer/5`, `configurations/6`, `check/1`,
 `retire/1`, `retired/1`. The intent is that a number keeps its meaning,
 and a breaking change is a new number with a changelog entry. Check the
 `schema` field before you read the rest, and stop if it is not the one
@@ -61,7 +61,7 @@ Said plainly, so you do not build on it:
 
 - **JSON from most verbs.** `compare` and `coverage` answer in JSON, and
   `retire` does with `--json`. `list`, `run`, `build`, `grade`,
-  `friction`, `report` and `predict` print lines for a person. What they
+  `report` and `predict` print lines for a person. What they
   did is in the files they write, which is where a program should read
   it.
 - **Exit codes beyond 0 and 1.** A verb exits 0 when it did what was

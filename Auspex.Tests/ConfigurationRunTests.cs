@@ -107,7 +107,7 @@ public class ConfigurationRunTests
         var exam = repo.LoadExam("smoke");
         var current = Bank.Select(repo.Root, exam).Current;
         Grade.Attempts(repo.Root, exam, current, TextWriter.Null);
-        var (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
+        var stats = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
         Assert.Equal(Configurations.Schema, stats.Schema);
         Assert.All(stats.Configurations, c => Assert.Equal("made", c.State));
         Assert.Equal([2, 2, 2, 2], stats.Configurations.Select(c => c.CorrectnessChecks));
@@ -132,7 +132,7 @@ public class ConfigurationRunTests
         repo.EditJson("smoke/exam.json", e => e["configurations"]!["rewritten-warm"] = JsonNode.Parse("""{ "from": "rewritten", "set": { "TONE": "warm" }, "note": "warmly" }"""));
         exam = repo.LoadExam("smoke");
         current = Bank.Select(repo.Root, exam).Current;
-        (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
+        stats = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
         Assert.Equal(["rewritten-warm"], stats.Configurations.Where(c => c.State == "not_run").Select(c => c.Key));
         Assert.Equal(5, stats.Configurations.Count);
         Assert.Contains("rewritten-warm against shipped: nothing to compare yet. Not run: the one scenario.", stats.Comparisons[3].Sentence);

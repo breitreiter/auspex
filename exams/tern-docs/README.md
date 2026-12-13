@@ -48,8 +48,8 @@ The fixture's README lists what is planted and why.
 
 ## What the report will not say
 
-The report compares `restructure` and `no-docs` with `as-shipped` try against try, on how many of a try's correctness checks held and how many of its
-steps were flagged as friction. So:
+The report compares `restructure` and `no-docs` with `as-shipped` try against try, on how many of a try's correctness checks held and on what it cost in
+tool calls, tokens and time. So:
 
 - `current-endpoint` is a quality check: reported, and deciding nothing.
 - Which pages were opened is not counted; `docs-fetched` and `docs-curled` say only whether any were.

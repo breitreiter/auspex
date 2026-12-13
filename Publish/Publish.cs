@@ -39,7 +39,7 @@ record PublishAnswer(string Schema, string Exam, string Did, string Dir, int Tri
 static partial class Publish
 {
     /// <summary>The files of a stage of a try that are published: the evidence, and what is derived from it. checks.json, verdicts/ and Harbor's own files are this machine's and stay.</summary>
-    static readonly string[] StageFiles = [Layout.ManifestFile, Layout.StatusFile, Layout.CoreFile, Layout.TrajectoryFile, Layout.TranscriptFile, Layout.DiffFile, Layout.FrictionFile];
+    static readonly string[] StageFiles = [Layout.ManifestFile, Layout.StatusFile, Layout.CoreFile, Layout.TrajectoryFile, Layout.TranscriptFile, Layout.DiffFile];
 
     /// <summary>Directories never published from a definition: what a build or a tool left, and an exam's plan, which is its author's working paper.</summary>
     static readonly HashSet<string> Left = ["bin", "obj", "node_modules", ".git"];

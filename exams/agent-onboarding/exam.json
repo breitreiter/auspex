@@ -115,28 +115,6 @@
       ]
     }
   },
-  "surface": {
-    "description": "auspex's onboarding surface: the auspex and nb CLIs, their published docs, the auspex-exam skill, and the shipped example exams and fixtures",
-    "commands": [
-      "auspex",
-      "nb"
-    ],
-    "docs": [
-      "/opt/auspex/docs/*",
-      "/opt/auspex/README.md",
-      "/opt/auspex/exams/*",
-      "/opt/auspex/fixtures/*",
-      "/opt/nb/docs/*",
-      "/opt/nb/README.md",
-      "tool:Skill"
-    ],
-    "internals": [
-      "/opt/auspex/*",
-      "/opt/nb/*",
-      "/usr/local/bin/auspex",
-      "/usr/local/bin/nb"
-    ]
-  },
   "grading": {
     "checks": {
       "exit_ok": {

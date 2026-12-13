@@ -1,7 +1,7 @@
 # The report and its statistics
 
 Read before working on a number, a comparison or a sentence the report, `compare` or `coverage` gives: `Report/`,
-`stats.json`, `answer/4`, the Analysis. The rules behind them are `project/learnings/blood-rules/statistics.md`. Moved out of the root `CLAUDE.md` on 2026-12-13; the root still holds
+`stats.json`, `answer/5`, the Analysis. The rules behind them are `project/learnings/blood-rules/statistics.md`. Moved out of the root `CLAUDE.md` on 2026-12-13; the root still holds
 what applies everywhere.
 
 - **Quality Checks held is the second measure** (step 1 of `project/plans/friction-to-checks.md`, 2026-12-12; the user
@@ -10,12 +10,11 @@ what applies everywhere.
   as `Quality` on a cell and on `Pooled`, more being better. It makes no verdict, and nothing may join it with
   correctness into one number. An `error`, `needs-judge` or `outdated` quality Check is one fewer asked and never
   takes a Try out. Where every counted Try on both sides passed, the comparison's sentence says correctness does not
-  tell them apart and reads quality. A Prediction's metric `quality_held`. Flagged steps stay beside it until step 4
-  of that plan removes friction. The viewer shows it only where a quality Check is asked (`ExamPage.ColumnsFor`).
+  tell them apart and reads quality. A Prediction's metric `quality_held`. The viewer shows it only where a quality Check is asked (`ExamPage.ColumnsFor`).
 - **A comparison is two Configurations, read Scenario by Scenario.**
   Nothing is Live and there is no mark, file or verb for it. `Configurations.Compare` is the one place a Configuration is
   compared with another, by name: try against try by Mann–Whitney on the correctness
-  checks held and on flagged steps, in each Scenario and
+  checks held, the quality checks held and each cost, in each Scenario and
   across them by van Elteren, "better here, worse there" when Scenarios
   disagree. The report compares each Configuration with the Exam's baseline;
   `compare --label` is a list of such answers with no number across them. The report, `compare` and the viewer read that; nothing else
@@ -27,7 +26,7 @@ what applies everywhere.
   to reach no p under 0.05 however they fall. "Cannot confirm" in the report,
   a prediction's outcome and `compare`'s `power` and cells go by that.
 - **A measure carries one word, its assessment** (the user, 2026-12-09; `Measure.Assessment`, written with every
-  Measure in `answer/4` and `configurations/5`): `better` or `worse` when confirmed, `leans_better` or `leans_worse`
+  Measure in `answer/5` and `configurations/6`): `better` or `worse` when confirmed, `leans_better` or `leans_worse`
   when not confirmed and one side is ahead by at least half of all pairings (`Measure.Lean`, Auspex's own threshold),
   `unclear` otherwise. It is read from the pairings the p is read from, so a page shows the word and each side's
   median and no percentage (`change` stays in the files and can point the other way). A lean decides nothing: a

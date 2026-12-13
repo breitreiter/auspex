@@ -25,16 +25,14 @@ auspex run <exam> --practice # a practice try of each configuration asked for, t
 auspex run <exam> --config exams/auspex.other.json   # another machine file in place of exams/auspex.json; also list, grade
 auspex build <exam>          # nothing run, no model: what each configuration changes in the starting workspace against the one it was made from (kept in exams/<exam>/built.json; commit it); where tries no longer match and the workspace they began from is the one built now, kept as the same thing by measurement
 auspex build <exam> --configuration <name>   # one configuration's change, with its text
-auspex grade <exam>          # the checks over every stage of every current try -> checks.json; model verdicts cached in verdicts/; the friction rules too, where friction.json is missing or out of date
+auspex grade <exam>          # the checks over every stage of every current try -> checks.json; model verdicts cached in verdicts/
 auspex grade <exam> --rejudge   # call the judges again instead of reusing the verdict files
 auspex grade <exam> --judge glm=k2   # compare k2 against glm on the checks glm grades; checks.json is untouched
 auspex grade <exam> --configuration <name>   # only those tries (also --label); the rest keep their grades, so a paid judge pass can be staged
 auspex check <exam> <check>  # ask one check, as exam.json has it now, of the tries already made; nothing is graded ("Trying a Check", below); --json answers as check/1
 auspex check <exam> <check> --linked   # only the tries its why links to; --try <id> (repeatable) names them yourself
-auspex friction <exam>       # friction.json beside each stage's trajectory again: where it paid a cost the stage did not ask for; rules only, no model, no key (grade runs them already)
-auspex friction <exam> --reader haiku   # a chat judge from auspex.json reads each stage too; one model call per stage, kept beside it and reused (--rejudge asks again)
-auspex report <exam>         # reports/<exam>/explore/{results.jsonl,stats.json,friction.json,summary.md}, stamped with what they were built from
-auspex compare <exam> <configuration>   # JSON (answer/4): that configuration against the exam's baseline
+auspex report <exam>         # reports/<exam>/explore/{results.jsonl,stats.json,summary.md}, stamped with what they were built from
+auspex compare <exam> <configuration>   # JSON (answer/5): that configuration against the exam's baseline
 auspex compare <exam> <one> <other>     # JSON: one configuration against another
 auspex compare <exam> --label change=terse   # JSON: each configuration so labelled against the baseline, as a list of answers
 auspex coverage <exam>       # JSON: every configuration in every scenario, with the tries it has
@@ -53,7 +51,7 @@ the tries made while files of it are not committed ("Committed, or said
 not to be", below). `--uncommitted` is accepted and does nothing.
 
 `--configuration <name>` and `--label <key[=glob]>` narrow `run`,
-`build`, `grade`, `friction`, `report` and `keep` to that Configuration,
+`build`, `grade`, `report` and `keep` to that Configuration,
 or to every Configuration carrying the label. In an Exam with Scenarios
 a Configuration is run, graded and read in every one; `--scenario <id>`
 narrows those verbs to one, and holds a `compare` to it. A Try is then
@@ -301,8 +299,8 @@ A configuration's content changed under its name was refused before
 this, by a rule of its own. It is now the stop like any other part (`who`, `sets`
 or `lays` moved).
 
-`grade`, `friction` and `report` read the current tries. Stale ones are
-listed with what moved and never graded, read or counted. Grading is
+`grade` and `report` read the current tries. Stale ones are
+listed with what moved and never graded or counted. Grading is
 separate from running, and every model verdict is cached beside the
 evidence, so a new check or a different judge is a regrade, not a
 rerun. That holds through Harbor too, where a script Check runs in
@@ -407,8 +405,8 @@ $ auspex run cli-for-agents --practice --configuration local
 cli-for-agents: practice, one try of local, to be read and never counted
 ```
 
-A Practice Try is graded and read for friction like any Try, so its
-verdicts and its friction are there to read. It is never counted: it
+A Practice Try is graded like any Try, so its verdicts are there to
+read. It is never counted: it
 fills no Try the Exam wants, is never Stale, and no report, comparison,
 coverage or Prediction reads it. `list` names the Practice Tries with
 their ids, the report says how many there are (`stats.json`
@@ -483,8 +481,8 @@ which Auspex cannot know; whoever wants a mark for that makes a label
 and carries it.
 
 The report compares every other Configuration with the baseline: try
-against try, on the correctness checks each try held and on its flagged
-steps, by the Mann–Whitney test with an exact p. **Plan for at least 4
+against try, on the correctness checks each try held and on what it
+cost, by the Mann–Whitney test with an exact p. **Plan for at least 4
 tries of each configuration**, or 3 against 5: fewer can show a
 difference and never confirm one, and `run` says so. One try is fine as
 a shakedown, for setup problems and plain failures.
@@ -503,7 +501,7 @@ In an Exam that names no baseline nothing is compared until you ask:
 `compare`, `coverage` and `list --json` answer as JSON, for an agent
 that is answering a person.
 
-- **`auspex compare <exam> <one> [<other>]`** (`"schema": "answer/4"`):
+- **`auspex compare <exam> <one> [<other>]`** (`"schema": "answer/5"`):
   one Configuration against another, the other defaulting to the
   Exam's baseline. It says what was found, in which Scenarios,
   what was not run, when the tries were made, what so few tries could
@@ -529,7 +527,7 @@ that is answering a person.
   measures in the answer's cells that are confirmed, of those compared,
   each check among them. `verdict` reads correctness checks held and
   nothing else; `findings` is every other measure confirmed (a check,
-  quality checks held, flagged steps, tool calls, tokens, time), each with the scenarios
+  quality checks held, tool calls, tokens, time), each with the scenarios
   where it was confirmed (`in`) and those compared where it was not
   (`not_in`), and the sentence ends with them. Each scenario is read
   apart: nothing is compared along them.
@@ -546,7 +544,7 @@ that is answering a person.
   answers. The label only selects. There is no number across the
   answers: "did it help on all three agents" is three answers, read
   together by whoever asked.
-- **`auspex coverage <exam>`** (`answer/4`): every Configuration in
+- **`auspex coverage <exam>`** (`answer/5`): every Configuration in
   every Scenario with the tries it has, what it was made `from`, its
   labels, and what `build` measured it to change. The list knows only
   what exists: "did we try it on Qwen" is a filter on labels, and a
@@ -617,7 +615,7 @@ when left off, and `--with ""` takes the names off. Nothing but
 From the stamp, the page and `auspex list` say what has **moved**:
 
 - a cited comparison whose verdict or a measure's assessment is no
-  longer the one pinned ("flagged steps: leaned worse when written,
+  longer the one pinned ("tool calls: leaned worse when written,
   confirmed worse now"), beside the citation and at the top of the page;
 - a cited Try that was current and no longer is;
 - Tries made since of a Configuration it cites;
@@ -641,7 +639,7 @@ it: a directory in Auspex's own layout (`exams/`, `fixtures/`, `bank/`,
 `log/`) holding the exam's definition and fixtures, the log entries of its
 current tries, and of each stage the evidence (`manifest.json`, `status`,
 `core.json`, the trajectory or transcript, `diff.patch`) and what is
-derived from it (`grades/`, `friction.json`). It is what a team viewer
+derived from it (`grades/`). It is what a team viewer
 serves ([team-viewer.md](team-viewer.md)). The directory may already hold
 other published exams; one that already holds this exam is refused.
 
@@ -769,17 +767,16 @@ never overwritten.
   many current stages it read and how many stale ones it left out, each
   with why, and any narrowing asked for.
 - `results.jsonl`: a row per stage of every try read.
-- `friction.json`: what recurs across each configuration's tries.
 - `summary.md`: the same as plain markdown, for a person or an agent.
 
 When one configuration's tries came from runs made under different
 conditions (Auspex's, nb's or Harbor's version, the runner, the
 engine), `report` says so.
 
-Each try gives two numbers: the correctness checks it held, of all that
+Each try gives the correctness checks it held, of all that
 apply in its configuration (a stage a chained try did not reach holds
-nothing), and its flagged steps. Where the exam lists checks under
-`grading.quality`, a try gives a third: the quality checks it held, of
+nothing), and what it cost: tool calls, tokens read and time. Where the
+exam lists checks under `grading.quality`, a try gives one more number: the quality checks it held, of
 those asked and answered (`quality_held`, `quality_asked`). It is
 compared like the first, more being better, and makes no verdict:
 correctness says whether the work was right, quality what you prefer

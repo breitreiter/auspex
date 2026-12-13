@@ -35,7 +35,16 @@ the second.
   step 2's count on `tool_args` built
 - [x] step 3 of the friction plan (2026-12-13): the suggested Checks,
   the two Exams' `surface` ported as observations
-- [ ] step 4 of the friction plan: friction removed (0.9.0)
+- [ ] step 4 of the friction plan: friction removed (0.9.0). The
+  non-viewer half is built (2026-12-13): `Friction/`, the verb, the
+  measure, the refusals, the docs and the dev notes, with the model's
+  fields off the Configuration, Exam and comparison pages. Left, the
+  viewer half: the Stage page's Friction section and step marks
+  (`View/TryStagePage.cs` reads an Attempt's `friction.json` itself),
+  `page.js` and `one.css` (`open-flagged`, `tag-fr`, `fr-kind`), the
+  sample Bank's `friction.json` and its crawl tests, `View/CLAUDE.md`,
+  the style guide's Friction row, and `project/view/*.md`, which still
+  describe friction as built
 - [ ] `tern-docs`' Analysis rewritten: it still says neither
   Configuration is built, and cites flagged steps
 - [x] steps 1 to 4 of `docs/agent.md` walked cold by an agent
@@ -458,6 +467,17 @@ open (`project/plans/whole-configurations-build-7.md`, "Owed in the build").
 Take it through the layout canvas like the other pages: what a reader
 needs from a list of Stale Tries, whether it should be a page at all, and
 its section note (left as it is until then; it narrates the list).
+
+## A marker for a confirmed difference (the user, 2026-12-13)
+
+On the Exam's page and a comparison's, a word can be of two kinds: a
+plain comparison of the numbers, which tells a reader nothing they can
+act on ("leans more", "higher"), and a demonstrated difference they can
+act on with confidence ("better than"). Today only colour and weight
+tell them apart (`plans/reading-across-scenarios.md`, "To settle" 2).
+Go back and consider a marker for the confirmed kind, a checkmark or
+the like, so the difference does not rest on colour alone. To be drawn
+on the canvas "Auspex: reading across Scenarios" before it is built.
 
 ## Decide the process boundary with nb
 

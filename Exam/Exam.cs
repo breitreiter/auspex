@@ -125,21 +125,9 @@ record OracleDef(string? Judge = null, int? Turns = null)
 /// exam.json. Tries is how many tries every configuration the exam names should have. Tags is what labels replaced
 /// and `arms` what axes replaced; both are here so a leftover is a problem rather than silently ignored.
 /// </summary>
-record ExamDef(string? Id, JsonNode? Arms, Hooks? Hooks, Grading? Grading, ExamNb? Nb = null, Dictionary<string, JsonNode?>? Labels = null, JsonNode? Tags = null, string? Description = null, HarborDef? Harbor = null, Limits? Limits = null, OracleDef? Oracle = null, SurfaceDef? Surface = null, int? Tries = null, string? Fixture = null, List<StageDef>? Stages = null, bool? Chained = null,
+record ExamDef(string? Id, JsonNode? Arms, Hooks? Hooks, Grading? Grading, ExamNb? Nb = null, Dictionary<string, JsonNode?>? Labels = null, JsonNode? Tags = null, string? Description = null, HarborDef? Harbor = null, Limits? Limits = null, OracleDef? Oracle = null, JsonNode? Surface = null, int? Tries = null, string? Fixture = null, List<StageDef>? Stages = null, bool? Chained = null,
     JsonNode? Axes = null, Dictionary<string, ConfigurationDef?>? Configurations = null, JsonNode? Exclude = null, Dictionary<string, ParamDef>? Params = null,
     Dictionary<string, ScenarioDef?>? Scenarios = null, string? Baseline = null);
-
-/// <summary>
-/// What the exam is testing, inside a fixture that holds much else: the tools, commands, docs and hosts that are the
-/// surface under test, the surface's own internals (source, private notes), the ordinary ways round it, and patterns
-/// that mark a call to it as failed. `auspex friction` sorts each attempt's actions by it; nothing else reads it.
-/// Paths are the container's; a path or a tool name is a glob in which `*` crosses directories.
-/// </summary>
-record SurfaceDef(string? Description = null, List<string>? Tools = null, List<string>? Commands = null, List<string>? Docs = null, List<string>? Internals = null,
-    List<string>? Hosts = null, List<string>? Fails = null, SubstitutesDef? Substitutes = null);
-
-/// <summary>The other ways to meet the need the surface meets.</summary>
-record SubstitutesDef(List<string>? Commands = null, List<string>? Tools = null, List<string>? Hosts = null);
 
 /// <summary>
 /// A stage: one prompt and one desired outcome. Expect parameterises the shared checks; Checks are the ones only this
@@ -667,9 +655,8 @@ sealed class Exam
         if (def.Nb?.Mounts?.Bundle is not null)
             Add("nb.mounts.bundle", "removed with the bundle: a configuration's files are laid over the checkout, so they are under nb.mounts.work");
 
-        foreach (var (pattern, n) in (def.Surface?.Fails ?? []).Select((p, n) => (p, n)))
-            try { _ = new Regex(pattern); }
-            catch (ArgumentException e) { Add($"surface.fails[{n}]", $"not a regular expression: {e.Message}"); }
+        if (def.Surface is not null)
+            Add("surface", "removed with friction in 0.9.0: where an agent struggled is asked by checks, written from what the block named (docs/configuration.md, \"Suggested Checks: where an agent struggled\")");
 
         if (def.Grading?.Checks is null or { Count: 0 })
         {

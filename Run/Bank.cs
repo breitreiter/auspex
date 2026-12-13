@@ -46,13 +46,13 @@ record StaleAttempt(string Attempt, string Why, string? Try = null, List<string>
 /// <summary>
 /// What a verb reads: the current stages of the tries within the configurations asked for, and the stale ones it leaves
 /// out. Practice is the stages of tries made by `run --practice` that were not lost: in neither, and read only by the verbs
-/// that grade and read friction.
+/// that grade.
 /// </summary>
 record BankSelection(List<BankAttempt> Current, List<StaleAttempt> Stale, List<BankAttempt> Practice, List<BankAttempt>? Orphans = null)
 {
     /// <summary>The orphaned attempts of current tries: handed to nothing that grades or counts.</summary>
     public List<BankAttempt> Orphaned => Orphans ?? [];
-    /// <summary>What `grade` and `friction` read: the current stages and the practice tries.</summary>
+    /// <summary>What `grade` reads: the current stages and the practice tries.</summary>
     public List<BankAttempt> Read => [.. Current, .. Practice];
 }
 

@@ -158,7 +158,7 @@ A prediction is one statement, written before the tries are made: "if
 this configuration is run, this is what will change." It is a file,
 `exams/<exam>/predictions/<name>.json`, naming one configuration (and,
 in an exam with scenarios, one scenario) and the changes expected: each a check or a metric (`held`,
-`quality_held`, `flagged_steps`, `tool_calls`, `tokens`, `duration`) with a direction,
+`quality_held`, `tool_calls`, `tokens`, `duration`) with a direction,
 `more`, `less` or `same` (no change, which can be contradicted and is
 never supported). It says when it was made, in `written`, a date or a
 time in UTC: required, and its author's to set.

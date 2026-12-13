@@ -113,8 +113,8 @@ No check requires a process (that the agent read the skill, ran `list`, or
 proved the exam on Mock), and there are no model checks and no budget checks.
 The five observations of how the agent found its way have no preferred answer
 and decide nothing: the skill tells an agent to run the CLI and read the
-examples, so none of them is a struggle on its face. They took the place of
-the friction rules' labels on 2026-12-13. Finding process problems is still
+examples, so none of them is a struggle on its face. They were written on 2026-12-13 from what the
+Tries showed. Finding process problems is still
 done by reading the trajectories.
 
 | stage | plants |

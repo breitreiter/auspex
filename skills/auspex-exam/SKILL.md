@@ -138,9 +138,9 @@ paid run waits for them.
 
 **On numbers.** The `n` of a comparison is tries, never stages: stages
 share an environment, so they share causes, and auspex compares one
-configuration's tries with another's. Each try gives two numbers, how
-many of its correctness checks held and how many of its steps were flagged
-as friction. Plan at least 4 tries of each configuration (`tries`), or 3
+configuration's tries with another's. Each try gives how many of its
+correctness checks held, how many of its quality checks where any is
+asked, and what it cost in tool calls, tokens and time. Plan at least 4 tries of each configuration (`tries`), or 3
 against 5; fewer can show a gap and never confirm one. More stages make
 each try's number finer; more tries are what confirm a difference. One
 try is a shakedown, for setup problems and plain failures: make it

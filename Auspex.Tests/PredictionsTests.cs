@@ -41,7 +41,7 @@ public class PredictionsTests
     {
         var exam = repo.LoadExam("axes-answers");
         var current = Bank.Select(repo.Root, exam).Current;
-        return Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null, Load(repo).Predictions).Stats.Predictions ?? [];
+        return Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null, Load(repo).Predictions).Predictions ?? [];
     }
 
     [Fact]
@@ -94,8 +94,8 @@ public class PredictionsTests
         Assert.StartsWith("Predicted no change in correctness checks held against shipped in billing: it went up", noHeld.Sentence);
 
         var exam = repo.LoadExam("axes-answers");
-        var stats = Configurations.Compute(repo.Root, exam, Bank.Select(repo.Root, exam).Current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, Bank.Select(repo.Root, exam).Current), null, Load(repo).Predictions).Stats;
-        Assert.Contains("## Predictions", Configurations.Markdown(stats, new FrictionRollup("friction-rollup/2", exam.Id, [], null)));
+        var stats = Configurations.Compute(repo.Root, exam, Bank.Select(repo.Root, exam).Current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, Bank.Select(repo.Root, exam).Current), null, Load(repo).Predictions);
+        Assert.Contains("## Predictions", Configurations.Markdown(stats));
         // A comparison that reads the prediction's configuration carries its predictions.
         Assert.Equal("rewritten", Assert.Single(Answers.Compare(repo.Root, exam, "rewritten", null, "billing", null).Predictions!).Name);
     }
@@ -137,6 +137,7 @@ public class PredictionsTests
         { """{ "configuration": "rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "metric": "held", "check": "cites-note", "direction": "more" } ] }""", "changes[0]", "names one thing" },
         { """{ "configuration": "rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "metric": "held", "direction": "better" } ] }""", "changes[0].direction", "\"more\" or \"less\"" },
         { """{ "configuration": "rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "metric": "happiness", "direction": "more" } ] }""", "changes[0].metric", "not a number a try gives" },
+        { """{ "configuration": "rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "metric": "flagged_steps", "direction": "more" } ] }""", "changes[0].metric", "went with friction in 0.9.0" },
         { """{ "configuration": "rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "check": "gone", "direction": "more" } ] }""", "changes[0].check", "not a check any stage carries" },
     };
 

@@ -30,7 +30,7 @@ everyone outside this branch. A form that only ever existed on this branch
 
 **The names kept for the rename are gone** (2026-11-28, layer 1 of stage 2 in
 `project/plans/rename-to-auspex.md`). In `manifest.json`, `entry.json`,
-`results.jsonl`, `stats.json` and `friction.json` (`friction/4`) a
+`results.jsonl` and `stats.json` a
 configuration's name is `configuration` and a stage is `stage`; a manifest's
 `place` is the stage's place in its try;
 a log entry's `stage_hashes` is each stage it ran with its own hash (the job's hash in an entry from before 2026-12-05).

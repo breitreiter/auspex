@@ -35,17 +35,17 @@ public class AnswersTests
         // The other defaults to what the first was made from.
         var answer = Answers.Compare(repo.Root, exam, "rewritten", null, null, null);
 
-        Assert.Equal(("answer/4", "rewritten", "shipped", "better_here_worse_there", null), (answer.Schema, answer.Configuration, answer.Against, answer.Verdict, answer.Confirmed));
+        Assert.Equal(("answer/5", "rewritten", "shipped", "better_here_worse_there", null), (answer.Schema, answer.Configuration, answer.Against, answer.Verdict, answer.Confirmed));
         // Every measure confirmed apart from checks held is named with where, in the answer and in its sentence; each is one a cell confirmed.
         Assert.Equal(answer.Findings is { Count: > 0 }, answer.Sentence.Contains("Confirmed apart from that:"));
         foreach (var f in answer.Findings ?? [])
         {
             Assert.NotEmpty(f.In);
             Assert.All(f.In, place => Assert.True(Assert.Single(answer.Cells, c => c.Scenario == place) is var cell
-                && (f.Role is null ? new[] { cell.Flagged, cell.ToolCalls, cell.Tokens, cell.Duration }.Any(m => m is { Confirmed: true }) : cell.ByCheck!.Single(k => k.Check == f.Measure).Measure.Confirmed)));
+                && (f.Role is null ? new[] { cell.ToolCalls, cell.Tokens, cell.Duration }.Any(m => m is { Confirmed: true }) : cell.ByCheck!.Single(k => k.Check == f.Measure).Measure.Confirmed)));
             Assert.Contains($"{f.Measure} {f.Assessment}", answer.Sentence);
         }
-        Assert.Equal(answer.Cells.Where(c => c.State == "compared").Sum(c => c.ByCheck!.Count(k => k.Measure.Confirmed) + new[] { c.Held, c.Flagged, c.ToolCalls, c.Tokens, c.Duration }.Count(m => m is { Confirmed: true })), answer.ConfirmedDifferences!.Confirmed);
+        Assert.Equal(answer.Cells.Where(c => c.State == "compared").Sum(c => c.ByCheck!.Count(k => k.Measure.Confirmed) + new[] { c.Held, c.ToolCalls, c.Tokens, c.Duration }.Count(m => m is { Confirmed: true })), answer.ConfirmedDifferences!.Confirmed);
         Assert.Null(answer.Scenario);
         Assert.Null(answer.ReadAsOne);
         Assert.Contains("better here, worse there", answer.Sentence);
@@ -167,7 +167,7 @@ public class AnswersTests
 
         // As written: the configuration's name with its scenario beside it.
         var json = System.Text.Json.Nodes.JsonNode.Parse(Scenarios.Json(coverage, Verbs.AnswerJson))!;
-        Assert.Equal(("answer/4", "terse-two", "returns"), (json["schema"]!.GetValue<string>(), json["configurations"]![7]!["configuration"]!.GetValue<string>(), json["configurations"]![7]!["scenario"]!.GetValue<string>()));
+        Assert.Equal(("answer/5", "terse-two", "returns"), (json["schema"]!.GetValue<string>(), json["configurations"]![7]!["configuration"]!.GetValue<string>(), json["configurations"]![7]!["scenario"]!.GetValue<string>()));
         Assert.DoesNotMatch("scenario%3D|scenario=[^\"&]*,", json.ToJsonString());
     }
 

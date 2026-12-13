@@ -115,6 +115,7 @@ public class ExamTests
     [Theory]
     [InlineData("id", "\"wrong\"", "smoke/exam.json", "id")]
     [InlineData("tags", "[\"deterministic\"]", "smoke/exam.json", "tags")]
+    [InlineData("surface", "{\"commands\": [\"nb\"]}", "smoke/exam.json", "surface")]
     [InlineData("labels", "{\"Area\": \"x\"}", "smoke/exam.json", "labels.Area")]
     [InlineData("labels", "{\"area\": 1}", "smoke/exam.json", "labels.area")]
     [InlineData("labels", "{\"area\": []}", "smoke/exam.json", "labels.area")]

@@ -5,7 +5,7 @@ namespace Auspex.Tests;
 
 /// <summary>
 /// `run --practice` (slice 2 of project/plans/whole-configurations-build.md): one try of each configuration asked for, made
-/// to be read. Nothing stops it; it is graded and read for friction, listed, and in no number, gap or comparison.
+/// to be read. Nothing stops it; it is graded, listed, and in no number, gap or comparison.
 /// </summary>
 public class PracticeTests
 {
@@ -86,7 +86,7 @@ public class PracticeTests
         string Numbers()
         {
             var current = Bank.Select(repo.Root, exam).Current;
-            var (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
+            var stats = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
             return System.Text.Json.JsonSerializer.Serialize(stats with { Practice = null }, Exam.JsonOptions);
         }
         var before = Numbers();
@@ -99,10 +99,10 @@ public class PracticeTests
         Assert.Equal(before, Numbers());
 
         var current = Bank.Select(repo.Root, exam).Current;
-        var (stats, _) = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
+        var stats = Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null);
         Assert.Equal(1, stats.Practice!.Tries);
         Assert.Equal([A], stats.Practice.Configurations);
-        Assert.Contains("1 practice try (`auspex run --practice`) of", Configurations.Markdown(stats, new FrictionRollup("", "smoke", [], null)));
+        Assert.Contains("1 practice try (`auspex run --practice`) of", Configurations.Markdown(stats));
     }
 
     [Fact]

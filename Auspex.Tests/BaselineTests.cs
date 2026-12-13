@@ -55,7 +55,7 @@ public class BaselineTests
         repo.Write($"{Id}/predictions/long.json", Rewritten);
         Assert.Contains(Predicted(repo).Problems, p => p.Field == "against" && p.Message.Contains("names no baseline"));
 
-        var (stats, _) = Configurations.Compute(repo.Root, exam, [], Bank.Of(repo.Root, exam), [], null);
+        var stats = Configurations.Compute(repo.Root, exam, [], Bank.Of(repo.Root, exam), [], null);
         Assert.Null(stats.Baseline);
         Assert.Empty(stats.Comparisons);
     }
@@ -65,7 +65,7 @@ public class BaselineTests
     {
         using var repo = Repo("rewritten");
         var exam = repo.LoadExam(Id);
-        var (stats, _) = Configurations.Compute(repo.Root, exam, [], Bank.Of(repo.Root, exam), [], null);
+        var stats = Configurations.Compute(repo.Root, exam, [], Bank.Of(repo.Root, exam), [], null);
         Assert.Equal("rewritten", stats.Baseline);
         Assert.Equal(["shipped", "terse-two", "long", "rewritten-long"], stats.Comparisons.Select(c => c.Configuration));
         Assert.All(stats.Comparisons, c => Assert.Equal("rewritten", c.Against));

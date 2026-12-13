@@ -173,7 +173,7 @@ static class Verbs
     }
 
     /// <summary>
-    /// One configuration against another, as JSON on standard output (answer/4): what an agent quotes when it answers for
+    /// One configuration against another, as JSON on standard output (answer/5): what an agent quotes when it answers for
     /// a person. The other defaults to the exam's baseline. With --label in place of a name, each configuration
     /// so labelled against the baseline, as a list of answers.
     /// </summary>
@@ -463,10 +463,6 @@ static class Verbs
             Console.WriteLine($"  {rest.Count} {(rest.Count == 1 ? "try" : "tries")} elsewhere not yet graded under the checks as they are now: in no number until graded");
         foreach (var line in Bank.Describe(selection.Stale, "not graded")) Console.WriteLine(line);
         if (Bank.DescribeOrphaned(selection.Orphaned) is { } orphaned) Console.WriteLine(orphaned);
-        var (frictionRead, behind) = Auspex.Friction.Rules(root, exam, selection.Read);
-        if (frictionRead > 0) Console.WriteLine($"  friction: the rules read {frictionRead} stage{(frictionRead == 1 ? "" : "s")} (no model)");
-        if (behind.Count > 0)
-            Console.WriteLine($"  friction: {behind.Count} stage{(behind.Count == 1 ? "" : "s")} read by a reader under earlier rules or another surface, left as {(behind.Count == 1 ? "it was" : "they were")}; `auspex friction {exam.Id} --reader <judge>` reads {(behind.Count == 1 ? "it" : "them")} again");
         foreach (var (judge, reasons) in judges?.Errors ?? [])
         {
             var top = reasons.GroupBy(r => r).OrderByDescending(g => g.Count()).First();
@@ -524,43 +520,6 @@ static class Verbs
             Console.WriteLine(result.Done ? $"  {label}  graded again  {clock.Elapsed.TotalSeconds:0}s" : $"  {label}  not graded again: {result.Why}");
             foreach (var differs in result.Differs) Console.WriteLine($"    {differs}");
         }
-    }
-
-    /// <summary>The friction rules over every current, completed stage that has a trajectory, into friction.json beside it. No model and no key.</summary>
-    /// <param name="reader">A chat judge of the machine's config to read each stage as well; a hosted model, so it costs what the model costs.</param>
-    public static int Friction(string root, string examId, string? reader = null, bool again = false, string? configFile = null)
-    {
-        var exam = LoadExam(root, examId);
-        var keys = Narrowed(exam);
-        JudgeClient? judges = null;
-        if (reader is not null)
-        {
-            var problems = new List<Problem>();
-            var config = Exam.LoadConfig(root, problems, configFile);
-            if (problems.Count > 0) throw new AuspexException(string.Join("\n", problems));
-            if (config.Judges?.GetValueOrDefault(reader) is not { } def) throw new AuspexException($"--reader {reader}: no judge '{reader}' in {config.Source} ({string.Join(", ", (config.Judges ?? []).Keys)})");
-            if (def.Kind != JudgeDef.Chat) throw new AuspexException($"--reader {reader}: '{reader}' is {def.Kind}; a reader is a chat judge");
-            judges = new JudgeClient { Defs = config.Judges, Rejudge = again, Note = Console.WriteLine };
-        }
-        else if (again) throw new AuspexException("--rejudge goes with --reader");
-        var selection = Bank.Select(root, exam, keys);
-        if (exam.Def.Surface is null) Console.WriteLine($"  note: exam '{exam.Id}' declares no surface; only help, environment and tool-error points can be found");
-        var attempts = Auspex.Friction.Attempts(root, exam, selection.Read, Console.Out, judges, reader);
-        var read = attempts.Where(c => c.Points is not null).ToList();
-        var skipped = attempts.Where(c => c.Skipped is not null).GroupBy(c => c.Skipped!).Select(g => $"{g.Count()} {g.Key}").ToList();
-        Console.WriteLine($"friction: {read.Count} of {attempts.Count} stages read, {read.Sum(c => c.Points)} points{(skipped.Count > 0 ? $"; skipped {string.Join(", ", skipped)}" : "")}");
-        foreach (var line in Bank.Describe(selection.Stale, "not read")) Console.WriteLine(line);
-        if (Bank.DescribeOrphaned(selection.Orphaned) is { } orphaned) Console.WriteLine(orphaned);
-        if (reader is not null)
-        {
-            var readings = read.Select(c => c.Reading!).ToList();
-            var asked = readings.Where(r => r.Asked).ToList();
-            Console.WriteLine($"reader {reader}: {asked.Count(r => r.Problem is null)} asked, {readings.Count(r => !r.Asked)} reused, {readings.Count(r => r.Problem is not null)} without an answer; "
-                + $"{readings.Sum(r => r.Kept)} of {readings.Sum(r => r.Labelled)} labelled calls kept; {asked.Sum(r => r.InputTokens ?? 0):N0} tokens in, {asked.Sum(r => r.OutputTokens ?? 0):N0} out");
-            foreach (var c in read.Where(c => c.Reading!.Dropped.Count > 0))
-                foreach (var drop in c.Reading!.Dropped) Console.WriteLine($"  dropped {Scenarios.FileName(c.Configuration)}/{c.TryNumber}/{c.Stage} {drop}");
-        }
-        return 0;
     }
 
     static Exam LoadExam(string root, string examId)
@@ -689,7 +648,7 @@ static class Verbs
     /// <summary>
     /// The exploration report over the exam's current tries, among those selected: stats.json (the
     /// configurations and each value against its axis's live one, configurations/1, stamped with what it was built from),
-    /// results.jsonl a row per stage, friction.json what recurs across a configuration's tries, and summary.md, under
+    /// results.jsonl a row per stage, and summary.md, under
     /// reports/&lt;exam&gt;/explore/. An earlier report there is moved aside, not overwritten.
     /// </summary>
     public static int Report(string root, string examId)
@@ -704,14 +663,13 @@ static class Verbs
         var narrowed = string.Join(" ", (LabelFilters ?? []).Select(v => $"--label {v}").Append(ConfigurationName is null ? null : $"--configuration {ConfigurationName}").OfType<string>());
         var built = Stamp.Of(exam, selection, narrowed.Length > 0 ? narrowed : null, DateTime.UtcNow);
 
-        var (stats, friction) = Configurations.Compute(root, exam, selection.Current, Bank.Of(root, exam), rows, built, PredictionsOf(root, exam));
+        var stats = Configurations.Compute(root, exam, selection.Current, Bank.Of(root, exam), rows, built, PredictionsOf(root, exam));
         var outDir = Layout.ReportExplore(root, exam.Id);
         KeepEarlier(outDir);
         Directory.CreateDirectory(outDir);
         Results.Write(Path.Combine(outDir, Layout.ResultsFile), rows);
         File.WriteAllText(Path.Combine(outDir, Layout.StatsFile), Scenarios.Json(stats, Exam.JsonOptions) + "\n");
-        File.WriteAllText(Path.Combine(outDir, Layout.FrictionFile), Scenarios.Json(friction, Exam.JsonOptions) + "\n");
-        File.WriteAllText(Path.Combine(outDir, Layout.SummaryFile), Configurations.Markdown(stats, friction));
+        File.WriteAllText(Path.Combine(outDir, Layout.SummaryFile), Configurations.Markdown(stats));
         Console.WriteLine($"{Path.GetRelativePath(root, Path.Combine(outDir, Layout.SummaryFile))}");
         var notRun = stats.Configurations.Where(c => c.State == "not_run").ToList();
         var notGraded = stats.Configurations.Sum(c => c.NotGraded);

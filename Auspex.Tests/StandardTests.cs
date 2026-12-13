@@ -37,7 +37,7 @@ public class StandardTests
     {
         var exam = repo.LoadExam("axes-answers");
         var current = Bank.Select(repo.Root, exam).Current;
-        return (Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null).Stats, exam);
+        return (Configurations.Compute(repo.Root, exam, current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, current), null), exam);
     }
 
     /// <summary>The one stage of a configuration's try in billing.</summary>
@@ -142,7 +142,7 @@ public class StandardTests
         Assert.Equal(("cites-note", "narrowed", 2), (moved.Check, moved.Kind, moved.Stages));
         Assert.Equal(2, moved.Passed + moved.Failed);
         Assert.Contains("Nothing was re-run; these numbers moved because the standard did.", moved.Sentence);
-        Assert.Contains("## The standard moved", Configurations.Markdown(after, new FrictionRollup("friction-rollup/2", exam.Id, [], null)));
+        Assert.Contains("## The standard moved", Configurations.Markdown(after));
         var onB = Answers.Compare(repo.Root, exam, "rewritten", null, "returns", null);
         Assert.Contains(onB.Cautions, c => c.StartsWith("The standard moved: cites-note no longer applies"));
         Assert.DoesNotContain("cites-note", onB.Cells.Single(c => c.State == "compared").Checks!.Select(k => k.Check));
