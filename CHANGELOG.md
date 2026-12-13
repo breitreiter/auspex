@@ -8,6 +8,11 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
+- **A Try in `compare`'s answer carries its Checks' answers by name**
+  (`checks` on each Try): every Check that did not pass, whatever its
+  role, and every observation with its answer, by Stage, with the
+  verdict's reason. From a Check to its Tries, and to the Try that
+  failed differently from the rest, without opening a file.
 - **Breaking: `configurations/5`. Quality Checks held is a measure.**
   The `quality` role computed nothing until now. Each Try now gives the
   quality Checks it held, of those asked and answered (`quality_held`,
@@ -20,7 +25,8 @@ formats or the vocabulary; a patch bump does not.
   asked and takes no Try out. Where every Try on both sides held every
   correctness Check, a comparison's sentence says so and reads quality
   in its place. A Prediction may name the metric `quality_held`.
-  `summary.md` has a column for it. `answer/4`, not yet released,
+  `summary.md` has a column for it, and the viewer shows it wherever a
+  quality Check is asked. `answer/4`, not yet released,
   gains the same fields in place. Flagged steps are still computed
   beside it.
 - **`run` warns when an agent's host is a name with no dot** (`library`):

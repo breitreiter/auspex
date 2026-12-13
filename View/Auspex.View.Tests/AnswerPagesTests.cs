@@ -269,6 +269,8 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
             Assert.Contains($"Scenarios compared {scenario}", page);
             Assert.Contains("Differs in lays", page);
             foreach (var heading in new[] { "Scenarios", "Checks held", "Tokens read", "How this is counted" }) Assert.Contains(heading, page);
+            // No quality check is asked in this exam, so the measure has no row.
+            Assert.DoesNotContain("Quality checks held", page);
             Assert.DoesNotContain($"<span class=\"strong\">{AnswersBank.Scenarios.First(s => s != scenario)}</span>", html);
             // Each check auspex compared is a row under its role, the baseline's count on the left and the other's on the right.
             Assert.Contains("Correctness · tries that passed", page);

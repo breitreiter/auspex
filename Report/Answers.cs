@@ -9,7 +9,19 @@ namespace Auspex;
 // could have shown, what moved together, and an address for every number. JSON on standard output.
 
 /// <summary>One try behind a number: its id, when it was made, what it held, and where it is (the viewer's address, and the bank's directory for whoever has the files).</summary>
-record TryAddress(string Id, string Made, int Held, int Of, int? Flagged, string? Invalid, string Address, string Path, int? ToolCalls = null, long? Tokens = null, long? DurationMs = null, int? QualityHeld = null, int? QualityAsked = null);
+record TryAddress(string Id, string Made, int Held, int Of, int? Flagged, string? Invalid, string Address, string Path, int? ToolCalls = null, long? Tokens = null, long? DurationMs = null, int? QualityHeld = null, int? QualityAsked = null)
+{
+    /// <summary>
+    /// What its checks answered, by name, wherever the answer is worth a look: every check that did not pass (failed, or
+    /// decided nothing), whatever its role, and every observation with its answer, since an observation has no preferred
+    /// one. A check that passed and has a role, or did not apply, is left out. So a reader gets from a check to its tries,
+    /// and to the try that failed differently from the rest, without opening a file. Null when no stage of the try is graded.
+    /// </summary>
+    public List<TryCheck>? Checks { get; init; }
+}
+
+/// <summary>One check's answer in one stage of a try: its role, the verdict, and the reason the verdict gave.</summary>
+record TryCheck(string Stage, string Check, string Role, string Result, string? Reason);
 
 /// <summary>One side of a cell: the configuration by name, what it says in words (derived, never typed), its page, and its counted tries.</summary>
 record SideAnswer(string Name, string Says, string Address, List<TryAddress> Tries);
@@ -135,12 +147,22 @@ static class Answers
         if (ungraded > 0) throw new AuspexException($"{ungraded} stage{(ungraded == 1 ? "" : "s")} of the tries in this comparison {(ungraded == 1 ? "is" : "are")} not yet graded under the checks as they are now, and an ungraded try would read as one that held nothing: run `auspex grade {exam.Id}` first");
 
         var ids = then.GroupBy(x => (x.Attempt.Configuration, x.Attempt.TryNumber)).ToDictionary(g => g.Key, g => g.First().Id);
+        List<TryCheck>? ChecksOfTry(string key, int n)
+        {
+            var graded = rows.Where(r => r.Configuration == key && r.TryNumber == n && r.Checks is not null).ToList();
+            if (graded.Count == 0) return null;
+            return exam.StagesOf(key).SelectMany(s => graded.Where(r => r.Stage == s.Id).SelectMany(r => r.Checks!
+                .Select(c => (Name: c.Key, Result: c.Value, Role: exam.RoleOf(c.Key)))
+                .Where(c => c.Result != Verdict.NotApplicable && (c.Result != Verdict.Pass || c.Role == Roles.Observation))
+                .OrderBy(c => c.Name, StringComparer.Ordinal)
+                .Select(c => new TryCheck(s.Id!, c.Name, c.Role, c.Result, r.Reasons?.GetValueOrDefault(c.Name))))).ToList();
+        }
         SideAnswer Side(string key)
         {
             var name = Scenarios.Split(key).Configuration;
             var made = byKey.GetValueOrDefault(key)?.Rows.Where(r => ids.ContainsKey((key, r.N))).Select(r => (Row: r, Id: ids[(key, r.N)])).ToList() ?? [];
             return new SideAnswer(name, set.Says(name), ConfigurationAddress(exam, key),
-                made.Select(m => new TryAddress(m.Id, Iso(MadeAt(m.Id)!.Value), m.Row.Held, m.Row.Of, m.Row.Flagged, m.Row.Invalid, $"/{exam.Id}/try/{m.Id}", TryPath(root, exam, m.Id), m.Row.ToolCalls, m.Row.TokensIn, m.Row.DurationMs, m.Row.QualityHeld, m.Row.QualityAsked)).ToList());
+                made.Select(m => new TryAddress(m.Id, Iso(MadeAt(m.Id)!.Value), m.Row.Held, m.Row.Of, m.Row.Flagged, m.Row.Invalid, $"/{exam.Id}/try/{m.Id}", TryPath(root, exam, m.Id), m.Row.ToolCalls, m.Row.TokensIn, m.Row.DurationMs, m.Row.QualityHeld, m.Row.QualityAsked) { Checks = ChecksOfTry(key, m.Row.N) }).ToList());
         }
         // Which check: in how many of each side's counted tries each correctness check held. Counts, so a reader can see where a difference sits.
         List<CheckHeld>? ChecksOf(ComparedCell c)
@@ -222,7 +244,7 @@ static class Answers
             + "and absent when there is none (nothing compared, or better here and worse there: then each cell has its own). "
             + "differs is what the two configurations say differently, read from their definitions; start_differs in a cell is where the workspaces their tries started from differed, which was measured. "
             + "says on a side is derived from the definition, never typed. A label is what its author typed, for finding a configuration: nothing here is worked out from one. "
-            + "quality on a measure's place and quality_held on a try are the quality checks it held, of quality_asked that were asked and answered: what its author prefers and does not require, compared like held and never joined with it; absent where no quality check applies. flagged is a try's steps inside any friction point, when friction was run. checks in a cell counts, per correctness check, the tries of each side that held it; it tests nothing. "
+            + "quality on a measure's place and quality_held on a try are the quality checks it held, of quality_asked that were asked and answered: what its author prefers and does not require, compared like held and never joined with it; absent where no quality check applies. checks on a try is each check there that did not pass, whatever its role, and each observation with its answer, by stage, with the verdict's reason; a check that passed and has a role is left out. flagged is a try's steps inside any friction point, when friction was run. checks in a cell counts, per correctness check, the tries of each side that held it; it tests nothing. "
             + "A scenario not run is not run, never no difference. tries_since counts tries made after as_of in these configurations: the numbers are as they stood at as_of. "
             + "findings is every measure confirmed apart from checks held, which alone makes the verdict: a check or a measure of the whole try, the word for it, the scenarios where it was confirmed (in) and those compared where it was not (not_in); with many measures some are confirmed by chance, and confirmed_differences counts them all, each check included. by_check and by_stage give each check and each stage on both sides, compared the same way (a check on the stages of a try in which it held, a stage on the share of its correctness checks a try held); both sides go through the same stages of a scenario; "
             + "friction is flagged steps a try by label: " + string.Join("; ", Friction.LabelDefs.Select(l => $"{l.Name}, {l.Describes}")) + ". "

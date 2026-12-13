@@ -7,7 +7,7 @@ namespace Auspex.View;
 
 /// <summary>
 /// The page of an exam, as designed on the canvas (2026-11-26 and 27): its configurations, each against the one it was
-/// made from on five measures; its predictions and how each change came out; its stages and checks.
+/// made from on five measures, six where a quality check is asked; its predictions and how each change came out; its stages and checks.
 /// Every number is auspex's (Measured.cs): this page places and words them, and where a dot sits on a strip is layout,
 /// not a count. Nothing here changes anything: a write is asked of the CLI or of the agent the person works with.
 /// </summary>
@@ -24,6 +24,16 @@ static class ExamPage
         new("Tokens read", t => t.TokensIn, Tokens, c => c.Tokens),
         new("Time", t => t.DurationMs, Time, c => c.Duration),
     ];
+
+    /// <summary>Quality checks held: what the author prefers and does not require, beside correctness and never joined with it. A column only where some configuration is asked a quality check.</summary>
+    internal static readonly Column Quality = new("Quality checks held", t => t.QualityHeld, Count, c => c.Quality, t => t.QualityAsked ?? 0);
+
+    /// <summary>The measures a table of these configurations shows: the five, with quality after checks held where any of them is asked a quality check.</summary>
+    internal static Column[] ColumnsFor(IEnumerable<P.ConfigurationRow> rows) =>
+        rows.Any(r => r.Tries is { QualityChecks: > 0 }) ? [Columns[0], Quality, .. Columns[1..]] : Columns;
+
+    /// <summary>The wrapper of a table of measures: as wide as its columns need, and telling the grid how many there are.</summary>
+    internal static string Wide(Column[] columns) => columns.Length == Columns.Length ? "<div style=\"min-width:880px\">" : $"<div style=\"min-width:900px;--measures:{columns.Length};--measure-gap:8px;--name-min:170px;--name-fr:1fr\">";
 
     internal static readonly string[] RoleOrder = [P.Roles.Correctness, P.Roles.Integrity, P.Roles.Quality, P.Roles.Observation];
 
@@ -117,7 +127,8 @@ static class ExamPage
         var named = every.Where(c => P.Scenarios.Split(c.Key).Scenario == scenario).OrderBy(c => c.Name == stats.Baseline ? 0 : c.Tries?.Rows.Any(t => t.Invalid is null) == true ? 1 : 2).ToList();
         var shown = named.Where(c => c.Retired is null).ToList();
         Section(page, "Configurations", "The variations you're trying to test. This can include things you control (docs, tools) and things you don't (model, harness).", id: "configurations");
-        page.Append("<div style=\"min-width:880px\">");
+        var columns = ColumnsFor(stats.Configurations);
+        page.Append(Wide(columns));
 
         // One bar: find by name, pick the scenario, narrow by label, and compare the two ticked (page.js). Compare is never disabled: pressed with fewer than two ticked, it says to tick two.
         page.Append("<div class=\"bar\" id=\"bar\" role=\"toolbar\" aria-label=\"Find and compare configurations\">")
@@ -134,7 +145,7 @@ static class ExamPage
         page.Append($"<span class=\"bar-end\"><span id=\"compare-hint\" class=\"small dim\" aria-live=\"polite\" data-count=\"{shown.Count}\">{shown.Count} {(shown.Count == 1 ? "configuration" : "configurations")}, none selected</span>")
             .Append($"<wa-button id=\"compare\" size=\"small\" appearance=\"outlined\" data-to=\"{U($"/{e.Id}/compare")}\">Compare</wa-button></span></div>");
 
-        page.Append("<div class=\"row row-head ra\"><span>Configuration</span>").Append(string.Concat(Columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
+        page.Append("<div class=\"row row-head ra\"><span>Configuration</span>").Append(string.Concat(columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
         foreach (var (c, i) in shown.Select((c, i) => (c, i)))
         {
             var counted = c.Tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
@@ -153,9 +164,9 @@ static class ExamPage
                 // Ticked, a configuration is one side of a comparison of the reader's choosing (page.js); one with no counted try has nothing to compare, and its box says so.
                 .Append($"<div class=\"sub ra\"><span class=\"pick\"><wa-checkbox size=\"small\" {(counted.Count > 0 ? $"data-pick=\"{E(c.Name)}\"{(AgainstOf(stats, c) is { } parent ? $" data-from=\"{E(parent)}\"" : "")} aria-label=\"Compare {E(c.Name)}\"" : $"disabled aria-label=\"{E(c.Name)} has no tries to compare\"")}></wa-checkbox>")
                 .Append($"<a class=\"name\" href=\"{ConfigurationAt(e.Id, c.Key)}\" title=\"{E(c.Says)}\">{Breakable(c.Name)}</a></span>")
-                .Append(string.Concat(Columns.Select(column => Strip(column, counted, from)))).Append("</div>")
+                .Append(string.Concat(columns.Select(column => Strip(column, counted, from)))).Append("</div>")
                 .Append($"<div class=\"sub ra\"><span class=\"runs small dim num\">{runs}</span>")
-                .Append(string.Concat(Columns.Select(column => Met(column, counted, isBaseline ? "baseline" : cell is not null && column.In(cell) is { } m ? Assessed(m, c.Name, against) : ""))))
+                .Append(string.Concat(columns.Select(column => Met(column, counted, isBaseline ? "baseline" : cell is not null && column.In(cell) is { } m ? Assessed(m, c.Name, against) : ""))))
                 .Append("</div></div>");
         }
         // The retired ones are out of the main list and one click away, each with its reason: nothing about them is deleted.

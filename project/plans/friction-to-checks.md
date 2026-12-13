@@ -98,9 +98,10 @@ differences; the saturated sentence reads quality and leaves the costs
 to the findings that follow it, which name only what was confirmed. An
 Analysis's pins keep `quality_held` when a comparison has it
 (`analysis/2` unchanged: a pin from before has no such key and nothing
-is said to have moved). `summary.md` has a column. Not done: the
-viewer shows nothing of it, and `tern-docs` (one quality Check,
-`current-endpoint`) is the only shipped Exam with any.
+is said to have moved). `summary.md` has a column. The viewer shows
+it where a quality Check is asked: a column of the Exam's and a
+Configuration's tables, a row of a comparison. `tern-docs` (one
+quality Check, `current-endpoint`) is the only shipped Exam with any.
 
 ### 2. What the suggested Checks need of the vocabulary
 

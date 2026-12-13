@@ -77,7 +77,8 @@ static class ConfigurationPage
     static void Results(StringBuilder page, Exam e, string name, List<(P.Configuration Unit, P.ConfigurationRow Row)> rows)
     {
         Section(page, "Results", $"How {name} did in each scenario: its typical try, then its lowest and highest.");
-        page.Append("<div style=\"min-width:880px\"><div class=\"row row-head ra\"><span>Scenario</span>").Append(string.Concat(Columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
+        var columns = ColumnsFor(rows.Select(r => r.Row));
+        page.Append(Wide(columns)).Append("<div class=\"row row-head ra\"><span>Scenario</span>").Append(string.Concat(columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
         foreach (var ((unit, row), i) in rows.Select((r, i) => (r, i)))
         {
             var counted = row.Tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
@@ -86,8 +87,8 @@ static class ConfigurationPage
                 ? $"<span class=\"met\"><span>{(sorted[0] == sorted[^1] ? $"{E(column.Said(sorted[0]))}{OutOf(column, counted)}" : $"{E(column.Said(sorted[0]))}{OutOf(column, counted)} to {E(column.Said(sorted[^1]))}{OutOf(column, counted)}")}</span></span>" : "<span class=\"met\"><span></span></span>";
             var tries = row.Made == 0 ? "not run yet" : $"<a href=\"#tries-{E(unit.Scenario ?? "")}\">{(row.Made < row.Wanted ? $"{row.Made} of {row.Wanted} tries" : $"{row.Made} {(row.Made == 1 ? "try" : "tries")}")}</a>";
             var stale = row.Stale > 0 ? $" · <a href=\"{AnswerPages.Q($"/{e.Id}/stale", ("configuration", name), ("scenario", unit.Scenario))}\">{row.Stale} stale</a>" : "";
-            page.Append($"<div class=\"row cfg{(i == 0 ? " first" : "")}\"><div class=\"sub ra\"><span class=\"strong\">{Place(unit, "Every try")}</span>{string.Concat(Columns.Select(Typical))}</div>")
-                .Append($"<div class=\"sub ra\"><span class=\"small dim\">{tries}{stale}</span>{string.Concat(Columns.Select(Spread))}</div></div>");
+            page.Append($"<div class=\"row cfg{(i == 0 ? " first" : "")}\"><div class=\"sub ra\"><span class=\"strong\">{Place(unit, "Every try")}</span>{string.Concat(columns.Select(Typical))}</div>")
+                .Append($"<div class=\"sub ra\"><span class=\"small dim\">{tries}{stale}</span>{string.Concat(columns.Select(Spread))}</div></div>");
         }
         page.Append("</div></div></section>");
     }

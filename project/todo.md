@@ -27,8 +27,11 @@ the second.
   (`plans/friction-to-checks.md`; this session's since 2026-12-12, the
   other having been cleared): the user chose the summed measure as well
   as each Check, and quality Checks held is computed (`configurations/5`)
-- [ ] the Try's row in `compare` (chunk 5), then the viewer showing
-  the quality measure; steps 2 to 4 of the friction plan after the user
+- [x] the Try's row in `compare` (chunk 5; 2026-12-12: `checks` on
+  each Try, every Check that did not pass and every observation)
+- [x] the viewer showing the quality measure (2026-12-12, where a
+  quality Check is asked)
+- [ ] steps 2 to 4 of the friction plan after the user
   has seen step 1
 - [x] steps 1 to 4 of `docs/agent.md` walked cold by an agent
   (2026-12-12, a clean clone built from source; the agent's half of
@@ -204,7 +207,7 @@ numbers, so first.
   Dropped: friction's two jobs (the split above is the answer); a
   stronger reader and Camunda 15's `cause` as a counted field (a lead
   may say whose fault it was, since nothing counts it)
-- [ ] the Try's row in `compare` carrying its Checks' answers by name
+- [x] the Try's row in `compare` carrying its Checks' answers by name
   (failed and observation), so an agent gets from a Check to its
   Tries, and to the unremarked Try that fails differently, without
   opening files. Agreed 2026-12-12, not built; `answer/4` is

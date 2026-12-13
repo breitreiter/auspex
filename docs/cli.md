@@ -507,7 +507,14 @@ that is answering a person.
   one Configuration against another, the other defaulting to the
   Exam's baseline. It says what was found, in which Scenarios,
   what was not run, when the tries were made, what so few tries could
-  have shown, and any caution that goes with the answer. Each measure
+  have shown, and any caution that goes with the answer. Each try
+  behind a number is listed on its side of a cell with its address,
+  what it held (`held`, and `quality_held` of `quality_asked` where
+  the exam has quality checks) and `checks`: every check there that
+  did not pass, whatever its role, and every observation with its
+  answer, each with its stage and the verdict's reason. So an agent
+  gets from a check to the tries it failed in, and to the try that
+  failed differently from the rest, without opening a file. Each measure
   in a cell carries its pairings (`higher`, `lower`, `tied`: every try
   of the one set beside every try of the other) and one word read from
   them, its `assessment`: `better` or `worse` when confirmed;

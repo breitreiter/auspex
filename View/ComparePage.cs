@@ -10,17 +10,18 @@ namespace Auspex.View;
 /// One configuration against another, as agreed on the canvas (2026-12-09): two columns top to bottom, the one it is
 /// measured against on the left (the exam's baseline, when that is one of the two) and the other on the right, named
 /// once at the top. Between them, auspex's one word for the right side against the left, with what it rests on one
-/// hover away. Under each scenario: each side's tries, the five measures, then each check by its role. Every number
+/// hover away. Under each scenario: each side's tries, the measures (quality checks held among them where one is asked), then each check by its role. Every number
 /// and every word is auspex's answer to `auspex compare` (Measured.cs); this page places them.
 /// </summary>
 static class ComparePage
 {
     /// <summary>A measure of a try as a row: its name, the try's number, how it is written, and the cell's measure of it.</summary>
-    sealed record Row(string Name, Func<P.TryAddress, double?> Of, Func<double, string> Said, Func<P.CellAnswer, P.Measure?> In, bool OutOf = false);
+    sealed record Row(string Name, Func<P.TryAddress, double?> Of, Func<double, string> Said, Func<P.CellAnswer, P.Measure?> In, Func<P.TryAddress, int?>? OutOf = null);
 
     static readonly Row[] Rows =
     [
-        new("Checks held", t => t.Held, Count, c => c.Held, OutOf: true),
+        new("Checks held", t => t.Held, Count, c => c.Held, OutOf: t => t.Of),
+        new("Quality checks held", t => t.QualityHeld, Count, c => c.Quality, OutOf: t => t.QualityAsked),
         new("Friction · flagged steps", t => t.Flagged, Count, c => c.Flagged),
         new("Tool calls", t => t.ToolCalls, Count, c => c.ToolCalls),
         new("Tokens read", t => t.Tokens, Tokens, c => c.Tokens),
@@ -87,7 +88,8 @@ static class ComparePage
         page.Append($"<div class=\"row c2 c2-scn\"><span>{(cell.Scenario is { } place ? $"<span class=\"strong\">{E(place)}</span> <span class=\"soft\">scenario</span>" : "<span class=\"strong\">Tries</span>")}</span>")
             .Append($"{Tries(cell.Against, a.Count)}<span></span>{Tries(cell.Configuration, b.Count)}</div>");
 
-        foreach (var row in Rows)
+        // Quality is a row only where a side was asked a quality check.
+        foreach (var row in Rows.Where(r => r.Name != "Quality checks held" || a.Concat(b).Any(t => t.QualityHeld is not null)))
         {
             // Each side's typical try in bold, then its lowest to highest; a side that lacks the number says so with a dash.
             string Side(List<P.TryAddress> tries)
@@ -95,7 +97,7 @@ static class ComparePage
                 var values = tries.Select(row.Of).ToList();
                 if (values.Count == 0 || values.Any(v => v is null)) return "<span class=\"dim\">–</span>";
                 var sorted = values.Select(v => v!.Value).Order().ToList();
-                var outOf = row.OutOf ? $"/{tries.Max(t => t.Of)}" : "";
+                var outOf = row.OutOf is null ? "" : $"/{tries.Max(row.OutOf)}";
                 var median = sorted.Count % 2 == 1 ? sorted[sorted.Count / 2] : (sorted[sorted.Count / 2 - 1] + sorted[sorted.Count / 2]) / 2;
                 var range = sorted[0] == sorted[^1] ? $"{row.Said(sorted[0])}{outOf}" : $"{row.Said(sorted[0])}{outOf} to {row.Said(sorted[^1])}{outOf}";
                 return $"<span class=\"num\"><span class=\"strong\">{E(row.Said(median))}{outOf}</span> <span class=\"small dim\">&nbsp;{E(range)}</span></span>";

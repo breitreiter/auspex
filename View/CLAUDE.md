@@ -170,7 +170,10 @@ holding `bank/` and `exams/`.
   in that order, so `configuration` is the right. Facts at the top
   (`confirmed_differences` among them); under each Scenario each side's
   Tries, the five measures (median, then lowest to highest) with the
-  assessment between, then each Check under its role as counts. An
+  assessment between (six where a side is asked a quality Check:
+  quality Checks held sits after Checks held, and is a column of the
+  Exam's and a Configuration's tables only where one is asked,
+  `ExamPage.ColumnsFor`, the grid told its count by `--measures`), then each Check under its role as counts. An
   observation is never better or worse: it differs, or it is unclear.
   One page whether the answer holds one Scenario or all. "How this is
   counted" is a link to the docs, then the answer's cautions.

@@ -152,7 +152,7 @@ wa-button.pill::part(base){height:24px;min-height:24px;padding:0 10px;color:var(
 /* the exam page */
 .kind{font:var(--t-code);color:var(--accent);letter-spacing:.02em}
 .desc{margin:0;font:var(--t-lead);color:var(--soft);max-width:820px}
-.ra{grid-template-columns:minmax(220px,1.6fr) repeat(5,minmax(112px,1fr));gap:8px 20px;align-items:center}
+.ra{grid-template-columns:minmax(var(--name-min,220px),var(--name-fr,1.6fr)) repeat(var(--measures,5),minmax(var(--measure-min,112px),1fr));gap:8px var(--measure-gap,20px);align-items:center}
 .who{display:flex;flex-direction:column;gap:6px;align-items:flex-start;min-width:0}
 .nowrap{white-space:nowrap}
 .made{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
@@ -259,6 +259,7 @@ wa-details.step[hidden]{display:none}
 .row.cfg[hidden]{display:none}
 .cfg .sub{display:grid;align-items:center}
 .cfg .sub+.sub{margin-top:6px}
+.cfg .sub.ra{column-gap:var(--measure-gap,22px)}
 .cfg .runs{padding-left:26px}
 .row.cfg .sub a:not(.name){color:var(--link)}
 .met{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 3px;font:var(--t-small);color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}

@@ -65,6 +65,13 @@ public class AnswersTests
         Assert.Equal((4, 4), (cell.Configuration.Tries.Count, cell.Against.Tries.Count));
         Assert.All(cell.Configuration.Tries, t => Assert.True(Directory.Exists(Path.Combine(repo.Root, t.Path))));
         Assert.All(cell.Configuration.Tries, t => Assert.Equal($"/axes-answers/try/{t.Id}", t.Address));
+        // And its checks' answers by name where one is worth a look: every check that did not pass, with its stage, role and reason. Here none is an observation, so none that passed.
+        Assert.All(answer.Cells.SelectMany(c => c.Configuration.Tries.Concat(c.Against.Tries)), t =>
+        {
+            Assert.Equal(t.Of - t.Held, t.Checks!.Count(k => k is { Role: Roles.Correctness, Result: Verdict.Fail }));
+            Assert.All(t.Checks!, k => Assert.True(k.Result != Verdict.Pass && k.Stage.EndsWith("-question") && k.Reason is { Length: > 0 }));
+        });
+        Assert.Contains(answer.Cells.SelectMany(c => c.Configuration.Tries), t => t.Checks!.Count > 0);
         // A configuration is addressed by its name with the scenario beside it, never by the unit's key.
         Assert.Equal($"/axes-answers/configuration/{cell.Configuration.Name}?scenario={cell.Scenario}", cell.Configuration.Address);
         Assert.Equal(("rewritten", "from shipped; lays files over the checkout"), (cell.Configuration.Name, cell.Configuration.Says));

@@ -325,7 +325,7 @@ The directories are for reading, not for namespaces: everything is
   correctness into one number. An `error`, `needs-judge` or `outdated` quality Check is one fewer asked and never
   takes a Try out. Where every counted Try on both sides passed, the comparison's sentence says correctness does not
   tell them apart and reads quality. A Prediction's metric `quality_held`. Flagged steps stay beside it until step 4
-  of that plan removes friction; the viewer does not show the measure yet.
+  of that plan removes friction. The viewer shows it only where a quality Check is asked (`ExamPage.ColumnsFor`).
 - **A check is declared at one of three levels, and a stage carries the
   union.** The exam's `grading.checks` reach every stage; a fixture's
   `checks` reach every stage run on it; a stage's own `checks` reach that stage
