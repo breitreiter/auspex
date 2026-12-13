@@ -64,8 +64,9 @@ report, and the answer cannot be "in a week".
   are: the 18 Tries under keys no longer declared and the 24 older qwen
   Tries, Stale and replaced; `tern-docs`'s Predictions say the standard
   changed since they were pinned, which is true)
-- [ ] `deploy.sh --root`; one redeploy of the hosted viewer (the
-  user's go)
+- [x] one redeploy of the hosted viewer (2026-12-13: v10, `--sign-in`,
+  both Exams public, as v9 was)
+- [ ] `deploy.sh --root`, for an Exam in a root of its own
 - [ ] a walk of the public site before each publish ("A Playwright
   walk"). Headless Chrome over an export reads every page from its
   file, which is most of it

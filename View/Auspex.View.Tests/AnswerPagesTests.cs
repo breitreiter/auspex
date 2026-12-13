@@ -123,7 +123,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         Assert.Contains("Baseline shipped", page);
         Assert.True(html.IndexOf("data-name=\"shipped\"", StringComparison.Ordinal) < html.IndexOf("data-name=\"rewritten\"", StringComparison.Ordinal));
         Assert.Contains("· baseline</span>", html);
-        Assert.Matches("<span class=\"tip[^\"]*\" id=\"tip\\d+\" tabindex=\"0\">(better|leans better|unclear|leans worse|worse)</span><wa-tooltip for=\"tip\\d+\">Each rewritten try set beside each shipped try, ", html);
+        Assert.Matches("<span class=\"tip[^\"]*\" id=\"tip\\d+\" tabindex=\"0\">(better|leans better|unclear|leans worse|worse|too few tries)</span><wa-tooltip for=\"tip\\d+\">Every rewritten try was compared with every shipped try, ", html);
         Assert.Contains("not run yet", page);
         // A row is its name and its numbers: what it was made from and its labels are not on it; what it says in words is the name's title. Nothing is live.
         Assert.DoesNotContain("from shipped</span>", html);
@@ -185,7 +185,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
             Assert.Contains($"href=\"/{Exam}/configuration/rewritten?scenario={scenario}#tries\"", html);
             var held = cell["held"]!;
             Assert.Contains($">{held["assessment"]!.GetValue<string>().Replace('_', ' ')}</span><wa-tooltip", html);
-            Assert.Contains($"{held["pairings"]} pairings: higher in {held["higher"]}, lower in {held["lower"]}", page);
+            Assert.Contains($"{held["pairings"]} {((int)held["pairings"]! == 1 ? "pair" : "pairs")} in all. The rewritten try was higher in {held["higher"]} of them, lower in {held["lower"]}", page);
         }
         Assert.Contains("How a comparison is worked out", page);
 

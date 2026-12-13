@@ -40,7 +40,9 @@ static class ComparePage
         string Has(string name, int tries) => $"{E(name)} {(tries == 0 ? "not run yet" : $"{tries} {(tries == 1 ? "try" : "tries")}")}";
 
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">comparison</span>")
-            .Append($"<h1 class=\"title\">{E(left)} vs {E(right)}</h1><dl class=\"facts\">")
+            .Append($"<h1 class=\"title\">{E(left)} vs {E(right)}</h1>")
+            // Auspex's own sentence for the comparison, as `compare` and the report say it.
+            .Append($"<p class=\"desc\">{E(char.ToUpperInvariant(answer.Sentence[0]) + answer.Sentence[1..])}</p><dl class=\"facts\">")
             .Append(exam.Baseline is { } baseline && (baseline == left || baseline == right) ? Fact("Baseline", E(baseline)) : "")
             .Append(answer.Cells.Count > 1 || answer.Scenario is not null ? Fact("Scenarios compared", answer.Scenario is { } only ? E(only) : $"{compared.Count} of {answer.Cells.Count}") : "")
             .Append(Fact("Tries", $"{leftTries} vs {rightTries}"))
@@ -52,7 +54,7 @@ static class ComparePage
             // Each measure confirmed, and where: the one reading across scenarios the page has. Nothing is compared along them.
             .Append(compared.Count > 1 && answer.Findings is { Count: > 0 } findings ? "<div class=\"found\"><span class=\"small dim\">Confirmed differences, by where</span>" + string.Concat(findings.Select(f =>
                 $"<div><b>{E(f.Measure)}</b> <span class=\"{(f.Assessment is "better" or "worse" ? $"d-{f.Assessment}" : "")}\">{E(f.Assessment)}</span> <span class=\"soft\">in {E(string.Join(", ", f.In))}{(f.NotIn.Count > 0 ? $" · not confirmed in {E(string.Join(", ", f.NotIn))}" : "")}</span></div>")) + "</div>" : "")
-            .Append($"<div class=\"small dim\">{Has(left, leftTries)} · {Has(right, rightTries)}{(answer.Power is { CouldConfirm: false } && leftTries > 0 && rightTries > 0 ? ": too few to confirm a difference in checks held" : "")}</div>");
+            .Append($"<div class=\"small dim\">{Has(left, leftTries)} · {Has(right, rightTries)}{(answer.Power is { CouldConfirm: false } && leftTries > 0 && rightTries > 0 ? ": too few tries to confirm a difference in checks held" : "")}</div>");
         // Where neither is the exam's baseline there is no given order: the same page, read from the other side.
         if (exam.Baseline != left && exam.Baseline != right)
             page.Append($"<a class=\"small\" href=\"{AnswerPages.Q($"/{e.Id}/compare", ("configuration", left), ("against", right), ("scenario", answer.Scenario))}\">Read it the other way: {E(right)} vs {E(left)}</a>");
@@ -115,7 +117,7 @@ static class ComparePage
                 page.Append($"<div class=\"row c2 c2-chk\"><span><span title=\"{E(k.About ?? "")}\">{E(k.Check)}</span></span><span class=\"num\">{k.OtherHeld}/{k.OtherAsked}</span>")
                     // An observation has no preferred answer, so it is never better or worse: it differs, or it is unclear.
                     .Append(k.Measure.Higher == k.Measure.Lower ? "<span class=\"dim\">–</span>"
-                        : role == P.Roles.Observation ? $"<span class=\"num dim\">{Tipped(k.Measure.Confirmed ? "differs" : "unclear", $"Each {right} try set beside each {left} try, {k.Measure.Pairings} pairings: passed more often in {k.Measure.Higher}, less often in {k.Measure.Lower}, the same in {k.Measure.Tied}.")}</span>"
+                        : role == P.Roles.Observation ? $"<span class=\"num dim\">{Tipped(k.Measure.Confirmed ? "differs" : "unclear", $"{Pairs(k.Measure, right, left)} The {right} try passed this check more often in {k.Measure.Higher} of them, less often in {k.Measure.Lower} and as often in {k.Measure.Tied}.")}</span>"
                         : $"<span class=\"num dim\">{Assessed(k.Measure, right, left)}</span>")
                     .Append($"<span class=\"num\">{k.Held}/{k.Asked}</span></div>");
         }

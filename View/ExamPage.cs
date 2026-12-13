@@ -97,8 +97,10 @@ static class ExamPage
         Stages(page, exam, stats);
         Checks(page, exam, stats);
 
+        // How it is counted is the docs'; what goes with this exam in particular (its lost tries) is said here.
         page.Append("<section class=\"sec sec-plain\" aria-label=\"How this is counted\"><div class=\"sec-head\"><span class=\"label\">How this is counted</span></div>")
-            .Append($"<div class=\"sec-body note\" style=\"display:flex;flex-direction:column;gap:6px;max-width:900px\"><div>{E(stats.Methods)}</div>");
+            .Append("<div class=\"sec-body note\" style=\"display:flex;flex-direction:column;gap:6px;max-width:900px\">")
+            .Append("<div><a href=\"https://github.com/breitreiter/auspex/blob/master/docs/cli.md#what-is-compared\">How a comparison is worked out</a>, in the docs.</div>");
         foreach (var l in stats.Lost)
             page.Append($"<div>Try {l.N} of {E(Named(named.FirstOrDefault(c => c.Key == l.Configuration)?.Name, l.Configuration))} is lost and counted nowhere, at {E(l.At)}: {E(l.Why)}</div>");
         page.Append("<div>Every number here is auspex's. Nothing on this page recommends anything.</div></div></section>");
@@ -272,9 +274,8 @@ static class ExamPage
     /// </summary>
     internal static string Assessed(P.Measure m, string mine, string against)
     {
-        var tally = $"higher in {m.Higher}, lower in {m.Lower}{(m.Tied > 0 ? $", the same in {m.Tied}" : "")}";
-        var why = m.Confirmed ? "That is unlikely to be chance." : m.Assessment == P.Measure.Unclear ? "That is too close to even to say." : m.Assessment == P.Measure.TooFew ? "These tries are too few, or too much alike, to show a difference even if there is one." : "Most go one way, but with this few tries that could still be chance.";
-        return Tipped(E(m.Assessment.Replace('_', ' ')), $"Each {mine} try set beside each {against} try, {m.Pairings} pairings: {tally}. {why}", m.Confirmed ? $"d-{m.Direction}" : null);
+        var why = m.Confirmed ? "A split this uneven is unlikely to be chance." : m.Assessment == P.Measure.Unclear ? "That is too even to call either way." : m.Assessment == P.Measure.TooFew ? "With this few tries, or tries this much alike, no difference could have been confirmed." : "Most pairs go one way, but with this few tries that could still be chance.";
+        return Tipped(E(Word(m.Assessment)), $"{Pairs(m, mine, against)} The {mine} try was higher in {m.Higher} of them, lower in {m.Lower}{(m.Tied > 0 ? $" and the same in {m.Tied}" : "")}. {why}", m.Confirmed ? $"d-{m.Direction}" : null);
     }
 
     internal static void Predictions(StringBuilder page, Exam e, List<P.PredictionReport> predictions, List<P.ConfigurationRow> named, string note, string none)
@@ -316,7 +317,7 @@ static class ExamPage
                     : c.Outcome == P.PredictionOutcomes.NotRun ? "a side has no graded try" : "";
                 // What each side has, and whether that is enough to confirm anything.
                 string Has(string name, int tries) => $"{E(name)} {(tries == 0 ? "not run yet" : $"{tries} {(tries == 1 ? "try" : "tries")}")}";
-                var has = $"{Has(mine, c.Tries)} · {Has(against, c.AgainstTries)}{(c.Tries > 0 && c.AgainstTries > 0 && !c.CouldConfirm ? ": too few to confirm" : "")}";
+                var has = $"{Has(mine, c.Tries)} · {Has(against, c.AgainstTries)}{(c.Tries > 0 && c.AgainstTries > 0 && !c.CouldConfirm ? ": too few tries to confirm" : "")}";
                 page.Append($"<div class=\"row pred\"><span><span class=\"soft\">{(c.Check is null ? "metric" : "check")}:</span> <b>{E(what)}</b>{(c.Check is null ? "" : " stages held")} {(c.Direction == P.Predictions.More ? "higher" : c.Direction == P.Predictions.Same ? "unchanged" : "lower")}</span>")
                     .Append($"<span class=\"outcome\"><span class=\"outcome-line\"><a href=\"{compare}\" style=\"text-decoration:none\" title=\"{E(c.Sentence)}\"><wa-badge class=\"{tag}\" appearance=\"outlined\">{word}</wa-badge></a><span class=\"soft num\">{E(evidence)}</span></span>")
                     .Append($"<span class=\"small dim\">{has}</span></span><span class=\"small dim\">{E(c.Because ?? "")}</span></div>");
@@ -343,14 +344,20 @@ static class ExamPage
     /// <summary>What each role decides, as the plain heading its checks are grouped under: a role is a category, so it gets no badge and no colour.</summary>
     internal static readonly Dictionary<string, (string Heading, string Decides)> RoleHeading = new()
     {
-        [P.Roles.Correctness] = ("Correctness", "decide whether a try got it right"),
-        [P.Roles.Integrity] = ("Integrity", "decide whether a try counts"),
-        [P.Roles.Quality] = ("Quality", "are preferred, deciding nothing"),
-        [P.Roles.Observation] = ("Observations", "are counted, deciding nothing"),
+        [P.Roles.Correctness] = ("Correctness", RoleTag[P.Roles.Correctness].Says),
+        [P.Roles.Integrity] = ("Integrity", RoleTag[P.Roles.Integrity].Says),
+        [P.Roles.Quality] = ("Quality", RoleTag[P.Roles.Quality].Says),
+        [P.Roles.Observation] = ("Observations", RoleTag[P.Roles.Observation].Says),
     };
 
     /// <summary>What a role decides, as a sentence: the heading's title, since the heading is the role alone.</summary>
-    internal static string Decided(string role) => RoleHeading[role] is var (heading, decides) && role == P.Roles.Observation ? $"{heading} {decides}" : $"{RoleHeading[role].Heading} checks {RoleHeading[role].Decides}";
+    internal static string Decided(string role) => RoleHeading[role].Decides;
+
+    /// <summary>An assessment as a page says it. The files' word is `too_few`; alone beside a count ("6/6, too few") it could be read as about the count.</summary>
+    internal static string Word(string assessment) => assessment == P.Measure.TooFew ? "too few tries" : assessment.Replace('_', ' ');
+
+    /// <summary>How a measure was compared, said plainly: every try of one side with every try of the other.</summary>
+    internal static string Pairs(P.Measure m, string mine, string against) => $"Every {mine} try was compared with every {against} try, {m.Pairings} {(m.Pairings == 1 ? "pair" : "pairs")} in all.";
 
     static void Checks(StringBuilder page, P.Exam exam, P.ConfigurationsFile stats)
     {
