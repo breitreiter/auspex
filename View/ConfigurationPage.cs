@@ -60,7 +60,7 @@ static class ConfigurationPage
         Results(page, e, name, rows);
         if (ran.Count > 0) Stages(page, e, ran);
         Predictions(page, e, (stats.Predictions ?? []).Where(p => P.Scenarios.Split(p.Configuration).Configuration == name || P.Scenarios.Split(p.Against).Configuration == name).ToList(),
-            stats.Configurations, $"Every prediction that names {name}, on either side.", $"No prediction names {name}.");
+            stats.Configurations, "All predictions made against this configuration.", $"No prediction names {name}.");
         if (ran.Count > 0)
         {
             Checks(page, exam, ran);
@@ -76,9 +76,9 @@ static class ConfigurationPage
     /// <summary>How it did in each scenario, a row each: its typical try, then its lowest and highest. Nothing is compared here.</summary>
     static void Results(StringBuilder page, Exam e, string name, List<(P.Configuration Unit, P.ConfigurationRow Row)> rows)
     {
-        Section(page, "Results", $"How {name} did in each scenario: its typical try, then its lowest and highest.");
+        Section(page, "Results", "How this configuration is performing.");
         var columns = ColumnsFor(rows.Select(r => r.Row));
-        page.Append(Wide(columns)).Append("<div class=\"row row-head ra\"><span>Scenario</span>").Append(string.Concat(columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
+        page.Append(Wide(columns)).Append($"<div class=\"row row-head ra\"><span>{(rows.Any(r => r.Unit.Scenario is not null) ? "Scenario" : "")}</span>").Append(string.Concat(columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
         foreach (var ((unit, row), i) in rows.Select((r, i) => (r, i)))
         {
             var counted = row.Tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
@@ -99,7 +99,7 @@ static class ConfigurationPage
     static void Stages(StringBuilder page, Exam e, List<(P.Configuration Unit, P.ConfigurationRow Row)> ran)
     {
         const string columns = "grid-template-columns:238px 130px minmax(0,1fr);align-items:baseline;padding:8px 0";
-        Section(page, "Stages", "Where tries went wrong, and why.");
+        Section(page, "Stages", "Health of each stage.");
         page.Append($"<div style=\"min-width:760px\"><div class=\"row row-head\" style=\"{columns}\"><span>Stage</span><span>Right in</span><span>What went wrong</span></div>");
         foreach (var ((unit, row), i) in ran.Select((r, i) => (r, i)))
         {
@@ -126,7 +126,7 @@ static class ConfigurationPage
     static void Checks(StringBuilder page, P.Exam exam, List<(P.Configuration Unit, P.ConfigurationRow Row)> ran)
     {
         var columns = $"grid-template-columns:238px repeat({ran.Count},96px) minmax(0,1fr);align-items:baseline;padding:8px 0";
-        Section(page, "Checks", ran.Count > 1 ? "Tries that passed each check, in each scenario." : "Tries that passed each check.");
+        Section(page, "Checks", "How this configuration manages the exam's checks.");
         page.Append($"<div style=\"min-width:760px\"><div class=\"row row-head\" style=\"{columns}\"><span>Check</span>{string.Concat(ran.Select(r => $"<span>{Place(r.Unit, "Passed")}</span>"))}<span>What it asks</span></div>");
         var checks = ran.SelectMany(r => r.Row.Tries!.Checks ?? []).GroupBy(k => k.Check).Select(g => (Check: g.Key, g.First().Role)).ToList();
         var first = true;
@@ -185,7 +185,7 @@ static class ConfigurationPage
     {
         var staged = ran.Any(r => r.Row.Stages.Count > 1);
         var columns = $"grid-template-columns:238px 130px {(staged ? "minmax(120px,1fr) " : "")}repeat(5,minmax(80px,1fr));align-items:baseline;padding:8px 0";
-        Section(page, "Tries", "Every try of this configuration. Each opens the try.", id: "tries");
+        Section(page, "Tries", "Every prior run of this configuration.", id: "tries");
         page.Append($"<div style=\"min-width:880px\"><div class=\"row row-head\" style=\"{columns}\"><span>Try</span><span>Made</span>{(staged ? "<span>Stages, in order</span>" : "")}<span class=\"r\">Checks held</span><span class=\"r\">Flagged steps</span><span class=\"r\">Tool calls</span><span class=\"r\">Tokens read</span><span class=\"r\">Time</span></div>");
         foreach (var ((unit, row), i) in ran.Select((r, i) => (r, i)))
         {

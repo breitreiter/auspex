@@ -355,7 +355,7 @@ static class ExamPage
     static void Checks(StringBuilder page, P.Exam exam, P.ConfigurationsFile stats)
     {
         const string columns = "grid-template-columns:238px minmax(0,1fr) 110px";
-        Section(page, "Checks", "A check is one yes-or-no question asked of a finished stage. Its role says what the answer is used for.");
+        Section(page, "Checks", "Checks grade the agent's work during a run; they're the cornerstone of Auspex. We recommend you start with a few, then add more after reviewing transcripts.");
         page.Append($"<div style=\"min-width:760px\"><div class=\"row row-head checks\" style=\"{columns}\"><span>Check</span><span>What it asks</span><span class=\"r\">Asked of</span></div>");
         var checks = stats.Stages.SelectMany(s => (s.Checks ?? []).Select(k => (Name: k.Key, Role: k.Value, Stage: s.Id))).GroupBy(k => k.Name)
             .Select(g => (Name: g.Key, g.First().Role, Stages: g.Count())).ToList();

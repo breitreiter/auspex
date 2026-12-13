@@ -188,6 +188,16 @@ auspex predict <exam>          # pin the checks each prediction was made under, 
   places their users are in.
 - Good where run, with scenarios or configurations in `coverage` that
   have no tries: whoever is there would be the first to try it.
+- Two configurations with different agents (Claude Code against Codex, say)
+  and a difference in tokens or tool calls: before you say one agent spends
+  more, check the common causes that belong to the agent and not to the
+  work. Tokens read count every input token, cache reads included, and an
+  agent sends its own system prompt and tool definitions again on every
+  model call. On this project's tries (2026-12-13) that was about 23k
+  tokens a call for Claude Code and 16k for Qwen Code, and about 90% of all
+  tokens read. A tool call is whatever the agent calls one: one shell call
+  can run several commands. Say which it is, or that it is the harness's
+  cost and not the task's.
 - Nothing confirmed and `power.could_confirm` false: the exam cannot
   answer yet. Read `power.note` for why. Too few tries a side: say how
   many there are, and that more are needed before anything can be said.

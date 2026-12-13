@@ -97,23 +97,25 @@ what a Scenario is or why the reader should care.
 
 These were measured against case 3 and then read by the user. **Every note on
 the Exam page is fine as it is:** Configurations, Scenarios, Predictions
-(it explains the value and introduces the concept) and Stages, except
-Checks: it names a Check's "role", which appears nowhere on the page, and is
-to be fixed with the table's layout (`project/todo.md`, "The Exam page's
-Checks table is hard to read"). One changed that day:
+(it explains the value and introduces the concept) and Stages. Two changed
+that day:
 
 - **Analysis** says it is a summary of the findings, in its writer's words,
   before the byline.
+- **Checks** was a definition made of other terms that named a Check's
+  "role", which appears nowhere on the page. It now says what Checks do and
+  why they matter, in the user's words.
+
+The Configuration page's notes were replaced the same day, in the user's
+words: Results ("How this configuration is performing", no longer narrating
+the row; the measures are to be made to read on their own, `project/todo.md`),
+Stages, Predictions, Checks and Tries.
 
 The rest are not yet read:
 
 | page | section | reading |
 |---|---|---|
 | Index | Exams | a definition made of other terms, then a line narrating the order of the list |
-| Configuration | Results | narrates the row |
-| Configuration | Stages | describes the content ("where tries went wrong"), not what a Stage is |
-| Configuration | Checks | narrates the counts |
 | Configuration | Friction | says what it is in plain words; could add why it matters |
-| Configuration | Tries | narrates ("Each opens the try") |
 | Comparison | Scenarios | the example to avoid |
-| Stale | Stale tries | narrates the list; nothing on what makes a Try stale or why it matters |
+| Stale | Stale tries | waits on the page's design (`project/todo.md`, "Design the Stale page") |
