@@ -35,16 +35,9 @@ the second.
   step 2's count on `tool_args` built
 - [x] step 3 of the friction plan (2026-12-13): the suggested Checks,
   the two Exams' `surface` ported as observations
-- [ ] step 4 of the friction plan: friction removed (0.9.0). The
-  non-viewer half is built (2026-12-13): `Friction/`, the verb, the
-  measure, the refusals, the docs and the dev notes, with the model's
-  fields off the Configuration, Exam and comparison pages. Left, the
-  viewer half: the Stage page's Friction section and step marks
-  (`View/TryStagePage.cs` reads an Attempt's `friction.json` itself),
-  `page.js` and `one.css` (`open-flagged`, `tag-fr`, `fr-kind`), the
-  sample Bank's `friction.json` and its crawl tests, `View/CLAUDE.md`,
-  the style guide's Friction row, and `project/view/*.md`, which still
-  describe friction as built
+- [x] step 4 of the friction plan (2026-12-13): friction removed
+  (0.9.0), the viewer's Stage page, script and styles with it
+- [ ] the viewer redeployed (v11) without friction, on the user's go
 - [ ] `tern-docs`' Analysis rewritten: it still says neither
   Configuration is built, and cites flagged steps
 - [x] steps 1 to 4 of `docs/agent.md` walked cold by an agent

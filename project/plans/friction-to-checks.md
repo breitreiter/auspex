@@ -2,7 +2,7 @@
 type: plan
 title: Friction to Checks — the second measure becomes the quality role, and the rules become suggested Checks
 created: 2026-12-12
-status: agreed in outline with the user, 2026-12-12. Step 1 built the same day and reviewed by the user on 2026-12-13; steps 2 and 3 built 2026-12-13 (session auspex-3c); step 4's non-viewer half built 2026-12-13, the viewer half (the Stage page, its script and styles, the viewer's notes) open
+status: agreed in outline with the user, 2026-12-12. Step 1 built the same day and reviewed by the user on 2026-12-13; steps 2 and 3 built 2026-12-13 (session auspex-3c); step 4 built 2026-12-13, not yet deployed
 ---
 
 # Friction to Checks
@@ -226,12 +226,18 @@ flag's are not, as no refused verb is. The model's fields had to come
 off the viewer's Configuration, Exam and comparison pages for it to
 build, so those are done. A stamped Analysis that pinned
 `flagged_steps` reads "not compared now" and is not refused.
-`project/view/friction-contract.md` is in `project/archive/`. Open, the
-viewer half: `View/TryStagePage.cs` reads an Attempt's `friction.json`
-itself and still shows a Friction section and step marks, with
-`page.js`, `one.css`, the sample Bank and its crawl tests;
-`View/CLAUDE.md`, the style guide and `project/view/*.md` still
-describe friction.
+`project/view/friction-contract.md` is in `project/archive/`. 
+
+**Built, 2026-12-13, the viewer half.** The Stage page shows no Friction
+section, no flagged-steps fact and no step marks, and reads no
+`friction.json` (an older Bank's file is left where it is; a test holds
+one and asserts the page shows nothing of it). "Open flagged steps"
+and the friction styles are out of `page.js` and `one.css`; the lilac
+tag is the integrity role's alone (`tag-integrity`). `View/CLAUDE.md`
+says friction is gone and which design notes still speak of it; those
+are in the words of their day and are not rewritten.
+`project/view/surface.md` is `project/archive/friction-surface.md`.
+Not yet deployed.
 
 ## What this supersedes
 

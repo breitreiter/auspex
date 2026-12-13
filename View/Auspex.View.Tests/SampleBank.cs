@@ -2,7 +2,7 @@ namespace Auspex.View.View.Tests;
 
 /// <summary>An auspex root made for a test, its bank filed the way it was before an exam was stages and axes (by variant
 /// and task, or by variant and try number), which the viewer still serves: one exam with its definition, two setups, one try with checks,
-/// a friction.json and a trajectory, and one failed try with a trajectory only.</summary>
+/// a trajectory and a friction.json from before 0.9.0, and one failed try with a trajectory only.</summary>
 public sealed class SampleBank : IDisposable
 {
     public const string Exam = "sample";
@@ -43,22 +43,11 @@ public sealed class SampleBank : IDisposable
                "observation": {"results": [{"source_call_id": "c2", "content": "print(1)"}]}}
             ]}
             """);
+        // A file a Bank made before 0.9.0 still holds; nothing reads it.
         Write(Path.Combine(coded, "friction.json"), """
-            {"schema": "friction/2", "attempt": {"exam": "sample", "variant": "live-setup", "task": "task-one", "attempt": "1"},
-             "detector": {"version": "0.10", "labels": [{"name": "fell-back", "describes": "a step where the agent used a substitute within two steps of a call to the surface that failed"}]},
-             "reader": {"model": "a-model", "labels": [{"name": "fixed-own-work", "describes": "a step where the agent fixed its own earlier work"}]},
-             "summary": {"steps": 2, "calls": 2, "points": 2, "flagged_steps": 1, "by_label": {"fell-back": 1, "fixed-own-work": 1},
-                         "surface": {"reached": true, "used": true, "worked": false, "used_substitute": true}},
-             "points": [
-               {"id": "p1", "label": "fell-back", "steps": ["2", "2"], "calls": ["s2.1"],
-                "evidence": [{"step": "2", "call": "s2.1", "quote": "curl -s localhost:8081", "where": "command", "rule": "substitute-after-failed-surface",
-                              "because": "used curl -s localhost:8081, a declared substitute, in the same step as the call to localhost:8080 failed (Not found)"},
-                             {"step": "2", "call": "s2.1", "quote": "Notfound", "where": "result"}],
-                "rules": ["substitute-after-failed-surface"], "detail": ["curl then curl"], "cost_usd": 0.004, "source": {"kind": "rule", "detector": "0.9"}},
-               {"id": "p2", "label": "fixed-own-work", "steps": ["2", "2"], "calls": ["s2.1"],
-                "evidence": [{"step": "2", "call": "s2.1", "quote": "a quote that is not there", "where": "result"}],
-                "rules": [], "detail": [], "notes": ["tries again"], "cost_usd": null, "source": {"kind": "model", "model": "a-model"}}
-             ]}
+            {"schema": "friction/2", "summary": {"points": 1, "flagged_steps": 1},
+             "points": [{"id": "p1", "label": "fell-back", "steps": ["2", "2"], "calls": ["s2.1"],
+                         "evidence": [{"step": "2", "call": "s2.1", "quote": "curl -s localhost:8081", "where": "command"}]}]}
             """);
 
         // A try where every check passed: the page opens on the transcript, the checks one click away.

@@ -60,20 +60,13 @@ public class CrawlTests
     }
 
     [Fact]
-    public async Task AStagePage_MarksTheQuoteInTheCallItCites_AndTagsTheStepsAPointCovers()
+    public async Task AStagePage_ShowsNothingOfAFrictionFileFromBefore090()
     {
         var page = await Page(SampleBank.Try);
-        Assert.Contains("<mark>curl -s localhost:8081</mark>", page);
-        Assert.Contains("<mark>Not\nfound</mark>", page);
-        // A friction point names its label, with the label's sentence on hover, and the step it covers as a pill; the step carries the label.
-        Assert.Matches("id=\"p1\">.*?<wa-badge class=\"tag tag-fr\" appearance=\"outlined\" id=\"tip\\d+\" tabindex=\"0\">fell-back</wa-badge><wa-tooltip for=\"tip\\d+\">a step where the agent used a substitute within two steps of a call to the surface that failed</wa-tooltip><span class=\"pills\"><wa-button class=\"pill\" size=\"small\" pill appearance=\"outlined\" href=\"#s2\"", page);
-        Assert.Matches("<wa-details class=\"step step-fr\" id=\"s2\" appearance=\"plain\">.*?<wa-badge class=\"tag tag-fr\" appearance=\"outlined\">fell-back</wa-badge>", page);
-        // friction/2: a rule's point shows its `because`. A reader's point with no `because` shows what the file holds, its notes.
-        Assert.Contains("<span class=\"small soft\">used curl -s localhost:8081, a declared substitute, in the same step as the call to localhost:8080 failed (Not found)</span>", page);
-        Assert.Contains("<span class=\"small soft\">tries again</span>", page);
-        // Flagged steps start folded; one button opens them together.
-        Assert.Contains("<wa-button id=\"open-flagged\"", page);
-        Assert.DoesNotContain("<wa-button id=\"open-flagged\"", await Page(SampleBank.GreenTry));
+        Assert.DoesNotContain("riction", page);
+        Assert.DoesNotContain("fell-back", page);
+        Assert.DoesNotContain("flagged", page);
+        Assert.DoesNotContain("<mark>", page);
     }
 
     [Fact]
@@ -88,18 +81,16 @@ public class CrawlTests
         // A step offers its own link: its id, which opens the page on that step.
         Assert.Contains("<a class=\"mono\" href=\"#s3\"", page);
         Assert.Contains("<span class=\"small dim mono\">README.md</span>", page);
-        Assert.Contains("1 flagged step", page);
         // Graded before auspex recorded roles: the page says so, and guesses none.
         Assert.Contains("role not recorded", page);
     }
 
     [Fact]
-    public async Task AStageWithNoFriction_ListsItsChecks_AndSaysFrictionWasNotRead()
+    public async Task AStageWhereEveryCheckHeld_ListsItsChecks()
     {
         var page = await Page(SampleBank.GreenTry);
         Assert.Contains(">held</span>", page);
         Assert.DoesNotContain("did not hold", page);
-        Assert.Contains("Friction has not been read on this stage.", page);
     }
 
     [Fact]

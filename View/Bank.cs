@@ -18,7 +18,7 @@ public static class Bank
     const string BankDir = "bank", ExamsDir = "exams";
     const string ExamFile = "exam.json";
     const string ManifestFile = "manifest.json", StatusFile = "status", TrajectoryFile = "trajectory.json";
-    const string ChecksFile = "checks.json", FrictionFile = "friction.json", CoreFile = "core.json";
+    const string ChecksFile = "checks.json", CoreFile = "core.json";
     const string StagesDir = "stages", TriesDir = "tries";
 
     /// <summary>The exams that have a bank, by id.</summary>
@@ -130,7 +130,6 @@ public static class Bank
     internal static string StatusPath(string dir) => Path.Combine(dir, StatusFile);
     internal static string TrajectoryPath(string dir) => Path.Combine(dir, TrajectoryFile);
     internal static string ChecksPath(string dir) => Path.Combine(dir, ChecksFile);
-    internal static string FrictionPath(string dir) => Path.Combine(dir, FrictionFile);
     internal static string CorePath(string dir) => Path.Combine(dir, CoreFile);
 }
 
@@ -169,6 +168,5 @@ public sealed record Attempt(string Exam, string Configuration, string Stage, st
     public JsonObject? Manifest => Bank.Json(Bank.ManifestPath(Dir));
     public JsonObject? Trajectory => Bank.Json(Bank.TrajectoryPath(Dir));
     public JsonObject? Checks => Bank.Json(Bank.ChecksPath(Dir));
-    public JsonObject? Friction => Bank.Json(Bank.FrictionPath(Dir));
     public JsonObject? Core => Bank.Json(Bank.CorePath(Dir));
 }

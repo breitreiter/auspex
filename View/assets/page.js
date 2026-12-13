@@ -1,5 +1,5 @@
 // What the pages add to Web Awesome's components. A page reads the same without it.
-// A link to a step (a pill, a friction tag) opens that step: a wa-details is closed until told otherwise.
+// A link to a step (a pill) opens that step: a wa-details is closed until told otherwise.
 function openTarget() {
   const target = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
   if (target?.localName === "wa-details") { target.open = true; target.scrollIntoView({ block: "center" }); }
@@ -98,17 +98,6 @@ if (bar) {
       apply();
     });
   }
-}
-
-// The flagged steps of a stage, opened or folded together: they start folded, since half a transcript can be flagged.
-const flagged = document.getElementById("open-flagged");
-if (flagged) {
-  flagged.addEventListener("click", () => {
-    const steps = [...document.querySelectorAll("wa-details.step-fr")];
-    const open = steps.some(step => !step.open);
-    for (const step of steps) step.open = open;
-    flagged.textContent = open ? "Fold flagged steps" : "Open flagged steps";
-  });
 }
 
 // Share: a link to this exam's results as JSON (or this page's own, for a comparison or coverage) on the clipboard, for an

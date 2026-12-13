@@ -39,7 +39,7 @@ static class ExamPage
     internal static readonly Dictionary<string, (string Class, string Says)> RoleTag = new()
     {
         [P.Roles.Correctness] = ("tag tag-live", "Correctness: was the task completed in a way that satisfies our intent. Decides right or wrong."),
-        [P.Roles.Integrity] = ("tag tag-fr", "Integrity: can the result be trusted. A failure takes the try out of every number."),
+        [P.Roles.Integrity] = ("tag tag-integrity", "Integrity: can the result be trusted. A failure takes the try out of every number."),
         [P.Roles.Quality] = ("tag", "Quality: something we prefer and do not require. Reported as better or worse, and decides nothing."),
         [P.Roles.Observation] = ("tag tag-none", "Observation: something we are interested in, with no preferred answer. Counted, never judged."),
     };

@@ -116,6 +116,5 @@ The rest are not yet read:
 | page | section | reading |
 |---|---|---|
 | Index | Exams | a definition made of other terms, then a line narrating the order of the list |
-| Configuration | Friction | says what it is in plain words; could add why it matters |
 | Comparison | Scenarios | the example to avoid |
 | Stale | Stale tries | waits on the page's design (`project/todo.md`, "Design the Stale page") |

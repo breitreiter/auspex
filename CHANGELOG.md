@@ -32,8 +32,9 @@ formats or the vocabulary; a patch bump does not.
     Nothing reads the earlier forms: build the report again.
   - A stamped Analysis that pinned flagged steps says of it "not
     compared now" until it is stamped again.
-  - The viewer's Configuration, Exam and comparison pages no longer
-    show flagged steps or a Friction section.
+  - No page of the viewer shows flagged steps or a Friction section,
+    the Stage page among them: an Attempt's `friction.json` from
+    before is left in the Bank and read by nothing.
 
 ## 0.8.0 (unreleased)
 

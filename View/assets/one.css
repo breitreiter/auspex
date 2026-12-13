@@ -9,7 +9,7 @@
   --hair:#262c34; --rule:#3a424d;
   --text:#eef1f4; --soft:#c0c7d0; --dim:#9aa4b0;
   --accent:#c6f24e; --link:#8ab8f5; --link-hover:#b9d6fb;
-  --friction:#c4a6f5;
+  --integrity:#c4a6f5;
   --right-bg:#1d4428; --right:#b6efc0;
   --wrong-bg:#5a2f0c; --wrong:#ffcf9e;
   --lost-bg:#2c323b; --lost:#c3cad3;
@@ -79,16 +79,15 @@ a.res:hover{box-shadow:inset 0 0 0 2px var(--link);color:inherit}
 .try-lost{background:var(--lost-bg);color:var(--lost)}
 .tries{display:flex;gap:4px;flex-wrap:wrap}
 .right{color:var(--right)}.wrong{color:var(--wrong)}.lostc{color:var(--lost)}
-.fr{color:var(--friction);font-weight:600;font-variant-numeric:tabular-nums}
 
 /* a mark beside a name: live, late, held. Mono, lower case, a hairline box */
 /* A tag and a mark are Web Awesome's badge: its shape, spacing and behaviour, with our colours. The badge reads four tokens
    (text and border when outlined, text and fill when filled); each kind below sets them, so no kind borrows the library's
-   meanings (lime is not "brand", orange is not "warning", lilac is friction and nothing else). */
+   meanings (lime is not "brand", orange is not "warning", lilac is the integrity role and nothing else). */
 wa-badge{font:var(--t-small);line-height:1;border-radius:4px}
 wa-badge.tag{--wa-color-on-quiet:var(--soft);--wa-color-border-loud:var(--rule)}
 wa-badge.tag-live{--wa-color-on-quiet:var(--accent);--wa-color-border-loud:var(--accent)}
-wa-badge.tag-fr{--wa-color-on-quiet:var(--friction);--wa-color-border-loud:#6b5a8f}
+wa-badge.tag-integrity{--wa-color-on-quiet:var(--integrity);--wa-color-border-loud:#6b5a8f}
 wa-badge.tag-right{--wa-color-on-quiet:var(--right);--wa-color-border-loud:#2f6b3f}
 wa-badge.tag-wrong{--wa-color-on-quiet:var(--wrong);--wa-color-border-loud:#8a4a14}
 
@@ -111,8 +110,6 @@ wa-badge.tag-wrong{--wa-color-on-quiet:var(--wrong);--wa-color-border-loud:#8a4a
 .dist-range{position:absolute;top:5px;height:2px;background:var(--dim)}
 .dist-dot{position:absolute;top:3px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--soft);opacity:.7}
 .dist-med{position:absolute;top:0;width:2px;height:12px;margin-left:-1px;background:var(--text)}
-.dist-fr .dist-dot{background:var(--friction)}
-.dist-fr .dist-med{background:var(--friction)}
 wa-badge.tag-none{--wa-color-on-quiet:var(--dim);border-style:dashed}
 
 /* a configuration's reading against live, beside its name */
@@ -207,11 +204,10 @@ wa-button.chip[aria-pressed="true"]::part(base){color:var(--text);border-color:v
 .group{font:var(--t-small);color:var(--dim);padding:14px 0 6px}
 /* A step is a details component: its summary is the folded row, its chevron Web Awesome's. A link to it opens it (page.js). */
 wa-details.step{display:block;border-top:1px solid var(--hair);border-left:3px solid transparent;--spacing:12px}
-wa-details.step-fr{border-left-color:var(--friction)}
 wa-details.step:target,.ck:target{background:var(--raised);outline:1px solid var(--rule)}
 wa-details.step::part(header){padding:12px 8px 12px 12px;align-items:start;gap:12px}
 wa-details.step::part(content){padding:0 12px 14px 48px}
-.step-sum{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:start;min-width:0;width:100%}
+.step-sum{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start;min-width:0;width:100%}
 /* A quiet details: a line of Small that opens, for what is one click away (the retired, the minor kinds, by check). */
 wa-details.quiet{display:block;--spacing:0px}
 wa-details.quiet::part(header){padding:10px 0;font:var(--t-small);color:var(--soft);justify-content:flex-start;gap:8px}

@@ -9,9 +9,9 @@ namespace Auspex.View;
 
 /// <summary>
 /// One stage of a try, as designed on the canvas (2026-11-26 and 27): the stages of the try as
-/// tabs, each right or wrong on an exam auspex reads; its checks by role, each with the steps its evidence points at as pills; its friction
-/// points likewise; and the transcript, a step a row that opens. It shows what the stage's files hold (checks.json,
-/// friction.json, trajectory.json, the diff) and what auspex says of the stage (right or wrong). A pill opens its
+/// tabs, each right or wrong on an exam auspex reads; its checks by role, each with the steps its evidence points at as pills;
+/// and the transcript, a step a row that opens. It shows what the stage's files hold (checks.json,
+/// trajectory.json, the diff) and what auspex says of the stage (right or wrong). A pill opens its
 /// step, which the browser marks as the target, so nothing here needs script. An attempt made before the exam
 /// was stages and configurations is the same page with no word from auspex on right or wrong, since auspex reads none of those;
 /// one that was a task's has one stage, and so no tabs.
@@ -35,8 +35,6 @@ static class TryStagePage
         var checks = (graded ?? []).Select(c => new Check(c.Key, c.Value as JsonObject ?? [])).ToList();
         // An orphaned attempt (slice 3): its stage is not asked in this configuration now, so nothing reads it and nothing will grade it.
         var orphaned = configuration is not null && !exam!.StagesOf(a.Configuration).Any(s => s.Id == a.Stage);
-        var friction = a.Friction;
-        var points = (friction?["points"] as JsonArray ?? []).OfType<JsonObject>().ToList();
         var steps = (a.Trajectory?["steps"] as JsonArray ?? []).OfType<JsonObject>().ToList();
         var ids = steps.Select(s => Bank.Str(s["step_id"])).ToList();
         var place = stages.ToList().FindIndex(s => s.Stage == a.Stage) + 1;
@@ -49,7 +47,6 @@ static class TryStagePage
         var core = a.Core;
         var exit = ExitOf(a);
         var answers = steps.Count(s => Bank.Str(s["extra"]?["source"]) == "oracle");
-        var flagged = points.SelectMany(p => Span(p, ids)).Distinct().Count();
         var about = exam?.Stages.FirstOrDefault(t => t.Id == a.Stage) is { } def ? P.Exam.Describe(def) : null;
         page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">{(stages.Count == 1 ? "the only stage · " : stages.Count > 0 ? $"stage {place} of {stages.Count} · " : "")}try {(a.ById ? "" : E(a.N) + " ")}of {E(name)}</span>")
             .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(a.Stage)}</h1>{Light(Result(a.Stage), a.Status)}</div>")
@@ -62,7 +59,6 @@ static class TryStagePage
             .Append(Fact("Steps", steps.Count.ToString()))
             .Append(answers > 0 ? Fact("Oracle", $"{answers} {(answers == 1 ? "answer" : "answers")}") : "")
             .Append(Number(core?["tool_calls"]) is { } calls ? Fact("Tool calls", calls.ToString("0", CultureInfo.InvariantCulture)) : "")
-            .Append(friction is null ? "" : Fact("Friction", $"<span class=\"fr\">{flagged} flagged {(flagged == 1 ? "step" : "steps")}</span>"))
             .Append(Number(core?["input_tokens"]) is { } tokens ? Fact("Tokens read", E(Tokens(tokens))) : "")
             .Append((Number(core?["duration_ms"]) ?? Number(a.Manifest?["duration_ms"])) is { } ms ? Fact("Time", E(Time(ms))) : "")
             .Append(Number(core?["cost_usd"]) is { } cost ? Fact("Cost", E(Usd(cost))) : "")
@@ -82,7 +78,6 @@ static class TryStagePage
         page.Append($"{(stages.Count > 0 ? "</div>" : "")}<div class=\"cols\"><aside style=\"display:flex;flex-direction:column;gap:32px\">");
         if (orphaned) page.Append("<div class=\"said soft\">The exam no longer asks this stage in this configuration. The attempt is kept and is in no number; it counts again if the stage comes back as it was.</div>");
         Checks(page, a.Exam, checks, ids, a.Status == "completed", orphaned);
-        Friction(page, friction, points, ids);
         page.Append("</aside>");
 
         var diff = Bank.Read(System.IO.Path.Combine(a.Dir, P.Layout.DiffFile)) ?? "";
@@ -91,13 +86,13 @@ static class TryStagePage
             page.Append($"<a class=\"tab{(show == key ? " tab-on" : "")}\" role=\"tab\" aria-selected=\"{(show == key ? "true" : "false")}\" href=\"{AnswerPages.Q(a.Path, ("show", key))}#steps\">{label}</a>");
         // Search is the component's input and a few lines of script (page.js): it leaves the steps that hold the words and says how many.
         if (show is null && steps.Count > 0)
-            page.Append($"<span class=\"search\">{(points.Count > 0 ? "<wa-button id=\"open-flagged\" size=\"small\" appearance=\"outlined\">Open flagged steps</wa-button>" : "")}<span id=\"search-count\" class=\"small dim num\" aria-live=\"polite\"></span><wa-input id=\"search\" type=\"search\" size=\"small\" placeholder=\"Search this stage\" aria-label=\"Search this stage\" with-clear></wa-input></span>");
+            page.Append($"<span class=\"search\"><span id=\"search-count\" class=\"small dim num\" aria-live=\"polite\"></span><wa-input id=\"search\" type=\"search\" size=\"small\" placeholder=\"Search this stage\" aria-label=\"Search this stage\" with-clear></wa-input></span>");
         page.Append("</div>");
         if (show == "prompt")
             page.Append(steps.FirstOrDefault(s => Bank.Str(s["source"]) == "user") is { } first ? $"<div class=\"say\" style=\"padding-top:12px\">{E(Shown(Bank.Str(first["message"])))}</div>" : "<div class=\"said soft\">This stage's trajectory holds no prompt.</div>");
         else if (show == "files")
             page.Append(diff.Trim().Length == 0 ? "<div class=\"said soft\" style=\"padding-top:12px\">The stage left the workspace as it found it.</div>" : $"<pre class=\"full\" style=\"padding-top:12px;max-height:none\">{E(Shown(diff))}</pre>");
-        else Transcript(page, steps, ids, points, exit, Cited(exam, a));
+        else Transcript(page, steps, exit, Cited(exam, a));
 
         var next = place < stages.Count ? stages[place] : null;
         if (stages.Count == 0) return Close(page.Append("</section></div>"));
@@ -148,25 +143,6 @@ static class TryStagePage
         page.Append("</div>");
     }
 
-    static void Friction(StringBuilder page, JsonObject? friction, List<JsonObject> points, List<string> ids)
-    {
-        page.Append("<div class=\"blk\" aria-label=\"Friction\"><h2>Friction</h2>");
-        if (friction is null) page.Append("<div class=\"said soft\">Friction has not been read on this stage.</div>");
-        else if (points.Count == 0) page.Append("<div class=\"said soft\">None flagged.</div>");
-        var describes = Describes(friction);
-        foreach (var p in points)
-        {
-            var label = Bank.Str(p["label"]);
-            var detail = (p["detail"] as JsonArray)?.Select(Bank.Str).Where(s => s.Length > 0).ToList() ?? [];
-            var because = (p["evidence"] as JsonArray ?? []).OfType<JsonObject>().Select(e => Bank.Str(e["because"])).FirstOrDefault(s => s.Length > 0)
-                ?? string.Join(" · ", (p["notes"] as JsonArray)?.Select(Bank.Str).Where(s => s.Length > 0) ?? []);
-            page.Append($"<div class=\"ck\" style=\"grid-template-columns:minmax(0,1fr)\" id=\"{E(Bank.Str(p["id"]))}\"><span style=\"display:flex;gap:10px;align-items:baseline;flex-wrap:wrap\">")
-                .Append($"{Tagged("tag tag-fr", label, describes.GetValueOrDefault(label))}{Pills(Span(p, ids), ids)}<span class=\"mono small dim\">{E(string.Join("; ", detail))}</span></span>")
-                .Append($"<span class=\"small soft\">{E(because)}</span></div>");
-        }
-        page.Append("</div>");
-    }
-
     /// <summary>Steps as pills, one per step or unbroken run of steps in the trajectory's order; each opens its first step.</summary>
     static string Pills(List<string> steps, List<string> ids)
     {
@@ -193,21 +169,9 @@ static class TryStagePage
         return cited;
     }
 
-    static void Transcript(StringBuilder page, List<JsonObject> steps, List<string> ids, List<JsonObject> points, string exit, Dictionary<string, List<string>> cited)
+    static void Transcript(StringBuilder page, List<JsonObject> steps, string exit, Dictionary<string, List<string>> cited)
     {
         if (steps.Count == 0) { page.Append("<div class=\"said soft\" style=\"padding-top:12px\">This stage has no trajectory.</div>"); return; }
-        var covering = ids.ToDictionary(id => id, _ => new List<string>());
-        var quotes = new Dictionary<string, List<string>>();
-        foreach (var p in points)
-        {
-            foreach (var id in Span(p, ids)) if (!covering[id].Contains(Bank.Str(p["label"]))) covering[id].Add(Bank.Str(p["label"]));
-            foreach (var ev in (p["evidence"] as JsonArray ?? []).OfType<JsonObject>())
-            {
-                var call = Bank.Str(ev["call"]);
-                if (!quotes.TryGetValue(call, out var list)) quotes[call] = list = [];
-                list.Add(Bank.Str(ev["quote"]));
-            }
-        }
         foreach (var step in steps)
         {
             var id = Bank.Str(step["step_id"]);
@@ -219,24 +183,20 @@ static class TryStagePage
             var wrote = Bank.Str(extra?["source"]) is { Length: > 0 } other ? other : Bank.Str(step["source"]);
             var keys = (extra?["keys"] as JsonArray ?? []).Select(Bank.Str).Where(k => k.Length > 0).ToList();
             var who = wrote + (calls.Count > 0 ? $" · {string.Join(", ", calls.Select(c => Bank.Str(c["function_name"])).Distinct())}" : "") + (keys.Count > 0 ? $" · answered from {string.Join(", ", keys)}" : "");
-            var labels = covering[id];
             string ResultOf(JsonObject call) => results.FirstOrDefault(r => Bank.Str(r["source_call_id"]) == Bank.Str(call["tool_call_id"])) is { } r ? Content(r["content"]) : "";
 
             // Folded, a step is who spoke and its first line or command with the first line of what came back; open, the whole of each.
-            page.Append($"<wa-details class=\"step{(labels.Count > 0 ? " step-fr" : "")}\" id=\"s{E(id)}\" appearance=\"plain\"><div slot=\"summary\" class=\"step-sum\"><a class=\"mono\" href=\"#s{U(id)}\" title=\"Link to step {E(id)}: opens this page on it\">{E(id)}</a>")
+            page.Append($"<wa-details class=\"step\" id=\"s{E(id)}\" appearance=\"plain\"><div slot=\"summary\" class=\"step-sum\"><a class=\"mono\" href=\"#s{U(id)}\" title=\"Link to step {E(id)}: opens this page on it\">{E(id)}</a>")
                 .Append($"<div style=\"display:flex;flex-direction:column;gap:6px;min-width:0\"><span class=\"who\">{E(who)}</span>");
             if (calls.Count == 0) page.Append($"<div class=\"out out-say\">{E(FirstLine(message))}</div>");
             else page.Append($"<div class=\"cmd\">{E(FirstLine(Gist(calls[0])))}</div><div class=\"out\">{E(FirstLine(ResultOf(calls[0])))}</div>");
-            page.Append("</div><span style=\"display:flex;flex-direction:column;gap:4px;align-items:flex-end\">")
-                .Append(string.Concat(labels.Select(l => $"<wa-badge class=\"tag tag-fr\" appearance=\"outlined\">{E(l)}</wa-badge>"))).Append("</span></div><div class=\"step-body\">");
+            page.Append("</div></div><div class=\"step-body\">");
             cited.TryGetValue(id, out var quoted);
             if (message.Length > 0) page.Append($"<div class=\"say\">{Marked(Shown(message), quoted)}</div>");
-            for (var n = 0; n < calls.Count; n++)
+            foreach (var call in calls)
             {
-                quotes.TryGetValue($"s{id}.{n + 1}", out var marks);
-                if (quoted is not null) marks = [.. marks ?? [], .. quoted];
-                page.Append($"<pre class=\"cmd\">{Marked(Shown(Command(calls[n])), marks)}</pre>");
-                if (ResultOf(calls[n]) is { Length: > 0 } result) page.Append($"<pre class=\"full\">{Marked(Shown(result), marks)}</pre>");
+                page.Append($"<pre class=\"cmd\">{Marked(Shown(Command(call)), quoted)}</pre>");
+                if (ResultOf(call) is { Length: > 0 } result) page.Append($"<pre class=\"full\">{Marked(Shown(result), quoted)}</pre>");
             }
             page.Append("</div></wa-details>");
         }
@@ -252,23 +212,6 @@ static class TryStagePage
         call["arguments"] is JsonObject args && args.Select(kv => kv.Value).OfType<JsonValue>().Select(v => v.ToString()).FirstOrDefault(v => v.Length > 0) is { } first
             ? (args["command"] is JsonValue c ? c.ToString() : first)
             : Command(call);
-
-    /// <summary>The step ids a point covers, in the trajectory's order.</summary>
-    static List<string> Span(JsonObject p, List<string> ids)
-    {
-        var span = p["steps"] as JsonArray;
-        var (a, b) = (ids.IndexOf(Bank.Str(span?[0])), ids.IndexOf(Bank.Str(span?[1])));
-        return a < 0 || b < a ? [] : ids.GetRange(a, b - a + 1);
-    }
-
-    static Dictionary<string, string> Describes(JsonObject? friction)
-    {
-        var map = new Dictionary<string, string>();
-        foreach (var list in new[] { friction?["detector"]?["labels"], friction?["reader"]?["labels"] })
-            foreach (var label in (list as JsonArray ?? []).OfType<JsonObject>())
-                if (Bank.Str(label["name"]) is { Length: > 0 } name && Bank.Str(label["describes"]) is { Length: > 0 } d) map[name] = d;
-        return map;
-    }
 
     static string When(string made) =>
         DateTime.TryParse(made, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at) ? at.ToString("d MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture) : made;

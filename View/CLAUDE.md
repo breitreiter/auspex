@@ -103,7 +103,7 @@ holding `bank/` and `exams/`.
 - `Bank.cs`: reads what auspex wrote, and nothing more: the exams in
   `bank/`, the files of each stage of a try
   (`bank/<exam>/<try id>/stages/<i>-<id>/`: `manifest.json`, `status`,
-  `trajectory.json`, `friction.json`, `core.json`, and the grade under
+  `trajectory.json`, `core.json`, and the grade under
   the checks as they are now, `grades/<standard>.json`, whose path is
   `Standard.FileOf`; `checks.json` only for an attempt of the earlier shape), and
   from `exams/<exam>/` the description. It also reads what was made
@@ -159,7 +159,7 @@ holding `bank/` and `exams/`.
   then the lowest and highest); Stages (what went wrong, once for each
   reason, with the Checks that failed for it); the Predictions that
   name it on either side; Checks under their roles, a column a Scenario,
-  as counts; Friction unrolled and uncoloured; every Try under its
+  as counts; every Try under its
   Scenario, with squares for the Stages only where a Scenario has
   several. It reads `Measured.Report`.
 - `ComparePage.cs`: one Configuration against another,
@@ -208,7 +208,7 @@ holding `bank/` and `exams/`.
   not complete says its status), verdicts grouped
   by the role the grade records ("role not recorded" for a grade
   from before roles), each with why it is checked and its script when
-  the file has them, evidence and friction spans as pills that open the
+  the file has them, evidence as pills that open the
   step (`:target` marks it, no script), each step a native `details`,
   and `?show=prompt|files`. It replaced the first pass's `StagePage.cs`
   and `stage.js`; search and selecting a check went with the script.
@@ -257,8 +257,7 @@ holding `bank/` and `exams/`.
   canvas is left to age, so a change is made here and looked at here,
   and the boards are not kept in step. A script is added where it earns
   its place (`assets/page.js`: a link opens its step; search on a stage,
-  on the component's input; "Open flagged steps", since steps start
-  folded by the user's choice).
+  on the component's input).
 - **Any two configurations compared** (2026-11-27): on the exam page
   each configuration with counted tries has a `wa-checkbox`
   (`data-pick`), and `page.js` turns two ticks into the Compare
@@ -282,7 +281,7 @@ holding `bank/` and `exams/`.
   kinds (`.tag-*` outlined, `.light-*` filled): each kind sets the four
   colour tokens the badge reads, and none uses the library's `variant`,
   so no colour borrows its meanings (the user, 2026-11-27: lime is not
-  "brand", lilac is friction and never "warning"). Web
+  "brand", lilac is the integrity role and never "warning"). Web
   Awesome's base layer styles every native element (`details`, `pre`,
   `button`): where a page uses one, `one.css` says what it should be.
 - `assets/webawesome/` and `assets/components.js`:
@@ -300,8 +299,7 @@ holding `bank/` and `exams/`.
   `Auspex.Answers.Compare` and `Coverage`, and `Stats`, an exam's
   report as `auspex report` computes it). What it gives is rendered
   as given; what auspex refuses is shown in auspex's words.
-- The stage page takes `?check=<name>` (and, with script, `?point=<id>`),
-  so a link can point at one verdict or one friction point.
+- The stage page takes `?check=<name>`, so a link can point at one verdict.
 - `Auspex.View.Tests/`: starts the real server on a free port and crawls it.
   `AnswersBank` is an Auspex root with `Auspex.Tests/exams/axes-answers`
   (five Configurations in two Scenarios) whose Bank the Auspex built
@@ -382,17 +380,14 @@ The model and the direction:
   2026-11-13). Per-step "how surprising was that result", next to
   friction; five candidate measures and how each sits with the rules
   below.
-- `project/surface.md`: proposed (2026-11-14). An exam-level
-  declaration of the surface under test and its substitutes, owned by
-  auspex and read by the viewer, so an attempt's steps sort by rule into
-  on, about and around the surface, and background.
-- `project/friction-contract.md`: built and measured (2026-11-14). The
-  `friction.json` file per attempt that the viewer and auspex depend
-  on, and how good the detector behind it is: rules
-  (`project/trials/friction.py`) plus a reader stage, which is Haiku
-  (decided; three local models fell short). Tested on real runs with a
-  way round the surface (`tern-docs`). The rules are ported to auspex
-  (`auspex friction`), which is where a rule changes from now on.
+- Friction is gone (0.9.0, 2026-12-13; `project/plans/friction-to-checks.md`):
+  where an agent struggled is asked by Checks, and no page reads a
+  `friction.json`, which an older Bank may still hold. The notes here
+  that describe it (`loop.md`, `regimes.md`, `surprise.md`,
+  `exam-page.md`, `stage-page.md`, `where-we-are.md`, `journeys.md`,
+  the learnings) are in the words of their day and are not brought
+  over. The file contract and the surface declaration are in
+  `project/archive/` (`friction-contract.md`, `friction-surface.md`).
 - `project/off-path.md`: hypothesis (2026-11-13). Frontier agents pass
   given bash, so the case that needs analysis and a UI is a pass that
   left the surface under test (raw SQL in place of the CLI). Drill-in
@@ -412,9 +407,9 @@ The model and the direction:
   judge), process mining, Suchman's Plans and Situated Actions, studies
   of where programmers' time goes, Rasmussen on electronic trouble
   shooting. One is our own measurement, not a source:
-  `off-family-friction-reader.md` (Haiku kept as the friction reader;
-  no sign it favours Claude's runs, and the task may be less like
-  judging than assumed).
+  `off-family-friction-reader.md` (Haiku as the friction reader, before
+  friction was removed; no sign it favours Claude's runs, and the task
+  may be less like judging than assumed).
 - `datasets/README.md` and `datasets/INDEX.md`: 31 auspex experiments
   in the old layout, copied on 2026-11-12, frozen.
 
