@@ -253,8 +253,11 @@ change is to how Tries on file are read.
    this plan starts until it is committed.
 1. **"To settle", with the user.** Done, 2026-12-13.
 2. **The design artifact** (rule 5). The layout was agreed there on
-   2026-12-13; the words on it that "To settle" 6 lists are drawn as
-   proposed and are not yet agreed.
+   2026-12-13, and the words of "To settle" are drawn on it as
+   settled; its notes hold the working consensus, green for settled
+   and blue for proposed. Open there: the marker for a confirmed word
+   (`project/todo.md`), drawn as a ringed check with a tweak to turn
+   it off.
 3. **Rule 1 in `Configurations.Compare`:** pool always; the tally and
    the Scenarios each way as fields; the verdict's values; the
    sentence. The `Said` fault of finding 8 with it.
