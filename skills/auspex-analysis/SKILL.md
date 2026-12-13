@@ -41,9 +41,12 @@ for whoever opens the Exam next, cold, with no one to ask.
    write "better" over a lean. Use the words and leave the figures on
    the page they link to: a figure in prose goes stale silently, a word
    is pinned.
-7. **A count of your own is said to be yours**, with what you read
-   linked: "In the 15 failed Attempts I read, the change is empty."
-   Auspex has no such number and the page tells its reader so.
+7. **A count of your own is said to be yours, inside the sentence**,
+   with what you read linked: "In the 15 of the 18 failed Attempts I
+   read, the change is empty." Nothing on the page marks it as yours
+   but your words, so say how much you read. Never add an aside about
+   what Auspex does not measure: a reader takes it for a fault in
+   Auspex, not a Check the Exam lacks.
 8. **Housekeeping goes in only when it changes how a claim above is
    read.** `list` and the report already say what is Stale, not built
    or not graded.
