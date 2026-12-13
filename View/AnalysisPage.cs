@@ -28,7 +28,7 @@ static class AnalysisPage
         if (P.Analysis.Read(exam.Dir) is not { } markdown) return;
         var stamp = P.Analysis.ReadStamp(exam.Dir);
 
-        ExamPage.Section(page, "Analysis", stamp is null ? "Not stamped: nothing here has been checked against the exam." : WrittenBy(stamp),
+        ExamPage.Section(page, "Analysis", "A summary of the findings, in its writer's words. " + (stamp is null ? "Not stamped: nothing here has been checked against the exam." : WrittenBy(stamp) + "."),
             "display:flex;flex-direction:column;gap:14px", id: "analysis");
 
         var document = Markdown.Parse(markdown, P.Analysis.Pipeline);

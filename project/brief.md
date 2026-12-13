@@ -25,6 +25,23 @@ variant at one task, once, one measurement of a stochastic system; a
 earlier words and has been renamed mechanically since; where "eval"
 survives below it means evaluation in general, not an auspex exam.
 
+## The mark
+
+The mark is an eye in a triangle. It is the eye of providence, plainly,
+and it is also how the user thinks about software now (2026-12-07). There
+are three participants: the user, your product, and an agent. Experience
+design used to be one edge, the user and the product. It now spans all
+three: the user with the product, the user with the agent, and the agent
+with the product. Auspex watches the third, which is the one nobody could
+see.
+
+Where each edge stands (the user, 2026-12-07). The user with the product
+has a small library of books and articles on experience design for
+software. The user with the agent is mostly the work of harness design
+and the labs' training, and is still being worked out: when a person
+wants to look at the product and when they only want to talk, for one.
+The agent with the product is the under-served one.
+
 ## The problem
 
 nb (`../nb`) evaluates a conversation-program and is very good at that narrow

@@ -138,6 +138,71 @@ None. Model output appears only as the grader's `explanation` on a per-sample sc
   timeline; limits are first class. The mismatch for proctor is only that Inspect wants to *own*
   the agent loop (solver), whereas nb already produces the transcript.
 
+### 1.7 Read again on 2026-12-09
+
+Read from the docs only, on one day, nothing run. The pages give no release number or date, so
+none is recorded here. Where a page did not say, this says so.
+
+- **The mismatch above no longer holds as written.** `inspect_swe` (Meridian Labs) makes shipped
+  coding agents ordinary Inspect agents: `claude_code`, `codex_cli`, `gemini_cli`, `opencode`,
+  `mini_swe_agent`, `kimi_code`, `deepseek_harness`, `antigravity`, `pi`. Each runs inside the
+  Inspect sandbox over `sandbox_agent_bridge()`, and its model calls are "proxied back to Inspect",
+  so limits and the log work as for any solver. The September survey named the bridge and missed
+  this package; whether it existed then was not checked.
+  https://meridianlabs-ai.github.io/inspect_swe/ , https://meridianlabs-ai.github.io/inspect_swe/claude_code.html
+- **The agent's version can be pinned and is recorded.** `version` takes `auto`, `sandbox` (the
+  binary already in the image), `stable`, `latest` or an exact `x.x.x`; the default downloads the
+  stable release and copies it into the sandbox, which is the install at trial time Auspex moved
+  into the image. Each invocation logs where the binary came from (`download`, `cache`, `sandbox`,
+  `cache_unverified`).
+- **What the agent is given:** `skills`, `mcp_servers`, `bridged_tools` (Inspect tools handed over
+  MCP), `system_prompt` (appended) or `replace_system_prompt`, `cwd`, `env`. No option for files;
+  they would go in the sandbox image.
+- **Network, as the page says it:** web search is on by default and "works even when the sandbox
+  has no network" (turned off with `disallowed_tools`); "by default, any process in the sandbox can
+  call the model bridge". Only the Docker sandbox appears on the page. No policy per phase is
+  described.
+- **What the log holds for a bridged agent:** the model calls, and any bridged tool Inspect itself
+  ran. The agent's own shell and file tools appear only inside the model calls, as the agent
+  reported them. (From the part of the bridge page read in summary, not verbatim: check before
+  relying on it.) https://inspect.aisi.org.uk/agent-bridge.html
+- **Inspect Scout is the nearest thing to Auspex's friction rules and reader.** A scanner "takes an
+  input from a Transcript and returns a Result" (`value`, `answer`, `explanation`, `references` to
+  messages). `llm_scanner()` asks a model; `grep_scanner()` is deterministic. A scanner can be held
+  against a validation set of labelled transcripts. It reads Inspect logs and transcript databases,
+  and lists Harbor and Claude Code among its sources, so it could be pointed at what Auspex's Tries
+  already leave. Not tried. https://meridianlabs-ai.github.io/inspect_scout/
+- **`inspect_harbor` runs Harbor tasks under Inspect** (that direction), default agent ReAct,
+  `inspect_swe` agents accepted, Docker by default; from 1.0 it does not depend on the `harbor`
+  package. How a Harbor verifier becomes a score, and whether a task of several steps is supported,
+  are not stated on its front page. https://meridianlabs-ai.github.io/inspect_harbor/
+- **Still no comparison.** The viewer has no two runs side by side and neither it nor the
+  dataframe page has a statistical test between runs; the viewer's page points at the `EvalLog`
+  API "to compare across runs" in code, and Inspect Viz draws from the dataframes.
+  https://inspect.aisi.org.uk/log-viewer.html , https://inspect.aisi.org.uk/dataframe.html
+- **Whether two results may be compared is declared by the author.** `inspect_evals` versions a
+  task `N-X`: `N` moves on a change that breaks comparability, `X` on a change to how it is
+  called, and "when `N` changes between two evaluation runs, their results may not be directly
+  comparable". The remedies are to run the older model again or to pin the older package. Auspex
+  reads the same thing from content (a Try's record of parts, Stale when a part moved) and takes
+  the author's word only through `keep`.
+  https://ukgovernmentbeis.github.io/inspect_evals/guides/comparisons-across-time.html
+- **Eval-set identity.** Issue 2784 (model args missing from the task identifier) was closed on
+  2025-11-19 by PR 2790. The eval-sets page says tasks are told apart by their captured arguments
+  and does not list the identifier's fields, nor say what happens when a task's code or dataset
+  changed since the earlier log. https://github.com/UKGovernmentBEIS/inspect_ai/issues/2784
+
+**What it means for Auspex.** The reason given in September for not building on Inspect (it owns
+the agent loop) is gone for shipped agents, and Inspect now covers what Harbor does for Auspex:
+the sandbox, the pinned agent, the log. What Auspex has that these pages do not show: what was
+under test as declared data with identity by content, Tries that go Stale by what moved, a
+comparison of two Configurations with a test and a plain "cannot confirm", Predictions written
+first, a network policy held between Stages, and a trajectory that is the agent's own (ATIF) and
+not the model calls alone. What Inspect has that Auspex has not: nine agents kept at their pins by
+someone else, a viewer and dataframes many people use, scanners with validation sets. A fair
+answer to "could Auspex be a layer over Inspect logs" is probably yes for identity, comparison and
+friction, and unknown for the network policy and for multi-Stage Tries; nobody has tried.
+
 ---
 
 ## 2. promptfoo

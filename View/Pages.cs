@@ -123,7 +123,7 @@ public static class Pages
         html.Replace($"<wa-button {ShareButton}", $"<wa-button {ShareButton} data-t=\"{E(token)}\"");
 
     internal static string Close(StringBuilder page) =>
-        page.Append("<footer class=\"note\">Components: Web Awesome, <a href=\"/assets/webawesome/LICENSE.md\">MIT licence</a>. Fonts: Geist, Geist Mono and Space Grotesk, <a href=\"/assets/fonts/README.md\">SIL Open Font Licence</a>.</footer></div></body></html>").ToString();
+        page.Append("<footer class=\"note\"><a href=\"https://github.com/breitreiter/auspex/tree/master/docs\">Docs</a>. Components: Web Awesome, <a href=\"/assets/webawesome/LICENSE.md\">MIT licence</a>. Fonts: Geist, Geist Mono and Space Grotesk, <a href=\"/assets/fonts/README.md\">SIL Open Font Licence</a>.</footer></div></body></html>").ToString();
 
     static int tips;
 

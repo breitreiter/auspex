@@ -147,7 +147,8 @@ cache hits" (https://github.com/promptfoo/promptfoo/issues/1492). Inspect's eval
 log by an identifier, and that identifier has needed fields added after the fact: issue 2784 (November 2025),
 "eval_set task_identifier should include model_args", reports that tasks differing only in model arguments "have
 the same identifier", and notes that an earlier change had added the generate config the same way
-(https://github.com/UKGovernmentBEIS/inspect_ai/issues/2784).
+(https://github.com/UKGovernmentBEIS/inspect_ai/issues/2784). It was closed the next day by PR 2790
+(read 2026-12-09).
 
 **Auspex today.** `who` is the agent, its version, the harness, provider, model and route. What the machine's
 files add is in no part, by the rule that nothing of the machine goes in the record: `auspex.json`

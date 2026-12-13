@@ -165,9 +165,11 @@ holding `bank/` and `exams/`.
 - `ComparePage.cs`: one Configuration against another,
   `/<exam>/compare?configuration=<name>[&against=<name>][&scenario=<id>][&as_of=…]`,
   at the address `auspex compare` writes, as agreed on the canvas
-  (2026-12-09): two columns top to bottom, what it is measured against
-  on the left (the baseline, when it is one of the two) and the title
-  in that order, so `configuration` is the right. Facts at the top
+  (2026-12-09): two columns top to bottom. Since 2026-12-13 (the user) `configuration`
+  is the left and what it is measured against the right (the baseline,
+  when it is one of the two), the title in that order, so a row reads
+  as a sentence: the left, Auspex's word, the right. A confirmed better
+  or worse says "better than" or "worse than" on this page only. Facts at the top
   (`confirmed_differences` among them); under each Scenario each side's
   Tries, the five measures (median, then lowest to highest) with the
   assessment between (six where a side is asked a quality Check:
@@ -175,16 +177,16 @@ holding `bank/` and `exams/`.
   Exam's and a Configuration's tables only where one is asked,
   `ExamPage.ColumnsFor`, the grid told its count by `--measures`), then each Check under its role as counts. An
   observation is never better or worse: it differs, or it is unclear.
-  One page whether the answer holds one Scenario or all. "How this is
-  counted" is a link to the docs, then the answer's cautions.
+  One page whether the answer holds one Scenario or all. The answer's
+  cautions sit under the header, as the Exam page's do.
 - `StalePage.cs`: an Exam's Stale Tries, `/<exam>/stale`, narrowed by
   `?configuration=` and `&scenario=`: each Try under the Configuration
   it ran as, with what moved since (`Measured.Stale`, Auspex's words).
 - `AnalysisPage.cs`: an Exam's Analysis, a section of the Exam's page
   (`#analysis`, the user, 2026-12-13; it had a page of its own at
   `/<exam>/analysis` until then, now 404; nothing when the Exam has
-  none): the byline first, a line saying it is its
-  writer's account and none of Auspex's, what moved since the stamp
+  none): beside the heading, that it is a summary of the findings
+  in its writer's words, then the byline, what moved since the stamp
   (`Measured.AnalysisMoved`, Auspex's words), then the Markdown rendered
   with Auspex's own pipeline (raw HTML off). Each citation gets the
   class `cite` and a title by its kind, a quote `cite quote`, and where
@@ -222,6 +224,14 @@ holding `bank/` and `exams/`.
   index's list, and counted beneath them: on the exam page a `<details
   id="retired">` with each one's name, date, tries and reason, which the
   index's "N retired" links to. Its own page says it is retired and why.
+- **How a page explains itself is `project/view/style-guide.md`**
+  (the user, 2026-12-13; read it before writing any text on a page): a
+  rare screen explains inline; a screen in the normal flow is designed
+  not to need it, then hands the reader a tooltip or a link (how
+  anything is counted is the docs', linked from the footer,
+  `Pages.Close`, and from nowhere else); a section's note introduces
+  its concept to someone who knows nothing of Auspex or evals and says
+  why it matters to them, and never narrates the screen.
 - `IndexPage.cs`: the exams, `/`, the fifth designed page (2026-11-27):
   a row an exam, most recently tried first, with its
   Configurations and the marks `ExamPage.Standing` gives them,
