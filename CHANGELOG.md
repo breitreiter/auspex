@@ -8,6 +8,10 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
+- **A comparison's sentence names the costs that lean** where every Try
+  on both sides held every correctness Check: "Leaning worse, not
+  confirmed: tool calls, tokens." They are all that tells such a pair
+  apart, and the sentence named a cost only when confirmed.
 - **The viewer shows an Exam's Analysis on the Exam's page**, in a
   section of its own, and no longer at `/<exam>/analysis`, which is
   gone. A citation of that address in an Analysis is refused by

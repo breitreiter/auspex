@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
 using Auspex;
 
@@ -184,6 +185,9 @@ public class TriesTests
         var cell = same.Comparisons[0].Cells[0];
         Assert.Equal((Measure.NoDifference, 16), (cell.Quality!.Direction, cell.Quality.Pairings));
         Assert.StartsWith("b against a: every try on both sides held every correctness check, so correctness does not tell them apart. No difference seen on quality checks held", same.Comparisons[0].Sentence);
+        // A cost that leans and is not confirmed is named there, since nothing else tells the two apart; one that does not lean is not.
+        foreach (var (name, cost) in new[] { ("flagged steps", cell.Flagged), ("tool calls", cell.ToolCalls), ("tokens", cell.Tokens), ("time", cell.Duration) })
+            Assert.Equal(cost?.Assessment is "leans_worse" or "leans_better", Regex.IsMatch(same.Comparisons[0].Sentence, $@"Leaning (worse|better), not confirmed: [a-z, ]*\b{name}\b"));
 
         // b is nudged in its first stage in every try, and in one try the other quality check errors there: fewer held, one fewer asked, no try taken out.
         var tries = TriesOf(repo, exam, B);

@@ -282,8 +282,14 @@ static class Configurations
             // Quality is read as one where the scenarios were; with several and no one reading, each scenario's own is in the cells.
             var (quality, n, k, can) = compared.Count == 1 ? (compared[0].Quality, compared[0].Tries, compared[0].OtherTries, compared[0].Quality?.Floor < Alpha) : (pooled?.Quality, 0, 0, pooled?.Quality?.Floor < Alpha);
             var where = compared.Count == 1 ? compared[0].Scenario is { } s ? $", in {s}" : "" : $", over {compared.Count} of {cells.Count} scenarios";
+            // The costs that lean and are not confirmed: here they are all that tells the two apart, and a reader of this sentence alone would miss them. A confirmed one is a finding, said after.
+            (string Name, Measure? Of)[] costs = compared.Count == 1
+                ? [("flagged steps", compared[0].Flagged), ("tool calls", compared[0].ToolCalls), ("tokens", compared[0].Tokens), ("time", compared[0].Duration)]
+                : [("flagged steps", pooled?.Flagged), ("tool calls", pooled?.ToolCalls), ("tokens", pooled?.Tokens), ("time", pooled?.Duration)];
+            string Leaning(string assessment, string word) => costs.Where(c => c.Of?.Assessment == assessment).Select(c => c.Name).ToList() is { Count: > 0 } names ? $" Leaning {word}, not confirmed: {string.Join(", ", names)}." : "";
             return $"{name}{where}: every try on both sides held every correctness check, so correctness does not tell them apart. "
-                + (quality is null ? "No quality check was asked of both." : char.ToUpperInvariant(Said(quality, QualityName, n, k, can)[0]) + Said(quality, QualityName, n, k, can)[1..] + ".") + gaps;
+                + (quality is null ? "No quality check was asked of both." : char.ToUpperInvariant(Said(quality, QualityName, n, k, can)[0]) + Said(quality, QualityName, n, k, can)[1..] + ".")
+                + Leaning("leans_worse", "worse") + Leaning("leans_better", "better") + gaps;
         }
         if (disagree)
             return $"{name}: better here, worse there on correctness checks held. "
