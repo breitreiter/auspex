@@ -428,11 +428,14 @@ static class Analysis
     static string Is(string assessment) => assessment switch { "better" => "confirmed better", "worse" => "confirmed worse", "leans_better" => "leans better", "leans_worse" => "leans worse", "too_few" => "has too few tries to say", _ => "unclear" };
     static string Measured(string name) => name switch { "held" => "checks held", "quality_held" => "quality checks held", "flagged_steps" => "flagged steps", "tool_calls" => "tool calls", "duration" => "time", _ => name };
 
+    /// <summary>`unclear` and `too_few` both say there is no evidence either way; `too_few` was split from `unclear` on 2026-12-11, so a pin of one and a reading of the other is no move.</summary>
+    static bool Unchanged(string was, string isNow) => was == isNow || (was is "unclear" or "too_few" && isNow is "unclear" or "too_few");
+
     static IEnumerable<string> Differences(Dictionary<string, string>? then, Dictionary<string, string>? now, string where)
     {
         foreach (var (name, was) in then ?? [])
             if ((now ?? []).GetValueOrDefault(name) is not { } isNow) yield return $"{Measured(name)}{where}: {Was(was)} when written, not compared now";
-            else if (isNow != was) yield return $"{Measured(name)}{where}: {Was(was)} when written, {Is(isNow)} now";
+            else if (!Unchanged(was, isNow)) yield return $"{Measured(name)}{where}: {Was(was)} when written, {Is(isNow)} now";
     }
 
     /// <summary>

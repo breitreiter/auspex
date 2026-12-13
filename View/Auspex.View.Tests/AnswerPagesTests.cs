@@ -50,7 +50,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
     }
 
     [Fact]
-    public async Task AnAnalysis_IsShownAsItsWritersAccount_WithItsByline_ItsCitations_AndWhatMoved()
+    public async Task AnAnalysis_IsShownAsItsWritersAccount_WithItsByline_AndItsCitations()
     {
         // An exam with none shows nothing about one.
         Assert.DoesNotContain("id=\"analysis\"", await Get($"/{Exam}"));
@@ -65,9 +65,8 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
             bank.Cli("analysis", Exam, "--stamp", "--by", "Test Harness, test-model", "--with", "Ada");
             var html = await Get($"/{Exam}");
             var page = Text(html);
-            Assert.Contains("Written by Test Harness, test-model, with Ada. Stamped ", page);
-            Assert.Contains("none of it is Auspex's", page);
-            Assert.DoesNotContain("Moved since it was stamped", page);
+            Assert.Matches(@"Co-written by Test Harness, test-model and Ada on \d{4}-\d{2}-\d{2}", page);
+            Assert.DoesNotContain("Auspex checked that every link", page);
             // Each citation is marked as one and leads where the address says; raw HTML is text, a table is a table.
             Assert.Contains($"<a href=\"/{Exam}/compare?configuration=rewritten\" class=\"cite\" title=\"Cites a comparison of two configurations\">", html);
             Assert.Contains($"<a href=\"/{Exam}/try/{id}\" class=\"cite\" title=\"Cites a try\">", html);
@@ -77,17 +76,14 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
             Assert.Contains("<section class=\"sec\" id=\"analysis\"", html);
             await Get($"/{Exam}/analysis", HttpStatusCode.NotFound);
 
-            // The pin said otherwise when written: both readings beside the citation, and one line above the prose.
+            // What moved since the stamp is for the writer, never shown to a reader: the citation reads as it did.
             var pinned = JsonNode.Parse(File.ReadAllText(stamp))!;
             pinned["comparisons"]![0]!["verdict"] = "worse";
             File.WriteAllText(stamp, pinned.ToJsonString());
-            page = Text(await Get($"/{Exam}"));
-            var said = Regex.Match(page, @"Moved since it was stamped\. rewritten against shipped: (worse on checks held when written, [a-z, ]+ now)\.");
-            Assert.True(said.Success, page);
-            Assert.Contains($"better here, worse there ({said.Groups[1].Value})", page);
-
             File.AppendAllText(file, "\nA line added after the stamp.\n");
-            Assert.Contains("Edited since it was checked", Text(await Get($"/{Exam}")));
+            html = await Get($"/{Exam}");
+            Assert.Contains($"<a href=\"/{Exam}/compare?configuration=rewritten\" class=\"cite\" title=\"Cites a comparison of two configurations\">", html);
+            foreach (var said in new[] { "when written", "Moved since", "Edited since", "Reads differently" }) Assert.DoesNotContain(said, Text(html));
         }
         finally
         {

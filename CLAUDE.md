@@ -968,8 +968,10 @@ The directories are for reading, not for namespaces: everything is
   named in `Layout`, left out by `HarborCompile.ExamDefinition` (so neither outdates a verdict) and by
   `Uncommitted.Files`, and deleted from the copy of the exam compiled into a task's `tests/` (as a Prediction's JSON is, 2026-12-10), since one may say what is
   planted; the exam's hash and `Parts` read a named list of files and never saw them. Anything new that walks an exam's
-  directory leaves the two out likewise. No page says an agent's words as Auspex's: the viewer shows the byline first,
-  and what moved is read from the stamp's pins (`Analysis.Moved`), never declared by the writer. A citation is a viewer
+  directory leaves the two out likewise. No page says an agent's words as Auspex's, nor puts Auspex's words in an agent's: the viewer shows who wrote it
+  and when beside the heading, then the Markdown, and nothing else (the user, 2026-12-13). What moved is read from the
+  stamp's pins (`Analysis.Moved`), never declared by the writer, and is for the writer only: `auspex analysis` and
+  `list` say it, the viewer never does. A citation is a viewer
   address and nothing else, so a new kind of thing to cite is first a page with an address. `publish` carries both
   files unedited. The lead (before the first heading) is refused over 60 words; the whole is a warning over 500.
 - **`exam-authoring` is retired, and an Exam about Auspex grades with the Auspex it shows** (the user, 2026-12-11).

@@ -184,6 +184,12 @@ public class AnalysisTests
             // The text is no longer the one checked.
             Assert.Equal(["Edited since it was checked: what it cites has not been held to the exam since."], Analysis.Moved(repo.Root, exam, read, markdown + "\nMore.\n").Lines);
 
+            // Unclear and too few both say there is no evidence either way: a pin of one read as the other has not moved.
+            static string Other(string a) => a switch { "unclear" => "too_few", "too_few" => "unclear", _ => a };
+            var swapped = pin.Cells.Select(c => c with { Measures = c.Measures.ToDictionary(m => m.Key, m => Other(m.Value)) }).ToList();
+            Assert.NotEqual(pin.Cells.SelectMany(c => c.Measures.Values), swapped.SelectMany(c => c.Measures.Values));
+            Assert.Empty(Analysis.Moved(repo.Root, exam, read with { Comparisons = [pin with { Cells = swapped }] }, markdown).Lines);
+
             // A comparison that read otherwise when written: both words, by the citation's address and as a line.
             Assert.NotEqual("worse", pin.Cells[0].Measures["held"]);
             var then = read with { Comparisons = [pin with { Verdict = "worse", Cells = [pin.Cells[0] with { Measures = new() { ["held"] = "worse" } }, pin.Cells[1]] }] };

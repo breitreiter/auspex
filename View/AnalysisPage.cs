@@ -10,8 +10,8 @@ namespace Auspex.View;
 
 /// <summary>
 /// An exam's Analysis (auspex's plans/analysis.md): its writer's account of the exam, shown in a section of the exam's
-/// page as someone's analysis and none of auspex's. The byline first, then what has moved since it was stamped, then the prose, with each citation
-/// marked as one and, where what it cites reads differently now, both readings beside it.
+/// page as someone's analysis and none of auspex's. Who wrote it and when beside the heading, then the prose, with each citation
+/// marked as one. What has moved under it since it was stamped is for its writer (`auspex analysis`), never shown to a reader.
 /// </summary>
 static class AnalysisPage
 {
@@ -23,26 +23,13 @@ static class AnalysisPage
     };
 
     /// <summary>The Analysis as a section of the exam's page. Nothing when the exam has no Analysis.</summary>
-    public static void Section(StringBuilder page, string root, Exam e, P.Exam exam)
+    public static void Section(StringBuilder page, Exam e, P.Exam exam)
     {
         if (P.Analysis.Read(exam.Dir) is not { } markdown) return;
         var stamp = P.Analysis.ReadStamp(exam.Dir);
-        var (moved, problem) = stamp is null ? (null, null) : Measured.AnalysisMoved(root, exam, stamp, markdown);
 
-        ExamPage.Section(page, "Analysis", "Its writer's account of the exam, and none of it is Auspex's.", "display:flex;flex-direction:column;gap:14px", id: "analysis");
-        page.Append("<p class=\"small dim\" style=\"margin:0;max-width:760px\">")
-            .Append(stamp is null
-                ? "Not stamped: nothing here has been checked against the exam."
-                : $"Written by {E(P.Analysis.Byline(stamp))}. Stamped {E(stamp.Stamped.Split('T')[0])}. When it was stamped, Auspex checked that every link leads to something this exam holds and that every quote is in the step it cites. A count with no link to a comparison is the writer's own.")
-            .Append("</p>");
-
-        if (problem is not null) page.Append($"<div class=\"said\"><b>Auspex cannot say what has moved.</b> <span class=\"soft\">{E(problem)}</span></div>");
-        if (moved is { Lines.Count: > 0 })
-        {
-            page.Append("<div class=\"said\"><b>Moved since it was stamped.</b><ul class=\"soft\" style=\"margin:6px 0 0;padding-left:20px\">");
-            foreach (var line in moved.Lines) page.Append($"<li>{E(line)}</li>");
-            page.Append("</ul></div>");
-        }
+        ExamPage.Section(page, "Analysis", stamp is null ? "Not stamped: nothing here has been checked against the exam." : WrittenBy(stamp),
+            "display:flex;flex-direction:column;gap:14px", id: "analysis");
 
         var document = Markdown.Parse(markdown, P.Analysis.Pipeline);
         foreach (var link in document.Descendants<LinkInline>().Where(l => !l.IsImage).ToList())
@@ -51,12 +38,11 @@ static class AnalysisPage
             var attributes = link.GetAttributes();
             attributes.AddClass(kind == "step" && P.Analysis.QuoteOf(link, markdown) is not null ? "cite quote" : "cite");
             attributes.AddProperty("title", Cites[kind]);
-            var pinned = kind == "comparison" ? address.Canonical(e.Id) : kind == "prediction" ? $"/{e.Id}#prediction-{address.Prediction}" : address.Try is { } id ? $"/{e.Id}/try/{id}" : null;
-            // A comparison cited with no `against` was pinned under the baseline's name.
-            var said = pinned is null || moved is null ? null
-                : moved.ByAddress.GetValueOrDefault(pinned) ?? (kind == "comparison" && address.Against is null && exam.Baseline is { } baseline ? moved.ByAddress.GetValueOrDefault((address with { Against = baseline }).Canonical(e.Id)) : null);
-            if (said is not null) link.InsertAfter(new HtmlInline($" <span class=\"moved\">({E(said)})</span>"));
         }
         page.Append("<article class=\"prose\">").Append(document.ToHtml(P.Analysis.Pipeline)).Append("</article></div></section>");
     }
+
+    static string WrittenBy(P.AnalysisStamp stamp) =>
+        (stamp.With is { Count: > 0 } with ? $"Co-written by {string.Join(" and ", [stamp.WrittenBy, .. with])}" : $"Written by {stamp.WrittenBy}")
+        + $" on {stamp.Stamped.Split('T')[0]}";
 }

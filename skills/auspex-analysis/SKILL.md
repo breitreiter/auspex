@@ -100,8 +100,9 @@ auspex analysis <exam> --stamp --by "<harness>, <model>" [--with "<name>"]
 
 The stamp writes `analysis.json` beside the Markdown: the byline, and
 what each cited comparison read and how each cited Prediction had come
-out at that moment. From then on the page and `auspex list` say what
-has moved: a comparison whose word changed ("leaned worse when written,
+out at that moment. From then on `auspex list` and `auspex analysis`
+say what has moved (the viewer does not: a reader sees the Analysis as
+you wrote it, so keeping it true is yours): a comparison whose word changed ("leaned worse when written,
 confirmed worse now"), a Prediction whose outcome changed, a cited Try that no
 longer counts, Tries made since, or the text itself edited after the
 stamp. Never edit `analysis.json` by hand. Commit the two files
@@ -148,7 +149,8 @@ worth pointing at is quoted here. Making it a Check is in the
 
 ## When it has moved
 
-`auspex list <exam>` says so. Read what moved, read the transcripts of
+`auspex list <exam>` says so, and `auspex analysis <exam>` lists each
+move. Read what moved, read the transcripts of
 the Tries made since, and rewrite by rule 3: the Analysis as it should
 read today, not a paragraph appended to the old one. Then check and
 stamp again.
