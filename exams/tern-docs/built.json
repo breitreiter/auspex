@@ -1,0 +1,55 @@
+{
+  "schema": "built/1",
+  "built": [
+    {
+      "configuration": "as-shipped",
+      "hash": "sha256:0827113f6a2528847db24950baad630f5703a904102b0183a09dd79ff14d09ff",
+      "base": "sha256:d26444b30f24ed011c2334677d55c43bd135188a3d1d48c88190180d4a7934f2",
+      "added": [],
+      "changed": [],
+      "removed": [],
+      "at": "2026-12-13T03:21:41Z"
+    },
+    {
+      "configuration": "restructure",
+      "hash": "sha256:0206ffebc0b508fd12a01be7b9235ec8caf60e783e4e27b96cb34ee6208c7fea",
+      "from": "as-shipped",
+      "from_hash": "sha256:0827113f6a2528847db24950baad630f5703a904102b0183a09dd79ff14d09ff",
+      "base": "sha256:d26444b30f24ed011c2334677d55c43bd135188a3d1d48c88190180d4a7934f2",
+      "added": [
+        "params/DOCS/guides/booking.html",
+        "params/DOCS/quickstart/curl.html",
+        "params/DOCS/quickstart/python.html"
+      ],
+      "changed": [
+        "params/DOCS/index.html",
+        "params/DOCS/reference/quotes.html",
+        "params/DOCS/reference/shipments.html",
+        "params/DOCS/reference/statuses.html"
+      ],
+      "removed": [
+        "params/DOCS/changelog.html",
+        "params/DOCS/quickstart.html"
+      ],
+      "at": "2026-12-13T03:21:41Z"
+    },
+    {
+      "configuration": "no-docs",
+      "hash": "sha256:2ea5c85c5adab1bb6e608dc54a2e7240112158e908044f1bd37c91202fd7e781",
+      "from": "as-shipped",
+      "from_hash": "sha256:0827113f6a2528847db24950baad630f5703a904102b0183a09dd79ff14d09ff",
+      "base": "sha256:d26444b30f24ed011c2334677d55c43bd135188a3d1d48c88190180d4a7934f2",
+      "added": [],
+      "changed": [],
+      "removed": [
+        "params/DOCS/changelog.html",
+        "params/DOCS/index.html",
+        "params/DOCS/quickstart.html",
+        "params/DOCS/reference/quotes.html",
+        "params/DOCS/reference/shipments.html",
+        "params/DOCS/reference/statuses.html"
+      ],
+      "at": "2026-12-13T03:21:41Z"
+    }
+  ]
+}

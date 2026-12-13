@@ -1,0 +1,65 @@
+{
+  "schema": "kept/1",
+  "kept": [
+    {
+      "part": "hook.configuration.setup",
+      "then": "sha256:b24ef198c236a829b76d3dda7f3e2a18c498255acce7f7a67396b0e2ad597261",
+      "now": "sha256:7db0266d6ed02874087776eaffe4b0e3df9eabf0327f52f8a9a2900b55a3dd7b",
+      "by": "word",
+      "reason": "The setup hook only makes sure the local model box serves a local model. For a Configuration on Sonnet it printed \u0027nothing to do\u0027 and exited before the change of 2026-12-07 and does the same after it; the change was to where the hook reads the model\u0027s name from.",
+      "date": "2026-12-13",
+      "configuration": "sonnet-revised",
+      "scenario": "toolshed"
+    },
+    {
+      "part": "hook.configuration.setup",
+      "then": "sha256:b24ef198c236a829b76d3dda7f3e2a18c498255acce7f7a67396b0e2ad597261",
+      "now": "sha256:7db0266d6ed02874087776eaffe4b0e3df9eabf0327f52f8a9a2900b55a3dd7b",
+      "by": "word",
+      "reason": "The setup hook only makes sure the local model box serves a local model. For a Configuration on Sonnet it printed \u0027nothing to do\u0027 and exited before the change of 2026-12-07 and does the same after it; the change was to where the hook reads the model\u0027s name from.",
+      "date": "2026-12-13",
+      "configuration": "sonnet",
+      "scenario": "toolshed"
+    },
+    {
+      "part": "hook.configuration.setup",
+      "then": "sha256:b24ef198c236a829b76d3dda7f3e2a18c498255acce7f7a67396b0e2ad597261",
+      "now": "sha256:7db0266d6ed02874087776eaffe4b0e3df9eabf0327f52f8a9a2900b55a3dd7b",
+      "by": "word",
+      "reason": "The setup hook only makes sure the local model box serves a local model. For a Configuration on Sonnet it printed \u0027nothing to do\u0027 and exited before the change of 2026-12-07 and does the same after it; the change was to where the hook reads the model\u0027s name from.",
+      "date": "2026-12-13",
+      "configuration": "sonnet-revised",
+      "scenario": "bikekitchen"
+    },
+    {
+      "part": "hook.configuration.setup",
+      "then": "sha256:b24ef198c236a829b76d3dda7f3e2a18c498255acce7f7a67396b0e2ad597261",
+      "now": "sha256:7db0266d6ed02874087776eaffe4b0e3df9eabf0327f52f8a9a2900b55a3dd7b",
+      "by": "word",
+      "reason": "The setup hook only makes sure the local model box serves a local model. For a Configuration on Sonnet it printed \u0027nothing to do\u0027 and exited before the change of 2026-12-07 and does the same after it; the change was to where the hook reads the model\u0027s name from.",
+      "date": "2026-12-13",
+      "configuration": "sonnet",
+      "scenario": "bikekitchen"
+    },
+    {
+      "part": "hook.configuration.setup",
+      "then": "sha256:b24ef198c236a829b76d3dda7f3e2a18c498255acce7f7a67396b0e2ad597261",
+      "now": "sha256:7db0266d6ed02874087776eaffe4b0e3df9eabf0327f52f8a9a2900b55a3dd7b",
+      "by": "word",
+      "reason": "The setup hook only makes sure the local model box serves a local model. For a Configuration on Sonnet it printed \u0027nothing to do\u0027 and exited before the change of 2026-12-07 and does the same after it; the change was to where the hook reads the model\u0027s name from.",
+      "date": "2026-12-13",
+      "configuration": "sonnet-revised",
+      "scenario": "allotment"
+    },
+    {
+      "part": "hook.configuration.setup",
+      "then": "sha256:b24ef198c236a829b76d3dda7f3e2a18c498255acce7f7a67396b0e2ad597261",
+      "now": "sha256:7db0266d6ed02874087776eaffe4b0e3df9eabf0327f52f8a9a2900b55a3dd7b",
+      "by": "word",
+      "reason": "The setup hook only makes sure the local model box serves a local model. For a Configuration on Sonnet it printed \u0027nothing to do\u0027 and exited before the change of 2026-12-07 and does the same after it; the change was to where the hook reads the model\u0027s name from.",
+      "date": "2026-12-13",
+      "configuration": "sonnet",
+      "scenario": "allotment"
+    }
+  ]
+}

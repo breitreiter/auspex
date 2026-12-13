@@ -57,10 +57,15 @@ the second.
 
 **Prepped, to jump on when it gets real.** Someone asks to see a
 report, and the answer cannot be "in a week".
-- [ ] both public Exams publish cleanly (chunk 8, first entry:
-  `agent-onboarding`'s Tries that match nothing, the unbuilt
-  Configurations, the Predictions under an earlier standard);
-  `deploy.sh --root`; one redeploy of the hosted viewer
+- [x] both public Exams publish cleanly (2026-12-12: a trial publish
+  of each to a scratch root works. `agent-onboarding`'s 24 Sonnet Tries
+  are kept across the setup hook's change, for the Sonnet Configurations
+  only (`kept.json`); both Exams are built (`built.json`). Left as they
+  are: the 18 Tries under keys no longer declared and the 24 older qwen
+  Tries, Stale and replaced; `tern-docs`'s Predictions say the standard
+  changed since they were pinned, which is true)
+- [ ] `deploy.sh --root`; one redeploy of the hosted viewer (the
+  user's go)
 - [ ] a walk of the public site before each publish ("A Playwright
   walk"). Headless Chrome over an export reads every page from its
   file, which is most of it
