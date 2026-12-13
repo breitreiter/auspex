@@ -97,13 +97,6 @@ static class ExamPage
         Stages(page, exam, stats);
         Checks(page, exam, stats);
 
-        // How it is counted is the docs'; what goes with this exam in particular (its lost tries) is said here.
-        page.Append("<section class=\"sec sec-plain\" aria-label=\"How this is counted\"><div class=\"sec-head\"><span class=\"label\">How this is counted</span></div>")
-            .Append("<div class=\"sec-body note\" style=\"display:flex;flex-direction:column;gap:6px;max-width:900px\">")
-            .Append("<div><a href=\"https://github.com/breitreiter/auspex/blob/master/docs/cli.md#what-is-compared\">How a comparison is worked out</a>, in the docs.</div>");
-        foreach (var l in stats.Lost)
-            page.Append($"<div>Try {l.N} of {E(Named(named.FirstOrDefault(c => c.Key == l.Configuration)?.Name, l.Configuration))} is lost and counted nowhere, at {E(l.At)}: {E(l.Why)}</div>");
-        page.Append("<div>Every number here is auspex's. Nothing on this page recommends anything.</div></div></section>");
         return Close(page);
     }
 
@@ -272,10 +265,10 @@ static class ExamPage
     /// Auspex's one word for a measure (better, leans better, unclear, leans worse, worse), in the outcome's colour only
     /// when confirmed, with what it rests on one hover away: the pairings, as auspex counted them.
     /// </summary>
-    internal static string Assessed(P.Measure m, string mine, string against)
+    internal static string Assessed(P.Measure m, string mine, string against, bool than = false)
     {
         var why = m.Confirmed ? "A split this uneven is unlikely to be chance." : m.Assessment == P.Measure.Unclear ? "That is too even to call either way." : m.Assessment == P.Measure.TooFew ? "With this few tries, or tries this much alike, no difference could have been confirmed." : "Most pairs go one way, but with this few tries that could still be chance.";
-        return Tipped(E(Word(m.Assessment)), $"{Pairs(m, mine, against)} The {mine} try was higher in {m.Higher} of them, lower in {m.Lower}{(m.Tied > 0 ? $" and the same in {m.Tied}" : "")}. {why}", m.Confirmed ? $"d-{m.Direction}" : null);
+        return Tipped(E(Word(m.Assessment) + (than && m.Confirmed ? " than" : "")), $"{Pairs(m, mine, against)} The {mine} try was higher in {m.Higher} of them, lower in {m.Lower}{(m.Tied > 0 ? $" and the same in {m.Tied}" : "")}. {why}", m.Confirmed ? $"d-{m.Direction}" : null);
     }
 
     internal static void Predictions(StringBuilder page, Exam e, List<P.PredictionReport> predictions, List<P.ConfigurationRow> named, string note, string none)

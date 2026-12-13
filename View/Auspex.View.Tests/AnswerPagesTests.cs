@@ -98,7 +98,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         var html = await Get($"/{Exam}");
         var page = Text(html);
         // Each section is a word of the vocabulary, and every configuration is a row, run or not, in one scenario at a time: the first unless asked.
-        foreach (var heading in new[] { "Scenarios", "Configurations", "Predictions", "Stages", "Checks", "How this is counted" }) Assert.Contains(heading, page);
+        foreach (var heading in new[] { "Scenarios", "Configurations", "Predictions", "Stages", "Checks" }) Assert.Contains(heading, page);
         Assert.DoesNotContain("Axes", page);
         foreach (var name in new[] { "shipped", "rewritten", "terse-two" }) Assert.Contains($">{name}</a>", html);
         Assert.DoesNotContain(" in billing</a>", html);
@@ -172,8 +172,8 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         var html = await Get(address);
         var page = Text(html);
 
-        // Two columns: what it is measured against on the left, here the baseline, and the title follows the columns.
-        Assert.Contains("comparison shipped vs rewritten", page);
+        // Two columns: the configuration on the left and what it is measured against on the right, here the baseline, so a row reads as a sentence; the title follows the columns.
+        Assert.Contains("comparison rewritten vs shipped", page);
         Assert.Contains("Baseline shipped", page);
         Assert.Contains($"As it stood at {answer["as_of"]!.GetValue<string>()}", page);
         Assert.Contains($"Confirmed differences {answer["confirmed_differences"]!["confirmed"]} of {answer["confirmed_differences"]!["of"]}", page);
@@ -187,7 +187,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
             Assert.Contains($">{held["assessment"]!.GetValue<string>().Replace('_', ' ')}</span><wa-tooltip", html);
             Assert.Contains($"{held["pairings"]} {((int)held["pairings"]! == 1 ? "pair" : "pairs")} in all. The rewritten try was higher in {held["higher"]} of them, lower in {held["lower"]}", page);
         }
-        Assert.Contains("How a comparison is worked out", page);
+        Assert.DoesNotContain("How this is counted", page);
 
         // Pinned before any try was made, it shows that time's nothing, and what it is now is one link away.
         var earlier = Text(await Get($"/{Exam}/compare?configuration=rewritten&against=shipped&as_of=2020-01-01"));
@@ -196,10 +196,10 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         Assert.Contains("not run yet", earlier);
 
         // With no second name, a configuration is compared with the exam's baseline; any two may be named, and then either may be read against the other.
-        Assert.Contains("shipped vs rewritten", Text(await Get($"/{Exam}/compare?configuration=rewritten")));
+        Assert.Contains("rewritten vs shipped", Text(await Get($"/{Exam}/compare?configuration=rewritten")));
         var named = Text(await Get($"/{Exam}/compare?configuration=long&against=rewritten"));
-        Assert.Contains("rewritten vs long", named);
-        Assert.Contains("Read it the other way: long vs rewritten", named);
+        Assert.Contains("long vs rewritten", named);
+        Assert.Contains("Read it the other way: rewritten vs long", named);
         // What auspex refuses, the page says in auspex's words.
         Assert.Contains("not a configuration of exam", Text(await Get($"/{Exam}/compare?configuration=nope&against=shipped")));
         Assert.Contains("shipped is the baseline of exam", Text(await Get($"/{Exam}/compare?configuration=shipped")));
@@ -259,17 +259,17 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
             // The address auspex gave names the scenario, and the page holds that one.
             var html = await Get(answer["address"]!.GetValue<string>());
             var page = Text(html);
-            Assert.Contains("shipped vs rewritten", page);
+            Assert.Contains("rewritten vs shipped", page);
             Assert.Contains($"Scenarios compared {scenario}", page);
             Assert.Contains("Differs in lays", page);
-            foreach (var heading in new[] { "Scenarios", "Checks held", "Tokens read", "How this is counted" }) Assert.Contains(heading, page);
+            foreach (var heading in new[] { "Scenarios", "Checks held", "Tokens read" }) Assert.Contains(heading, page);
             // No quality check is asked in this exam, so the measure has no row.
             Assert.DoesNotContain("Quality checks held", page);
             Assert.DoesNotContain($"<span class=\"strong\">{AnswersBank.Scenarios.First(s => s != scenario)}</span>", html);
-            // Each check auspex compared is a row under its role, the baseline's count on the left and the other's on the right.
+            // Each check auspex compared is a row under its role, the configuration's count on the left and the baseline's on the right.
             Assert.Contains("Correctness · tries that passed", page);
             foreach (var check in cell["by_check"]!.AsArray())
-                Assert.Matches($"<span class=\"num\">{check!["other_held"]}/{check["other_asked"]}</span>.*?<span class=\"num\">{check["held"]}/{check["asked"]}</span></div>", html);
+                Assert.Matches($"<span class=\"num\">{check!["held"]}/{check["asked"]}</span>.*?<span class=\"num\">{check["other_held"]}/{check["other_asked"]}</span></div>", html);
             Assert.DoesNotContain("<form", html);
         }
     }

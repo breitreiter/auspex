@@ -7,9 +7,10 @@ using static Auspex.View.ExamPage;
 namespace Auspex.View;
 
 /// <summary>
-/// One configuration against another, as agreed on the canvas (2026-12-09): two columns top to bottom, the one it is
-/// measured against on the left (the exam's baseline, when that is one of the two) and the other on the right, named
-/// once at the top. Between them, auspex's one word for the right side against the left, with what it rests on one
+/// One configuration against another, as agreed on the canvas (2026-12-09): two columns top to bottom, swapped on 2026-12-13
+/// (the user) so that a row reads as a sentence: the configuration on the left, what it is measured against on the right (the
+/// exam's baseline, when that is one of the two), named once at the top. Between them, auspex's one word for the left side
+/// against the right, "than" after a confirmed better or worse, with what it rests on one
 /// hover away. Under each scenario: each side's tries, the measures (quality checks held among them where one is asked), then each check by its role. Every number
 /// and every word is auspex's answer to `auspex compare` (Measured.cs); this page places them.
 /// </summary>
@@ -30,19 +31,17 @@ static class ComparePage
 
     public static string Render(string root, Exam e, P.Exam exam, P.ComparisonAnswer answer, Func<string, string?> query)
     {
-        // The left is what the right is measured against: every word in the middle describes the right.
-        var (left, right) = (answer.Against, answer.Configuration);
+        // A row reads left to right as a sentence: the left, the word for how it did, what it is measured against (the user, 2026-12-13).
+        var (left, right) = (answer.Configuration, answer.Against);
         var page = Open($"{left} vs {right} · {e.Id}", [("exams", "/"), (e.Id, e.Path), ($"{left} vs {right}", null)], style: "one", share: ThisPage("this comparison"));
         var compared = answer.Cells.Where(c => c.State == "compared").ToList();
         int Counted(Func<P.CellAnswer, P.SideAnswer> side) => answer.Cells.Sum(c => side(c).Tries.Count(t => t.Invalid is null));
-        var (leftTries, rightTries) = (Counted(c => c.Against), Counted(c => c.Configuration));
+        var (leftTries, rightTries) = (Counted(c => c.Configuration), Counted(c => c.Against));
         var made = new[] { answer.Timing.First, answer.Timing.Last, answer.Timing.AgainstFirst, answer.Timing.AgainstLast }.OfType<string>().Select(Day).Distinct().Order(StringComparer.Ordinal).ToList();
         string Has(string name, int tries) => $"{E(name)} {(tries == 0 ? "not run yet" : $"{tries} {(tries == 1 ? "try" : "tries")}")}";
 
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">comparison</span>")
-            .Append($"<h1 class=\"title\">{E(left)} vs {E(right)}</h1>")
-            // Auspex's own sentence for the comparison, as `compare` and the report say it.
-            .Append($"<p class=\"desc\">{E(char.ToUpperInvariant(answer.Sentence[0]) + answer.Sentence[1..])}</p><dl class=\"facts\">")
+            .Append($"<h1 class=\"title\">{E(left)} vs {E(right)}</h1><dl class=\"facts\">")
             .Append(exam.Baseline is { } baseline && (baseline == left || baseline == right) ? Fact("Baseline", E(baseline)) : "")
             .Append(answer.Cells.Count > 1 || answer.Scenario is not null ? Fact("Scenarios compared", answer.Scenario is { } only ? E(only) : $"{compared.Count} of {answer.Cells.Count}") : "")
             .Append(Fact("Tries", $"{leftTries} vs {rightTries}"))
@@ -57,38 +56,35 @@ static class ComparePage
             .Append($"<div class=\"small dim\">{Has(left, leftTries)} · {Has(right, rightTries)}{(answer.Power is { CouldConfirm: false } && leftTries > 0 && rightTries > 0 ? ": too few tries to confirm a difference in checks held" : "")}</div>");
         // Where neither is the exam's baseline there is no given order: the same page, read from the other side.
         if (exam.Baseline != left && exam.Baseline != right)
-            page.Append($"<a class=\"small\" href=\"{AnswerPages.Q($"/{e.Id}/compare", ("configuration", left), ("against", right), ("scenario", answer.Scenario))}\">Read it the other way: {E(right)} vs {E(left)}</a>");
+            page.Append($"<a class=\"small\" href=\"{AnswerPages.Q($"/{e.Id}/compare", ("configuration", right), ("against", left), ("scenario", answer.Scenario))}\">Read it the other way: {E(right)} vs {E(left)}</a>");
         page.Append("</header>");
+        // Auspex's cautions on this answer, each a reason to read a number with care, as the Exam's page says its own.
+        foreach (var caution in answer.Cautions)
+            page.Append($"<div class=\"said\"><span class=\"soft\">{E(caution)}</span></div>");
         // The address says as of when. A claim quoted last week opens on the numbers it quoted; what has been made since is one link away.
         if (answer.TriesSince > 0)
-            page.Append($"<div class=\"said soft\">{answer.TriesSince} {(answer.TriesSince == 1 ? "try has" : "tries have")} been made in these configurations since. <a href=\"{AnswerPages.Q($"/{e.Id}/compare", ("configuration", right), ("against", left), ("scenario", answer.Scenario))}\">As it is now</a></div>");
+            page.Append($"<div class=\"said soft\">{answer.TriesSince} {(answer.TriesSince == 1 ? "try has" : "tries have")} been made in these configurations since. <a href=\"{AnswerPages.Q($"/{e.Id}/compare", ("configuration", left), ("against", right), ("scenario", answer.Scenario))}\">As it is now</a></div>");
 
-        var isBaseline = exam.Baseline == left;
-        Section(page, "Scenarios", $"{(isBaseline ? "The baseline" : left)} is on the left, {right} on the right. Each side shows its typical try, then its lowest and highest. The word between them is how {right} did against {(isBaseline ? "the baseline" : left)}; hover it for what it rests on.");
+        var isBaseline = exam.Baseline == right;
+        Section(page, "Scenarios", $"{left} is on the left, {(isBaseline ? "the baseline" : right)} on the right. Each side shows its typical try, then its lowest and highest. The word between them is how {left} did against {(isBaseline ? "the baseline" : right)}, so a row reads left to right; hover the word for what it rests on.");
         page.Append("<div style=\"min-width:780px\"><div class=\"row row-head c2\"><span></span>")
-            .Append($"<span><a class=\"name\" href=\"{U($"/{e.Id}/configuration/{left}")}\" title=\"{E(answer.Cells.FirstOrDefault()?.Against.Says ?? "")}\">{E(left)}</a><br>{(isBaseline ? "baseline" : "&nbsp;")}</span>")
-            .Append($"<span>{E(right)}, against {(isBaseline ? "the baseline" : E(left))}</span>")
-            .Append($"<span><a class=\"name\" href=\"{U($"/{e.Id}/configuration/{right}")}\" title=\"{E(answer.Cells.FirstOrDefault()?.Configuration.Says ?? "")}\">{E(right)}</a><br>&nbsp;</span></div>");
+            .Append($"<span><a class=\"name\" href=\"{U($"/{e.Id}/configuration/{left}")}\" title=\"{E(answer.Cells.FirstOrDefault()?.Configuration.Says ?? "")}\">{E(left)}</a><br>&nbsp;</span>")
+            .Append($"<span>{E(left)}, against {(isBaseline ? "the baseline" : E(right))}</span>")
+            .Append($"<span><a class=\"name\" href=\"{U($"/{e.Id}/configuration/{right}")}\" title=\"{E(answer.Cells.FirstOrDefault()?.Against.Says ?? "")}\">{E(right)}</a><br>{(isBaseline ? "baseline" : "&nbsp;")}</span></div>");
         foreach (var cell in answer.Cells)
             Scenario(page, exam, cell, left, right);
         page.Append("</div></div></section>");
 
-        // How it is counted is the docs'; what goes with this answer in particular is said here, in auspex's words.
-        page.Append("<section class=\"sec sec-plain\" aria-label=\"How this is counted\"><div class=\"sec-head\"><span class=\"label\">How this is counted</span></div>")
-            .Append("<div class=\"sec-body note\" style=\"display:flex;flex-direction:column;gap:6px;max-width:900px\">")
-            .Append("<div><a href=\"https://github.com/breitreiter/auspex/blob/master/docs/cli.md#what-is-compared\">How a comparison is worked out</a>, in the docs.</div>")
-            .Append(string.Concat(answer.Cautions.Select(c => $"<div>{E(c)}</div>")))
-            .Append("<div>Every number here is auspex's. Nothing on this page recommends anything.</div></div></section>");
         return Close(page);
     }
 
     /// <summary>One scenario of the comparison: each side's tries, the five measures, then each check under its role.</summary>
     static void Scenario(StringBuilder page, P.Exam exam, P.CellAnswer cell, string left, string right)
     {
-        var (a, b) = (cell.Against.Tries.Where(t => t.Invalid is null).ToList(), cell.Configuration.Tries.Where(t => t.Invalid is null).ToList());
+        var (a, b) = (cell.Configuration.Tries.Where(t => t.Invalid is null).ToList(), cell.Against.Tries.Where(t => t.Invalid is null).ToList());
         string Tries(P.SideAnswer side, int counted) => counted == 0 ? "<span class=\"small dim\">not run yet</span>" : $"<span class=\"small\"><a href=\"{E(side.Address)}#tries\">{counted} {(counted == 1 ? "try" : "tries")}</a></span>";
         page.Append($"<div class=\"row c2 c2-scn\"><span>{(cell.Scenario is { } place ? $"<span class=\"strong\">{E(place)}</span> <span class=\"soft\">scenario</span>" : "<span class=\"strong\">Tries</span>")}</span>")
-            .Append($"{Tries(cell.Against, a.Count)}<span></span>{Tries(cell.Configuration, b.Count)}</div>");
+            .Append($"{Tries(cell.Configuration, a.Count)}<span></span>{Tries(cell.Against, b.Count)}</div>");
 
         // Quality is a row only where a side was asked a quality check.
         foreach (var row in Rows.Where(r => r.Name != "Quality checks held" || a.Concat(b).Any(t => t.QualityHeld is not null)))
@@ -104,7 +100,7 @@ static class ComparePage
                 var range = sorted[0] == sorted[^1] ? $"{row.Said(sorted[0])}{outOf}" : $"{row.Said(sorted[0])}{outOf} to {row.Said(sorted[^1])}{outOf}";
                 return $"<span class=\"num\"><span class=\"strong\">{E(row.Said(median))}{outOf}</span> <span class=\"small dim\">&nbsp;{E(range)}</span></span>";
             }
-            var word = row.In(cell) is { } m ? $"<span class=\"num dim\">{Assessed(m, right, left)}</span>" : "<span class=\"dim\">–</span>";
+            var word = row.In(cell) is { } m ? $"<span class=\"num dim\">{Assessed(m, left, right, than: true)}</span>" : "<span class=\"dim\">–</span>";
             page.Append($"<div class=\"row c2\"><span>{E(row.Name)}</span>{Side(a)}{word}{Side(b)}</div>");
         }
 
@@ -114,12 +110,12 @@ static class ComparePage
         {
             page.Append($"<div class=\"row c2 c2-role\"><span class=\"small dim\">{RoleHeading[role].Heading} · {(several ? "times it passed, of the times asked" : "tries that passed")}</span><span></span><span></span><span></span></div>");
             foreach (var k in cell.ByCheck!.Where(k => k.Role == role))
-                page.Append($"<div class=\"row c2 c2-chk\"><span><span title=\"{E(k.About ?? "")}\">{E(k.Check)}</span></span><span class=\"num\">{k.OtherHeld}/{k.OtherAsked}</span>")
+                page.Append($"<div class=\"row c2 c2-chk\"><span><span title=\"{E(k.About ?? "")}\">{E(k.Check)}</span></span><span class=\"num\">{k.Held}/{k.Asked}</span>")
                     // An observation has no preferred answer, so it is never better or worse: it differs, or it is unclear.
                     .Append(k.Measure.Higher == k.Measure.Lower ? "<span class=\"dim\">–</span>"
-                        : role == P.Roles.Observation ? $"<span class=\"num dim\">{Tipped(k.Measure.Confirmed ? "differs" : "unclear", $"{Pairs(k.Measure, right, left)} The {right} try passed this check more often in {k.Measure.Higher} of them, less often in {k.Measure.Lower} and as often in {k.Measure.Tied}.")}</span>"
-                        : $"<span class=\"num dim\">{Assessed(k.Measure, right, left)}</span>")
-                    .Append($"<span class=\"num\">{k.Held}/{k.Asked}</span></div>");
+                        : role == P.Roles.Observation ? $"<span class=\"num dim\">{Tipped(k.Measure.Confirmed ? "differs" : "unclear", $"{Pairs(k.Measure, left, right)} The {left} try passed this check more often in {k.Measure.Higher} of them, less often in {k.Measure.Lower} and as often in {k.Measure.Tied}.")}</span>"
+                        : $"<span class=\"num dim\">{Assessed(k.Measure, left, right, than: true)}</span>")
+                    .Append($"<span class=\"num\">{k.OtherHeld}/{k.OtherAsked}</span></div>");
         }
     }
 
