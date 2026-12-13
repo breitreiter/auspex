@@ -461,17 +461,6 @@ Take it through the layout canvas like the other pages: what a reader
 needs from a list of Stale Tries, whether it should be a page at all, and
 its section note (left as it is until then; it narrates the list).
 
-## A marker for a confirmed difference (the user, 2026-12-13)
-
-On the Exam's page and a comparison's, a word can be of two kinds: a
-plain comparison of the numbers, which tells a reader nothing they can
-act on ("leans more", "higher"), and a demonstrated difference they can
-act on with confidence ("better than"). Today only colour and weight
-tell them apart (`plans/reading-across-scenarios.md`, "To settle" 2).
-Go back and consider a marker for the confirmed kind, a checkmark or
-the like, so the difference does not rest on colour alone. To be drawn
-on the canvas "Auspex: reading across Scenarios" before it is built.
-
 ## Decide the process boundary with nb
 
 Auspex can drive nb two ways: spawn `nb` as a subprocess and parse stdout, or

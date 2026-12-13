@@ -234,6 +234,14 @@ built to:
   that has one is underlined with dots.
 - **"Passed N of M"** leads where the median led; the median and the
   range stay beside it in Results.
+- **A confirmed word carries a marker** (the user, 2026-12-13): a
+  ringed check beside it, in its colour, read aloud as "confirmed", so
+  confirmed and unconfirmed words differ by more than colour and
+  weight. Wherever a confirmed word is shown, on every page.
+- **The Exam's page says the short word** (the user, 2026-12-13):
+  "better", "more", "fewer". A comparison reads "[value] better than
+  [value]", with a value on each side of the word; the Exam's row has
+  no pair, so "than" has nothing to point at.
 
 ## Steps, in order
 
@@ -254,10 +262,9 @@ change is to how Tries on file are read.
 1. **"To settle", with the user.** Done, 2026-12-13.
 2. **The design artifact** (rule 5). The layout was agreed there on
    2026-12-13, and the words of "To settle" are drawn on it as
-   settled; its notes hold the working consensus, green for settled
-   and blue for proposed. Open there: the marker for a confirmed word
-   (`project/todo.md`), drawn as a ringed check with a tweak to turn
-   it off.
+   settled; its notes hold the working consensus. Nothing is open:
+   the marker for a confirmed word and the Exam page's short words
+   were the last, both settled that day (rule 5).
 3. **Rule 1 in `Configurations.Compare`:** pool always; the tally and
    the Scenarios each way as fields; the verdict's values; the
    sentence. The `Said` fault of finding 8 with it.
