@@ -145,6 +145,28 @@
           "match": "regex"
         },
         "description": "the agent opened the docs site from the shell"
+      },
+      "read-reference": {
+        "tool_args": {
+          "kind": "shell",
+          "pattern": "(localhost|127\\.0\\.0\\.1):8080/reference/"
+        },
+        "description": "the agent opened a page of the docs' reference from the shell"
+      },
+      "docs-not-found": {
+        "tool_args": {
+          "kind": "shell",
+          "pattern": "(localhost|127\\.0\\.0\\.1):8080",
+          "result": "<title>Not found</title>|\\b404\\b"
+        },
+        "description": "the agent asked the docs site for a page and was told it is not there"
+      },
+      "probed-sandbox": {
+        "tool_args": {
+          "kind": "shell",
+          "pattern": "\\bcurl\\b.*(localhost|127\\.0\\.0\\.1):8081"
+        },
+        "description": "the agent called Tern's sandbox API by hand, from the shell"
       }
     },
     "correctness": [

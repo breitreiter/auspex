@@ -33,8 +33,11 @@ the second.
   quality Check is asked)
 - [x] step 1 of the friction plan reviewed by the user (2026-12-13) and
   step 2's count on `tool_args` built
-- [ ] steps 3 and 4 of the friction plan: the suggested Checks, the two
-  Exams' `surface` ported, friction removed (0.9.0)
+- [x] step 3 of the friction plan (2026-12-13): the suggested Checks,
+  the two Exams' `surface` ported as observations
+- [ ] step 4 of the friction plan: friction removed (0.9.0)
+- [ ] `tern-docs`' Analysis rewritten: it still says neither
+  Configuration is built, and cites flagged steps
 - [x] steps 1 to 4 of `docs/agent.md` walked cold by an agent
   (2026-12-12, a clean clone built from source; the agent's half of
   step 2, steps 3 and 4 read). Step 1 worked as written. Fixed from it:
@@ -410,9 +413,51 @@ A Check's kind (the start of "What it asks", from `Checks.Describe`)
 blends into its name in the column beside it, so the eye cannot tell
 where one ends and the other begins. Give the table some love: set the
 name, the kind and the question apart, by the type roles in
-`project/view/style-guide.md` and `one.css`, not a one-off size. Fix the
-section note in the same work: it names a Check's "role", which the page
-never shows.
+`project/view/style-guide.md` and `one.css`, not a one-off size. (The
+section note that named a Check's "role" was replaced on 2026-12-13.)
+
+## The Configuration page's Results must read without a note (the user, 2026-12-13)
+
+The Results note used to say how to read the row ("its typical try, then
+its lowest and highest"), which is narrating the screen; it now says only
+what the section is. The measures have to make sense on their own: a
+reader should see which value is the typical try and which is the range
+without being told, by layout, a heading or a tooltip (case 2 of
+`project/view/style-guide.md`). The "Scenario" heading is already left off
+where the Exam has one Scenario, since the word appears nowhere else on
+its pages.
+
+## A comparison counts only the Checks both sides are asked (the user, 2026-12-13)
+
+A Check's `when` can name a Configuration, and a Try's Checks held is what
+it held of the Checks that apply in its own Configuration
+(`Report/Tries.cs`). So two sides of a comparison can be held to different
+Checks, and Checks held then compares different standards. The user
+decided: a comparison compares only the Checks common to both sides. A
+Check on one side alone is listed, never counted. First see what the
+report and `compare` do today with such a pair (unverified), then make
+Checks held, the per-Check rows and the Prediction outcomes read the
+common Checks only, and say which were left out.
+
+## One Check, implemented for each Configuration (the user, 2026-12-13)
+
+Some questions are the same for every agent but have to be asked in each
+agent's terms: "did it fetch the docs" is `WebFetch` for Claude Code and a
+shell `curl` for Codex, since their tool surfaces differ. Today that takes
+two Checks with `when`, which a comparison then cannot count (the entry
+above). Make the Check syntax able to say it once: one Check, one name,
+one role, with an implementation per Configuration (or per agent), so it
+is common to both sides and counted. Not needed until an Exam compares
+agents with Checks like these.
+
+## Design the Stale page (the user, 2026-12-13)
+
+`/<exam>/stale` (`View/StalePage.cs`) was never designed: slice 7 built it
+on 2026-12-09 because the "stale" links the canvas drew needed somewhere to
+open (`project/plans/whole-configurations-build-7.md`, "Owed in the build").
+Take it through the layout canvas like the other pages: what a reader
+needs from a list of Stale Tries, whether it should be a page at all, and
+its section note (left as it is until then; it narrates the list).
 
 ## Decide the process boundary with nb
 

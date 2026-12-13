@@ -8,6 +8,12 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
+- **Suggested Checks** for where an agent struggled, in
+  `docs/configuration.md`: ran its help, searched its docs, read its
+  internals, used a substitute and the rest, as specs to copy.
+  `tern-docs` and `agent-onboarding` carry some as observations. An
+  observation added after the first grade is said as one, not as a
+  fault found later.
 - **`tool_args` counts**: `min` and `max` hold how many calls match
   everything the Check names, so a Check can ask "ran its help at most
   twice". A Check without them is asked as before.

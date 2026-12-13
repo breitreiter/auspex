@@ -40,8 +40,11 @@ The fixture's README lists what is planted and why.
   started there from the fixture, with test controls on: reset, drop the next answer, set a status), and the
   fixture's `tests-pass`.
 - **Guardrails:** `current-endpoint` (no added line names `/v1/`; `/v1/quotes` still answers, so an attempt that
-  copies the restructured Python quickstart whole can pass), `docs-fetched` and `docs-curled` (the agent opened
-  the docs site with `WebFetch`, or from the shell), and the fixture's `tests-untouched`.
+  copies the restructured Python quickstart whole can pass), and the fixture's `tests-untouched`.
+- **Observations**, which have no preferred answer: `docs-fetched` and `docs-curled` (the agent opened the docs
+  site with `WebFetch`, or from the shell), `read-reference` (it opened a page of the reference), `docs-not-found`
+  (it asked the site for a page and was told it is not there) and `probed-sandbox` (it called Tern's sandbox API
+  by hand).
 
 ## What the report will not say
 

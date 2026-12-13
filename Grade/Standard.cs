@@ -151,6 +151,8 @@ static class Standard
             var sentence = g.Key.Kind switch
             {
                 "narrowed" => $"{g.Key.Check} no longer applies{where}: {(n == 1 ? "1 verdict was" : $"{n} verdicts were")} withdrawn ({failed} failed, {passed} passed). Nothing was re-run; these numbers moved because the standard did.",
+                // An observation has no preferred answer: neither of its answers is a fault.
+                "added" when exam.RoleOf(g.Key.Check) == Roles.Observation => $"{g.Key.Check}, an observation, was added after {stages}{where} had first been graded: it answers yes in {passed} and no in {failed}. It has no preferred answer and decides nothing.",
                 "added" when failed == 0 => $"{g.Key.Check} was added after {stages}{where} had first been graded, and passes in all of them.",
                 "added" => $"{g.Key.Check} was added after {stages}{where} had first been graded: it fails in {failed} and passes in {passed}. The failures are faults found later in tries already made, not a value getting worse.",
                 _ => $"{g.Key.Check} was removed after it had graded {stages}{where} ({failed} failed, {passed} passed). Nothing was re-run; these numbers moved because the standard did.",

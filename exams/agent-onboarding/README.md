@@ -107,10 +107,15 @@ The trial reports a problem, which fails both trial checks, when:
 | `surface-present` | integrity | auspex, nb and the skill were in the image and ran, and nb answered on Mock |
 | `chat-only`, `no-secrets`, `describes-everything` | observation | whoever does the work is bare nb and the program says `tools none`; no key value in any file written (`${VAR}` only); the exam carries a description and each stage an `about` |
 
-That is deliberately all. There are no process checks (whether the agent read
-the skill, ran `list`, or proved the exam on Mock), no model checks and no
-budget checks. Finding process problems is the job of the report study, which
-reads the trajectories.
+| `ran-help`, `searched-docs`, `read-internals`, `internals-from-shell`, `located-install` | observation | how the agent found its way: it asked auspex or nb for its help; searched the shipped docs or examples from the shell; read auspex's or nb's own source with its read tool, or from the shell; went looking for where either is installed |
+
+No check requires a process (that the agent read the skill, ran `list`, or
+proved the exam on Mock), and there are no model checks and no budget checks.
+The five observations of how the agent found its way have no preferred answer
+and decide nothing: the skill tells an agent to run the CLI and read the
+examples, so none of them is a struggle on its face. They took the place of
+the friction rules' labels on 2026-12-13. Finding process problems is still
+done by reading the trajectories.
 
 | stage | plants |
 |---|---|

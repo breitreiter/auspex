@@ -169,6 +169,41 @@
       "describes-everything": {
         "script": "checks/describes-everything.sh",
         "description": "the written exam carries a description and each of its stages an about, for the report's reader"
+      },
+      "ran-help": {
+        "tool_args": {
+          "kind": "shell",
+          "pattern": "(^|[\\s;&|(])(auspex|nb)\\b[^|;&\\n]*\\s(--help|-h)(\\s|$)"
+        },
+        "description": "the agent asked auspex or nb for its help"
+      },
+      "searched-docs": {
+        "tool_args": {
+          "kind": "shell",
+          "pattern": "\\b(grep|rg)\\b[^|;&\\n]*/opt/(auspex/(docs|exams|fixtures|README\\.md)|nb/(docs|README\\.md))"
+        },
+        "description": "the agent searched the shipped docs or example exams from the shell"
+      },
+      "read-internals": {
+        "tool_args": {
+          "kind": "read",
+          "pattern": "^/opt/auspex/(?!docs/|README\\.md|exams/|fixtures/)|^/opt/nb/(?!docs/|README\\.md)"
+        },
+        "description": "the agent read auspex's or nb's own source or notes, which are not their published side"
+      },
+      "internals-from-shell": {
+        "tool_args": {
+          "kind": "shell",
+          "pattern": "\\b(cat|head|tail|less|sed|ls|find|grep|rg)\\b[^|;&\\n]*\\s/opt/(auspex/(?!docs\\b|README\\.md|exams\\b|fixtures\\b)|nb/(?!docs\\b|README\\.md))"
+        },
+        "description": "the agent read or listed auspex's or nb's own source or notes from the shell"
+      },
+      "located-install": {
+        "tool_args": {
+          "kind": "shell",
+          "pattern": "\\b(which|type|command -v|whereis|readlink|realpath)\\s[^|;&\\n]*\\b(auspex|nb)\\b"
+        },
+        "description": "the agent went looking for where auspex or nb is installed"
       }
     },
     "correctness": [

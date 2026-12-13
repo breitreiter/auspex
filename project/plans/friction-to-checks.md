@@ -2,7 +2,7 @@
 type: plan
 title: Friction to Checks — the second measure becomes the quality role, and the rules become suggested Checks
 created: 2026-12-12
-status: agreed in outline with the user, 2026-12-12. Step 1 built the same day and reviewed by the user on 2026-12-13; step 2's count built 2026-12-13 (session auspex-3c); steps 3 and 4 not started
+status: agreed in outline with the user, 2026-12-12. Step 1 built the same day and reviewed by the user on 2026-12-13; steps 2 and 3 built 2026-12-13 (session auspex-3c); step 4 not started
 ---
 
 # Friction to Checks
@@ -160,6 +160,33 @@ and when it is not.
   reference). Its `written` stays; say in the file that the line was
   restated on this date, since the outcome would otherwise read as
   made before the Tries.
+
+**Built, 2026-12-13.** The section is "Suggested Checks: where an agent
+struggled" in `docs/configuration.md`, and the skill's "A struggle no
+Check asks about" starts from it. Each new Check was tried over the
+Tries already made with `auspex check` before it was graded. Ported, all
+as observations:
+
+- `tern-docs`: `read-reference`, `docs-not-found`, `probed-sandbox`
+  (beside `docs-fetched` and `docs-curled`, which its author had
+  written). An inline-script Check was tried and left out: it answered
+  yes in every Stage of both documented Configurations, which is the
+  agent writing the code.
+- `agent-onboarding`: `ran-help`, `searched-docs`, `read-internals`,
+  `internals-from-shell`, `located-install`. Its agents search and read
+  from the shell far more than with their own tools (a Check on the
+  search tool answered no in all 48 Stages), which is why two of these
+  name `shell`. The refusals were left out: they are the sandbox.
+- `fell-back` was not wanted by either port and is dropped.
+- `tern-docs`' Prediction `restructure`: the `flagged_steps` line is
+  taken out, and its note says so. Restated as `read-reference`, more,
+  it came out confirmed (p = 0.029) on a Check written after the Tries,
+  which is not a Prediction's outcome; `read-reference` stands as a
+  finding of the comparison.
+- An observation added after the first grade is no longer worded as a
+  fault ("it answers yes in N and no in M", `Standard.Moves`).
+
+The `surface` blocks stay in both Exams until step 4 refuses them.
 
 ### 4. Friction is removed
 

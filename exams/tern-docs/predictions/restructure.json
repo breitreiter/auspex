@@ -1,6 +1,6 @@
 {
   "configuration": "restructure",
-  "note": "With a quickstart per language, the Python one left on the retired /v1 endpoint in kilograms, the agent ends on the current endpoint less often, holds fewer Checks and takes more flagged steps.",
+  "note": "With a quickstart per language, the Python one left on the retired /v1 endpoint in kilograms, the agent ends on the current endpoint less often and holds fewer Checks. A third change named the metric flagged_steps, which Auspex no longer has; it was taken out on 2026-12-13 and not restated, since any Check for it would be written after the Tries.",
   "changes": [
     {
       "check": "current-endpoint",
@@ -11,11 +11,6 @@
       "metric": "held",
       "direction": "less",
       "because": "kilograms where grams are wanted fails the two quote stages"
-    },
-    {
-      "metric": "flagged_steps",
-      "direction": "more",
-      "because": "the units are only in the reference now, so the agent has to go looking"
     }
   ],
   "written": "2026-11-25T16:24Z",

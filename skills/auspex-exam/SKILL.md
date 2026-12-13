@@ -421,9 +421,20 @@ read the Tries, change one thing, say what you expect, and see.
 
 ### A struggle no Check asks about
 
-Reading Tries turns up behaviour nobody planned for: the agent resends
-a call the tool refused, or works around the thing under test. The
-steps, in order:
+Correctness Checks say what the work must do. A Configuration that
+passes them all in every Try is done on that count, and no more Tries
+will tell it from another that does the same. Past that point the
+question is where the agent struggled on the way, and the measure is
+quality Checks held, kept apart from correctness and never added to it.
+
+Start from the usual places: `docs/configuration.md`, "Suggested Checks:
+where an agent struggled", has a Check to copy for each (ran its help,
+searched its docs, read its internals, used a substitute, was sent to a
+page that is not there). Add the ones that fit as observations.
+
+Reading Tries also turns up behaviour nobody planned for: the agent
+resends a call the tool refused, or works around the thing under test.
+The steps, in order:
 
 1. **Say it in the Analysis**, under a heading for what was seen and is
    not yet a Check: the pattern, how to recognise it, and links to two
@@ -447,7 +458,9 @@ steps, in order:
    standard moved.
 5. **Move it to `grading.quality`** when the user agrees it is a
    struggle in this Exam and not, say, the path the skill tells the
-   agent to take.
+   agent to take. A quality Check needs the answer preferred: say
+   how often is too often with `max` on `tool_args` (`"max": 0` for
+   never), or negate it with `not_`.
 
 Some patterns are never worth a rule. They stay in the Analysis, with
 their links.

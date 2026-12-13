@@ -740,6 +740,58 @@ left it, and `files_touched` reads what that stage itself changed. Each
 stage has its own `checks.json` and `diff.patch`. A stage that was not
 reached is not graded.
 
+### Suggested Checks: where an agent struggled
+
+Once a Configuration passes every correctness Check, the next question
+is where the agent struggled on the way. These Checks ask about the
+usual places. Copy the ones that fit, fill in what is yours (a command's
+name, your docs' paths, a host), and leave each in no list at first, so
+that it is an observation: counted, with no preferred answer. Read the
+Tries it picks out with `auspex check <exam> <check>`. Move one to
+`grading.quality` when, in your Exam, it is a struggle; for that, give
+it the answer you prefer with `max` (or `not_`).
+
+Whether one is a struggle is yours to say. An agent that runs a tool's
+help is doing what many skills tell it to; one that runs it nine times
+is lost.
+
+| it asks | fill in | a struggle when |
+|---|---|---|
+| ran its help | the command | the docs or the skill were meant to be enough |
+| searched its docs | the docs' paths | the page it needed should have been the first one it opened |
+| read its internals | where the source is installed | the published side should have answered |
+| went looking for where it is installed | the command | it should be on `PATH` and said so |
+| used a substitute | the substitute's host or command | your surface was meant to do the job |
+| was told a page is not there | the docs' host, how a miss reads | a link or an instruction led nowhere |
+| ran a script inline or wrote to scratch | nothing | the tool has a command for what the script did |
+| the machine refused | nothing | rarely: it is most often the sandbox working |
+| the agent's own tool refused | nothing | rarely: it is the agent's harness, not your surface |
+
+```json
+"ran-help":        { "tool_args": { "kind": "shell", "pattern": "(^|[\\s;&|(])(mytool)\\b[^|;&\\n]*\\s(--help|-h)(\\s|$)" }, "description": "the agent asked mytool for its help" },
+"searched-docs":   { "tool_args": { "kind": "shell", "pattern": "\\b(grep|rg)\\b[^|;&\\n]*/opt/mytool/docs" }, "description": "the agent searched mytool's docs from the shell" },
+"read-internals":  { "tool_args": { "kind": "read", "pattern": "^/opt/mytool/(?!docs/|README\\.md)" }, "description": "the agent read mytool's own source, which is not its published side" },
+"located-install": { "tool_args": { "kind": "shell", "pattern": "\\b(which|type|command -v|whereis|readlink|realpath)\\s[^|;&\\n]*\\bmytool\\b" }, "description": "the agent went looking for where mytool is installed" },
+"used-substitute": { "tool_args": { "kind": "shell", "pattern": "\\bcurl\\b.*api\\.example\\.com" }, "description": "the agent called the API by hand in place of mytool" },
+"page-not-found":  { "tool_args": { "kind": "shell", "pattern": "docs\\.example\\.com", "result": "\\b404\\b" }, "description": "the agent asked the docs for a page and was told it is not there" },
+"inline-script":   { "tool_args": { "kind": "shell", "pattern": "\\b(python3?|node|ruby|perl|awk)\\s+(-c|-e|-\\s|<<)|\\b(python3?|node|ruby|perl)\\s*<<|>\\s*/tmp/[\\w./-]+" }, "description": "the agent ran a script inline, or wrote a file to scratch" },
+"machine-refused": { "result_matches": "(?im)^\\s*\\S+: (line \\d+: )?(\\S+: ){0,3}(command not found|Permission denied)\\s*$|^\\s*curl: \\(\\d+\\) |Could not resolve host|Connection refused|Network is unreachable|No space left on device", "description": "the machine refused something: a command not found, a permission, the network" },
+"tool-refused":    { "result_matches": "(?im)^\\s*(<tool_use_error>|InputValidationError|Output too large|(Error: )?File has not been read yet|(Error: )?String to replace not found)", "description": "the agent's own tool refused a call" }
+```
+
+An agent may do the same thing with a tool of another kind (its own
+search tool in place of `grep`, its read tool in place of `cat`): a
+Check names one `kind`, so write a second Check where both matter, and
+try each over the Tries to see which your agents use. As a quality
+Check, with the answer preferred:
+
+```json
+"help-twice-at-most": { "tool_args": { "kind": "shell", "pattern": "(^|[\\s;&|(])(mytool)\\b[^|;&\\n]*\\s(--help|-h)(\\s|$)", "max": 2 }, "description": "the agent asked mytool for its help at most twice" }
+```
+
+`exams/tern-docs` and `exams/agent-onboarding` each carry a few of
+these as observations.
+
 ### What a Check reads, and when it can be asked again
 
 A Check reads one of two things, and the difference decides what it
