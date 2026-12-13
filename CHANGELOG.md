@@ -8,6 +8,10 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
+- **The viewer shows an Exam's Analysis on the Exam's page**, in a
+  section of its own, and no longer at `/<exam>/analysis`, which is
+  gone. A citation of that address in an Analysis is refused by
+  `auspex analysis`.
 - **A Try in `compare`'s answer carries its Checks' answers by name**
   (`checks` on each Try): every Check that did not pass, whatever its
   role, and every observation with its answer, by Stage, with the

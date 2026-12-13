@@ -180,14 +180,16 @@ holding `bank/` and `exams/`.
 - `StalePage.cs`: an Exam's Stale Tries, `/<exam>/stale`, narrowed by
   `?configuration=` and `&scenario=`: each Try under the Configuration
   it ran as, with what moved since (`Measured.Stale`, Auspex's words).
-- `AnalysisPage.cs`: an Exam's Analysis, `/<exam>/analysis` (404 when
-  the Exam has none): the byline first, a line saying it is its
+- `AnalysisPage.cs`: an Exam's Analysis, a section of the Exam's page
+  (`#analysis`, the user, 2026-12-13; it had a page of its own at
+  `/<exam>/analysis` until then, now 404; nothing when the Exam has
+  none): the byline first, a line saying it is its
   writer's account and none of Auspex's, what moved since the stamp
   (`Measured.AnalysisMoved`, Auspex's words), then the Markdown rendered
   with Auspex's own pipeline (raw HTML off). Each citation gets the
   class `cite` and a title by its kind, a quote `cite quote`, and where
   what it cites reads differently now, both readings after the link.
-  `Line` is the one line on the Exam's page that leads here. The page
+  The section
   computes nothing and adds no claim of its own. Not built: marking the
   quoted span on the Stage's page when opened from a quote.
 - `AnswerPages.cs` (`AxesPages.cs` until slice 6): the comparison's

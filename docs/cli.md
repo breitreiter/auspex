@@ -566,9 +566,8 @@ they are now is refused, so both sides are always under one standard.
 An Exam's pages say what was measured. An **Analysis** says what its
 writer made of it: one Markdown file beside the Exam,
 `exams/<exam>/analysis.md`, written by your agent in a session, with you
-or without. The viewer shows it at `/<exam>/analysis` under a byline, as
-its writer's account and none of Auspex's, and the Exam's page has one
-line leading there. Auspex writes none of it and calls no model for it.
+or without. The viewer shows it in a section of the Exam's page, under a
+byline, as its writer's account and none of Auspex's. Auspex writes none of it and calls no model for it.
 `skills/auspex-analysis/` is the guide for the agent that writes one.
 
 It is plain Markdown (CommonMark with tables; raw HTML is shown as

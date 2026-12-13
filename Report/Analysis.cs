@@ -132,7 +132,7 @@ static class Analysis
             ["try", var id] => new AnalysisAddress("try", target, Try: id),
             ["try", var id, var stage] when fragment is ['s', .. var step] && step.Length > 0 => new AnalysisAddress("step", target, Try: id, Stage: stage, Step: step),
             ["try", var id, var stage] => new AnalysisAddress("attempt", target, Try: id, Stage: stage),
-            ["coverage" or "stale" or "practice" or "earlier" or "analysis"] => new AnalysisAddress("page", target),
+            ["coverage" or "stale" or "practice" or "earlier"] => new AnalysisAddress("page", target),
             _ => new AnalysisAddress(null, target),
         };
     }
