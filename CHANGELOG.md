@@ -8,6 +8,9 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.8.0 (unreleased)
 
+- **`tool_args` counts**: `min` and `max` hold how many calls match
+  everything the Check names, so a Check can ask "ran its help at most
+  twice". A Check without them is asked as before.
 - **A comparison's sentence names the costs that lean** where every Try
   on both sides held every correctness Check: "Leaning worse, not
   confirmed: tool calls, tokens." They are all that tells such a pair

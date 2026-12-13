@@ -704,6 +704,7 @@ declares is refused.
 | `args` | argument name to expected value; with `match: regex` a string is a pattern. `mode: exact` allows no other argument, apart from `ignore` globs |
 | `pattern` | a regular expression that some string among the call's arguments must match, whatever the argument is called |
 | `result` | a regular expression the same call's own result must match |
+| `min`, `max` | how many calls may match everything named, as whole numbers. With either, the check counts and no longer asks for "some call": `"max": 2` passes with none, one or two |
 
 An exam with more than one agent names a `kind`, or the check fails on
 every agent whose tool has another name ("no call to Bash"). Agents name
@@ -712,6 +713,19 @@ their arguments differently too, so with a kind use `pattern` and not
 
 ```json
 "deployed-itself": { "tool_args": { "kind": "shell", "pattern": "\\bc8ctl deploy\\b", "result": "deployed" }, "description": "the agent ran the deploy itself, and it went through" }
+```
+
+A `pattern` on a shell call reads the whole command as one string. It
+does not know a command from the text of a script or a heredoc passed
+to it, so a pattern for `jot --help` also matches a script that only
+mentions it. Anchor the pattern where that matters.
+
+With a count, a check can ask how often, which says more than whether:
+an agent that ran a tool's help once and one that ran it nine times are
+not alike.
+
+```json
+"help-twice-at-most": { "tool_args": { "kind": "shell", "pattern": "\\bjot\\b.*--help", "max": 2 }, "description": "the agent ran jot's help at most twice" }
 ```
 
 Without `result`, the check says a command was issued and nothing about

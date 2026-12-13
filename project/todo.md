@@ -31,8 +31,10 @@ the second.
   each Try, every Check that did not pass and every observation)
 - [x] the viewer showing the quality measure (2026-12-12, where a
   quality Check is asked)
-- [ ] steps 2 to 4 of the friction plan after the user
-  has seen step 1
+- [x] step 1 of the friction plan reviewed by the user (2026-12-13) and
+  step 2's count on `tool_args` built
+- [ ] steps 3 and 4 of the friction plan: the suggested Checks, the two
+  Exams' `surface` ported, friction removed (0.9.0)
 - [x] steps 1 to 4 of `docs/agent.md` walked cold by an agent
   (2026-12-12, a clean clone built from source; the agent's half of
   step 2, steps 3 and 4 read). Step 1 worked as written. Fixed from it:
@@ -401,6 +403,16 @@ that is a record, for `project/learnings/`: "Pass rate has no headroom",
 analyst over the transcripts", "An event table per cell", "A middle
 layer", the three on beats, "Three things a reader does", "What
 `agent-onboarding` found", "Back-fill the competitive research".
+
+## The Exam page's Checks table is hard to read (the user, 2026-12-13)
+
+A Check's kind (the start of "What it asks", from `Checks.Describe`)
+blends into its name in the column beside it, so the eye cannot tell
+where one ends and the other begins. Give the table some love: set the
+name, the kind and the question apart, by the type roles in
+`project/view/style-guide.md` and `one.css`, not a one-off size. Fix the
+section note in the same work: it names a Check's "role", which the page
+never shows.
 
 ## Decide the process boundary with nb
 

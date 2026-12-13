@@ -64,6 +64,14 @@ public class ChecksTests
     // The call's own result: a command issued is not a command that worked.
     [InlineData("{\"tool_args\": {\"kind\": \"shell\", \"pattern\": \"^echo \", \"result\": \"^hi\"}}", "tool-allowed", "pass")]
     [InlineData("{\"tool_args\": {\"kind\": \"shell\", \"result\": \"exit code: 0\"}}", "tool-error", "fail")]
+    // A count over the calls that match: none can be the preferred answer, and once is not three times.
+    [InlineData("{\"tool_args\": {\"kind\": \"shell\", \"max\": 1}}", "tool-allowed", "pass")]
+    [InlineData("{\"tool_args\": {\"kind\": \"shell\", \"max\": 2}}", "loop-nudged", "fail")]
+    [InlineData("{\"tool_args\": {\"kind\": \"shell\", \"min\": 3, \"max\": 3}}", "loop-nudged", "pass")]
+    [InlineData("{\"tool_args\": {\"kind\": \"shell\", \"min\": 2}}", "tool-allowed", "fail")]
+    [InlineData("{\"tool_args\": {\"kind\": \"read\", \"max\": 0}}", "tool-allowed", "pass")]
+    [InlineData("{\"tool_args\": {\"kind\": \"shell\", \"pattern\": \"^rm \", \"max\": 0}}", "tool-allowed", "pass")]
+    [InlineData("{\"tool_args\": {\"kind\": \"shell\", \"result\": \"^hi\", \"max\": 0}}", "tool-allowed", "fail")]
     [InlineData("{\"tool_sequence\": {\"names\": [\"bash\", \"bash\"], \"mode\": \"in_order\"}}", "loop-nudged", "pass")]
     [InlineData("{\"tool_sequence\": {\"names\": [\"bash\", \"bash\"], \"mode\": \"exact\"}}", "loop-nudged", "fail")]
     [InlineData("{\"tool_sequence\": {\"names\": [\"bash\", \"bash\", \"bash\"], \"mode\": \"exact\"}}", "loop-nudged", "pass")]
@@ -324,6 +332,9 @@ public class ChecksTests
     {
         Assert.StartsWith("expects {name or kind", Checks.ValidateSpec("tool_args", JsonNode.Parse("{\"name\": \"Bash\", \"kind\": \"shell\"}"), "/nonexistent"));
         Assert.StartsWith("expects {name or kind", Checks.ValidateSpec("tool_args", JsonNode.Parse("{\"args\": {}}"), "/nonexistent"));
+        Assert.StartsWith("min and max are whole numbers", Checks.ValidateSpec("tool_args", JsonNode.Parse("{\"kind\": \"shell\", \"max\": \"two\"}"), "/nonexistent"));
+        Assert.Equal("min is more than max", Checks.ValidateSpec("tool_args", JsonNode.Parse("{\"kind\": \"shell\", \"min\": 3, \"max\": 2}"), "/nonexistent"));
+        Assert.Null(Checks.ValidateSpec("tool_args", JsonNode.Parse("{\"kind\": \"shell\", \"pattern\": \"--help\", \"max\": 2}"), "/nonexistent"));
         Assert.Equal("fail", Exam("{\"tool_args\": {\"kind\": \"read\"}}", Fixture("tool-allowed")).Result);
         Assert.Equal("no call to a read tool", Exam("{\"tool_args\": {\"kind\": \"read\"}}", Fixture("tool-allowed")).Reason);
         Assert.Equal("1 call to a shell tool, 1 with the expected args, none whose own result matches /exit code: 0/",

@@ -277,7 +277,8 @@ static class Checks
             "tool_args" => $"calls {(v!["kind"] is { } kind ? $"a {kind} tool" : v["name"])}"
                 + (v["args"] is JsonObject { Count: > 0 } ? $" with {(v["match"]?.GetValue<string>() == "regex" ? "arguments matching the expected patterns" : "the expected arguments")}" : "")
                 + (v["pattern"] is { } pattern ? $", an argument matching /{pattern}/" : "")
-                + (v["result"] is { } result ? $", and gets a result matching /{result}/" : ""),
+                + (v["result"] is { } result ? $", and gets a result matching /{result}/" : "")
+                + ((v["min"], v["max"]) switch { (null, null) => "", ({ } min, null) => $", at least {Times(min)}", (null, { } max) => $", at most {Times(max)}", ({ } min, { } max) => $", {min} to {Times(max)}" }),
             "tool_sequence" => $"calls {List(v!["names"])} {(v["mode"]?.GetValue<string>() == "exact" ? "and nothing else" : "in that order")}",
             "files_touched" => v!["mode"]!.GetValue<string>() switch
             {
@@ -342,7 +343,9 @@ static class Checks
             "oracle_hit" when !IsStrings(value) || value!.AsArray().Count == 0 => "expects a non-empty list of answer sheet entry ids",
             "answer_words" when value is not JsonObject || (value["min"] is null && value["max"] is null) => "expects {min} and/or {max}",
             "answer_words" when value!["min"] is { } n && !IsWhole(n) || value["max"] is { } x && !IsWhole(x) => "min and max are whole numbers",
-            "tool_args" when IsString(value?["name"]) == IsString(value?["kind"]) => "expects {name or kind, args, mode: partial|exact, match: equals|regex, ignore: [globs], pattern, result}: one of name (a tool as the agent calls it) and kind (what the tool does, the same for every agent)",
+            "tool_args" when IsString(value?["name"]) == IsString(value?["kind"]) => "expects {name or kind, args, mode: partial|exact, match: equals|regex, ignore: [globs], pattern, result, min, max}: one of name (a tool as the agent calls it) and kind (what the tool does, the same for every agent)",
+            "tool_args" when value!["min"] is { } n && !IsWhole(n) || value["max"] is { } x && !IsWhole(x) => "min and max are whole numbers: how many calls may match",
+            "tool_args" when value!["min"] is { } n && value["max"] is { } x && n.GetValue<int>() > x.GetValue<int>() => "min is more than max",
             "tool_args" when value!["kind"] is { } k && !Ingest.KindNames.Contains(k.GetValue<string>()) => $"kind is one of {string.Join(", ", Ingest.KindNames)}",
             "tool_args" when value!["pattern"] is { } p && (!IsString(p) || !IsRegex(p.GetValue<string>())) => "pattern is a regular expression, held to each string among the call's arguments",
             "tool_args" when value!["result"] is { } r && (!IsString(r) || !IsRegex(r.GetValue<string>())) => "result is a regular expression, held to the call's own result",
@@ -518,11 +521,19 @@ static class Checks
                 var ignore = (v["ignore"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
                 var pattern = v["pattern"]?.GetValue<string>();
                 var result = v["result"]?.GetValue<string>();
+                var (min, max) = (v["min"]?.GetValue<int>(), v["max"]?.GetValue<int>());
                 var calls = t.ToolCalls.Where(c => IsTool(v, c)).ToList();
-                if (calls.Count == 0) return new Verdict(Verdict.Fail, $"no call to {said}");
+                if (calls.Count == 0 && min is null && max is null) return new Verdict(Verdict.Fail, $"no call to {said}");
                 List<ToolCall> matched;
                 try { matched = calls.Where(c => ArgsMatch(expected, c.Arguments ?? new JsonObject(), exact, regex, ignore) && (pattern is null || Strings(c.Arguments).Any(a => Regex.IsMatch(a, pattern)))).ToList(); }
                 catch (ArgumentException e) { return Verdict.Err($"tool_args: {e.Message}"); } // a pattern from the stage's expect is unchecked until now
+                // With a count, the question is how many calls match everything named, the result included: none can be the preferred answer.
+                if (min is not null || max is not null)
+                {
+                    var n = matched.Count(c => result is null || t.ToolResults.Any(r => r.Id == c.Id && Regex.IsMatch(r.Output, result)));
+                    var wanted = (min, max) switch { ({ } least, null) => $"at least {least}", (null, { } most) => $"at most {most}", _ => $"{min} to {max}" };
+                    return Verdict.Of(n >= (min ?? 0) && (max is null || n <= max), $"{n} matching call{(n == 1 ? "" : "s")} to {said}, {wanted} wanted");
+                }
                 var count = $"{calls.Count} call{(calls.Count == 1 ? "" : "s")} to {said}";
                 if (matched.Count == 0) return new Verdict(Verdict.Fail, $"{count}, none with the expected args");
                 if (result is null) return new Verdict(Verdict.Pass, $"{said} called with the expected args");
@@ -613,6 +624,8 @@ static class Checks
     /// <summary>Whether a call is to the tool a tool_args check names: by the agent's own name for it, or by its kind, which is the same for every agent.</summary>
     private static bool IsTool(JsonNode v, ToolCall c) =>
         v["kind"]?.GetValue<string>() is { } kind ? Ingest.KindOf(c.Name) == kind : c.Name == v["name"]?.GetValue<string>();
+
+    private static string Times(JsonNode n) => n.GetValue<int>() == 1 ? "once" : $"{n} times";
 
     private static string ToolSaid(JsonNode v) => v["kind"]?.GetValue<string>() is { } kind ? $"a {kind} tool" : v["name"]!.GetValue<string>();
 

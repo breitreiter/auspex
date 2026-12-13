@@ -713,7 +713,9 @@ The directories are for reading, not for namespaces: everything is
   one kind whichever agent has it (`ChecksTests.AToolName_IsOneKind_WhicheverAgentHasIt`); a new tool in `Kinds` that
   clashes fails there. `pattern` is held to every string among a call's arguments, since agents name arguments
   differently; `result` to the result with the call's own id. Only `tool_args` takes a kind: `tools_used`,
-  `tools_used_any` and `tool_sequence` still name tools.
+  `tools_used_any` and `tool_sequence` still name tools. `min` and `max` (2026-12-13, step 2 of
+  `project/plans/friction-to-checks.md`) make it a count of the calls that match everything named, passing with none
+  when `max` allows; without them it is evaluated as before, so no verdict of a Check already written moves.
 - **A judge's evidence is verified, its reasoning discarded.** A quote of a `diff` part is also held to each side of
   the diff with its markers cut (`Judge.Side`, 2026-12-11), apart, so none joins old code to new; the viewer's
   `Quote.Find` does not know that form, so such a quote is not marked on the page. Every quote
@@ -968,8 +970,8 @@ The directories are for reading, not for namespaces: everything is
   named in `Layout`, left out by `HarborCompile.ExamDefinition` (so neither outdates a verdict) and by
   `Uncommitted.Files`, and deleted from the copy of the exam compiled into a task's `tests/` (as a Prediction's JSON is, 2026-12-10), since one may say what is
   planted; the exam's hash and `Parts` read a named list of files and never saw them. Anything new that walks an exam's
-  directory leaves the two out likewise. No page says an agent's words as Auspex's, nor puts Auspex's words in an agent's: the viewer shows who wrote it
-  and when beside the heading, then the Markdown, and nothing else (the user, 2026-12-13). What moved is read from the
+  directory leaves the two out likewise. No page says an agent's words as Auspex's, nor puts Auspex's words in an agent's: the viewer shows, beside the heading, that it
+  is a summary of the findings in its writer's words and who wrote it and when, then the Markdown, and nothing else (the user, 2026-12-13). What moved is read from the
   stamp's pins (`Analysis.Moved`), never declared by the writer, and is for the writer only: `auspex analysis` and
   `list` say it, the viewer never does. A citation is a viewer
   address and nothing else, so a new kind of thing to cite is first a page with an address. `publish` carries both

@@ -2,7 +2,7 @@
 type: plan
 title: Friction to Checks — the second measure becomes the quality role, and the rules become suggested Checks
 created: 2026-12-12
-status: agreed in outline with the user, 2026-12-12. Step 1 built the same day (session auspex-3c); steps 2 to 4 not started
+status: agreed in outline with the user, 2026-12-12. Step 1 built the same day and reviewed by the user on 2026-12-13; step 2's count built 2026-12-13 (session auspex-3c); steps 3 and 4 not started
 ---
 
 # Friction to Checks
@@ -120,6 +120,17 @@ quality Check, `current-endpoint`) is the only shipped Exam with any.
 
 Any change to what `tool_args` accepts is additive, so no standard
 moves for a Check already written.
+
+**Built, 2026-12-13.** `min` and `max` on `tool_args`: with either, the
+Check counts the calls that match everything named (the `result`
+included) and passes with none when `max` allows it. A Check without
+them is evaluated as before, reason strings included. The known loss on
+shell words is said in `docs/configuration.md`. `fell-back` is not
+built and waits on step 3, as recommended above. After the review of
+step 1 (the user, 2026-12-13): where correctness cannot tell two
+Configurations apart, the comparison's sentence also names the costs
+that lean and are not confirmed; the sentence is for agents (`compare`,
+`summary.md`) and is not on any page of the viewer.
 
 ### 3. The suggested Checks
 
