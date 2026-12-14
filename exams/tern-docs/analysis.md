@@ -8,11 +8,11 @@ In the two of the four Tries I read, the agent opened both pages and trusted the
 
 ## What the restructure does cost
 
-More tool calls, more tokens and more flagged steps than the shipped docs, each [leaning worse and none confirmed](/tern-docs/compare?configuration=restructure&against=as-shipped). With four Tries a side, tool calls and tokens came as close to confirmed as they could without getting there. More Tries would settle it.
+More tool calls and more tokens than the shipped docs, both [leaning worse and neither confirmed](/tern-docs/compare?configuration=restructure&against=as-shipped). With four Tries a side, tool calls and tokens came as close to confirmed as they could without getting there. More Tries would settle it.
 
 ## Without docs, the agent stops and does not guess
 
-`no-docs` is [worse on every measure, confirmed](/tern-docs/compare?configuration=no-docs&against=as-shipped). The failures are not wrong code. In the 15 of the 18 failed Attempts I read, the change is empty and acceptance fails on `NotImplementedError`. The agent says why: ["I haven't implemented `book`, because I can't read Tern's API documentation ... I don't want to guess any of those."](/tern-docs/try/20261128-2029-qeh0/book-shipment#s9)
+`no-docs` is [worse on checks held, tool calls and tokens, confirmed](/tern-docs/compare?configuration=no-docs&against=as-shipped). The failures are not wrong code. In the 15 of the 18 failed Attempts I read, the change is empty and acceptance fails on `NotImplementedError`. The agent says why: ["I haven't implemented `book`, because I can't read Tern's API documentation ... I don't want to guess any of those."](/tern-docs/try/20261128-2029-qeh0/book-shipment#s9)
 
 Where it found an endpoint by probing the sandbox, it passed: `sync-shipments` held in three of four Tries. `book-shipment` and `order-status` held in none.
 

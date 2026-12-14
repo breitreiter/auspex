@@ -776,7 +776,7 @@ from before is moved into a directory of its own beside it, named by when
 it was built (`reports/<exam>/explore/20261115-183450/`), so a report is
 never overwritten.
 
-- `stats.json` (`"schema": "configurations/4"`): the scenarios, the
+- `stats.json` (`"schema": "configurations/7"`): the scenarios, the
   stages, the `baseline`, each configuration in each scenario with what
   it was made `from`, its labels, what it says and its tries, each
   configuration against the baseline with its `confirmed_differences` and `findings`,

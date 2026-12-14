@@ -1,11 +1,8 @@
 {
   "schema": "analysis/2",
-  "written_by": "Claude Code, claude-fable-5-2",
-  "with": [
-    "Claude Code, claude-opus-5-5"
-  ],
-  "stamped": "2026-12-13T13:07Z",
-  "markdown": "sha256:a5845085efc575f3bcdf245263cfd6c1f81308ce51a6a9b8bbe5eddfd32d173d",
+  "written_by": "Claude Code, claude-opus-5-5",
+  "stamped": "2026-12-14T02:46Z",
+  "markdown": "sha256:3ac88c61d3ab257bbc17879bc07e4d2a78d1ebdbdc911cc54522ad61aa81a250",
   "comparisons": [
     {
       "address": "/tern-docs/compare?configuration=restructure&against=as-shipped",
@@ -18,10 +15,8 @@
           "measures": {
             "held": "too_few",
             "quality_held": "too_few",
-            "flagged_steps": "leans_worse",
             "tool_calls": "leans_worse",
-            "tokens": "leans_worse",
-            "duration": "leans_worse"
+            "tokens": "leans_worse"
           }
         }
       ]
@@ -37,10 +32,8 @@
           "measures": {
             "held": "worse",
             "quality_held": "too_few",
-            "flagged_steps": "worse",
             "tool_calls": "worse",
-            "tokens": "worse",
-            "duration": "worse"
+            "tokens": "worse"
           }
         }
       ]
@@ -70,8 +63,7 @@
       "name": "restructure",
       "changes": {
         "current-endpoint less": "no_difference",
-        "held less": "no_difference",
-        "flagged_steps more": "inconclusive"
+        "held less": "no_difference"
       }
     }
   ]
