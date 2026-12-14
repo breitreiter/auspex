@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace Auspex;
 
@@ -43,19 +44,43 @@ record Spread(double Min, double Median, double Max);
 /// A lean describes the tries on file and decides nothing: a prediction's outcome goes by confirmed alone.
 /// Direction is no_difference when the pairings balance exactly: none was seen, which never says the two sides are the same (it was "same" until answer/4).
 /// </summary>
-record Measure(string Direction, int Higher, int Lower, int Tied, int Pairings, double P, bool Confirmed, double? Median = null, double? OtherMedian = null, double? Change = null)
+/// A measure of one Scenario among several (<see cref="Among"/>) only describes: its p, its confirmed and its assessment are in no file and on no page (rule 2 of plans/reading-across-scenarios.md).
+record Measure(string Direction, int Higher, int Lower, int Tied, int Pairings, [property: JsonIgnore] double P, [property: JsonIgnore] bool Confirmed, double? Median = null, double? OtherMedian = null, double? Change = null)
 {
+    /// <summary>One Scenario's measure in a comparison of several: it says which side was ahead and in how many pairings, and nothing it could confirm. Kept in memory so that a comparison can say it reverses.</summary>
+    [JsonIgnore] public bool Among { get; init; }
+
+    /// <summary>The p and confirmed as the files and pages have them: absent on a measure among several Scenarios.</summary>
+    [JsonPropertyName("p")] public double? PSaid => Among ? null : P;
+    [JsonPropertyName("confirmed")] public bool? ConfirmedSaid => Among ? null : Confirmed;
+
+    /// <summary>The same measure as one Scenario among several: it describes, and confirms nothing.</summary>
+    public Measure Describing() => this with { Among = true };
+
     /// <summary>The smallest p these same values could have given, however they fell between the two sides (Tries.MinP). In no file: what is said from it is.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public double Floor { get; init; } = 1;
 
-    public const string Unclear = "unclear", TooFew = "too_few", NoDifference = "no_difference";
+    /// <summary>The same for these counts of tries with no two values alike: whether the count alone could confirm anything. In no file.</summary>
+    [JsonIgnore] public double CountsFloor { get; init; } = 1;
+
+    /// <summary>
+    /// Why an assessment is too_few: "tries" where no outcome of so few tries could be confirmed (more tries are the answer),
+    /// "alike" where the counts could have and the tries tied too often (a check that tells them apart is). Null otherwise.
+    /// </summary>
+    public string? TooFewBecause => Assessment == TooFew ? CountsFloor >= Tries.Alpha ? FewTries : Alike : null;
+
+    public const string Unclear = "unclear", TooFew = "too_few", NoDifference = "no_difference", FewTries = "tries", Alike = "alike";
     /// <summary>How far ahead one side must be, as a share of all pairings, to lean: half, a common convention for a large effect. Auspex's own choice.</summary>
     public const double Lean = 0.5;
 
     /// <summary>On a measure read across Scenarios, how the Scenarios compared point, each read alone; null on a measure of one. Describes, as the tally does: the p is the measure's.</summary>
     public Pointing? Pointing { get; init; }
 
-    public string Assessment => Confirmed ? Direction
+    /// <summary>On a measure read across Scenarios, each Scenario's typical try on each side as lowest, median and highest; null on a measure of one, which has Median and OtherMedian.</summary>
+    public Spread? Medians { get; init; }
+    public Spread? OtherMedians { get; init; }
+
+    public string? Assessment => Among ? null : Confirmed ? Direction
         : Direction != NoDifference && Pairings > 0 && Math.Abs(Higher - Lower) >= Lean * Pairings ? $"leans_{Direction}"
         : Floor >= Tries.Alpha ? TooFew : Unclear;
 }
@@ -194,7 +219,7 @@ static class Tries
         var direction = higher == lower ? Measure.NoDifference : (higher > lower) == higherIsBetter ? "better" : "worse";
         var (median, other) = (SpreadOf(mine)?.Median, SpreadOf(theirs)?.Median);
         return new Measure(direction, higher, lower, mine.Count * theirs.Count - higher - lower, mine.Count * theirs.Count, Math.Round(p, 4), direction != Measure.NoDifference && p < Alpha,
-            median, other, median is { } m && other is { } o && o != 0 ? Math.Round((m - o) / o, 4) : null) { Floor = MinP(mine, theirs) };
+            median, other, median is { } m && other is { } o && o != 0 ? Math.Round((m - o) / o, 4) : null) { Floor = MinP(mine, theirs), CountsFloor = MinP(mine.Count, theirs.Count) };
     }
 
     /// <summary>
@@ -266,7 +291,7 @@ static class Tries
     /// <summary>A count every counted try gives, as a spread; null when a try lacks it, since a median over some of the tries is not the tries'.</summary>
     static Spread? Whole(List<TryRow> counted, Func<TryRow, double?> of) => counted.Count > 0 && counted.All(t => of(t) is not null) ? SpreadOf(counted.Select(t => of(t)!.Value)) : null;
 
-    static Spread? SpreadOf(IEnumerable<double> values)
+    internal static Spread? SpreadOf(IEnumerable<double> values)
     {
         var v = values.Order().ToArray();
         return v.Length == 0 ? null : new Spread(v[0], v.Length % 2 == 1 ? v[v.Length / 2] : (v[v.Length / 2 - 1] + v[v.Length / 2]) / 2, v[^1]);

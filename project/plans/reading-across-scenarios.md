@@ -279,8 +279,28 @@ change is to how Tries on file are read.
    assessment; `by_check` as counts in each Scenario and over them;
    `findings` and `confirmed_differences` of the four; time out of both; the methods
    text; `summary.md`. The viewer compiles against these records, so
-   this step and the next land together.
-5. **The viewer, to the artifact.**
+   this step and the next land together. Built 2026-12-13 with step 5:
+   `Measure.Among` (a cell among several, marked after the verdict has
+   read each cell's own test for `reverses`; `p`, `confirmed` and
+   `assessment` absent from the files); `CheckCompared` as counts with
+   `more_often`, `less_often`, `as_often`, per cell and over the
+   Scenarios (`by_check` at the top, with `CountPointing`); `by_stage`
+   untested; `findings` and `confirmed_differences` of the four, read
+   as one, which puts a cost confirmed only across Scenarios in the
+   sentence; `Duration` out of the comparison, its pins and the
+   viewer's tables. Added for the pages, so the viewer computes
+   nothing: `passed` (`PassedTries`), each Scenario's typical Try read
+   across (`medians`, `other_medians`) and `too_few_because` (`tries`
+   or `alike`, To settle 8), from `CountsFloor`. Picking one Scenario
+   on the Exam's page shows it as a cell among several, with no
+   `confirmed` (the user, 2026-12-13): only `compare --scenario` and a
+   Prediction that names one are a Scenario's own test.
+5. **The viewer, to the artifact.** Built 2026-12-13 with step 4: the
+   comparison page as Results, Scenarios and Checks in five columns,
+   the Checks picker (`checks=`), the confirmed marker; the Exam's page
+   over every Scenario as its picker's first choice, in the short
+   words. Not yet: a caution as a fact in the header in place of the
+   paragraph under it (rule 5, "No sentences on the page").
 6. **Rule 4's label** on a Prediction's outcome, and a Prediction
    across Scenarios if settled so.
 7. **Words and versions:** this is 0.10.0, with `answer/6` and

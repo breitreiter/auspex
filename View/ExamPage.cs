@@ -14,25 +14,24 @@ namespace Auspex.View;
 static class ExamPage
 {
     /// <summary>A measure of a try as a column: its name, the try's number, how the number is written, what a comparison's cell holds for it, and what the number is out of, where it is a count of something.</summary>
-    internal sealed record Column(string Name, Func<P.TryRow, double?> Of, Func<double, string> Said, Func<P.CellAnswer, P.Measure?> In, Func<P.TryRow, int>? OutOf = null);
+    internal sealed record Column(string Name, Func<P.TryRow, double?> Of, Func<double, string> Said, Func<P.CellAnswer, P.Measure?> In, Func<P.TryRow, int>? OutOf = null, bool Cost = false);
 
     internal static readonly Column[] Columns =
     [
         new("Checks held", t => t.Held, Count, c => c.Held, t => t.Of),
-        new("Tool calls", t => t.ToolCalls, Count, c => c.ToolCalls),
-        new("Tokens read", t => t.TokensIn, Tokens, c => c.Tokens),
-        new("Time", t => t.DurationMs, Time, c => c.Duration),
+        new("Tool calls", t => t.ToolCalls, Count, c => c.ToolCalls, Cost: true),
+        new("Tokens read", t => t.TokensIn, Tokens, c => c.Tokens, Cost: true),
     ];
 
     /// <summary>Quality checks held: what the author prefers and does not require, beside correctness and never joined with it. A column only where some configuration is asked a quality check.</summary>
     internal static readonly Column Quality = new("Quality checks held", t => t.QualityHeld, Count, c => c.Quality, t => t.QualityAsked ?? 0);
 
-    /// <summary>The measures a table of these configurations shows: the five, with quality after checks held where any of them is asked a quality check.</summary>
+    /// <summary>The measures a table of these configurations shows: checks held, tool calls and tokens, with quality after checks held where any of them is asked a quality check. Time is not compared (the user, 2026-12-13).</summary>
     internal static Column[] ColumnsFor(IEnumerable<P.ConfigurationRow> rows) =>
         rows.Any(r => r.Tries is { QualityChecks: > 0 }) ? [Columns[0], Quality, .. Columns[1..]] : Columns;
 
     /// <summary>The wrapper of a table of measures: as wide as its columns need, and telling the grid how many there are.</summary>
-    internal static string Wide(Column[] columns) => columns.Length == Columns.Length ? "<div style=\"min-width:880px\">" : $"<div style=\"min-width:900px;--measures:{columns.Length};--measure-gap:8px;--name-min:170px;--name-fr:1fr\">";
+    internal static string Wide(Column[] columns, int more = 0) => $"<div style=\"min-width:{(columns.Length + more > 3 ? 900 : 760)}px;--measures:{columns.Length + more};--measure-gap:{(columns.Length + more > 3 ? 8 : 22)}px\">";
 
     internal static readonly string[] RoleOrder = [P.Roles.Correctness, P.Roles.Integrity, P.Roles.Quality, P.Roles.Observation];
 
@@ -115,20 +114,22 @@ static class ExamPage
 
     static void Configurations(StringBuilder page, string root, Exam e, P.Exam exam, P.ConfigurationsFile stats, List<P.ConfigurationRow> every, string? asked)
     {
-        // One scenario at a time: a configuration's tries in two scenarios went through different stages, so no row holds both.
-        var scenario = stats.Scenarios.Count == 0 ? null : stats.Scenarios.FirstOrDefault(s => s.Id == asked)?.Id ?? stats.Scenarios[0].Id;
+        // Every scenario read as one, the first choice where there are several (rule 5 of plans/reading-across-scenarios.md); or one scenario at a time, the detail.
+        var scenario = stats.Scenarios.Count == 0 ? null : stats.Scenarios.FirstOrDefault(s => s.Id == asked)?.Id ?? (stats.Scenarios.Count == 1 ? stats.Scenarios[0].Id : null);
+        var everyScenario = stats.Scenarios.Count > 1 && scenario is null;
         // The baseline first, since every other row is measured against it; then the rows with tries, then the ones not run yet.
-        var named = every.Where(c => P.Scenarios.Split(c.Key).Scenario == scenario).OrderBy(c => c.Name == stats.Baseline ? 0 : c.Tries?.Rows.Any(t => t.Invalid is null) == true ? 1 : 2).ToList();
+        var named = every.Where(c => everyScenario ? P.Scenarios.Split(c.Key).Scenario == stats.Scenarios[0].Id : P.Scenarios.Split(c.Key).Scenario == scenario).OrderBy(c => c.Name == stats.Baseline ? 0 : c.Tries?.Rows.Any(t => t.Invalid is null) == true ? 1 : 2).ToList();
         var shown = named.Where(c => c.Retired is null).ToList();
         Section(page, "Configurations", "The variations you're trying to test. This can include things you control (docs, tools) and things you don't (model, harness).", id: "configurations");
         var columns = ColumnsFor(stats.Configurations);
-        page.Append(Wide(columns));
+        page.Append(Wide(columns, everyScenario ? 1 : 0));
 
         // One bar: find by name, pick the scenario, narrow by label, and compare the two ticked (page.js). Compare is never disabled: pressed with fewer than two ticked, it says to tick two.
         page.Append("<div class=\"bar\" id=\"bar\" role=\"toolbar\" aria-label=\"Find and compare configurations\">")
             .Append("<wa-input id=\"find\" class=\"bar-input\" size=\"small\" type=\"search\" placeholder=\"Search configurations\" aria-label=\"Search configurations\" with-clear></wa-input>");
-        if (scenario is not null)
-            page.Append($"<wa-dropdown id=\"scenario\"><wa-button slot=\"trigger\" size=\"small\" appearance=\"outlined\" with-caret><span class=\"dim regular\">Scenario</span> {E(scenario)}</wa-button>")
+        if (stats.Scenarios.Count > 1)
+            page.Append($"<wa-dropdown id=\"scenario\"><wa-button slot=\"trigger\" size=\"small\" appearance=\"outlined\" with-caret><span class=\"dim regular\">Scenario</span> {E(scenario ?? $"All {stats.Scenarios.Count} scenarios")}</wa-button>")
+                .Append($"<wa-dropdown-item value=\"all\" href=\"{U($"/{e.Id}")}#configurations\">All {stats.Scenarios.Count} scenarios</wa-dropdown-item>")
                 .Append(string.Concat(stats.Scenarios.Select(s => $"<wa-dropdown-item value=\"{E(s.Id)}\" href=\"{AnswerPages.Q($"/{e.Id}", ("scenario", s.Id))}#configurations\">{E(s.Id)}</wa-dropdown-item>")))
                 .Append("</wa-dropdown>");
         // Labels find configurations: each key with its values and how many carry each, so a mistyped one shows.
@@ -139,9 +140,14 @@ static class ExamPage
         page.Append($"<span class=\"bar-end\"><span id=\"compare-hint\" class=\"small dim\" aria-live=\"polite\" data-count=\"{shown.Count}\">{shown.Count} {(shown.Count == 1 ? "configuration" : "configurations")}, none selected</span>")
             .Append($"<wa-button id=\"compare\" size=\"small\" appearance=\"outlined\" data-to=\"{U($"/{e.Id}/compare")}\">Compare</wa-button></span></div>");
 
-        page.Append("<div class=\"row row-head ra\"><span>Configuration</span>").Append(string.Concat(columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
+        page.Append("<div class=\"row row-head ra\"><span>Configuration</span>").Append(everyScenario ? "<span>Tries that passed</span>" : "").Append(string.Concat(columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
         foreach (var (c, i) in shown.Select((c, i) => (c, i)))
         {
+            if (everyScenario)
+            {
+                AcrossRow(page, root, e, exam, stats, c, columns, i == 0);
+                continue;
+            }
             var counted = c.Tries?.Rows.Where(t => t.Invalid is null).ToList() ?? [];
             var from = FromOf(stats, c);
             var isBaseline = c.Name == stats.Baseline;
@@ -160,7 +166,7 @@ static class ExamPage
                 .Append($"<a class=\"name\" href=\"{ConfigurationAt(e.Id, c.Key)}\" title=\"{E(c.Says)}\">{Breakable(c.Name)}</a></span>")
                 .Append(string.Concat(columns.Select(column => Strip(column, counted, from)))).Append("</div>")
                 .Append($"<div class=\"sub ra\"><span class=\"runs small dim num\">{runs}</span>")
-                .Append(string.Concat(columns.Select(column => Met(column, counted, isBaseline ? "baseline" : cell is not null && column.In(cell) is { } m ? Assessed(m, c.Name, against) : ""))))
+                .Append(string.Concat(columns.Select(column => Met(column, counted, isBaseline ? "baseline" : cell is not null && column.In(cell) is { } m ? Assessed(m, c.Name, against, column.Cost) : ""))))
                 .Append("</div></div>");
         }
         // The retired ones are out of the main list and one click away, each with its reason: nothing about them is deleted.
@@ -170,13 +176,48 @@ static class ExamPage
                 .Append("<div class=\"note\" style=\"padding:10px 0 4px\">A retired configuration keeps its tries, its predictions and its comparisons. Auspex makes no new tries of it until it is brought back.</div>");
             foreach (var c in retired)
                 page.Append($"<div style=\"display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:6px 0\"><a class=\"name\" href=\"{ConfigurationAt(e.Id, c.Key)}\">{E(c.Name)}</a>")
-                    .Append($"<span class=\"small dim\">retired {E(c.Retired!.Since)} · {c.Made} {(c.Made == 1 ? "try" : "tries")}{(scenario is null ? "" : $" in {E(scenario)}")}</span><span class=\"soft\">{E(c.Retired.Reason)}</span></div>");
+                    .Append($"<span class=\"small dim\">retired {E(c.Retired!.Since)}{(everyScenario ? "" : $" · {c.Made} {(c.Made == 1 ? "try" : "tries")}{(scenario is null ? "" : $" in {E(scenario)}")}")}</span><span class=\"soft\">{E(c.Retired.Reason)}</span></div>");
             page.Append("</wa-details></div>");
         }
         if (stats.Practice is { } practice)
             page.Append($"<div class=\"row note\" style=\"display:block\"><a id=\"practice\" href=\"{U($"/{e.Id}/practice")}\">{practice.Tries} {(practice.Tries == 1 ? "practice try" : "practice tries")}</a> <span class=\"dim\">made to be read. In the bank, and in no number here.</span></div>");
         if (EarlierLink(e) is { Length: > 0 } earlier) page.Append($"<div class=\"row note\" style=\"display:block\">{earlier}</div>");
         page.Append("</div></div></section>");
+    }
+
+    /// <summary>
+    /// One configuration over every scenario, against the baseline: its tries that passed of its tries, then for each measure
+    /// the one reading there is, across the scenarios compared, with how they point. No strip: a strip is one scenario's tries.
+    /// </summary>
+    static void AcrossRow(StringBuilder page, string root, Exam e, P.Exam exam, P.ConfigurationsFile stats, P.ConfigurationRow c, Column[] columns, bool first)
+    {
+        var total = stats.Totals?.FirstOrDefault(t => t.Name == c.Name);
+        var isBaseline = c.Name == stats.Baseline;
+        var (answer, refused) = AgainstOf(stats, c) is null || total is not { Tries: > 0 } ? (null, null) : Measured.Compare(root, exam, key => key == "configuration" ? c.Name : null, now: true);
+        var one = answer?.ReadAsOne is null ? answer?.Cells.FirstOrDefault(k => k.State == "compared") : null;
+        var runs = string.Join(" · ", new[] { total is not { Tries: > 0 } ? "not run yet" : $"{total.Tries} {(total.Tries == 1 ? "try" : "tries")}", total is { Stale: > 0 } ? $"<a href=\"{AnswerPages.Q($"/{e.Id}/stale", ("configuration", c.Name))}\">{total.Stale} stale</a>" : null, isBaseline ? "baseline" : null, refused is null ? null : $"<span title=\"{E(refused)}\">not compared</span>" }.Where(x => x is not null));
+        string Cell(Column column)
+        {
+            if (isBaseline) return "<span class=\"dim\">baseline</span>";
+            var m = answer?.ReadAsOne is { } pooled ? column.Name switch { "Checks held" => pooled.Held, "Tool calls" => pooled.ToolCalls, "Tokens read" => pooled.Tokens, _ => pooled.Quality } : one is null ? null : column.In(one);
+            if (m is null) return "<span class=\"dim\">–</span>";
+            var points = m.Pointing is { } p ? Across(m, p, column.Cost) : "";
+            return $"<span style=\"display:flex;flex-direction:column;gap:2px\"><span>{Assessed(m, c.Name, stats.Baseline!, column.Cost)}</span><span class=\"small dim\">{points}</span></span>";
+        }
+        page.Append($"<div class=\"row cfg{(first ? " first" : "")}\" data-name=\"{E(c.Name)}\" data-labels=\"{E(System.Text.Json.JsonSerializer.Serialize(c.Labels.SelectMany(l => l.Value.Select(v => $"{l.Key}={v}"))))}\">")
+            .Append($"<div class=\"sub ra\" style=\"align-items:start\"><span class=\"pick\" style=\"flex-direction:column;align-items:flex-start\"><span><wa-checkbox size=\"small\" {(total is { Tries: > 0 } ? $"data-pick=\"{E(c.Name)}\"{(AgainstOf(stats, c) is { } parent ? $" data-from=\"{E(parent)}\"" : "")} aria-label=\"Compare {E(c.Name)}\"" : $"disabled aria-label=\"{E(c.Name)} has no tries to compare\"")}></wa-checkbox>")
+            .Append($"<a class=\"name\" href=\"{U($"/{e.Id}/configuration/{c.Name}")}\" title=\"{E(c.Says)}\">{Breakable(c.Name)}</a></span><span class=\"runs small dim num\">{runs}</span></span>")
+            .Append($"<span class=\"num strong\">{(total is { Tries: > 0 } ? $"{total.Passed} of {total.Tries}" : "<span class=\"dim regular\">–</span>")}</span>")
+            .Append(string.Concat(columns.Select(Cell))).Append("</div></div>");
+    }
+
+    /// <summary>How the scenarios point under a word: "in 3 of 3 scenarios" when they all point the way the word says, else "lower in 2, higher in 1".</summary>
+    static string Across(P.Measure m, P.Pointing p, bool cost)
+    {
+        var of = p.Better + p.Worse + p.NoDifference;
+        var says = m.Confirmed || m.Assessment?.StartsWith("leans_") == true;
+        if (says && (m.Direction == "better" ? p.Better : m.Direction == "worse" ? p.Worse : -1) == of) return $"in {of} of {of} scenarios";
+        return ComparePage.Pointed(p, cost ? "fewer" : "higher", cost ? "more" : "lower");
     }
 
     /// <summary>A line to what the bank still holds from before the exam was stages and configurations; empty when there is nothing.</summary>
@@ -261,13 +302,21 @@ static class ExamPage
     }
 
     /// <summary>
-    /// Auspex's one word for a measure (better, leans better, unclear, leans worse, worse), in the outcome's colour only
-    /// when confirmed, with what it rests on one hover away: the pairings, as auspex counted them.
+    /// Auspex's one word for a measure (better, leans better, unclear, leans worse, worse), in the outcome's colour and with
+    /// the marker only when confirmed, with what it rests on one hover away: the pairings, as auspex counted them. The Exam's
+    /// page says the short word (the user, 2026-12-13): "better", "fewer", with no "than", since its row has no pair of values
+    /// on either side; a cost is more or fewer. One scenario's measure among several only describes (rule 2 of
+    /// plans/reading-across-scenarios.md): the bare direction, plain.
     /// </summary>
-    internal static string Assessed(P.Measure m, string mine, string against, bool than = false)
+    internal static string Assessed(P.Measure m, string mine, string against, bool cost = false)
     {
-        var why = m.Confirmed ? "A split this uneven is unlikely to be chance." : m.Assessment == P.Measure.Unclear ? "That is too even to call either way." : m.Assessment == P.Measure.TooFew ? "With this few tries, or tries this much alike, no difference could have been confirmed." : "Most pairs go one way, but with this few tries that could still be chance.";
-        return Tipped(E(Word(m.Assessment) + (than && m.Confirmed ? " than" : "")), $"{Pairs(m, mine, against)} The {mine} try was higher in {m.Higher} of them, lower in {m.Lower}{(m.Tied > 0 ? $" and the same in {m.Tied}" : "")}. {why}", m.Confirmed ? $"d-{m.Direction}" : null);
+        string Way(string direction) => cost ? direction == "better" ? "fewer" : "more" : direction;
+        var counted = $"{Pairs(m, mine, against)} The {mine} try was higher in {m.Higher} of them, lower in {m.Lower}{(m.Tied > 0 ? $" and the same in {m.Tied}" : "")}.";
+        if (m.Assessment is not { } assessment)
+            return Tipped(E(m.Direction == P.Measure.NoDifference ? "no difference" : cost ? Way(m.Direction) : m.Direction == "better" ? "higher" : "lower"), counted);
+        var why = m.Confirmed ? "A split this uneven is unlikely to be chance." : assessment == P.Measure.Unclear ? "That is too even to call either way." : m.TooFewBecause == P.Measure.Alike ? "Too alike for a difference to show." : m.TooFewBecause == P.Measure.FewTries ? "Too few tries for any difference to be confirmed." : "Most pairs go one way, but with this few tries that could still be chance.";
+        var word = m.Confirmed ? Way(m.Direction) : assessment.StartsWith("leans_") ? $"leans {Way(assessment["leans_".Length..])}" : assessment == P.Measure.TooFew && m.TooFewBecause == P.Measure.Alike ? "too alike to tell" : Word(assessment);
+        return Tipped(m.Confirmed ? ComparePage.Marker + E(word) : E(word), $"{counted} {why}", m.Confirmed ? $"confirmed d-{m.Direction}" : null);
     }
 
     internal static void Predictions(StringBuilder page, Exam e, List<P.PredictionReport> predictions, List<P.ConfigurationRow> named, string note, string none)

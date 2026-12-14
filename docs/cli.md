@@ -522,18 +522,33 @@ that is answering a person.
   `leans_better` or `leans_worse` when not confirmed and one side is
   ahead by at least half of all pairings (12 to 4 of 16, or 8 to 0 with
   8 tied); for anything nearer to even, `too_few` when these tries
-  could have confirmed no difference however they fell (too few, or
-  too much alike), and `unclear` when they could have. A lean describes
-  the tries on file and is no finding. A measure's `direction` is
-  `no_difference` when the pairings balance exactly: none was seen,
-  which is not a finding that the two are the same. `confirmed_differences` counts the
-  measures in the answer's cells that are confirmed, of those compared,
-  each check among them. `verdict` reads correctness checks held and
-  nothing else; `findings` is every other measure confirmed (a check,
-  quality checks held, tool calls, tokens, time), each with the scenarios
-  where it was confirmed (`in`) and those compared where it was not
-  (`not_in`), and the sentence ends with them. Each scenario is read
-  apart: nothing is compared along them.
+  could have confirmed no difference however they fell, with
+  `too_few_because` saying why (`tries`: so few that no outcome could be
+  confirmed, and more tries are the answer; `alike`: enough tries that
+  tied too often, and a check that tells them apart is), and `unclear`
+  when they could have. A lean describes the tries on file and is no
+  finding. A measure's `direction` is `no_difference` when the pairings
+  balance exactly: none was seen, which is not a finding that the two
+  are the same. A comparison makes a fixed four tests, each at 0.05:
+  correctness checks held, quality checks held (where any is asked),
+  tool calls and tokens. Time is not compared. Among several scenarios
+  they are the reading across them (`read_as_one`), and a cell's
+  measures only describe: which way, and the pairings, with no `p`,
+  `confirmed` or `assessment`. A comparison held to one scenario is
+  that scenario's test. `confirmed_differences` counts the four that
+  are confirmed, of those made. `verdict` reads correctness checks held
+  and nothing else; `findings` is each of the other three confirmed,
+  and the sentence ends with them. `passed` counts the tries that
+  passed on each side, in a cell and read as one, with in how many
+  scenarios more, fewer or as many passed; a measure read as one gives
+  each scenario's typical try on each side (`medians`, `other_medians`).
+  A check is never tested: `by_check`, in a cell and at the top over
+  the scenarios compared where both sides were asked it, is how often
+  it passed of the times asked on each side, with `direction`
+  `more_often`, `less_often` or `as_often`, which says only which share
+  is larger, and at the top `scenarios`, in how many it went each way;
+  sorted by the gap, the widest first. A claim about one check is a
+  prediction. `by_stage` is each stage's tallies, untested.
   `differs` is
   what the two say differently, read from their definitions ("model:
   claude-sonnet-5-5 against qwen3-coder-next", "DOCS: values/docs/restructure
@@ -778,7 +793,8 @@ engine), `report` says so.
 
 Each try gives the correctness checks it held, of all that
 apply in its configuration (a stage a chained try did not reach holds
-nothing), and what it cost: tool calls, tokens read and time. Where the
+nothing), and what it cost: tool calls and tokens read (how long it
+took is on the try, and is not compared). Where the
 exam lists checks under `grading.quality`, a try gives one more number: the quality checks it held, of
 those asked and answered (`quality_held`, `quality_asked`). It is
 compared like the first, more being better, and makes no verdict:

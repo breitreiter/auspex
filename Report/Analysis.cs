@@ -246,14 +246,14 @@ static class Analysis
 
     // ---- the check ------------------------------------------------------------------------------------------------
 
-    /// <summary>The measures of a comparison a pin keeps, each by its name in the files and its assessment.</summary>
-    static Dictionary<string, string> Assessments(Measure? held, Measure? quality, Measure? toolCalls, Measure? tokens, Measure? duration) =>
-        new (string Name, Measure? Measure)[] { ("held", held), ("quality_held", quality), ("tool_calls", toolCalls), ("tokens", tokens), ("duration", duration) }
-            .Where(m => m.Measure is not null).ToDictionary(m => m.Name, m => m.Measure!.Assessment);
+    /// <summary>The measures of a comparison a pin keeps, each by its name in the files and its assessment; one scenario's among several, which has none, by its direction. A pin written before time was dropped also has duration, which nothing reads now.</summary>
+    static Dictionary<string, string> Assessments(Measure? held, Measure? quality, Measure? toolCalls, Measure? tokens) =>
+        new (string Name, Measure? Measure)[] { ("held", held), ("quality_held", quality), ("tool_calls", toolCalls), ("tokens", tokens) }
+            .Where(m => m.Measure is not null).ToDictionary(m => m.Name, m => m.Measure!.Assessment ?? m.Measure.Direction);
 
     static AnalysisPin PinOf(string address, ComparisonAnswer answer) => new(address, answer.Configuration, answer.Against, answer.Scenario, answer.Verdict,
-        answer.ReadAsOne is { } pooled ? Assessments(pooled.Held, pooled.Quality, pooled.ToolCalls, pooled.Tokens, pooled.Duration) : null,
-        answer.Cells.Select(c => new AnalysisCellPin(c.Scenario, c.State, Assessments(c.Held, c.Quality, c.ToolCalls, c.Tokens, c.Duration))).ToList());
+        answer.ReadAsOne is { } pooled ? Assessments(pooled.Held, pooled.Quality, pooled.ToolCalls, pooled.Tokens) : null,
+        answer.Cells.Select(c => new AnalysisCellPin(c.Scenario, c.State, Assessments(c.Held, c.Quality, c.ToolCalls, c.Tokens))).ToList());
 
     /// <summary>What a try is now, by its id: current, stale, practice, lost; null when the bank reads no such try.</summary>
     static Dictionary<string, string> TryStates(string root, Exam exam)

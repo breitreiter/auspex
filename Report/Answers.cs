@@ -32,25 +32,40 @@ record SideAnswer(string Name, string Says, string Address, List<TryAddress> Tri
 /// counts of tries could have shown at best.
 /// </summary>
 record CellAnswer(string? Scenario, List<string> Stages, string State, SideAnswer Configuration, SideAnswer Against, Measure? Held, bool CouldConfirm, double SmallestP, List<CheckHeld>? Checks = null,
-    Measure? ToolCalls = null, Measure? Tokens = null, Measure? Duration = null,
+    Measure? ToolCalls = null, Measure? Tokens = null,
     List<CheckCompared>? ByCheck = null, List<StageCompared>? ByStage = null, StartDiffers? StartDiffers = null, string? StartNotCompared = null)
 {
     public Measure? Quality { get; init; }
+    /// <summary>How many counted tries on each side passed; null unless compared.</summary>
+    public PassedTries? Passed { get; init; }
 }
 
 /// <summary>
-/// One check in one setting, both sides: how often it held of the times it was asked, and the two compared try against
-/// try on the stages of a try in which it held. Higher is the measure's "better" whatever the check's role: an
-/// observation has no preferred answer, and a reader of one takes the direction and leaves the word.
+/// One check, both sides: how often it held of the times it was asked, in one scenario or summed over the scenarios
+/// compared where both were asked it, and which count is larger as a share of its asked: more_often, less_often or
+/// as_often. It says where a difference in a sum sits and is never a test (rule 3 of plans/reading-across-scenarios.md):
+/// no p, no confirmed, no better or worse. Scenarios, over several, is in how many each way.
 /// </summary>
-record CheckCompared(string Check, string Role, string? About, int Held, int Asked, int OtherHeld, int OtherAsked, Measure Measure);
+record CheckCompared(string Check, string Role, string? About, int Held, int Asked, int OtherHeld, int OtherAsked, string Direction)
+{
+    public const string MoreOften = "more_often", LessOften = "less_often", AsOften = "as_often";
+
+    public CountPointing? Scenarios { get; init; }
+
+    /// <summary>How far apart the two sides' shares are, for sorting; in no file.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public double Gap => Math.Abs((Asked == 0 ? 0 : (double)Held / Asked) - (OtherAsked == 0 ? 0 : (double)OtherHeld / OtherAsked));
+
+    public static CheckCompared Of(string check, string role, string? about, int held, int asked, int otherHeld, int otherAsked) =>
+        new(check, role, about, held, asked, otherHeld, otherAsked, ((long)held * otherAsked).CompareTo((long)otherHeld * asked) switch { > 0 => MoreOften, < 0 => LessOften, _ => AsOften });
+}
+
 
 /// <summary>
-/// One stage in one setting, each side as the configuration's page has it, compared try against try on the share of its
-/// correctness checks a try held. A side is null where the stage does not apply in it (a stage belonging to one value
-/// of a fixture axis, say), and then nothing is compared.
+/// One stage in one scenario, each side as the configuration's page has it. Tallies only: a stage is not tested, since an
+/// author would grow the family of tests by adding one (rule 3 of plans/reading-across-scenarios.md). A side is null
+/// where the stage does not apply in it.
 /// </summary>
-record StageCompared(string Stage, StageTally? Configuration, StageTally? Against, Measure? Measure);
+record StageCompared(string Stage, StageTally? Configuration, StageTally? Against);
 
 /// <summary>One correctness check in one setting: in how many of each side's counted tries it held. Counts only; no test is made of one check.</summary>
 record CheckHeld(string Stage, string Check, string? About, int Held, int Tries, int Against, int AgainstTries);
@@ -68,7 +83,8 @@ record Power(bool CouldConfirm, double SmallestP, string Note);
 /// </summary>
 record ComparisonAnswer(string Schema, string Exam, string AsOf, string Address, string Configuration, string Against, string? Scenario, List<string> Differs,
     string Verdict, bool? Confirmed, string Sentence, List<CellAnswer> Cells, Pooled? ReadAsOne, List<string> NotRun, Power? Power, Timing Timing,
-    List<string> Cautions, List<string> OtherComparisons, int TriesSince, string Methods, List<PredictionReport>? Predictions = null, Differences? ConfirmedDifferences = null, List<Finding>? Findings = null);
+    List<string> Cautions, List<string> OtherComparisons, int TriesSince, string Methods, List<PredictionReport>? Predictions = null, Differences? ConfirmedDifferences = null, List<Finding>? Findings = null,
+    List<CheckCompared>? ByCheck = null);
 
 /// <summary>`auspex compare --label` (answer/3): each configuration carrying the label against the exam's baseline. The label only selects; no number is taken across the answers.</summary>
 record ComparisonsAnswer(string Schema, string Exam, List<string> Label, List<ComparisonAnswer> Comparisons, List<string> NotCompared);
@@ -177,13 +193,11 @@ static class Answers
         {
             if (c.State != "compared") return null;
             var (mine, theirs) = (byKey[c.Key], byKey[c.OtherKey]);
-            List<double> Shares(ConfigurationTries v, string stage) => v.Rows.Where(r => r.Invalid is null).Select(r => r.Stages.FirstOrDefault(s => s.Id == stage)).Where(s => s?.Of is > 0).Select(s => (double)s!.Held!.Value / s.Of!.Value).ToList();
-            return mine.Stages.Select(s => s.Id).Union(theirs.Stages.Select(s => s.Id)).Select(id => (Id: id, Mine: mine.Stages.FirstOrDefault(s => s.Id == id), Theirs: theirs.Stages.FirstOrDefault(s => s.Id == id))).Select(s =>
-                new StageCompared(s.Id, s.Mine, s.Theirs, s.Mine is not null && s.Theirs is not null && Shares(mine, s.Id) is { Count: > 0 } a && Shares(theirs, s.Id) is { Count: > 0 } b ? Tries.Compare(a, b, higherIsBetter: true) : null)).ToList();
+            return mine.Stages.Select(s => s.Id).Union(theirs.Stages.Select(s => s.Id)).Select(id => new StageCompared(id, mine.Stages.FirstOrDefault(s => s.Id == id), theirs.Stages.FirstOrDefault(s => s.Id == id))).ToList();
         }
         var cells = comparison.Cells.Select(c => new CellAnswer(c.Scenario, exam.StagesOf(c.Key).Select(s => s.Id!).ToList(), c.State, Side(c.Key), Side(c.OtherKey), c.Held,
-            (c.Held?.Floor ?? Tries.MinP(c.Tries, c.OtherTries)) < Alpha, c.Held?.Floor ?? Tries.MinP(c.Tries, c.OtherTries), ChecksOf(c), c.ToolCalls, c.Tokens, c.Duration,
-            ByCheck(c), ByStage(c), c.StartDiffers, c.StartNotCompared) { Quality = c.Quality }).ToList();
+            (c.Held?.Floor ?? Tries.MinP(c.Tries, c.OtherTries)) < Alpha, c.Held?.Floor ?? Tries.MinP(c.Tries, c.OtherTries), ChecksOf(c), c.ToolCalls, c.Tokens,
+            ByCheck(c), ByStage(c), c.StartDiffers, c.StartNotCompared) { Quality = c.Quality, Passed = c.Passed }).ToList();
 
         // What these counts of tries could have shown at best. A difference not confirmed is not a difference shown to be absent.
         var compared = cells.Where(c => c.State == "compared").ToList();
@@ -230,22 +244,26 @@ static class Answers
             "Every number here is auspex's, worked out as its report works it out. A configuration is whole: who does the work, what it sets and the files it lays, under one name. "
             + "A try is one configuration in one scenario, run once through that scenario's stages; held is the correctness checks it held, of how many. "
             + "configuration is compared with against in each scenario, try against try (Mann-Whitney, exact two-sided p), "
-            + "and the scenarios compared are read as one whichever way each points (van Elteren), each measure read as one with how many scenarios point each way (pointing). confirmed means p < 0.05; at the top it is of the one reading there is, "
+            + "and the scenarios compared are read as one whichever way each points (van Elteren), each measure read as one with how many scenarios point each way (pointing) and each scenario's typical try on each side (medians, other_medians); passed counts the tries that passed on each side, in a cell and read as one, with in how many scenarios more, fewer or as many passed; it tests nothing. confirmed means p < 0.05; at the top it is of the one reading there is, "
+            + "and among several scenarios a cell's measures only describe (direction and pairings; no p, confirmed or assessment), since the reading across them is the test; a comparison held to one scenario is that scenario's test. "
+            + "The tests are a fixed four: correctness checks held, quality checks held, tool calls and tokens; time is not compared. "
             + "and absent when there is none (nothing compared). The verdict is reverses where one scenario is confirmed better on correctness checks held and another confirmed worse; read as one, opposite differences cancel. "
             + "differs is what the two configurations say differently, read from their definitions; start_differs in a cell is where the workspaces their tries started from differed, which was measured. "
             + "says on a side is derived from the definition, never typed. A label is what its author typed, for finding a configuration: nothing here is worked out from one. "
             + "quality on a measure's place and quality_held on a try are the quality checks it held, of quality_asked that were asked and answered: what its author prefers and does not require, compared like held and never joined with it; absent where no quality check applies. checks on a try is each check there that did not pass, whatever its role, and each observation with its answer, by stage, with the verdict's reason; a check that passed and has a role is left out. checks in a cell counts, per correctness check, the tries of each side that held it; it tests nothing. "
             + "A scenario not run is not run, never no difference. tries_since counts tries made after as_of in these configurations: the numbers are as they stood at as_of. "
-            + "findings is every measure confirmed apart from checks held, which alone makes the verdict: a check or a measure of the whole try, the word for it, the scenarios where it was confirmed (in) and those compared where it was not (not_in); with many measures some are confirmed by chance, and confirmed_differences counts them all, each check included. by_check and by_stage give each check and each stage on both sides, compared the same way (a check on the stages of a try in which it held, a stage on the share of its correctness checks a try held); both sides go through the same stages of a scenario; "
+            + "findings is each of the four confirmed apart from correctness checks held, which alone makes the verdict, in the one reading there is; confirmed_differences counts the four that are confirmed, of those made. "
+            + "by_check, in a cell and at the top over the scenarios compared where both sides were asked it, is each check as counts: held of asked on each side, and direction more_often, less_often or as_often, which says only which share is larger and is never a test; scenarios at the top is in how many it passed more often, less often and as often; sorted by the gap, the widest first. A claim about one check is a prediction. "
+            + "by_stage gives each stage's tallies on both sides, untested; both sides go through the same stages of a scenario; "
             + "In a measure, median and other_median are each side's median over its tries and change is the first less the second, as a share of the second (0.29 is 29% more); "
-            + "direction is better or worse by the measure's own sense (more checks held, of either role, is better; more tool calls, tokens or time is worse), and for a check with no preferred answer better only means more often. "
-            + "assessment is the one word for a measure, read from its pairings (higher, lower, tied): better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; for anything nearer to even, too_few when these tries could have confirmed no difference however they fell, and unclear when they could have. A lean describes the tries on file and is no finding. A direction of no_difference means the pairings balance: none was seen, which does not show the two are the same. "
+            + "direction is better or worse by the measure's own sense (more checks held is better; more tool calls or tokens is worse), and for a check with no preferred answer better only means more often. "
+            + "assessment is the one word for a measure, read from its pairings (higher, lower, tied): better or worse when confirmed; leans_better or leans_worse when not confirmed and one side is ahead by at least half of all pairings; for anything nearer to even, too_few when these tries could have confirmed no difference however they fell (too_few_because: tries, so few that no outcome could be confirmed; alike, enough tries tied too often), and unclear when they could have. A lean describes the tries on file and is no finding. A direction of no_difference means the pairings balance: none was seen, which does not show the two are the same. "
             + "confirmed_differences counts the measures in these cells that are confirmed, of those compared; with many measures some are confirmed by chance. "
             + "A prediction's direction is what its author expected (more or less) and its measure reads like any other. "
             + "start_not_compared in a cell is why the two sides' starts could not be held against each other (a try made before starts were recorded, or a side with several), which is not a finding that they were the same. "
             + "An address opens the same thing in the viewer; path is its directory under the repository root. Nothing here recommends anything.",
             predicted.Count > 0 ? predicted : null,
-            comparison.ConfirmedDifferences, comparison.Findings);
+            comparison.ConfirmedDifferences, comparison.Findings, comparison.ByCheck);
     }
 
     /// <summary>Each configuration carrying every label given, against the exam's baseline: the label only selects, and each answer stands alone.</summary>

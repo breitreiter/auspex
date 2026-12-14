@@ -167,10 +167,11 @@ public class AnalysisTests
             // The baseline is written into the pin's address, so the same comparison cited two ways is one pin.
             Assert.Equal(($"/{Id}/compare?configuration=rewritten&against=shipped", "better"), (pin.Address, pin.Verdict));
             // The two scenarios are read as one, so the pin holds that reading too.
-            Assert.Equal(["held", "tool_calls", "tokens", "duration"], pin.Measures!.Keys);
+            Assert.Equal(["held", "tool_calls", "tokens"], pin.Measures!.Keys);
             Assert.Equal(["billing", "returns"], pin.Cells.Select(c => c.Scenario));
-            Assert.Equal(Answers.Compare(repo.Root, exam, "rewritten", null, null, null).Cells.Select(c => c.Held!.Assessment), pin.Cells.Select(c => c.Measures["held"]));
-            Assert.All(pin.Cells, c => Assert.Equal(["held", "tool_calls", "tokens", "duration"], c.Measures.Keys));
+            // A scenario among two only describes (rule 2), so its pin keeps the direction it went.
+            Assert.Equal(Answers.Compare(repo.Root, exam, "rewritten", null, null, null).Cells.Select(c => c.Held!.Direction), pin.Cells.Select(c => c.Measures["held"]));
+            Assert.All(pin.Cells, c => Assert.Equal(["held", "tool_calls", "tokens"], c.Measures.Keys));
             Assert.Equal(["rewritten", "shipped"], stamp.Configurations);
 
             // Read back as written, and nothing has moved.
@@ -187,9 +188,10 @@ public class AnalysisTests
 
             // Unclear and too few both say there is no evidence either way: a pin of one read as the other has not moved.
             static string Other(string a) => a switch { "unclear" => "too_few", "too_few" => "unclear", _ => a };
-            var swapped = pin.Cells.Select(c => c with { Measures = c.Measures.ToDictionary(m => m.Key, m => Other(m.Value)) }).ToList();
-            Assert.NotEqual(pin.Cells.SelectMany(c => c.Measures.Values), swapped.SelectMany(c => c.Measures.Values));
-            Assert.Empty(Analysis.Moved(repo.Root, exam, read with { Comparisons = [pin with { Cells = swapped }] }, markdown).Lines);
+            // Read as one, since a scenario among two has a direction and no assessment.
+            var swapped = pin.Measures!.ToDictionary(m => m.Key, m => Other(m.Value));
+            Assert.NotEqual(pin.Measures!.Values, swapped.Values);
+            Assert.Empty(Analysis.Moved(repo.Root, exam, read with { Comparisons = [pin with { Measures = swapped }] }, markdown).Lines);
 
             // A comparison that read otherwise when written: both words, by the citation's address and as a line.
             Assert.NotEqual("worse", pin.Cells[0].Measures["held"]);

@@ -97,21 +97,31 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
     {
         var html = await Get($"/{Exam}");
         var page = Text(html);
-        // Each section is a word of the vocabulary, and every configuration is a row, run or not, in one scenario at a time: the first unless asked.
+        // Each section is a word of the vocabulary, and every configuration is a row, run or not: over every scenario unless one is asked (rule 5 of plans/reading-across-scenarios.md).
         foreach (var heading in new[] { "Scenarios", "Configurations", "Predictions", "Stages", "Checks" }) Assert.Contains(heading, page);
         Assert.DoesNotContain("Axes", page);
         foreach (var name in new[] { "shipped", "rewritten", "terse-two" }) Assert.Contains($">{name}</a>", html);
         Assert.DoesNotContain(" in billing</a>", html);
-        Assert.Contains($"href=\"/{Exam}/configuration/rewritten?scenario=billing\"", html);
+        Assert.Contains($"href=\"/{Exam}/configuration/rewritten\"", html);
         Assert.Contains("Configurations 5", page);
-        // The scenario is chosen in the bar over the table, each choice an address; asked for another, the same rows there; one the exam lacks is the first.
-        Assert.Contains("<span class=\"dim regular\">Scenario</span> billing</wa-button>", html);
+        // Every scenario is the first choice: a row is a configuration's tries that passed and the one reading across the scenarios, with how they point. No time.
+        Assert.Contains("<span class=\"dim regular\">Scenario</span> All 2 scenarios</wa-button>", html);
+        Assert.Contains($"<wa-dropdown-item value=\"all\" href=\"/{Exam}#configurations\">All 2 scenarios</wa-dropdown-item>", html);
+        Assert.Contains("<span>Tries that passed</span>", html);
+        Assert.DoesNotContain("<span>Time</span>", html);
+        Assert.Matches(@"(higher|lower|fewer|more|no difference) in \d|in 2 of 2 scenarios", page);
+        // The scenario is chosen in the bar over the table, each choice an address; asked for one, its rows; one the exam lacks is every scenario.
         Assert.Contains($"<wa-dropdown-item value=\"returns\" href=\"/{Exam}?scenario=returns#configurations\">returns</wa-dropdown-item>", html);
+        var billing = await Get($"/{Exam}?scenario=billing");
+        Assert.Contains("<span class=\"dim regular\">Scenario</span> billing</wa-button>", billing);
+        Assert.Contains($"href=\"/{Exam}/configuration/rewritten?scenario=billing\"", billing);
+        // One scenario among two only describes (rule 2): a plain direction, never confirmed or an assessment.
+        Assert.Matches("<span class=\"tip\" id=\"tip\\d+\" tabindex=\"0\">(higher|lower|more|fewer|no difference)</span><wa-tooltip for=\"tip\\d+\">Every rewritten try was compared with every shipped try, ", billing);
         var returns = await Get($"/{Exam}?scenario=returns");
         Assert.Contains("<span class=\"dim regular\">Scenario</span> returns</wa-button>", returns);
         Assert.Contains($"href=\"/{Exam}/configuration/rewritten?scenario=returns\"", returns);
         Assert.DoesNotContain($"href=\"/{Exam}/configuration/rewritten?scenario=billing\"", returns);
-        Assert.Contains("<span class=\"dim regular\">Scenario</span> billing</wa-button>", await Get($"/{Exam}?scenario=nowhere"));
+        Assert.Contains("<span class=\"dim regular\">Scenario</span> All 2 scenarios</wa-button>", await Get($"/{Exam}?scenario=nowhere"));
         // Labels are a filter in the same bar: each key with its values and how many configurations carry each, and each row says which it carries.
         Assert.Contains("<wa-dropdown class=\"by-label\" data-key=\"guide\">", html);
         Assert.Contains("<wa-dropdown-item type=\"checkbox\" value=\"guide=rewritten\">rewritten <span class=\"dim num\">", html);
@@ -123,7 +133,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         Assert.Contains("Baseline shipped", page);
         Assert.True(html.IndexOf("data-name=\"shipped\"", StringComparison.Ordinal) < html.IndexOf("data-name=\"rewritten\"", StringComparison.Ordinal));
         Assert.Contains("· baseline</span>", html);
-        Assert.Matches("<span class=\"tip[^\"]*\" id=\"tip\\d+\" tabindex=\"0\">(better|leans better|unclear|leans worse|worse|too few tries)</span><wa-tooltip for=\"tip\\d+\">Every rewritten try was compared with every shipped try, ", html);
+        Assert.Matches("<span class=\"tip[^\"]*\" id=\"tip\\d+\" tabindex=\"0\">(<svg class=\"mark\".*?</svg>)?(better|leans better|unclear|leans worse|worse|too few tries|too alike to tell)</span><wa-tooltip for=\"tip\\d+\">Every rewritten try was compared with every shipped try, ", html);
         Assert.Contains("not run yet", page);
         // A row is its name and its numbers: what it was made from and its labels are not on it; what it says in words is the name's title. Nothing is live.
         Assert.DoesNotContain("from shipped</span>", html);
@@ -177,16 +187,27 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         Assert.Contains("Baseline shipped", page);
         Assert.Contains($"As it stood at {answer["as_of"]!.GetValue<string>()}", page);
         Assert.Contains($"Confirmed differences {answer["confirmed_differences"]!["confirmed"]} of {answer["confirmed_differences"]!["of"]}", page);
-        // Every scenario top to bottom, each side's tries one link away, and each measure auspex compared as its one word with the pairings behind it.
+        // Results, Scenarios, Checks: the one reading there is first, its word with the pairings behind it.
+        foreach (var heading in new[] { "Results", "Scenarios", "Checks", "Tries that passed", "Checks held", "Tool calls", "Tokens read" }) Assert.Contains(heading, page);
+        Assert.DoesNotContain("<span>Time</span>", html);
+        var asOne = answer["read_as_one"]!["held"]!;
+        Assert.Contains($"{asOne["pairings"]} {((int)asOne["pairings"]! == 1 ? "pair" : "pairs")} of tries, each within one scenario. The rewritten try was higher in {asOne["higher"]}, lower in {asOne["lower"]}", page);
+        // A scenario's row describes (rule 2): a plain direction with its pairings, and each side's tries that passed one link away.
         foreach (var cell in answer["cells"]!.AsArray().Where(c => c!["state"]!.GetValue<string>() == "compared"))
         {
             var scenario = cell!["scenario"]!.GetValue<string>();
-            Assert.Contains($"<span class=\"strong\">{scenario}</span> <span class=\"soft\">scenario</span>", html);
-            Assert.Contains($"href=\"/{Exam}/configuration/rewritten?scenario={scenario}#tries\"", html);
+            Assert.Contains($"checks={scenario}#checks\">{scenario}</a>", html);
+            Assert.Contains($"href=\"/{Exam}/configuration/rewritten?scenario={scenario}#tries\">{cell["passed"]!["passed"]} of {cell["passed"]!["tries"]}</a>", html);
             var held = cell["held"]!;
-            Assert.Contains($">{held["assessment"]!.GetValue<string>().Replace('_', ' ')}</span><wa-tooltip", html);
-            Assert.Contains($"{held["pairings"]} {((int)held["pairings"]! == 1 ? "pair" : "pairs")} in all. The rewritten try was higher in {held["higher"]} of them, lower in {held["lower"]}", page);
+            Assert.Null(held["assessment"]);
+            Assert.Contains($"{held["pairings"]} {((int)held["pairings"]! == 1 ? "pair" : "pairs")} of tries in this scenario. The rewritten try was higher in {held["higher"]}, lower in {held["lower"]}", page);
         }
+        // Checks over every scenario, as counts, with in how many scenarios each way; one scenario picked, its counts alone.
+        Assert.Contains("All 2 scenarios", page);
+        foreach (var check in answer["by_check"]!.AsArray())
+            Assert.Matches($"<span class=\"num\">{check!["held"]}/{check["asked"]}</span><span class=\"soft\">{check["direction"]!.GetValue<string>().Replace('_', ' ')}</span><span class=\"num\">{check["other_held"]}/{check["other_asked"]}</span>", html);
+        var picked = await Get($"/{Exam}/compare?configuration=rewritten&checks=returns");
+        Assert.Contains("<span class=\"dim regular\">Scenario</span> returns</wa-button>", picked);
         Assert.DoesNotContain("How this is counted", page);
 
         // Pinned before any try was made, it shows that time's nothing, and what it is now is one link away.
@@ -262,14 +283,15 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
             Assert.Contains("rewritten vs shipped", page);
             Assert.Contains($"Scenarios compared {scenario}", page);
             Assert.Contains("Differs in lays", page);
-            foreach (var heading in new[] { "Scenarios", "Checks held", "Tokens read" }) Assert.Contains(heading, page);
+            foreach (var heading in new[] { "Results", "Checks held", "Tokens read" }) Assert.Contains(heading, page);
             // No quality check is asked in this exam, so the measure has no row.
             Assert.DoesNotContain("Quality checks held", page);
             Assert.DoesNotContain($"<span class=\"strong\">{AnswersBank.Scenarios.First(s => s != scenario)}</span>", html);
-            // Each check auspex compared is a row under its role, the configuration's count on the left and the baseline's on the right.
-            Assert.Contains("Correctness · tries that passed", page);
+            // Each check is a row under its role, the configuration's count on the left and the baseline's on the right, a plain word between. Held to one scenario, the cell is the test.
+            Assert.Contains("Correctness checks Times passed", page);
+            Assert.NotNull(cell["held"]!["assessment"]);
             foreach (var check in cell["by_check"]!.AsArray())
-                Assert.Matches($"<span class=\"num\">{check!["held"]}/{check["asked"]}</span>.*?<span class=\"num\">{check["other_held"]}/{check["other_asked"]}</span></div>", html);
+                Assert.Matches($"<span class=\"num\">{check!["held"]}/{check["asked"]}</span><span class=\"soft\">(more|less|as) often</span><span class=\"num\">{check["other_held"]}/{check["other_asked"]}</span>", html);
             Assert.DoesNotContain("<form", html);
         }
     }

@@ -177,7 +177,7 @@ public class TriesTests
         Assert.Equal((Measure.NoDifference, 16), (cell.Quality!.Direction, cell.Quality.Pairings));
         Assert.StartsWith("b against a: every try on both sides held every correctness check, so correctness does not tell them apart. No difference seen on quality checks held", same.Comparisons[0].Sentence);
         // A cost that leans and is not confirmed is named there, since nothing else tells the two apart; one that does not lean is not.
-        foreach (var (name, cost) in new[] { ("tool calls", cell.ToolCalls), ("tokens", cell.Tokens), ("time", cell.Duration) })
+        foreach (var (name, cost) in new[] { ("tool calls", cell.ToolCalls), ("tokens", cell.Tokens) })
             Assert.Equal(cost?.Assessment is "leans_worse" or "leans_better", Regex.IsMatch(same.Comparisons[0].Sentence, $@"Leaning (worse|better), not confirmed: [a-z, ]*\b{name}\b"));
 
         // b is nudged in its first stage in every try, and in one try the other quality check errors there: fewer held, one fewer asked, no try taken out.

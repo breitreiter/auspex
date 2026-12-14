@@ -58,12 +58,21 @@ configuration that changes one and not the others, which may not exist.
   the sentence says so; keep that half when you quote it.
 - **`verdict` is correctness only; `findings` is the rest.** The
   verdict reads the correctness checks held and nothing else, so
-  `no_difference` can sit over a confirmed difference in a quality check or in cost.
-  `findings` lists every other measure confirmed, with the scenarios
-  where it was (`in`) and those compared where it was not (`not_in`),
-  and the sentence ends with them. Report both. With many measures some
-  are confirmed by chance: `confirmed_differences` says how many of how
-  many.
+  `no_difference` can sit over a confirmed difference in quality or in cost.
+  A comparison makes four tests (correctness checks held, quality checks
+  held, tool calls, tokens), and `findings` lists the other three where
+  confirmed; the sentence ends with them. Report both.
+  `confirmed_differences` says how many of the four are confirmed.
+- **Only the four can be quoted as confirmed.** Among several
+  scenarios, quote `read_as_one`: a cell's measure there has no
+  `assessment` and no `p`, and says only which way that scenario went.
+  A check (`by_check`) is never confirmed or better: say its counts
+  ("passed 10 of 12 against 12 of 12") and the word between them
+  (`more_often`, `less_often`, `as_often`). A claim about one check
+  needs a prediction and tries made after it. Time is not compared.
+- **`too_few` has two causes** (`too_few_because`): `tries`, and more
+  tries are the answer; `alike`, and a check that tells the two apart
+  is. Say which.
 - **A label is not a comparison.** `--label change=terse` gives one
   answer for each configuration so labelled. There is no number across
   them: "did it help on all three agents" is three answers, and you say

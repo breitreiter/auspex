@@ -171,8 +171,8 @@ public class ScenariosTests
         // A configuration by name is its rows in every scenario, summed.
         Assert.Equal(["shipped", "rewritten"], stats.Totals!.Select(t => t.Name));
         Assert.All(stats.Totals!, t => Assert.Equal(2 * exam.Tries, t.Tries));
-        // Every measure compared is counted: five of the whole try and one for each check, in each scenario.
-        Assert.Equal(docs.Cells.Sum(c => new[] { c.Held, c.ToolCalls, c.Tokens, c.Duration }.Count(m => m is not null) + c.ByCheck!.Count), docs.ConfirmedDifferences!.Of);
+        // The tests are the fixed four, read across the scenarios: checks held, tool calls and tokens here, where no quality check is asked. A check is counts.
+        Assert.Equal(new[] { docs.Pooled!.Held, docs.Pooled.Quality, docs.Pooled.ToolCalls, docs.Pooled.Tokens }.Count(m => m is not null), docs.ConfirmedDifferences!.Of);
         Assert.All(docs.Cells, c => Assert.NotEmpty(c.ByCheck!));
 
         // As written: the configuration's name, the scenario beside it, and the unit's one string nowhere.

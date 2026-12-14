@@ -127,13 +127,20 @@ holding `bank/` and `exams/`.
   numbers in one column, then what each side has and whether that is
   enough); Stages under the Scenario they are asked in; Checks grouped
   under what each role decides, with no badge for the role. The
-  Configurations table shows one Scenario at a time, the baseline's row
-  first. A row is two lines: the name with a strip for each of five
-  measures, centred on the baseline's median; then its Tries made
-  against those wanted, its Stale Tries as a link, and under each strip
-  the assessment and the row's own median. It reads `Measured.Stats`
-  and, per row that is not the baseline (`ExamPage.AgainstOf`),
-  `Measured.Compare`.
+  Configurations table (since 2026-12-13, `project/plans/reading-across-scenarios.md`)
+  is over every Scenario by default where there are several, the
+  picker's first choice (`ExamPage.AcrossRow`): a row a Configuration,
+  its Tries that passed of its Tries, then for Checks held, tool calls
+  and tokens the one reading across the Scenarios in the short word
+  with how they point under it. One Scenario at a time stays as the
+  detail (`?scenario=`), the baseline's row first: a row is two lines,
+  the name with a strip for each measure, centred on the baseline's
+  median; then its Tries made against those wanted, its Stale Tries as
+  a link, and under each strip the word and the row's own median. There
+  a word is one Scenario's among several and only describes (higher,
+  lower, more, fewer; rule 2), unless the Exam has one Scenario. No
+  time column. It reads `Measured.Stats` and, per row that is not the
+  baseline (`ExamPage.AgainstOf`), `Measured.Compare`.
 - **The bar over the table** (`#bar`, `page.js`): a search by name, the
   Scenario as a dropdown whose items are addresses (`?scenario=<id>`),
   one dropdown per label key (values of one key alternatives, keys
@@ -144,11 +151,15 @@ holding `bank/` and `exams/`.
   anything but two ticked it says to select two. The filter is in the
   script so that a static export has no page per combination.
 - **An assessment is a word with a tooltip** (`ExamPage.Assessed`,
-  `Pages.Tipped`): `Measure.Assessment` as Auspex gave it (better, leans
-  better, unclear, leans worse, worse), coloured only when confirmed,
-  with the pairings it rests on in Web Awesome's tooltip. No page shows
-  a percentage change. The viewer works out neither the word nor the
-  tally.
+  `ComparePage.Said`, `Pages.Tipped`): `Measure.Assessment` as Auspex gave
+  it, coloured and marked (a ringed check, `ComparePage.Marker`, read
+  aloud as "confirmed") only when confirmed, with the pairings it rests
+  on in Web Awesome's tooltip. A cost says more or fewer, Checks held
+  better or worse; the Exam's page says the short word, a comparison
+  "than" after a confirmed one. `too_few` is "too few tries" or "too
+  alike to tell" by `TooFewBecause`. A measure with no assessment
+  (`Measure.Among`) is a plain direction. No page shows a percentage
+  change. The viewer works out neither the word nor the tally.
 - `ConfigurationPage.cs`: one Configuration, in every Scenario,
   `/<exam>/configuration/<name>` (`?scenario=<id>` and `<name>@<scenario>`
   open the same page), as agreed on the canvas (2026-12-09): a report on
@@ -163,22 +174,22 @@ holding `bank/` and `exams/`.
   Scenario, with squares for the Stages only where a Scenario has
   several. It reads `Measured.Report`.
 - `ComparePage.cs`: one Configuration against another,
-  `/<exam>/compare?configuration=<name>[&against=<name>][&scenario=<id>][&as_of=…]`,
+  `/<exam>/compare?configuration=<name>[&against=<name>][&scenario=<id>][&as_of=…][&checks=<id>]`,
   at the address `auspex compare` writes, as agreed on the canvas
-  (2026-12-09): two columns top to bottom. Since 2026-12-13 (the user) `configuration`
-  is the left and what it is measured against the right (the baseline,
-  when it is one of the two), the title in that order, so a row reads
-  as a sentence: the left, Auspex's word, the right. A confirmed better
-  or worse says "better than" or "worse than" on this page only. Facts at the top
-  (`confirmed_differences` among them); under each Scenario each side's
-  Tries, the five measures (median, then lowest to highest) with the
-  assessment between (six where a side is asked a quality Check:
-  quality Checks held sits after Checks held, and is a column of the
-  Exam's and a Configuration's tables only where one is asked,
-  `ExamPage.ColumnsFor`, the grid told its count by `--measures`), then each Check under its role as counts. An
-  observation is never better or worse: it differs, or it is unclear.
-  One page whether the answer holds one Scenario or all. The answer's
-  cautions sit under the header, as the Exam page's do.
+  "Auspex: reading across Scenarios" (2026-12-13). `configuration` is
+  the left and what it is measured against the right (the baseline,
+  when it is one of the two), so a row reads as a sentence. Three
+  sections in the same five columns (`.c5`), so they line up: Results,
+  the one reading there is (Tries that passed, then Checks held, quality
+  Checks held where asked, tool calls, tokens; each side's typical Try,
+  the word, how the Scenarios point); Scenarios, a row each with Tries
+  passed on each side (a link to those Tries), one plain word for Checks
+  held, then tool calls and tokens, no colour and no confirmed; Checks
+  under their roles as counts with "more often", "less often" or "as
+  often" between, over every Scenario with in how many each way, or the
+  one `checks=` picks (a Scenario's name links there). No time. The
+  answer's cautions sit under the header, as the Exam page's do; facts
+  at the top (`confirmed_differences` among them).
 - `StalePage.cs`: an Exam's Stale Tries, `/<exam>/stale`, narrowed by
   `?configuration=` and `&scenario=`: each Try under the Configuration
   it ran as, with what moved since (`Measured.Stale`, Auspex's words).

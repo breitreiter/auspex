@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Auspex;
 
 namespace Auspex.Tests;
@@ -40,16 +41,32 @@ public class AnswersTests
         Assert.False(answer.Cells.Any(c => c.Held!.Confirmed) && answer.Cells.All(c => c.Held!.Confirmed));
         Assert.Equal((answer.ReadAsOne!.Held.Direction, answer.ReadAsOne.Held.Confirmed), (answer.Verdict, answer.Confirmed!.Value));
         Assert.Equal(new Pointing(1, 1, 0), answer.ReadAsOne.Held.Pointing);
-        // Every measure confirmed apart from checks held is named with where, in the answer and in its sentence; each is one a cell confirmed.
+        // Each of the fixed four confirmed apart from checks held is a finding, read as one, in the answer and in its sentence; confirmed_differences counts the four.
         Assert.Equal(answer.Findings is { Count: > 0 }, answer.Sentence.Contains("Confirmed apart from that:"));
-        foreach (var f in answer.Findings ?? [])
+        var four = new[] { answer.ReadAsOne.Held, answer.ReadAsOne.Quality, answer.ReadAsOne.ToolCalls, answer.ReadAsOne.Tokens };
+        Assert.Equal(new[] { ("quality checks held", answer.ReadAsOne.Quality), ("tool calls", answer.ReadAsOne.ToolCalls), ("tokens", answer.ReadAsOne.Tokens) }
+            .Where(m => m.Item2 is { Confirmed: true }).Select(m => (m.Item1, m.Item2!.Direction)), (answer.Findings ?? []).Select(f => (f.Measure, f.Assessment)));
+        foreach (var f in answer.Findings ?? []) Assert.Contains($"{f.Measure} {f.Assessment}", answer.Sentence);
+        Assert.Equal((four.Count(m => m is { Confirmed: true }), four.Count(m => m is not null)), (answer.ConfirmedDifferences!.Confirmed, answer.ConfirmedDifferences.Of));
+        // Among two scenarios a cell only describes (rule 2): no assessment, and no p or confirmed in the file.
+        Assert.All(answer.Cells, c => Assert.True(c.Held!.Among && c.Held.Assessment is null));
+        var cellJson = JsonSerializer.SerializeToNode(answer.Cells[0].Held, Exam.JsonOptions)!.AsObject();
+        Assert.False(cellJson.ContainsKey("p") || cellJson.ContainsKey("confirmed") || cellJson.ContainsKey("assessment"));
+        Assert.True(JsonSerializer.SerializeToNode(answer.ReadAsOne.Held, Exam.JsonOptions)!.AsObject().ContainsKey("p"));
+        // A check is counts, never a test (rule 3): in each cell and over the scenarios, with which count is larger and in how many scenarios each way.
+        Assert.All(answer.Cells.SelectMany(c => c.ByCheck!), k => Assert.Contains(k.Direction, new[] { CheckCompared.MoreOften, CheckCompared.LessOften, CheckCompared.AsOften }));
+        foreach (var k in answer.ByCheck!)
         {
-            Assert.NotEmpty(f.In);
-            Assert.All(f.In, place => Assert.True(Assert.Single(answer.Cells, c => c.Scenario == place) is var cell
-                && (f.Role is null ? new[] { cell.ToolCalls, cell.Tokens, cell.Duration }.Any(m => m is { Confirmed: true }) : cell.ByCheck!.Single(k => k.Check == f.Measure).Measure.Confirmed)));
-            Assert.Contains($"{f.Measure} {f.Assessment}", answer.Sentence);
+            var each = answer.Cells.SelectMany(c => c.ByCheck!).Where(x => x.Check == k.Check && x.Asked > 0 && x.OtherAsked > 0).ToList();
+            Assert.Equal((each.Sum(x => x.Held), each.Sum(x => x.Asked), each.Sum(x => x.OtherHeld), each.Sum(x => x.OtherAsked)), (k.Held, k.Asked, k.OtherHeld, k.OtherAsked));
+            Assert.Equal(each.Count, k.Scenarios!.More + k.Scenarios.Less + k.Scenarios.Same);
         }
-        Assert.Equal(answer.Cells.Where(c => c.State == "compared").Sum(c => c.ByCheck!.Count(k => k.Measure.Confirmed) + new[] { c.Held, c.ToolCalls, c.Tokens, c.Duration }.Count(m => m is { Confirmed: true })), answer.ConfirmedDifferences!.Confirmed);
+        Assert.Equal(answer.ByCheck.OrderByDescending(k => k.Gap).Select(k => k.Check), answer.ByCheck.Select(k => k.Check));
+        // Tries that passed, on each side and read as one, with in how many scenarios more, fewer or as many.
+        Assert.Equal(answer.Cells.Sum(c => c.Passed!.Passed), answer.ReadAsOne.Passed!.Passed);
+        Assert.Equal(2, answer.ReadAsOne.Passed.Scenarios!.More + answer.ReadAsOne.Passed.Scenarios.Less + answer.ReadAsOne.Passed.Scenarios.Same);
+        // Each scenario's typical try, as lowest to highest, read across.
+        Assert.Equal(answer.Cells.Min(c => c.Held!.Median), answer.ReadAsOne.Held.Medians!.Min);
         Assert.Null(answer.Scenario);
         Assert.Contains("over 2 of 2 scenarios (better in 1, worse in 1): read as one, ", answer.Sentence);
         Assert.Equal(["billing", "returns"], answer.Cells.Select(c => c.Scenario));

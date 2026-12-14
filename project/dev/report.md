@@ -41,10 +41,19 @@ what applies everywhere.
   Prediction's outcome; a Prediction of `same` can be contradicted and is never supported, since equivalence needs
   a margin these counts cannot meet. `ConfigurationTries.FailedIntegrity` is integrity's own count, over the
   Tries graded, said in the summary and as a comparison's caution.
-  A comparison's verdict is checks held alone; every other measure it confirmed, each Check among them
-  (`ComparedCell.ByCheck`), is named with the Scenarios where it was and was not (`Finding`, `findings`, and the end
-  of the sentence), each Scenario read apart.
-  A comparison counts its confirmed measures, each Check included (`Differences`, `confirmed_differences`), and `stats.json` sums each
+  **A comparison's tests are a fixed four** (rule 3 of `project/plans/reading-across-scenarios.md`, 2026-12-13):
+  correctness Checks held, quality Checks held, tool calls, tokens, each at 0.05, read across the Scenarios or in the
+  one. Time is not compared (`Duration` is gone from cells, `Pooled` and pins; `TryRow.DurationMs` stays for a Try's
+  page). The verdict is checks held alone; `Finding` and `findings` are the other three where confirmed, and
+  `Differences` counts the four. **Among several Scenarios a cell describes** (rule 2): `Compare` marks its measures
+  `Measure.Among` (`Describing()`) after the verdict has read each cell's own test for `reverses`, and `p`,
+  `confirmed` and `assessment` are then absent from the files (`PSaid`, `ConfirmedSaid`, `Assessment` null).
+  **A Check is counts** (`CheckCompared`: held of asked on each side, `more_often`, `less_often` or `as_often`, sorted
+  by `Gap`), in each cell and over the Scenarios (`Comparison.ByCheck`, with `CountPointing`); a Stage is tallies
+  (`StageCompared`). Nothing tests a Check or a Stage, so an author cannot grow the family. `PassedTries` counts the
+  Tries that passed, per cell and read as one; `Measure.Medians` and `OtherMedians` are each Scenario's typical Try
+  read across; `Measure.TooFewBecause` says why `too_few` (`CountsFloor`: the counts alone could confirm nothing).
+  `stats.json` sums each
   Configuration by name over its Scenarios (`totals`) and counts the Bank's Stale Tries (`stale_tries`): counts the
   agreed pages show, computed here so the viewer computes none.
 - **Every id in the report carries a sentence.** `description` is the one

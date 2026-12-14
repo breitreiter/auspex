@@ -271,6 +271,15 @@ wa-details.step[hidden]{display:none}
 .c2-scn{border-top:2px solid var(--rule);margin-top:18px;padding-top:14px}
 .c2-role{border-top:1px solid var(--hair);padding:14px 0 2px}
 .c2-chk{border-top:none;padding:4px 0}
+/* A comparison as agreed on the canvas of 2026-12-13: Results, Scenarios and Checks in the same five columns, so they line up down the page. */
+.c5{grid-template-columns:minmax(200px,1.3fr) minmax(140px,1fr) minmax(160px,1fr) minmax(140px,1fr) minmax(180px,1.2fr);align-items:baseline;padding:8px 0}
+.c5.row-head{align-items:end;padding-bottom:10px}
+.c5.row-head .name{font:var(--t-lead);font-weight:600}
+.c5-role{border-top:1px solid var(--hair);padding-top:18px}
+.c5-chk{padding:4px 0;border-top:none}
+/* A confirmed word: the marker beside it, in its colour, so confirmed differs by more than colour and weight. */
+.confirmed{display:inline-flex;align-items:center;gap:6px}
+.confirmed .mark{flex:none}
 /* Words with a tooltip that are no link: an assessment, with what it rests on one hover away. */
 .tip{border-bottom:1px dotted currentColor;cursor:help}
 /* Weight, last so that it holds over any role above. */
