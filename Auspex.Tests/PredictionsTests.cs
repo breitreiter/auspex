@@ -126,7 +126,8 @@ public class PredictionsTests
     public static TheoryData<string, string, string> Refusals => new()
     {
         { """{ "scenario": "billing", "changes": [ { "metric": "held", "direction": "more" } ] }""", "configuration", "required" },
-        { """{ "configuration": "rewritten", "written": "2026-11-24", "changes": [ { "metric": "held", "direction": "more" } ] }""", "scenario", "required: the scenario the prediction is about" },
+        // A list of scenarios is refused: one, or none for every one.
+        { """{ "configuration": "rewritten", "scenario": ["billing", "returns"], "written": "2026-11-24", "changes": [ { "metric": "held", "direction": "more" } ] }""", "scenario", "" },
         { """{ "configuration": "rewritten", "against": "rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "metric": "held", "direction": "more" } ] }""", "against", "the same configuration" },
         // A configuration by its name, never by what it was under axes.
         { """{ "configuration": "prompt=rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "metric": "held", "direction": "more" } ] }""", "configuration", "is not a configuration of this exam" },
@@ -138,6 +139,7 @@ public class PredictionsTests
         { """{ "configuration": "rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "metric": "held", "direction": "better" } ] }""", "changes[0].direction", "\"more\" or \"less\"" },
         { """{ "configuration": "rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "metric": "happiness", "direction": "more" } ] }""", "changes[0].metric", "not a number a try gives" },
         { """{ "configuration": "rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "metric": "flagged_steps", "direction": "more" } ] }""", "changes[0].metric", "went with friction in 0.9.0" },
+        { """{ "configuration": "rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "metric": "duration", "direction": "less" } ] }""", "changes[0].metric", "time is not compared" },
         { """{ "configuration": "rewritten", "scenario": "billing", "written": "2026-11-24", "changes": [ { "check": "gone", "direction": "more" } ] }""", "changes[0].check", "not a check any stage carries" },
     };
 
@@ -149,5 +151,59 @@ public class PredictionsTests
         var (predictions, problems) = Load(repo);
         Assert.Empty(predictions);
         Assert.Contains(problems, p => p.File == "exams/axes-answers/predictions/rewritten.json" && p.Field == field && p.Message.Contains(says));
+    }
+
+    [Fact]
+    public void APredictionThatNamesNoScenario_IsReadAcrossEveryOne_AndACheckSomeScenarioDoesNotAsk_IsRefused()
+    {
+        using var repo = Repo("rewritten", """{ "configuration": "rewritten", "written": "2020-01-01", "changes": [ { "metric": "held", "direction": "more" }, { "metric": "tool_calls", "direction": "same" } ] }""", attempts: 1);
+        var prediction = Assert.Single(Load(repo).Predictions);
+        Assert.True(prediction.Across);
+        Assert.Equal(["billing", "returns"], prediction.Pairs.Select(p => p.Mine.Scenario));
+        Assert.Equal(("rewritten", "shipped"), (prediction.Key, prediction.AgainstKey));
+
+        // Made in both scenarios: each change is read across them, a try ranked only against tries of its own scenario.
+        foreach (var name in new[] { "shipped", "rewritten" })
+        {
+            var exam = repo.LoadExam("axes-answers");
+            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, name));
+        }
+        var graded = repo.LoadExam("axes-answers");
+        Grade.Attempts(repo.Root, graded, Bank.Select(repo.Root, graded).Current, TextWriter.Null);
+        var report = Assert.Single(Outcomes(repo));
+        Assert.True(report.Across);
+        Assert.Equal(("rewritten", "shipped"), (report.Configuration, report.Against));
+        var held = report.Changes[0];
+        Assert.Equal((2, 2), (held.Tries, held.AgainstTries));
+        Assert.Contains("across 2 scenarios", held.Sentence);
+        Assert.Contains("in 2 of 2 scenarios", held.Sentence);
+
+        // A check asked in one scenario only: read across every one, it would be a list of scenarios by another way, so it is refused; named for its scenario, it stands.
+        repo.EditJson("axes-answers/exam.json", e => e["scenarios"]!["billing"]!["stages"]![0]!["checks"] = new JsonObject { ["billing-only"] = new JsonObject { ["exit_reason"] = "ok" } });
+        repo.Write("axes-answers/predictions/rewritten.json", """{ "configuration": "rewritten", "written": "2020-01-01", "changes": [ { "check": "billing-only", "direction": "more" } ] }""");
+        var (none, problems) = Load(repo);
+        Assert.Empty(none);
+        Assert.Contains(problems, p => p.Field == "changes[0].check" && p.Message.Contains("is not asked in every scenario (not in returns)"));
+        repo.EditJson("axes-answers/predictions/rewritten.json", c => c["scenario"] = "billing");
+        Assert.False(Assert.Single(Load(repo).Predictions).Across);
+    }
+
+    [Fact]
+    public void APredictionOfACheckWrittenAfterItsTries_IsPostHoc_NeverRefused()
+    {
+        using var repo = Repo("rewritten", """{ "configuration": "rewritten", "scenario": "billing", "written": "2020-01-01", "changes": [ { "metric": "held", "direction": "more" } ] }""", attempts: 1);
+        Make(repo, "shipped", "rewritten");
+        Assert.False(Assert.Single(Outcomes(repo)).PostHoc);
+
+        // A check added after the tries were first graded, and a prediction of it: chosen, perhaps, for what those tries showed (rule 4).
+        repo.EditJson("axes-answers/exam.json", e => e["grading"]!["checks"]!["late"] = new JsonObject { ["exit_reason"] = "ok" });
+        var exam = repo.LoadExam("axes-answers");
+        Grade.Attempts(repo.Root, exam, Bank.Select(repo.Root, exam).Current, TextWriter.Null);
+        repo.Write("axes-answers/predictions/rewritten.json", """{ "configuration": "rewritten", "scenario": "billing", "written": "2020-01-01", "changes": [ { "check": "late", "direction": "more" }, { "metric": "held", "direction": "more" } ] }""");
+        var report = Assert.Single(Outcomes(repo));
+        Assert.True(report.PostHoc);
+        Assert.Equal([true, false], report.Changes.Select(c => c.PostHoc));
+        Assert.StartsWith("Post hoc: late was first graded after 2 of the tries it is read on had been made", Assert.Single(report.Labels));
+        Assert.NotEqual(PredictionOutcomes.NotRun, report.Changes[0].Outcome);
     }
 }

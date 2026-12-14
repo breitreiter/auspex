@@ -205,7 +205,7 @@ public class TriesTests
         Assert.Empty(problems);
         var current = Bank.Select(repo.Root, exam).Current;
         var rows = Results.Collect(repo.Root, exam, current);
-        var outcome = PredictionOutcomes.Compute(exam, predictions, worse.Configurations.ToDictionary(c => c.Key, c => c.Tries!), rows, current).Single().Changes.Single();
+        var outcome = PredictionOutcomes.Compute(repo.Root, exam, predictions, worse.Configurations.ToDictionary(c => c.Key, c => c.Tries!), rows, current).Single().Changes.Single();
         Assert.Equal(PredictionOutcomes.Supported, outcome.Outcome);
     }
 

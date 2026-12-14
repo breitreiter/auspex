@@ -17,13 +17,30 @@ record ChangeDef(string? Check = null, string? Metric = null, string? Direction 
 /// A prediction as its file holds it. Configuration and Against name configurations of the exam; without Against it
 /// is the exam's baseline.
 /// Changes are what it expects. Written is its author's and required: when the prediction was made, a date or a time in UTC.
-/// Standard is auspex's pin, set once: each stage's standard when auspex first saw the prediction. Scenario is where both
-/// are run, in an exam that has several: a prediction is about one configuration in one scenario.
+/// Standard is auspex's pin, set once: each stage's standard when auspex first saw the prediction. Scenario is the one
+/// scenario it is about, in an exam that has several; without one it is read across every scenario, by the same test as
+/// a comparison read across them (the user, 2026-12-13; plans/reading-across-scenarios.md, To settle 1). A list of
+/// scenarios is refused, and so is no scenario with a check some scenario does not ask.
 /// </summary>
 record PredictionDef(string? Configuration = null, string? Against = null, List<ChangeDef>? Changes = null, string? Note = null,
     string? Written = null, Dictionary<string, string>? Standard = null, string? Scenario = null);
 
-sealed record Prediction(string Name, PredictionDef Def, Configuration Configuration, Configuration Against, string File);
+/// <summary>
+/// A prediction as loaded. Configuration and Against are its two configurations in the scenario it names, or in the first
+/// when it names none; Pairs is each scenario it is read in, the one or every one.
+/// </summary>
+sealed record Prediction(string Name, PredictionDef Def, Configuration Configuration, Configuration Against, string File)
+{
+    public List<(Configuration Mine, Configuration Against)> Pairs { get; init; } = [(Configuration, Against)];
+
+    /// <summary>Read across several scenarios: it names none, in an exam that has several.</summary>
+    public bool Across => Pairs.Count > 1;
+
+    /// <summary>What it is about, as the report names it: the unit's key in one scenario, the configuration's name across them.</summary>
+    public string Key => Across ? Configuration.Name : Configuration.Key;
+    public string AgainstKey => Across ? Against.Name : Against.Key;
+    public string AgainstSaid => Across ? Against.Name : Against.Said;
+}
 
 static class Predictions
 {
@@ -31,7 +48,7 @@ static class Predictions
     /// <summary>The numbers a try gives that a prediction may be about, beside a check: each with what "more" of it means in words.</summary>
     public static readonly Dictionary<string, string> Metrics = new()
     {
-        ["held"] = "correctness checks held", ["quality_held"] = "quality checks held", ["tool_calls"] = "tool calls", ["tokens"] = "tokens read", ["duration"] = "time taken",
+        ["held"] = "correctness checks held", ["quality_held"] = "quality checks held", ["tool_calls"] = "tool calls", ["tokens"] = "tokens read",
     };
 
     public static string DirOf(Exam exam) => Path.Combine(exam.Dir, Layout.PredictionsDir);
@@ -56,11 +73,10 @@ static class Predictions
             catch (JsonException e) { Add(JsonShape.Field(e), JsonShape.Said<PredictionDef>(e, json)); continue; }
             if (def is null) { Add("", "a prediction is an object: {configuration, changes}"); continue; }
 
-            // One configuration, by its name, in one scenario.
+            // One configuration, by its name, in one scenario or across every one.
             var scenarios = exam.Scenarios.Count > 0 ? exam.Scenarios.Select(x => x.Id).ToList() : null;
             if (scenarios is null && def.Scenario is not null) Add("scenario", "this exam has one scenario, which has no name");
-            else if (scenarios is not null && def.Scenario is null) Add("scenario", $"required: the scenario the prediction is about, one of {string.Join(", ", scenarios)}; what is expected is said for one place");
-            else if (scenarios is not null && !scenarios.Contains(def.Scenario!)) Add("scenario", $"'{def.Scenario}' is not a scenario of this exam; declared: {string.Join(", ", scenarios)}");
+            else if (scenarios is not null && def.Scenario is not null && !scenarios.Contains(def.Scenario)) Add("scenario", $"'{def.Scenario}' is not a scenario of this exam; declared: {string.Join(", ", scenarios)}");
             Configuration? Named(string field, string? given)
             {
                 var found = given is null ? null : set.Of(Scenarios.Unit(given, scenarios is null ? null : def.Scenario ?? scenarios[0]));
@@ -89,13 +105,23 @@ static class Predictions
                 if ((p.Check is null) == (p.Metric is null)) Add(at, "names one thing: a check, or a metric");
                 if (p.Direction is not (More or Less or Same)) Add($"{at}.direction", $"\"{More}\" or \"{Less}\": which way it will move against {(def.Against ?? "the baseline")}, or \"{Same}\" for no change; a size is not asked for");
                 if (p.Metric == "flagged_steps") Add($"{at}.metric", "flagged_steps went with friction in 0.9.0: name quality_held, or the check that asks what you meant (\"check\": \"<name>\")");
+                else if (p.Metric == "duration") Add($"{at}.metric", "time is not compared (0.10.0): clock time depends on the machine and its load, which auspex does not hold equal; name tool_calls or tokens");
                 else if (p.Metric is not null && !Metrics.ContainsKey(p.Metric)) Add($"{at}.metric", $"'{p.Metric}' is not a number a try gives; known: {string.Join(", ", Metrics.Keys)}");
                 if (p.Metric == "quality_held" && exam.Grading.Quality is not { Count: > 0 }) Add($"{at}.metric", "the exam lists no check under grading.quality, so there is no quality check to hold");
-                if (p.Check is not null && configuration is not null && !exam.StagesOf(configuration.Key).Any(s => exam.ChecksFor(s).TryGetValue(p.Check, out var check) && Standard.Applies(exam, check, configuration.Key)))
+                bool Asks(string key) => exam.StagesOf(key).Any(s => exam.ChecksFor(s).TryGetValue(p.Check!, out var check) && Standard.Applies(exam, check, key));
+                if (p.Check is not null && configuration is not null && scenarios is not null && def.Scenario is null
+                    && scenarios.Where(x => !Asks(Scenarios.Unit(configuration.Name, x))).ToList() is { Count: > 0 } missing)
+                    Add($"{at}.check", $"'{p.Check}' is not asked in every scenario ({(missing.Count == scenarios.Count ? "in none" : $"not in {string.Join(", ", missing)}")}): name the scenario this prediction is about (\"scenario\"); one read over only the scenarios that ask it would be a list of scenarios, which a prediction is not");
+                else if (p.Check is not null && configuration is not null && !Asks(configuration.Key))
                     Add($"{at}.check", $"'{p.Check}' is not a check any stage carries in {configuration.Name}");
                 if (p.Because is not null && string.IsNullOrWhiteSpace(p.Because)) Add($"{at}.because", "a sentence, not an empty string");
             }
-            if (problems.Count == before) predictions.Add(new Prediction(name, def, configuration!, against!, file));
+            if (problems.Count == before)
+                predictions.Add(new Prediction(name, def, configuration!, against!, file)
+                {
+                    Pairs = scenarios is null || def.Scenario is not null ? [(configuration!, against!)]
+                        : scenarios.Select(x => (set.Of(Scenarios.Unit(configuration!.Name, x))!, set.Of(Scenarios.Unit(against!.Name, x))!)).ToList(),
+                });
         }
         return predictions;
     }
@@ -109,7 +135,7 @@ static class Predictions
     {
         if (prediction.Def.Standard is not null) return false;
         var node = JsonNode.Parse(File.ReadAllText(prediction.File), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!.AsObject();
-        node["standard"] = new JsonObject(exam.StagesOf(prediction.Configuration.Key).Select(s => KeyValuePair.Create(s.Id!, (JsonNode?)Standard.Hash(exam, s))));
+        node["standard"] = new JsonObject(prediction.Pairs.SelectMany(p => exam.StagesOf(p.Mine.Key)).DistinctBy(s => s.Id).Select(s => KeyValuePair.Create(s.Id!, (JsonNode?)Standard.Hash(exam, s))));
         File.WriteAllText(prediction.File, node.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n");
         return true;
     }
@@ -123,8 +149,8 @@ static class Predictions
 
     /// <summary>One change as a person would say it: what, which way, against what.</summary>
     public static string Said(ChangeDef p, Prediction c) =>
-        p.Direction == Same ? $"no change in {(p.Check is not null ? $"the stages {p.Check} holds in" : Metrics[p.Metric!])} against {c.Against.Said}" :
+        (p.Direction == Same ? $"no change in {(p.Check is not null ? $"the stages {p.Check} holds in" : Metrics[p.Metric!])} against {c.AgainstSaid}" :
         (p.Check is not null ? $"{p.Check} to hold in {(p.Direction == More ? "more" : "fewer")} stages"
-            : $"{(p.Direction == More ? "more" : p.Metric == "duration" ? "less" : p.Metric is "held" or "quality_held" or "tool_calls" or "tokens" ? "fewer" : "less")} {Metrics[p.Metric!]}")
-        + $" than {c.Against.Said}";
+            : $"{(p.Direction == More ? "more" : "fewer")} {Metrics[p.Metric!]}")
+        + $" than {c.AgainstSaid}") + (c.Across ? $", across {c.Pairs.Count} scenarios" : "");
 }

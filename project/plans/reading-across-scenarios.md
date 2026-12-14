@@ -305,7 +305,16 @@ change is to how Tries on file are read.
    (the user, 2026-12-13); `cautions` in an answer changed shape, for
    `answer/6` at step 7.
 6. **Rule 4's label** on a Prediction's outcome, and a Prediction
-   across Scenarios if settled so.
+   across Scenarios (To settle 1). Built: a change is `post_hoc` when
+   the Check it names holds a decided verdict now on a Try whose first
+   grade lacked it (`PredictionOutcomes.ChosenAfter`), and the
+   Prediction then is too, with a label naming the Check; a Prediction
+   that names no Scenario is read across every one (`Prediction.Pairs`,
+   `Configurations.Stratified`), and one of a Check not asked in every
+   Scenario is refused at load (Claude's reading in To settle 1, taken
+   as it stood). `duration` is refused as a metric. `restructure` names
+   `current-endpoint`, graded from the first, so is not post hoc: the
+   restatement as `read-reference` was never written.
 7. **Words and versions:** this is 0.10.0, with `answer/6` and
    `configurations/7` and its own CHANGELOG entry ("To settle" 5).
    `docs/cli.md`;

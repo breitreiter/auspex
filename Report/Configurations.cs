@@ -160,7 +160,7 @@ static class Configurations
             + "A try in which a stage did not run is lost and is in no number; a try with a stage that failed an integrity check is listed and not counted (failed_integrity counts them, of the tries graded), and so is one in which a correctness check errored, since a check that errors decided nothing.";
         return new ConfigurationsFile(Schema, exam.Id, exam.Chained, exam.Scenarios, LabelCounts(exam),
                 tries.Stages, configurations, comparisons, tries.Lost, methods, built, moves.Count > 0 ? moves : null,
-                predictions is { Count: > 0 } ? PredictionOutcomes.Compute(exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null,
+                predictions is { Count: > 0 } ? PredictionOutcomes.Compute(root, exam, predictions, byKey, rows, current) : null, judges.Count > 0 ? judges : null,
                 uncommitted.Count > 0 ? uncommitted : null, starts.Spread.Count > 0 ? starts.Spread : null,
                 Bank.Practice(root, exam) is { Count: > 0 } practice ? new PracticeMade(practice.Select(a => a.Try).Distinct().Count(), practice.Select(a => a.Configuration).Distinct().ToList()) : null,
                 kept.Count > 0 ? kept : null, otherRunner.Count > 0 ? otherRunner : null, exam.Baseline,

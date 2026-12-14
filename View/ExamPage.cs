@@ -319,12 +319,12 @@ static class ExamPage
             // The pair first, since a prediction is about two configurations; then its name, as an agent says it; then the statement.
             page.Append($"<div style=\"min-width:760px\" id=\"prediction-{E(p.Name)}\"><div style=\"display:flex;flex-direction:column;gap:6px;padding-bottom:10px\">")
                 .Append("<span style=\"display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline\">")
-                .Append($"<a class=\"claim\" href=\"{compare}\">{E(mine)} against {E(against)}</a>{(scenario is null ? "" : $"<span class=\"soft\">in {E(scenario)}</span>")}")
+                .Append($"<a class=\"claim\" href=\"{compare}\">{E(mine)} against {E(against)}</a>{(scenario is not null ? $"<span class=\"soft\">in {E(scenario)}</span>" : p.Across ? "<span class=\"soft\">across every scenario</span>" : "")}")
                 .Append($"<span class=\"small dim\" title=\"This prediction's name\">{E(p.Name)}</span></span>")
                 .Append(p.Note is { Length: > 0 } ? $"<span style=\"max-width:760px\">{E(p.Note)}</span>" : "")
                 .Append("<span style=\"display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline\" class=\"small\">")
                 .Append($"<span class=\"soft\">{supported} of {p.Changes.Count} predicted {(p.Changes.Count == 1 ? "change" : "changes")} confirmed</span>")
-                .Append(p.PostHoc ? $"<wa-badge class=\"tag\" appearance=\"outlined\" title=\"{E(p.Labels.FirstOrDefault(l => l.StartsWith("Post hoc")) ?? "")}\">post hoc</wa-badge>" : "")
+                .Append(p.PostHoc ? $"<wa-badge class=\"tag\" appearance=\"outlined\" title=\"{E(string.Join(" ", p.Labels.Where(l => l.StartsWith("Post hoc"))))}\">post hoc</wa-badge>" : "")
                 .Append(p.StandardChanged ? $"<wa-badge class=\"tag\" appearance=\"outlined\" title=\"{E(p.Labels.FirstOrDefault(l => l.StartsWith("The standard")) ?? "")}\">standard changed</wa-badge>" : "")
                 .Append($"<span class=\"dim\">written {E(p.Written)}</span></span></div>")
                 .Append("<div class=\"row row-head pred\"><span>Change predicted</span><span>Outcome</span><span>The author's reason</span></div>");
@@ -347,7 +347,7 @@ static class ExamPage
                 string Has(string name, int tries) => $"{E(name)} {(tries == 0 ? "not run yet" : $"{tries} {(tries == 1 ? "try" : "tries")}")}";
                 var has = $"{Has(mine, c.Tries)} · {Has(against, c.AgainstTries)}{(c.Tries > 0 && c.AgainstTries > 0 && !c.CouldConfirm ? ": too few tries to confirm" : "")}";
                 page.Append($"<div class=\"row pred\"><span><span class=\"soft\">{(c.Check is null ? "metric" : "check")}:</span> <b>{E(what)}</b>{(c.Check is null ? "" : " stages held")} {(c.Direction == P.Predictions.More ? "higher" : c.Direction == P.Predictions.Same ? "unchanged" : "lower")}</span>")
-                    .Append($"<span class=\"outcome\"><span class=\"outcome-line\"><a href=\"{compare}\" style=\"text-decoration:none\" title=\"{E(c.Sentence)}\"><wa-badge class=\"{tag}\" appearance=\"outlined\">{word}</wa-badge></a><span class=\"soft num\">{E(evidence)}</span></span>")
+                    .Append($"<span class=\"outcome\"><span class=\"outcome-line\"><a href=\"{compare}\" style=\"text-decoration:none\" title=\"{E(c.Sentence)}\"><wa-badge class=\"{tag}\" appearance=\"outlined\">{word}</wa-badge></a>{(c.PostHoc ? $"<wa-badge class=\"tag\" appearance=\"outlined\" title=\"{E(p.Labels.FirstOrDefault(l => l.StartsWith($"Post hoc: {c.Check} ")) ?? "")}\">post hoc</wa-badge>" : "")}<span class=\"soft num\">{E(evidence)}</span></span>")
                     .Append($"<span class=\"small dim\">{has}</span></span><span class=\"small dim\">{E(c.Because ?? "")}</span></div>");
             }
             page.Append("</div>");

@@ -506,9 +506,13 @@ compare with (absent, the Exam's `baseline`; required when the Exam
 names none, or the prediction is about the baseline itself). Write it
 out when the prediction is about a narrower change than "better than
 the current standard", such as the revised docs on one agent against
-the old docs on that agent. In an exam with Scenarios, `scenario` says
-which one the prediction is about. A change is a `check` or a `metric`
-(`held`, `quality_held`, `tool_calls`, `tokens`, `duration`) with
+the old docs on that agent. In an exam with Scenarios, `scenario` names
+the one the prediction is about; without it the prediction is read
+across every Scenario, by the same test a comparison reads across them
+with ("fewer tokens everywhere"). A list of Scenarios is refused, and so
+is a prediction across every Scenario of a Check some Scenario does not
+ask: name its Scenario. A change is a `check` or a `metric`
+(`held`, `quality_held`, `tool_calls`, `tokens`; time is not compared) with
 `more`, `less` or `same`. A change of `same` predicts no change. It
 can be contradicted, by a confirmed difference, and is never
 supported: when no difference is seen the report says that, and that
@@ -517,7 +521,9 @@ it does not show the two are the same, which this few Tries could not.
 predict` (or `run`, before it makes the configuration's tries) pins the
 checks the prediction was made under. The report says how each change
 came out, a miss as plainly as a hit, and says so when tries had already
-been made (`post hoc`) or the checks changed since.
+been made, or a Check it names was first graded after Tries it is read
+on, so may have been chosen for what they showed (both `post hoc`), or
+the checks changed since. Post hoc is a label, never a refusal.
 
 `note` is the prediction in a sentence, and the pages show it under the
 two Configurations it is about. Write it so that it finishes "I predict

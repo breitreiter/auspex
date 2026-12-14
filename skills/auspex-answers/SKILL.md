@@ -169,8 +169,8 @@ Use it like this:
 A prediction is one statement, written before the tries are made: "if
 this configuration is run, this is what will change." It is a file,
 `exams/<exam>/predictions/<name>.json`, naming one configuration (and,
-in an exam with scenarios, one scenario) and the changes expected: each a check or a metric (`held`,
-`quality_held`, `tool_calls`, `tokens`, `duration`) with a direction,
+in an exam with scenarios, one scenario or none, for every one) and the changes expected: each a check or a metric (`held`,
+`quality_held`, `tool_calls`, `tokens`) with a direction,
 `more`, `less` or `same` (no change, which can be contradicted and is
 never supported). It says when it was made, in `written`, a date or a
 time in UTC: required, and its author's to set.
@@ -182,12 +182,16 @@ auspex predict <exam>          # pin the checks each prediction was made under, 
 - **Write the prediction before the run,** and suggest one when a person
   proposes a change: it is the reason the tries are being paid for.
   Set `written` to the time you write it. One written after tries of
-  its configuration were made is labelled post hoc, and you say so.
+  its configuration were made is labelled post hoc, and so is a change
+  of a Check first graded after Tries it is read on (`post_hoc` on the
+  change: the Check may have been chosen for what those Tries showed,
+  and its p flatters). Say so whenever you quote one.
 - **The report and `compare` say how each change came out:** it went
   that way, it did not happen, it went the other way, or it is not run
   yet. A miss is a finding. Report it as plainly as a hit.
-- **A prediction is about one configuration in one scenario,** against
-  the exam's baseline unless it names another.
+- **A prediction is about one configuration in one scenario, or across
+  every scenario** when it names none (`across`), against the exam's
+  baseline unless it names another.
 - **If the checks changed after the prediction was pinned,** the answer
   says the standard changed. Pass that on with the outcome.
 

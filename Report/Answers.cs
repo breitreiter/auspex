@@ -238,7 +238,7 @@ static class Answers
         var address = $"/{exam.Id}/compare?configuration={Encoded(one)}&against={Encoded(against)}" + (scenario is null ? "" : $"&scenario={Encoded(scenario)}") + $"&as_of={Encoded(Iso(at))}";
         // What was predicted of a configuration in this comparison, and how it came out: the predictions whose configuration is one of the value's sides.
         var problems = new List<Problem>();
-        var predicted = PredictionOutcomes.Compute(exam, Predictions.Load(root, exam, problems).Where(c => comparison.Cells.Any(k => k.Key == c.Configuration.Key)).ToList(), byKey, rows, current);
+        var predicted = PredictionOutcomes.Compute(root, exam, Predictions.Load(root, exam, problems).Where(c => comparison.Cells.Any(k => c.Pairs.Any(p => p.Mine.Key == k.Key))).ToList(), byKey, rows, current);
         return new ComparisonAnswer(Schema, exam.Id, Iso(at), address, one, against, scenario, comparison.Differs ?? [],
             verdict, decided?.Confirmed, comparison.Sentence, cells, comparison.Pooled, comparison.NotRun, power, timing, cautions, others, since,
             "Every number here is auspex's, worked out as its report works it out. A configuration is whole: who does the work, what it sets and the files it lays, under one name. "

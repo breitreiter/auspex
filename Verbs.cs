@@ -103,7 +103,7 @@ static class Verbs
         // The stop comes before anything is written, a prediction's pin included (Runner.Run holds the same rule for its other callers).
         if (!practice && !startOver && Stop.Of(root, exam, keys) is { } stop) throw new AuspexStop(stop);
         // A prediction whose configuration is about to be run is pinned first: the standard it was made under is on record before the tries.
-        foreach (var prediction in PredictionsOf(root, exam).Where(c => keys.Contains(c.Configuration.Key)))
+        foreach (var prediction in PredictionsOf(root, exam).Where(c => c.Pairs.Any(p => keys.Contains(p.Mine.Key))))
             if (Predictions.Stamp(exam, prediction)) Console.WriteLine($"prediction {prediction.Name}: its standard pinned now, before its tries are made");
         // What a try meets is committed, or the run says it is not. The run's snapshot holds it either way (slice 1b), so
         // nothing is refused: --uncommitted is accepted and does nothing, for one version.
@@ -263,9 +263,9 @@ static class Verbs
         foreach (var c in predictions.Where(c => name is null || c.Name == name))
         {
             var written = Predictions.WrittenAt(c.Def.Written!);
-            var made = bank.Where(a => a.Configuration == c.Configuration.Key).Select(a => (a.TryNumber, Made: Answers.MadeAt(a.Entry.IdOf(a.Configuration, a.TryNumber)))).Distinct().Count(a => a.Made < written);
+            var made = bank.Where(a => c.Pairs.Any(p => p.Mine.Key == a.Configuration)).Select(a => (a.TryNumber, Made: Answers.MadeAt(a.Entry.IdOf(a.Configuration, a.TryNumber)))).Distinct().Count(a => a.Made < written);
             var pinned = Predictions.Stamp(exam, c);
-            Console.WriteLine($"{c.Name}: {c.Configuration.Name} against {c.Against.Said}; written {c.Def.Written}"
+            Console.WriteLine($"{c.Name}: {c.Configuration.Name} against {c.AgainstSaid}{(c.Across ? $", across {c.Pairs.Count} scenarios" : "")}; written {c.Def.Written}"
                 + (pinned ? ", its standard pinned now" : "")
                 + (made > 0 ? $". {made} {(made == 1 ? "try" : "tries")} of its configuration had been made before then, so this prediction is post hoc, and the report says so" : ""));
             foreach (var p in c.Def.Changes!) Console.WriteLine($"  predicts {Predictions.Said(p, c)}{(p.Because is null ? "" : $": {p.Because}")}");
@@ -613,7 +613,7 @@ static class Verbs
             Console.WriteLine($"  {c.Said.PadRight(width)}  {exam.StagesOf(c.Key).Count,-6}  {Made(c),-5}  {exam.Tries,-6}".TrimEnd());
         var predictionProblems = new List<Problem>();
         foreach (var c in Predictions.Load(root, exam, predictionProblems))
-            Console.WriteLine($"  prediction {c.Name}: {c.Configuration.Name} against {c.Against.Said}, {Count(c.Def.Changes!.Count, "change")} expected, written {c.Def.Written}");
+            Console.WriteLine($"  prediction {c.Name}: {c.Configuration.Name} against {c.AgainstSaid}{(c.Across ? " across every scenario" : "")}, {Count(c.Def.Changes!.Count, "change")} expected, written {c.Def.Written}");
         foreach (var problem in predictionProblems) Console.WriteLine($"  {problem}");
         // What each configuration does to the starting workspace against the one it was made from: measured by `build`.
         var standing = Built.Stand(exam);

@@ -409,12 +409,13 @@ read the Tries, change one thing, say what you expect, and see.
    saying what it changes. Never edit a Configuration that has Tries.
 3. **Write a Prediction for every Configuration you are about to run**
    (`exams/<id>/predictions/<name>.json`: the Configuration, the Scenario
-   where the Exam has several, and each change expected as a Check or a
+   where the Exam has several, or none to read it across every one, and each change expected as a Check or a
    metric with `more` or `less`, and a `because`). One you expect not to
    move says `same`. `same` can be contradicted and never supported,
    since no difference seen is not sameness.
 4. **Commit, then `auspex predict <id>`**, before the first Try. A
-   Prediction written after its Tries is reported as post hoc.
+   Prediction written after its Tries is reported as post hoc, and so is
+   one of a Check written after them.
 5. `auspex build <id>`, the Tries, `grade`, `report`. Read how each
    Prediction came out; a miss is said as plainly as a hit, and is the
    more useful of the two.
