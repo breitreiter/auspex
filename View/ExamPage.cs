@@ -67,12 +67,10 @@ static class ExamPage
             .Append(Fact("Configurations", Names(named.Where(c => c.Retired is null)) + (Names(named.Where(c => c.Retired is not null)) is > 0 and var gone ? $" <span class=\"dim regular\">· {gone} retired</span>" : ""))).Append(Fact("Predictions", (stats.Predictions?.Count ?? 0).ToString()))
             .Append(stats.Scenarios.Count > 0 ? Fact("Scenarios", stats.Scenarios.Count.ToString()) : "").Append(Fact("Stages", stats.Stages.Count.ToString()))
             .Append(Fact("Tries", tries + (lost > 0 ? $" <span class=\"dim regular\">· {lost} lost</span>" : "")))
-            .Append(stats.StaleTries > 0 ? Fact("Stale tries", $"<a href=\"{U($"/{e.Id}/stale")}\">{stats.StaleTries}</a>") : "")
             .Append(stats.Baseline is { } baseline ? Fact("Baseline", $"<a href=\"{U($"/{e.Id}/configuration/{baseline}")}\">{E(baseline)}</a>") : "")
             .Append(Fact("As of", asOf))
             // What Auspex says wherever these tries are read, each a reason to read a number with care: a fact here, its sentence a hover away.
             .Append(CautionFacts(stats.Cautions)).Append("</dl>")
-            .Append(stats.StaleTries > 0 ? "<p class=\"small dim\" style=\"margin:0\">Stale tries were made before the exam changed. The tries are still there, but do not count toward scoring.</p>" : "")
             .Append("</header>");
 
         AnalysisPage.Section(page, e, exam);
@@ -139,12 +137,11 @@ static class ExamPage
             var from = FromOf(stats, c);
             var isBaseline = c.Name == stats.Baseline;
             var (_, _, cell, against) = Standing(root, exam, stats, c);
-            // Tries made against tries wanted, then what else the row's tries are: lost, not yet graded, stale (a link to them), the baseline.
+            // Tries made against tries wanted, then what else the row's tries are: lost, not yet graded, the baseline. Stale Tries are in no number and on no page: `auspex list` says them.
             var runs = string.Join(" · ", new[]
             {
                 c.Made == 0 ? "not run yet" : c.Made < c.Wanted ? $"{c.Made} of {c.Wanted} tries" : $"{c.Made} {(c.Made == 1 ? "try" : "tries")}",
                 c.Lost > 0 ? $"{c.Lost} lost" : null, c.NotGraded > 0 ? $"{c.NotGraded} not yet graded" : null,
-                c.Stale > 0 ? $"<a href=\"{AnswerPages.Q($"/{e.Id}/stale", ("configuration", c.Name), ("scenario", scenario))}\">{c.Stale} stale</a>" : null,
                 isBaseline ? "baseline" : null,
             }.Where(x => x is not null));
             page.Append($"<div class=\"row cfg{(i == 0 ? " first" : "")}\" data-name=\"{E(c.Name)}\" data-labels=\"{E(System.Text.Json.JsonSerializer.Serialize(c.Labels.SelectMany(l => l.Value.Select(v => $"{l.Key}={v}"))))}\">")
@@ -182,7 +179,7 @@ static class ExamPage
         var isBaseline = c.Name == stats.Baseline;
         var (answer, refused) = AgainstOf(stats, c) is null || total is not { Tries: > 0 } ? (null, null) : Measured.Compare(root, exam, key => key == "configuration" ? c.Name : null, now: true);
         var one = answer?.ReadAsOne is null ? answer?.Cells.FirstOrDefault(k => k.State == "compared") : null;
-        var runs = string.Join(" · ", new[] { total is not { Tries: > 0 } ? "not run yet" : $"{total.Tries} {(total.Tries == 1 ? "try" : "tries")}", total is { Stale: > 0 } ? $"<a href=\"{AnswerPages.Q($"/{e.Id}/stale", ("configuration", c.Name))}\">{total.Stale} stale</a>" : null, isBaseline ? "baseline" : null, refused is null ? null : $"<span title=\"{E(refused)}\">not compared</span>" }.Where(x => x is not null));
+        var runs = string.Join(" · ", new[] { total is not { Tries: > 0 } ? "not run yet" : $"{total.Tries} {(total.Tries == 1 ? "try" : "tries")}", isBaseline ? "baseline" : null, refused is null ? null : $"<span title=\"{E(refused)}\">not compared</span>" }.Where(x => x is not null));
         string Cell(Column column)
         {
             if (isBaseline) return "<span class=\"dim\">baseline</span>";

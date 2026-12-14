@@ -121,7 +121,7 @@ holding `bank/` and `exams/`.
 - `ExamPage.cs`: the page of an Exam, `/<exam>`, as agreed on the
   layout canvas (2026-12-08 and 09; the record is
   `project/plans/whole-configurations-build-7.md`). The top names the
-  Exam's baseline and its Stale Tries, each a link. Sections are
+  Exam's baseline, a link. Sections are
   vocabulary words: Scenarios (each with its one line; left out of an
   Exam with one); Configurations; Predictions (the outcome and its
   numbers in one column, then what each side has and whether that is
@@ -135,8 +135,7 @@ holding `bank/` and `exams/`.
   with how they point under it. One Scenario at a time stays as the
   detail (`?scenario=`), the baseline's row first: a row is two lines,
   the name with a strip for each measure, centred on the baseline's
-  median; then its Tries made against those wanted, its Stale Tries as
-  a link, and under each strip the word and the row's own median. There
+  median; then its Tries made against those wanted, and under each strip the word and the row's own median. There
   a word is one Scenario's among several and only describes (higher,
   lower, more, fewer; rule 2), unless the Exam has one Scenario. No
   time column. It reads `Measured.Stats` and, per row that is not the
@@ -198,9 +197,6 @@ holding `bank/` and `exams/`.
   things) is said elsewhere on the page or is not about these tries,
   and stays in the JSON. The Configuration page still shows the
   standard's moves as a paragraph.
-- `StalePage.cs`: an Exam's Stale Tries, `/<exam>/stale`, narrowed by
-  `?configuration=` and `&scenario=`: each Try under the Configuration
-  it ran as, with what moved since (`Measured.Stale`, Auspex's words).
 - `AnalysisPage.cs`: an Exam's Analysis, a section of the Exam's page
   (`#analysis`, the user, 2026-12-13; it had a page of its own at
   `/<exam>/analysis` until then, now 404; nothing when the Exam has

@@ -37,12 +37,12 @@ it was a wall, and was removed on 2026-12-13.
 - First make the screen clear without words: the order of things, a heading,
   what a column is called.
 - A number or a word may be shown as if it had a simple reading (*better*,
-  *leans worse*, *3 stale*), so that a reader new to this can act on it.
+  *leans worse*, *2 lost*), so that a reader new to this can act on it.
   What it rests on is then one step away for the reader who wants it:
   - a **tooltip** says what this datum rests on, in a sentence or two. An
     assessment's pairings are the model (`ExamPage.Assessed`,
     `Pages.Tipped`).
-  - a **link** goes to the evidence (the Stale Tries, a Try's step) or to
+  - a **link** goes to the evidence (a Try, a Try's step) or to
     the method in the docs. How anything is counted in general lives in the
     docs, reached from the footer (`Pages.Close`) and nowhere else.
 - Never a paragraph of method, commentary or disclaimer on the page. A fact
@@ -117,4 +117,3 @@ The rest are not yet read:
 |---|---|---|
 | Index | Exams | a definition made of other terms, then a line narrating the order of the list |
 | Comparison | Scenarios | the example to avoid |
-| Stale | Stale tries | waits on the page's design (`project/todo.md`, "Design the Stale page") |

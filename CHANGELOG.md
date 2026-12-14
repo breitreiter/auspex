@@ -64,7 +64,9 @@ formats or the vocabulary; a patch bump does not.
 - The viewer: the comparison's page is Results, Scenarios and Checks
   in one grid, with a ringed check for confirmed; the Exam's page reads
   every Scenario by default where there are several, in short words;
-  cautions are facts in the header of both; no page shows time.
+  cautions are facts in the header of both; no page shows time. Stale
+  Tries have no page and no count (`/<exam>/stale` is gone, 404): they
+  are in no number, and `auspex list` says each with its reason.
 
 ## 0.9.0 (unreleased)
 

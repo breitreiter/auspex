@@ -161,17 +161,16 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
     }
 
     [Fact]
-    public async Task Coverage_HasNoPage_TheExamPageSaysWhatHasTries_AndStaleTriesHaveTheirOwn()
+    public async Task Coverage_HasNoPage_TheExamPageSaysWhatHasTries_AndStaleTriesHaveNone()
     {
         // The address `auspex coverage` used to open goes to the exam's page, where each row says its tries made against those wanted.
         var page = Text(await Get($"/{Exam}/coverage"));
         Assert.Contains("Configurations 5", page);
         Assert.Contains("not run yet", page);
         Assert.Matches(@"\d+ (try|tries) · baseline", page);
-        // Nothing is stale in this bank: no fact for it on the exam's page, and the stale tries' own page says so.
+        // Stale tries are in no number and on no page (the user, 2026-12-14): `auspex list` says them.
         Assert.DoesNotContain("Stale tries", page);
-        Assert.Contains("No stale tries here.", Text(await Get($"/{Exam}/stale")));
-        Assert.Contains("No stale tries here.", Text(await Get($"/{Exam}/stale?configuration=rewritten&scenario=billing")));
+        await Get($"/{Exam}/stale", HttpStatusCode.NotFound);
     }
 
     [Fact]
