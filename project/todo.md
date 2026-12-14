@@ -456,6 +456,57 @@ one role, with an implementation per Configuration (or per agent), so it
 is common to both sides and counted. Not needed until an Exam compares
 agents with Checks like these.
 
+## Predictions get forgotten before a first run (the user, 2026-12-14)
+
+`grillme` was built, shaken down and practised, by the user and another
+Claude session, with four Configurations ready to run and no Prediction for
+any of them. Neither noticed; it came up only when this session listed what
+stood between the Exam and the home page. The rule is the user's
+(every Configuration in a run gets a committed Prediction before its
+Tries), and `skills/auspex-exam/SKILL.md` says it, but only in Part 3,
+"Trying a change", step 3: an Exam's first run, comparing Configurations
+written from scratch, never reaches that part.
+
+For the skill: put the Prediction in the path of a first run too (Part 2,
+before the first `auspex run` that is not `--practice`), say it in one
+line where the skill lists what to do before running, and have the agent
+ask the user for the expectation rather than write one for them. Worth
+weighing beside it, not instead: `run` saying, once, which Configurations
+it is about to make counted Tries of with no Prediction naming them
+(`predict` already knows the pins), so the reminder does not depend on
+anyone reading the skill.
+
+## Tries in parallel (the user, 2026-12-14)
+
+Every Try is made one after another (`Runner.Make`, `Run/Runner.cs`): one
+Configuration at a time with its setup hook, its Tries in turn, a fresh nb
+per Stage, and Harbor compiled with `n_concurrent_trials: 1`. Grading is
+sequential too. That is the bottleneck now: an Exam fishing for success
+against cost among very cheap models, at tiny fractions of a cent a Try,
+wants a large number of Tries, and the run is slow only because they go
+in sequence. The money is not the limit; the wall clock is.
+
+The natural unit is the Configuration: each in its own lane, its setup
+and teardown hooks still once each, its Tries made N at a time, with the
+concurrency set per Exam or per run (`--jobs`), and 1 where a hook says
+the Configuration holds a shared resource (imp serves one model at a
+time, so local Configurations stay serial). What it touches, all written
+for one cell at a time:
+
+- the Log Entry's `status.json` counts and each Attempt's manifest;
+- which Try numbers a run takes (two lanes, or two `auspex run`
+  processes on one Exam, must never choose the same number; unchecked
+  whether separate processes are safe today);
+- `resume` and the Stop (Ctrl-C must end every lane and leave no Try
+  half counted);
+- the console output, one line per Stage today;
+- the judge throttle and grading in parallel; minrouter holds about $1
+  per decision call until it settles ("Two loose ends of the move to
+  OpenRouter"), so parallel grading needs that fixed first or its own
+  limit;
+- a provider's rate limits: a 429 must be retried or end the Try as
+  failed (infrastructure), never graded as the model's answer.
+
 ## Design the Stale page (the user, 2026-12-13)
 
 `/<exam>/stale` (`View/StalePage.cs`) was never designed: slice 7 built it
@@ -464,6 +515,10 @@ open (`project/plans/whole-configurations-build-7.md`, "Owed in the build").
 Take it through the layout canvas like the other pages: what a reader
 needs from a list of Stale Tries, whether it should be a page at all, and
 its section note (left as it is until then; it narrates the list).
+
+Dropped (the user, 2026-12-14): Stale Tries are for an agent at the CLI,
+not a reader deciding something. The page, its route and every count and
+link to it are gone; `auspex list` says each Stale Try with its reason.
 
 ## Decide the process boundary with nb
 
