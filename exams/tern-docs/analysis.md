@@ -20,4 +20,3 @@ Where it found an endpoint by probing the sandbox, it passed: `sync-shipments` h
 
 - **The Exam is at its ceiling for this agent.** Both documented Configurations hold everything in every Try, so checks held cannot separate them however many Tries are made. Telling good docs from mediocre ones needs a sharper trap, a weaker agent, or enough Tries to confirm the cost measures.
 - **Both Predictions were written under an earlier standard**, which the report says beside each outcome.
-- **Neither changed Configuration has been built against the baseline** (`auspex build tern-docs`).

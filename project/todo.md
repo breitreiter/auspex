@@ -38,8 +38,7 @@ the second.
 - [x] step 4 of the friction plan (2026-12-13): friction removed
   (0.9.0), the viewer's Stage page, script and styles with it
 - [ ] the viewer redeployed (v11) without friction, on the user's go
-- [ ] `tern-docs`' Analysis rewritten: it still says neither
-  Configuration is built, and cites flagged steps
+- [x] `tern-docs`' Analysis rewritten (2026-12-14, under 0.10.0)
 - [x] steps 1 to 4 of `docs/agent.md` walked cold by an agent
   (2026-12-12, a clean clone built from source; the agent's half of
   step 2, steps 3 and 4 read). Step 1 worked as written. Fixed from it:

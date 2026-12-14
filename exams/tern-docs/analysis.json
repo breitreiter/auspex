@@ -1,8 +1,8 @@
 {
   "schema": "analysis/2",
   "written_by": "Claude Code, claude-opus-5-5",
-  "stamped": "2026-12-14T02:46Z",
-  "markdown": "sha256:3ac88c61d3ab257bbc17879bc07e4d2a78d1ebdbdc911cc54522ad61aa81a250",
+  "stamped": "2026-12-14T02:54Z",
+  "markdown": "sha256:6d17b4d1378620305f4d8e80c331452a71ffb82d4b5c3e72e36a0149dcceecc6",
   "comparisons": [
     {
       "address": "/tern-docs/compare?configuration=restructure&against=as-shipped",
