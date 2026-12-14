@@ -20,6 +20,7 @@ auspex run <exam>            # make the tries the exam lacks: of every configura
 auspex run <exam> --configuration <name>   # only that configuration
 auspex run <exam> --label change=terse   # only the configurations carrying that label
 auspex run <exam> --start-over   # make the tries though every earlier one no longer matches ("When no try matches")
+auspex run <exam> --jobs 8   # make 8 tries of a configuration at once, for nb run bare; its hooks stay around all of them, tries through Harbor go one at a time
 auspex keep <exam> --part <part> --reason "..."   # a part that moved is the same thing: the tries stale by it count again, on your word (exams/<exam>/kept.json; commit it); --json answers as keep/1
 auspex run <exam> --practice # a practice try of each configuration asked for, to read: graded, never counted ("Practice before measuring")
 auspex run <exam> --config exams/auspex.other.json   # another machine file in place of exams/auspex.json; also list, grade

@@ -67,6 +67,12 @@ formats or the vocabulary; a patch bump does not.
   cautions are facts in the header of both; no page shows time. Stale
   Tries have no page and no count (`/<exam>/stale` is gone, 404): they
   are in no number, and `auspex list` says each with its reason.
+- **`run --jobs N`** makes N Tries of a Configuration at once when nb
+  runs bare; its hooks stay around all of them, and Tries through
+  Harbor are still made one at a time. **A run refuses a Configuration
+  another run on the machine is still making**, since both would take
+  the same Try numbers: runs of different Configurations can go side by
+  side in separate processes.
 
 ## 0.9.0 (unreleased)
 

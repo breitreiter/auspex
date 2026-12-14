@@ -168,6 +168,51 @@ public class RunnerTests
     }
 
     [Fact]
+    public void Jobs_MakesBareTriesSideBySide_EachWholeUnderItsOwnNumber()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        repo.EditJson("smoke/exam.json", e => { e["tries"] = 4; e["configurations"]!.AsObject().Remove("b"); TestRepo.SetNb(e, null, null); });
+        var exam = repo.LoadExam("smoke");
+        var log = new StringWriter();
+
+        var id = Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", log, Verbs.ForRun(exam, null), jobs: 4)!;
+
+        Assert.Contains("4 tries to make, 4 at a time", log.ToString());
+        Assert.Contains("4 tries made: 4 whole", log.ToString());
+        var entry = Runner.LoadEntry(repo.Root, id);
+        Assert.Equal([1, 2, 3, 4], entry.Attempts.Select(a => a.TryNumber).Distinct().Order());
+        Assert.Equal(4, entry.Attempts.Select(a => a.Id).Distinct().Count());
+        Assert.All(Bank.Of(repo.Root, exam), a => Assert.Equal("completed", a.Status));
+        // Each try keeps the start it began from, which the side-by-side tries must not take from one another.
+        Assert.All(Bank.Of(repo.Root, exam), a => Assert.NotNull(a.Start));
+        var counts = ReadJson(Path.Combine(Layout.LogEntry(repo.Root, id), "status.json"));
+        Assert.Equal(16, counts["counts"]!["completed"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void ASecondRun_RefusesAConfigurationAnotherRunIsMaking_AndMakesAnotherOne()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        repo.EditJson("smoke/exam.json", e => { e["tries"] = 1; TestRepo.SetNb(e, null, null); });
+        var exam = repo.LoadExam("smoke");
+        var config = Exam.LoadConfig(repo.Root, []);
+
+        // Another run holds a: a run of every configuration is refused whole, before it reads the bank or writes anything.
+        using (Making.Claim(repo.Root, exam, [A]))
+        {
+            var refused = Assert.Throws<AuspexException>(() => Runner.Run(repo.Root, exam, config, null, null, "test", TextWriter.Null, Verbs.ForRun(exam, null)));
+            Assert.Contains("another `auspex run` is making tries of a now", refused.Message);
+            Assert.False(Directory.Exists(Path.Combine(repo.Root, "log")));
+            // b alone is not held, so it is made.
+            Assert.NotNull(Runner.Run(repo.Root, exam, config, null, null, "test", TextWriter.Null, Verbs.ForRun(exam, "b")));
+        }
+        // Once the other run has ended, a is free again.
+        Assert.NotNull(Runner.Run(repo.Root, exam, config, null, null, "test", TextWriter.Null, Verbs.ForRun(exam, "a")));
+    }
+
+    [Fact]
     public void Run_AfterAConfigurationIsNamed_MakesOnlyItsTries()
     {
         using var repo = new TestRepo();

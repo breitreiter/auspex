@@ -14,6 +14,8 @@ static class Layout
     public const string WorkDir = ".auspex/work";
     /// <summary>Where a value's files from a git revision are cloned, and the paths it names copied out.</summary>
     public const string GitFilesDir = ".auspex/files";
+    /// <summary>Where a run holds a lock on each Configuration it is making Tries of (Run/Making.cs).</summary>
+    public const string RunningDir = ".auspex/running";
     /// <summary>What `auspex build` leaves: each value's change from the reference build, and its scratch checkouts while it runs.</summary>
     public const string BuildsDir = ".auspex/builds";
     /// <summary>In a try: what its setup hook did to the checkout, as a patch.</summary>
@@ -110,6 +112,8 @@ static class Layout
         Path.Combine(Try(root, examId, id), StagesDir, $"{stages.ToList().IndexOf(stage) + 1}-{stage}");
     /// <summary>The files of one start, by the start's hash with its colon made a dash so it is a file name everywhere.</summary>
     public static string Start(string root, string examId, string start) => Path.Combine(Bank(root, examId), StartsDir, start.Replace(':', '-') + ".json");
+    /// <summary>The lock a run holds while it makes Tries of one Configuration (a unit's key) of an exam.</summary>
+    public static string Running(string root, string examId, string key) => Path.Combine(root, RunningDir, examId, Scenarios.FileName(key) + ".lock");
     /// <summary>The checkout a try runs in, which its stages share.</summary>
     public static string Work(string root, string examId, string id) => Path.Combine(root, WorkDir, examId, id);
     /// <summary>A stage's workspace rebuilt for grading: the fixture with the stage's diff on it, since the try's own checkout only holds what the last stage left.</summary>

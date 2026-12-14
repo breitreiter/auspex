@@ -71,6 +71,8 @@ static class Program
         --reason <text>       retire: why, kept with the mark; keep: why it is the same thing, kept with the entry
         --part <part>         keep: the part that moved, as the stop names it (hook.try.setup, fixture.source, lays, ...)
         --start-over          run: make the tries though every earlier one no longer matches; those stay, left out
+        --jobs <n>            run: make n tries of a configuration at once, for nb run bare (default 1); its hooks stay
+                              around all of them, and tries through Harbor are made one at a time
         --bring-back          retire: undo it
         --uncommitted         run: accepted and does nothing; run no longer stops for uncommitted files (goes in the next version)
         --practice            run: a practice try of each configuration asked for, to be read: nothing stops it, and it is never counted
@@ -109,6 +111,7 @@ static class Program
         var stamp = false;
         var (bringBack, anyway, uncommitted, practice, startOver) = (false, false, false, false, false);
         var json = false;
+        var jobs = 1;
         List<string>? labels = null, judges = null;
         var rejudge = false;
         var check = false;
@@ -141,6 +144,9 @@ static class Program
                 case "--uncommitted": uncommitted = true; break;
                 case "--practice": practice = true; break;
                 case "--start-over": startOver = true; break;
+                case "--jobs" when i + 1 < args.Length:
+                    if (!int.TryParse(args[++i], out jobs) || jobs < 1) return Fail($"--jobs takes a whole number of 1 or more, not '{args[i]}'");
+                    break;
                 case "--part" when i + 1 < args.Length: part = args[++i]; break;
                 case "--try" when i + 1 < args.Length: (tries ??= []).Add(args[++i]); break;
                 case "--linked": linked = true; break;
@@ -172,7 +178,7 @@ static class Program
             return (positional[0], positional.Skip(1).ToList()) switch
             {
                 ("list", var rest) => Verbs.List(root, rest.FirstOrDefault(), labels, configFile, json),
-                ("run", [var exam]) => Verbs.Run(root, exam, nbPath, runner, configFile, uncommitted, practice, startOver),
+                ("run", [var exam]) => Verbs.Run(root, exam, nbPath, runner, configFile, uncommitted, practice, startOver, jobs),
                 ("build", [var exam]) => Verbs.Build(root, exam, nbPath, runner, configFile),
                 ("compare", [var exam, var one, var other]) => Verbs.Compare(root, exam, one, other, asOf),
                 ("compare", [var exam, var one]) => Verbs.Compare(root, exam, one, against, asOf),

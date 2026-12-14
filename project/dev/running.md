@@ -91,3 +91,14 @@ what applies everywhere.
   `oracle`, with the sheet entries it answered from in `extra.keys`, the same bare and bridged; a question the oracle
   did not answer leaves no turn, only the ending (`oracle_miss`, `oracle_budget`), which through Harbor is in
   `core.json` and not in nb's own trajectory. The viewer shows the turn as the oracle's and says the ending.
+
+- **Tries side by side, and one run per Configuration** (the user, 2026-12-14). `run --jobs N` makes a bare
+  Configuration's Tries N at a time (`Runner.Side`): Configurations still go one after another, each between its own
+  setup and teardown hooks, so a hook that holds something for its Configuration (a model loaded on imp) still holds
+  it for every Try. A Try's hooks then run side by side, so an Exam's try hooks must not share anything between Tries.
+  Through Harbor a Try stays one at a time (`n_concurrent_trials` 1), not yet looked at. What the Tries share is
+  written under one lock (`status.json`'s counts, `starts/`), the log is synchronized, and a bare Try keeps its start
+  in a local (`RunTry`): the `startTree` field is Harbor's only. A run holds an OS lock on each Configuration it may
+  make (`Run/Making.cs`, `.auspex/running/<exam>/<key>.lock`) before it reads the Bank, because a Try's number is the
+  Configuration's highest plus one and a run reads another's Tries in progress as lost: a second run of a held
+  Configuration is refused whole, and runs of different Configurations go side by side in separate processes.

@@ -119,6 +119,7 @@ what each file holds in full, and each Exam and Fixture, is
 | `Exam/Kept.cs` | `kept.json`, written by `keep` and `build` |
 | `Exam/Retired.cs` | `retired.json`, written by `retire` |
 | `Run/Stop.cs` | the Stop (exit 3) |
+| `Run/Making.cs` | the lock a run holds on each Configuration it makes |
 | `Run/Runner.cs` | `run`: standing, Tries made whole, the Log Entry, nb as a subprocess, a Try through Harbor |
 | `Run/Starts.cs` | where a Try started (`start/1`) |
 | `Run/Snapshot.cs` | the run's Snapshot under `refs/auspex/` |

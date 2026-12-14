@@ -89,7 +89,7 @@ static class Verbs
     }
 
     /// <summary>Make what the exam lacks: every configuration not retired in every scenario, or those --configuration, --label and --scenario narrow it to.</summary>
-    public static int Run(string root, string examId, string? nbPath, string? runner, string? configFile = null, bool uncommitted = false, bool practice = false, bool startOver = false)
+    public static int Run(string root, string examId, string? nbPath, string? runner, string? configFile = null, bool uncommitted = false, bool practice = false, bool startOver = false, int jobs = 1)
     {
         var problems = new List<Problem>();
         var config = Exam.LoadConfig(root, problems, configFile);
@@ -111,7 +111,7 @@ static class Verbs
         if (files.Count > 0) Console.WriteLine(Uncommitted.Said(files));
         // A correctness check that errored in the tries already made is likely to error in the next ones too: said before any is made.
         foreach (var broke in Errored.Of(root, exam, Bank.All(root, exam).Where(a => !a.Orphaned && Bank.Stale(exam, a) is null))) Console.WriteLine($"a check errored: {broke.Sentence}");
-        var made = Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files, practice, startOver);
+        var made = Runner.Run(root, exam, config, nbPath, runner, Environment.CommandLine, Console.Out, keys, files, practice, startOver, jobs);
         if (practice && made is not null) ReadFirst(root, exam, made);
         return 0;
     }

@@ -507,6 +507,14 @@ for one cell at a time:
 - a provider's rate limits: a 429 must be retried or end the Try as
   failed (infrastructure), never graded as the model's answer.
 
+Built for nb run bare (2026-12-14): `run --jobs N`, a Configuration's
+Tries N at a time between its hooks, Configurations still in turn; and
+a lock per Configuration (`Run/Making.cs`), so a second run of one is
+refused and runs of different ones can go in separate processes. Left:
+Harbor (`n_concurrent_trials` 1), grading in parallel and the judge
+throttle, a 429 from a provider, Configurations side by side in one
+process.
+
 ## Design the Stale page (the user, 2026-12-13)
 
 `/<exam>/stale` (`View/StalePage.cs`) was never designed: slice 7 built it

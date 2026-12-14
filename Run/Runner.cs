@@ -118,8 +118,11 @@ static class StageEnd
 }
 
 /// <summary>One run's tries, made into the bank: configuration by configuration, hooks around each configuration's tries and around each try, nb as a subprocess or an agent through Harbor.</summary>
-sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config, TextWriter log)
+sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config, TextWriter log, int jobs = 1)
 {
+    // With --jobs, bare tries are made side by side: each writes a line as it goes, and these few files are shared.
+    readonly TextWriter log = TextWriter.Synchronized(log);
+    readonly object shared = new();
     readonly string entryDir = Layout.LogEntry(root, entry.Id);
     readonly string examsDir = Layout.Exams(root);
 
@@ -127,10 +130,13 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     /// `auspex run`: whatever the exam still lacks, within the configurations given, is made by a new run. A try that
     /// was lost or never finished is not taken up again part way, since its workspace is half way through: it is made
     /// again, whole, under the next number. Returns the id of the log entry written, or null when there was nothing to make.
+    /// Each configuration it may make is held from the start, before the bank is read, until it ends (<see cref="Making"/>);
+    /// <paramref name="jobs"/> is how many bare tries of a configuration are made at once.
     /// </summary>
     public static string? Run(string root, Exam exam, AuspexConfig config, string? nbOverride, string? runnerOverride, string commandLine, TextWriter log,
-        IReadOnlyCollection<string>? keys = null, List<string>? uncommitted = null, bool practice = false, bool startOver = false)
+        IReadOnlyCollection<string>? keys = null, List<string>? uncommitted = null, bool practice = false, bool startOver = false, int jobs = 1)
     {
+        using var making = Making.Claim(root, exam, exam.Assistants.Where(v => keys is null || keys.Contains(v.Id!)).Select(v => v.Id!));
         // A practice try is made to be read and never counted, so nothing stops it: one try of each configuration asked for, whatever the bank holds.
         if (!practice && !startOver && Stop.Of(root, exam, keys) is { } stop) throw new AuspexStop(stop);
         var all = Bank.All(root, exam);
@@ -138,11 +144,11 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         {
             var asked = exam.Assistants.Where(v => keys is null || keys.Contains(v.Id!)).ToList();
             log.WriteLine($"{exam.Id}: practice, one try of {(asked.Count == 1 ? exam.Configurations.Of(asked[0].Id!) is { } c ? c.Said : asked[0].Id : $"each of {asked.Count} configurations")}, to be read and never counted");
-            return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, Bank.Missing(exam, all, keys, practice: true), uncommitted, practice: true);
+            return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, Bank.Missing(exam, all, keys, practice: true), uncommitted, practice: true, jobs: jobs);
         }
         Standing(exam, all.Where(a => !a.Practice).ToList(), log, keys);
         var missing = Bank.Missing(exam, all, keys);
-        if (missing.Count > 0) return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, missing, uncommitted);
+        if (missing.Count > 0) return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, missing, uncommitted, jobs: jobs);
         log.WriteLine("nothing to make");
         return null;
     }
@@ -170,7 +176,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
 
     /// <summary>A new run that makes the given tries, stage by stage: only what goes through Harbor among them is compiled.</summary>
     static string Start(string root, Exam exam, AuspexConfig config, string? nbOverride, string? runnerOverride, string commandLine, TextWriter log,
-        List<(Assistant Assistant, StageDef Stage, int TryNumber)> attempts, List<string>? uncommitted = null, bool practice = false)
+        List<(Assistant Assistant, StageDef Stage, int TryNumber)> attempts, List<string>? uncommitted = null, bool practice = false, int jobs = 1)
     {
         var assistants = exam.Assistants.Where(v => attempts.Any(a => a.Assistant == v)).ToList();
         var tasks = exam.Stages.Where(t => attempts.Any(a => a.Stage == t)).ToList();
@@ -232,8 +238,9 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         }
         KeepExam(root, exam);
         WriteJson(Path.Combine(dir, Layout.LogEntryFile), InFile(entry));
-        log.WriteLine($"run {id}: {TryCount(attempts.Select(a => (a.Assistant, a.TryNumber)).Distinct().Count())} to make{(snapshot is null ? "" : $"; what they meet is at {snapshot.Ref}")}");
-        new Runner(root, entry, exam, config, log).Make(attempts);
+        log.WriteLine($"run {id}: {TryCount(attempts.Select(a => (a.Assistant, a.TryNumber)).Distinct().Count())} to make{(jobs > 1 ? $", {jobs} at a time" : "")}{(snapshot is null ? "" : $"; what they meet is at {snapshot.Ref}")}");
+        if (jobs > 1 && agents) log.WriteLine("  note: --jobs is for nb run bare; tries through Harbor are made one at a time");
+        new Runner(root, entry, exam, config, log, jobs).Make(attempts);
         return id;
     }
 
@@ -329,7 +336,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
                 continue;
             }
 
-            foreach (var n in pending.Select(p => p.TryNumber).Distinct())
+            void One(int n)
             {
                 // What the try meets is recorded before it meets any of it, as the log entry recorded it.
                 Directory.CreateDirectory(TryDir(assistant, n));
@@ -337,6 +344,10 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
                 if (assistant.IsAgent) RunAgentTry(assistant, n);
                 else RunTry(assistant, n);
             }
+            // The configuration's hooks stay around all of its tries; between them, bare tries are made `jobs` at a time.
+            var numbers = pending.Select(p => p.TryNumber).Distinct().ToList();
+            if (assistant.IsAgent || jobs <= 1 || numbers.Count == 1) numbers.ForEach(One);
+            else Side(numbers, One);
 
             var teardown = RunHook(exam.Def.Hooks?.Configuration?.Teardown, hookEnv, Path.Combine(hooksDir, $"{Scenarios.FileName(assistant.Id!)}.teardown.log"));
             if (teardown is not null) log.WriteLine($"  {Scenarios.Said(assistant.Id!)}: configuration teardown hook failed: {teardown}");
@@ -346,6 +357,22 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var tries = attempts.GroupBy(a => (a.Assistant.Id, a.TryNumber)).Select(g => g.Select(a => ReadStatus(AttemptDir(a.Assistant, a.Stage, a.TryNumber))).ToList())
             .Select(s => s.Any(x => x is not (AttemptStatus.Completed or AttemptStatus.Skipped)) ? "lost" : s.Contains(AttemptStatus.Skipped) ? "broke" : "whole").ToList();
         log.WriteLine($"{TryCount(tries.Count)} made: " + string.Join(", ", new[] { "whole", "broke", "lost" }.Where(k => k == "whole" || tries.Contains(k)).Select(k => $"{tries.Count(t => t == k)} {k}")));
+    }
+
+    /// <summary>
+    /// Each number made by `jobs` workers of their own, each taking the next when it is done; a worker's
+    /// exception ends the run as it would have serially, once the others finish the tries they are in.
+    /// </summary>
+    void Side(List<int> numbers, Action<int> one)
+    {
+        _ = exam.Kept;   // loaded once, here, not by the first workers at once
+        var queue = new System.Collections.Concurrent.ConcurrentQueue<int>(numbers);
+        var workers = Enumerable.Range(0, Math.Min(jobs, numbers.Count)).Select(_ => Task.Factory.StartNew(() =>
+        {
+            while (queue.TryDequeue(out var n)) one(n);
+        }, TaskCreationOptions.LongRunning)).ToArray();
+        try { Task.WaitAll(workers); }
+        catch (AggregateException e) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerExceptions[0]).Throw(); }
     }
 
     string AttemptDir(Assistant assistant, StageDef task, int n) => Layout.Attempt(root, exam.Id, task.Id!, entry.Stages!, entry.IdOf(assistant.Id!, n)!);
@@ -360,6 +387,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     /// A stage that did not run loses the try, and nothing more of it is launched. On a chained exam a stage that was
     /// stopped breaks the try: the stages after it are skipped, and the try still counts (plans/bank.md, "How a stage ends").
     /// </summary>
+    // Through Harbor, the try's start, as tries there are made one at a time; a bare try keeps its own (RunTry), side by side.
     string? startTree;
     readonly Dictionary<string, string> harborStarts = [];
 
@@ -369,7 +397,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     /// </summary>
     void KeepStart(Assistant assistant, int n, string start, Dictionary<string, (long Size, string Hash)>? files)
     {
-        if (files is not null) Starts.Keep(root, exam.Id, start, files);
+        if (files is not null) lock (shared) Starts.Keep(root, exam.Id, start, files);
         var met = Path.Combine(TryDir(assistant, n), Layout.MetFile);
         if (File.Exists(met) && ReadJson<Met>(met) is { } record) WriteJson(met, record with { Start = start });
     }
@@ -391,10 +419,10 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         if (setupRan && RunHook(exam.Def.Hooks?.Try?.Setup, env, Path.Combine(tryDir, Layout.HooksDir, "try.setup.log")) is { } setupError)
             lost = $"try setup hook failed: {setupError}";
         // The starting state is what setup left, committed: a stage's diff is then the agent's alone (plans/axes-build.md, 3b).
-        startTree = null;
-        if (lost is null && first.Fixture is not null && Checkout.CommitSetup(workDir, Path.Combine(tryDir, Layout.SetupPatchFile), out startTree) is { } commitError)
+        string? start = null;
+        if (lost is null && first.Fixture is not null && Checkout.CommitSetup(workDir, Path.Combine(tryDir, Layout.SetupPatchFile), out start) is { } commitError)
             lost = $"could not record the starting state: {commitError}";
-        if (lost is null && startTree is not null) KeepStart(assistant, n, startTree, Starts.OfCheckout(workDir));
+        if (lost is null && start is not null) KeepStart(assistant, n, start, Starts.OfCheckout(workDir));
         string? lostAt = null, brokeAt = null, broke = null;
         if (lost is not null) { Mark(assistant, stages[0], n, AttemptStatus.Failed, lost); lostAt = stages[0].Id; }
 
@@ -404,7 +432,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             if (brokeAt is not null) { Mark(assistant, stage, n, AttemptStatus.Skipped, $"not reached: stage {brokeAt} was stopped ({broke}), and this exam's stages are chained"); continue; }
             var fresh = !exam.Chained && stage != stages[0] && first.Fixture is not null ? Checkout.Reset(workDir) : null;
             if (fresh is not null) { lost = $"could not restore the workspace: {fresh}"; lostAt = stage.Id; Mark(assistant, stage, n, AttemptStatus.Failed, lost); continue; }
-            var (failure, exit) = RunStage(assistant, stage, n, collectDiff: first.Fixture is not null);
+            var (failure, exit) = RunStage(assistant, stage, n, collectDiff: first.Fixture is not null, start);
             if (failure is not null) { lost = failure; lostAt = stage.Id; }
             else if (exam.Chained && !StageEnd.DidEnd(exit!)) { brokeAt = stage.Id; broke = exit; }
         }
@@ -518,7 +546,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     }
 
     /// <summary>One stage of a try: nb on the stage's program, in the try's workspace. Why the try is lost, or else the stage's exit reason.</summary>
-    (string? Failure, string? ExitReason) RunStage(Assistant assistant, StageDef stage, int n, bool collectDiff)
+    (string? Failure, string? ExitReason) RunStage(Assistant assistant, StageDef stage, int n, bool collectDiff, string? startTree)
     {
         var attempt = Context(root, entry, exam, assistant, stage, n);
         var attemptDir = attempt.AttemptDir;
@@ -807,6 +835,11 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     }
 
     void WriteStatusCounts()
+    {
+        lock (shared) WriteStatusCountsNow();
+    }
+
+    void WriteStatusCountsNow()
     {
         var counts = AttemptStatus.All.ToDictionary(s => s, _ => 0);
         foreach (var a in entry.Attempts) counts[ReadStatus(Layout.Attempt(root, exam.Id, a.Stage, entry.Stages!, a.Id!))]++;
