@@ -114,6 +114,10 @@ static class Predictions
                     Add($"{at}.check", $"'{p.Check}' is not asked in every scenario ({(missing.Count == scenarios.Count ? "in none" : $"not in {string.Join(", ", missing)}")}): name the scenario this prediction is about (\"scenario\"); one read over only the scenarios that ask it would be a list of scenarios, which a prediction is not");
                 else if (p.Check is not null && configuration is not null && !Asks(configuration.Key))
                     Add($"{at}.check", $"'{p.Check}' is not a check any stage carries in {configuration.Name}");
+                // A comparison counts only the checks both sides are asked (the user, 2026-12-13).
+                else if (p.Check is not null && configuration is not null && against is not null
+                    && (scenarios is not null && def.Scenario is null ? scenarios.Any(x => !Asks(Scenarios.Unit(against.Name, x))) : !Asks(against.Key)))
+                    Add($"{at}.check", $"'{p.Check}' is not asked of {against.Name}, so the two cannot be compared on it: a comparison counts only the checks both sides are asked");
                 if (p.Because is not null && string.IsNullOrWhiteSpace(p.Because)) Add($"{at}.because", "a sentence, not an empty string");
             }
             if (problems.Count == before)

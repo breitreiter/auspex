@@ -29,6 +29,12 @@ record TryRow(int N, string? Made, int Held, int Of, bool Passed, string? BrokeA
     /// </summary>
     public int? QualityHeld { get; init; }
     public int? QualityAsked { get; init; }
+    /// <summary>
+    /// Each correctness and each quality check it held, as "stage/check": what a comparison recounts Held and QualityHeld
+    /// from when the two sides are not asked the same checks (<see cref="Configurations.Common"/>).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore] public HashSet<string> Holds { get; init; } = [];
+    [System.Text.Json.Serialization.JsonIgnore] public HashSet<string> QualityHolds { get; init; } = [];
 }
 
 record Spread(double Min, double Median, double Max);
@@ -153,6 +159,7 @@ static class Tries
                 var n = group.Key;
                 var perStage = stages.Select(s => (Stage: s, Attempt: group.FirstOrDefault(a => a.Stage == s.Id), Row: rows.FirstOrDefault(r => r.Configuration == key && r.TryNumber == n && r.Stage == s.Id))).ToList();
                 int held = 0, undecided = 0, quality = 0, qualityAsked = 0;
+                HashSet<string> holds = [], qualityHolds = [];
                 string? invalid = null, errored = null;
                 var results = new List<TryStage>();
                 foreach (var (stage, _, row) in perStage)
@@ -161,6 +168,8 @@ static class Tries
                     var pass = Standard.PassIn(exam, stage, key);
                     held += pass.Count(c => row.Checks.GetValueOrDefault(c) == Verdict.Pass);
                     var preferred = Standard.QualityIn(exam, stage, key);
+                    holds.UnionWith(pass.Where(c => row.Checks.GetValueOrDefault(c) == Verdict.Pass).Select(c => Configurations.Held(stage, c)));
+                    qualityHolds.UnionWith(preferred.Where(c => row.Checks.GetValueOrDefault(c) == Verdict.Pass).Select(c => Configurations.Held(stage, c)));
                     quality += preferred.Count(c => row.Checks.GetValueOrDefault(c) == Verdict.Pass);
                     qualityAsked += preferred.Count(c => row.Checks.GetValueOrDefault(c) is Verdict.Pass or Verdict.Fail);
                     undecided += pass.Count(c => row.Checks.GetValueOrDefault(c) is Verdict.NeedsJudge or Verdict.Outdated);
@@ -175,7 +184,7 @@ static class Tries
                 var ran = perStage.Where(p => p.Row is { Status: AttemptStatus.Completed }).Select(p => p.Row!).ToList();
                 tryRows.Add(new TryRow(n, manifests.Select(m => m.Started).Where(s => s is not null).Min(), held, of, held == of,
                     perStage.Any(p => p.Row?.Status == AttemptStatus.Skipped) ? perStage.Last(p => p.Row?.Status == AttemptStatus.Completed).Stage.Id : null,
-                    invalid ?? errored, undecided, results, ran.Sum(r => r.ToolCalls ?? 0), ran.Sum(r => r.Usage?.Input ?? 0), manifests.Sum(m => m.DurationMs ?? 0)) { FailedIntegrity = invalid is not null, QualityHeld = qualityOf > 0 ? quality : null, QualityAsked = qualityOf > 0 ? qualityAsked : null });
+                    invalid ?? errored, undecided, results, ran.Sum(r => r.ToolCalls ?? 0), ran.Sum(r => r.Usage?.Input ?? 0), manifests.Sum(m => m.DurationMs ?? 0)) { FailedIntegrity = invalid is not null, QualityHeld = qualityOf > 0 ? quality : null, QualityAsked = qualityOf > 0 ? qualityAsked : null, Holds = holds, QualityHolds = qualityHolds });
             }
             var counted = tryRows.Where(t => t.Invalid is null).ToList();
             var lost = bank.Where(a => a.Lost && a.Configuration == key && Bank.Stale(exam, a) is null).Select(a => a.TryNumber).Distinct().Count();

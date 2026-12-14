@@ -17,7 +17,7 @@ record Caution(string Kind, string Fact, string Sentence)
 
     public const string CheckErrored = "check_errored", AgentError = "agent_error", FailedIntegrity = "failed_integrity", StandardMoved = "standard_moved",
         Uncommitted = "uncommitted", Kept = "kept", OtherRunner = "other_runner", StartSpread = "start_spread",
-        Apart = "apart", TooFew = "too_few", OtherComparisons = "other_comparisons", DiffersInSeveral = "differs_in_several";
+        Apart = "apart", OneSide = "one_side", TooFew = "too_few", OtherComparisons = "other_comparisons", DiffersInSeveral = "differs_in_several";
 }
 
 /// <summary>Each kind of caution as a <see cref="Caution"/>: one place for the fact a page shows of it.</summary>

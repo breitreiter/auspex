@@ -206,4 +206,35 @@ public class PredictionsTests
         Assert.StartsWith("Post hoc: late was first graded after 2 of the tries it is read on had been made", Assert.Single(report.Labels));
         Assert.NotEqual(PredictionOutcomes.NotRun, report.Changes[0].Outcome);
     }
+
+    [Fact]
+    public void AComparison_CountsOnlyTheChecksBothSidesAreAsked_AndListsTheRest()
+    {
+        // cites-note is a correctness check asked of every configuration but rewritten: checks held would otherwise set 3 of 3 against 4 of 4.
+        using var repo = Repo("rewritten", """{ "configuration": "rewritten", "scenario": "billing", "written": "2020-01-01", "changes": [ { "metric": "held", "direction": "more" } ] }""", attempts: 2);
+        repo.EditJson("axes-answers/exam.json", e => e["grading"]!["checks"]!["cites-note"]!["when"] = "configuration != rewritten");
+        Make(repo, "shipped", "rewritten");
+        var exam = repo.LoadExam("axes-answers");
+        var common = Configurations.Common(exam, Scenarios.Unit("rewritten", "billing"), Scenarios.Unit("shipped", "billing"));
+        Assert.False(common.Same);
+        Assert.Equal(3, common.Correctness.Count);
+        Assert.Equal([("cites-note", "shipped")], common.OneSide);
+
+        var answer = Answers.Compare(repo.Root, exam, "rewritten", null, "billing", null);
+        var cell = Assert.Single(answer.Cells, c => c.State == "compared");
+        Assert.True(cell.Held!.Median <= 3 && cell.Held.OtherMedian <= 3);
+        var oneSide = Assert.Single(answer.Cautions, c => c.Kind == Caution.OneSide);
+        Assert.Equal("cites-note", oneSide.Fact);
+        Assert.Contains("cites-note (only shipped)", oneSide.Sentence);
+        // A prediction's checks held reads the same common checks as the comparison.
+        var change = Assert.Single(Assert.Single(Outcomes(repo)).Changes);
+        Assert.Equal(cell.Held.Higher, change.Measure!.Higher);
+        Assert.Equal(cell.Held.Lower, change.Measure.Lower);
+
+        // And a prediction of a check the other side is not asked is refused: there is nothing to compare it with.
+        repo.Write("axes-answers/predictions/rewritten.json", """{ "configuration": "long", "against": "rewritten", "scenario": "billing", "written": "2020-01-01", "changes": [ { "check": "cites-note", "direction": "more" } ] }""");
+        var (none, problems) = Load(repo);
+        Assert.Empty(none);
+        Assert.Contains(problems, p => p.Field == "changes[0].check" && p.Message.Contains("is not asked of rewritten"));
+    }
 }

@@ -180,22 +180,55 @@ static class Configurations
     /// given. Where more than one was compared they are read as one, whichever way each points; it reverses only where
     /// one is confirmed better on correctness checks held and another confirmed worse.
     /// </summary>
+    /// <summary>
+    /// The checks two units are both asked (the user, 2026-12-13): a check's `when` can name a configuration, and a
+    /// comparison counts only what both sides are held to. Each is "stage/check"; OneSide is every check asked of one
+    /// side alone, with the configuration that is, which a comparison lists and never counts. Same: nothing to recount.
+    /// </summary>
+    public sealed record CommonChecks(HashSet<string> Correctness, HashSet<string> Quality, bool Same, List<(string Check, string Only)> OneSide);
+
+    public static string Held(StageDef stage, string check) => $"{stage.Id}/{check}";
+
+    public static CommonChecks Common(Exam exam, string key, string otherKey)
+    {
+        var stages = exam.StagesOf(key);
+        HashSet<string> Asked(string k, Func<Exam, StageDef, string, List<string>> of) => stages.SelectMany(s => of(exam, s, k).Select(c => Held(s, c))).ToHashSet();
+        var (a, b) = (Asked(key, Standard.PassIn), Asked(otherKey, Standard.PassIn));
+        var (qa, qb) = (Asked(key, Standard.QualityIn), Asked(otherKey, Standard.QualityIn));
+        string Name(string held) => held[(held.IndexOf('/') + 1)..];
+        var (mine, theirs) = (Scenarios.Split(key).Configuration, Scenarios.Split(otherKey).Configuration);
+        var oneSide = a.Union(qa).Except(b.Union(qb)).Select(h => (Name(h), mine)).Concat(b.Union(qb).Except(a.Union(qa)).Select(h => (Name(h), theirs))).Distinct().ToList();
+        return new CommonChecks(a.Intersect(b).ToHashSet(), qa.Intersect(qb).ToHashSet(), a.SetEquals(b) && qa.SetEquals(qb), oneSide);
+    }
+
+    /// <summary>A try's correctness checks held, of those both sides are asked.</summary>
+    public static int HeldOn(TryRow r, CommonChecks? common) => common is null or { Same: true } ? r.Held : r.Holds.Count(common.Correctness.Contains);
+
+    /// <summary>Whether a try held every correctness check both sides are asked.</summary>
+    public static bool PassedOn(TryRow r, CommonChecks? common) => common is null or { Same: true } ? r.Passed : HeldOn(r, common) == common.Correctness.Count;
+
+    /// <summary>A try's quality checks held, of those both sides are asked; null where none is asked of both.</summary>
+    public static int? QualityOn(TryRow r, CommonChecks? common) => common is null or { Same: true } ? r.QualityHeld : common.Quality.Count == 0 ? null : r.QualityHolds.Count(common.Quality.Contains);
+
     public static Comparison Compare(Exam exam, IReadOnlyDictionary<string, ConfigurationTries> byKey, string one, string against, string? scenario = null, IReadOnlyList<StandardMove>? moves = null,
         IReadOnlyList<UncommittedTries>? uncommitted = null, StartsRead? starts = null, IReadOnlyList<KeptTries>? kept = null, IReadOnlyList<OtherRunnerTries>? otherRunner = null, IReadOnlyList<ResultRow>? rows = null,
         IReadOnlyList<ErroredCheck>? errored = null, IReadOnlyList<AgentErrorTries>? agentErrors = null)
     {
         var set = exam.Configurations;
         var cells = new List<ComparedCell>();
+        // What each scenario's two units are both asked: the only checks counted (the user, 2026-12-13).
+        var commons = new Dictionary<string, CommonChecks>();
         foreach (var c in set.Named(one).Where(c => scenario is null || c.Scenario == scenario))
         {
             var other = set.Of(Auspex.Scenarios.Unit(against, c.Scenario))!;
             var (mine, theirs) = (byKey.GetValueOrDefault(c.Key), byKey.GetValueOrDefault(other.Key));
             var (n, m) = (mine?.Tries ?? 0, theirs?.Tries ?? 0);
             var state = n > 0 && m > 0 ? "compared" : n == 0 && m == 0 ? "neither_run" : n == 0 ? "not_run" : "other_not_run";
+            var common = commons[c.Key] = Common(exam, c.Key, other.Key);
             cells.Add(new ComparedCell(c.Scenario, c.Key, other.Key, state, n, m,
-                state == "compared" ? Tries.Compare(Held(mine!), Held(theirs!), higherIsBetter: true) : null,
+                state == "compared" ? Tries.Compare(Held(mine!, common), Held(theirs!, common), higherIsBetter: true) : null,
                 state == "compared" ? Fewer(mine!, theirs!, r => r.ToolCalls) : null, state == "compared" ? Fewer(mine!, theirs!, r => r.TokensIn) : null)
-                is var made && (made with { Passed = state == "compared" ? new PassedTries(mine!.Passed, n, theirs!.Passed, m) : null }) is var cell && state == "compared" && starts?.Between(c.Key, other.Key) is var (differs, why) ? cell with { StartDiffers = differs, StartNotCompared = why, ByCheck = ByCheck(mine!, theirs!), Quality = QualityOf(mine!, theirs!) } : cell with { ByCheck = state == "compared" ? ByCheck(mine!, theirs!) : null, Quality = state == "compared" ? QualityOf(mine!, theirs!) : null });
+                is var made && (made with { Passed = state == "compared" ? new PassedTries(Passed(mine!, common), n, Passed(theirs!, common), m) : null }) is var cell && state == "compared" && starts?.Between(c.Key, other.Key) is var (differs, why) ? cell with { StartDiffers = differs, StartNotCompared = why, ByCheck = ByCheck(mine!, theirs!), Quality = QualityOf(mine!, theirs!, common) } : cell with { ByCheck = state == "compared" ? ByCheck(mine!, theirs!) : null, Quality = state == "compared" ? QualityOf(mine!, theirs!, common) : null });
         }
         var compared = cells.Where(c => c.State == "compared").ToList();
         // It reverses only where a scenario is confirmed better and another confirmed worse: any other split is in the tally, and read as one.
@@ -203,12 +236,12 @@ static class Configurations
         Pooled? pooled = null;
         if (compared.Count > 1)
         {
-            var strata = compared.Select(c => (Mine: byKey[c.Key], Theirs: byKey[c.OtherKey])).ToList();
-            var held = Pointed(Stratified(strata.Select(s => (Held(s.Mine), Held(s.Theirs))).ToList(), higherIsBetter: true), c => c.Held);
+            var strata = compared.Select(c => (Mine: byKey[c.Key], Theirs: byKey[c.OtherKey], Common: commons[c.Key])).ToList();
+            var held = Pointed(Stratified(strata.Select(s => (Held(s.Mine, s.Common), Held(s.Theirs, s.Common))).ToList(), higherIsBetter: true), c => c.Held);
             pooled = new Pooled(compared.Count, cells.Count, held.Floor < Alpha, held,
                 FewerAcross(r => r.ToolCalls, c => c.ToolCalls), FewerAcross(r => r.TokensIn, c => c.Tokens))
             {
-                Quality = strata.All(s => Quality(s.Mine) is not null && Quality(s.Theirs) is not null) ? Pointed(Stratified(strata.Select(s => (Quality(s.Mine)!, Quality(s.Theirs)!)).ToList(), higherIsBetter: true), c => c.Quality) : null,
+                Quality = strata.All(s => Quality(s.Mine, s.Common) is not null && Quality(s.Theirs, s.Common) is not null) ? Pointed(Stratified(strata.Select(s => (Quality(s.Mine, s.Common)!, Quality(s.Theirs, s.Common)!)).ToList(), higherIsBetter: true), c => c.Quality) : null,
                 Passed = new PassedTries(compared.Sum(c => c.Passed!.Passed), compared.Sum(c => c.Tries), compared.Sum(c => c.Passed!.OtherPassed), compared.Sum(c => c.OtherTries)) { Scenarios = CountPointing.Of(compared.Select(c => c.Passed!.Direction)) },
             };
             Measure? FewerAcross(Func<TryRow, double?> of, Func<ComparedCell, Measure?> cell) => strata.All(s => Numbers(s.Mine, of) is not null && Numbers(s.Theirs, of) is not null)
@@ -236,6 +269,10 @@ static class Configurations
         if (Of(k => k.Key, t => t.FailedIntegrity) + Of(k => k.OtherKey, t => t.FailedIntegrity) > 0)
             cautions.Add(new Caution(Caution.FailedIntegrity, $"{Of(k => k.Key, t => t.FailedIntegrity)} of {Of(k => k.Key, t => t.Rows.Count)} {one} · {Of(k => k.OtherKey, t => t.FailedIntegrity)} of {Of(k => k.OtherKey, t => t.Rows.Count)} {against}",
                 $"Failed an integrity check, and in none of these numbers: {Of(k => k.Key, t => t.FailedIntegrity)} of {Of(k => k.Key, t => t.Rows.Count)} graded tries of {one}, {Of(k => k.OtherKey, t => t.FailedIntegrity)} of {Of(k => k.OtherKey, t => t.Rows.Count)} of {against}."));
+        // Where a check is asked of one side alone: listed, never counted, so checks held compares one standard.
+        if (cells.Where(c => c.State == "compared").SelectMany(c => commons[c.Key].OneSide).Distinct().ToList() is { Count: > 0 } oneSide)
+            cautions.Add(new Caution(Caution.OneSide, oneSide.Select(o => o.Check).Distinct().ToList() is [var only] ? only : $"{oneSide.Select(o => o.Check).Distinct().Count()} checks",
+                $"Asked of one side only, so in no number here: {string.Join(", ", oneSide.Select(o => $"{o.Check} (only {o.Only})"))}."));
         // Where the checks changed after these tries were graded: a number here may have moved with nothing re-run.
         foreach (var move in (moves ?? []).Where(m => m.Configurations.Any(inIt.Contains)))
             cautions.Add(Cautions.Of(move));
@@ -256,7 +293,7 @@ static class Configurations
         Measure?[] four = pooled is not null ? [pooled.Held, pooled.Quality, pooled.ToolCalls, pooled.Tokens] : compared.Count == 1 ? [compared[0].Held, compared[0].Quality, compared[0].ToolCalls, compared[0].Tokens] : [];
         var findings = Findings(four);
         // Where every counted try on both sides held every correctness check, correctness has nothing left to say: the sentence says so and leads with quality.
-        var saturated = compared.Count > 0 && compared.All(c => new[] { byKey[c.Key], byKey[c.OtherKey] }.All(v => v.Rows.Where(r => r.Invalid is null).All(r => r.Passed)));
+        var saturated = compared.Count > 0 && compared.All(c => new[] { byKey[c.Key], byKey[c.OtherKey] }.All(v => v.Rows.Where(r => r.Invalid is null).All(r => PassedOn(r, commons[c.Key]))));
         var sentence = Sentence($"{one} against {against}", cells, compared, pooled, notRun, tooFew, reverses, saturated) + Found(saturated ? findings.Where(f => f.Measure != QualityName).ToList() : findings);
         // Among several scenarios a cell only describes: its word is no test (rule 2). Marked after the reading and the verdict, which read each cell's own test to say it reverses.
         if (pooled is not null)
@@ -291,10 +328,11 @@ static class Configurations
         // A count of a try's work (tool calls, tokens read, time): fewer is better, and it is compared only when every counted try on both sides has it.
         static List<double>? Numbers(ConfigurationTries v, Func<TryRow, double?> of) => v.Rows.Where(r => r.Invalid is null).ToList() is var counted && counted.All(r => of(r) is not null) ? counted.Select(r => of(r)!.Value).ToList() : null;
         static Measure? Fewer(ConfigurationTries mine, ConfigurationTries theirs, Func<TryRow, double?> of) => Numbers(mine, of) is { } a && Numbers(theirs, of) is { } b ? Tries.Compare(a, b, higherIsBetter: false) : null;
-        static List<double> Held(ConfigurationTries v) => v.Rows.Where(r => r.Invalid is null).Select(r => (double)r.Held).ToList();
-        // Quality checks held: compared only where a quality check applies on both sides.
-        static List<double>? Quality(ConfigurationTries v) => v.QualityChecks > 0 ? v.Rows.Where(r => r.Invalid is null).Select(r => (double)(r.QualityHeld ?? 0)).ToList() : null;
-        static Measure? QualityOf(ConfigurationTries mine, ConfigurationTries theirs) => Quality(mine) is { } a && Quality(theirs) is { } b ? Tries.Compare(a, b, higherIsBetter: true) : null;
+        static List<double> Held(ConfigurationTries v, CommonChecks common) => v.Rows.Where(r => r.Invalid is null).Select(r => (double)HeldOn(r, common)).ToList();
+        static int Passed(ConfigurationTries v, CommonChecks common) => v.Rows.Count(r => r.Invalid is null && PassedOn(r, common));
+        // Quality checks held: compared only where a quality check is asked of both sides.
+        static List<double>? Quality(ConfigurationTries v, CommonChecks common) => (common.Same ? v.QualityChecks > 0 : common.Quality.Count > 0) ? v.Rows.Where(r => r.Invalid is null).Select(r => (double)(QualityOn(r, common) ?? 0)).ToList() : null;
+        static Measure? QualityOf(ConfigurationTries mine, ConfigurationTries theirs, CommonChecks common) => Quality(mine, common) is { } a && Quality(theirs, common) is { } b ? Tries.Compare(a, b, higherIsBetter: true) : null;
     }
 
     const string QualityName = "quality checks held";

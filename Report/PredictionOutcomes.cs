@@ -53,9 +53,11 @@ static class PredictionOutcomes
             var outcomes = (c.Def.Changes ?? []).Select(p =>
             {
                 var said = Predictions.Said(p, c);
-                List<double>? Numbers(ConfigurationTries? v, string key) => v?.Rows.Where(r => r.Invalid is null).Select(r => Number(p, r, key, rows)).ToList() is { } all && all.All(n => n is not null) && all.Count > 0 ? all.Select(n => n!.Value).ToList() : null;
+                // Of the checks both sides are asked, as a comparison counts them.
+                List<double>? Numbers(ConfigurationTries? v, string key, Configurations.CommonChecks common) => v?.Rows.Where(r => r.Invalid is null).Select(r => Number(p, r, key, rows, common)).ToList() is { } all && all.All(n => n is not null) && all.Count > 0 ? all.Select(n => n!.Value).ToList() : null;
                 // Each scenario it is read in where both sides have graded tries with the number; across several, a try is ranked only against tries of its own scenario.
-                var strata = c.Pairs.Select(x => (Mine: Numbers(byKey.GetValueOrDefault(x.Mine.Key), x.Mine.Key), Theirs: Numbers(byKey.GetValueOrDefault(x.Against.Key), x.Against.Key)))
+                var strata = c.Pairs.Select(x => (x, Common: Configurations.Common(exam, x.Mine.Key, x.Against.Key)))
+                    .Select(x => (Mine: Numbers(byKey.GetValueOrDefault(x.x.Mine.Key), x.x.Mine.Key, x.Common), Theirs: Numbers(byKey.GetValueOrDefault(x.x.Against.Key), x.x.Against.Key, x.Common)))
                     .Where(x => x.Mine is not null && x.Theirs is not null).Select(x => (x.Mine!, x.Theirs!)).ToList();
                 // A check written after tries it is read on: chosen, perhaps, for what they showed.
                 var after = p.Check is { } named ? ChosenAfter(root, exam, named, c.Pairs.SelectMany(x => new[] { x.Mine.Key, x.Against.Key }).ToHashSet(), attempts) : 0;
@@ -97,11 +99,11 @@ static class PredictionOutcomes
         }).Select(x => (x.Configuration, x.TryNumber)).Distinct().Count();
 
     /// <summary>The number a change is about, for one try: the stages in which its check held, or the try's own count. Null when it cannot be read.</summary>
-    static double? Number(ChangeDef p, TryRow row, string key, List<ResultRow> rows) => p.Check is { } check
+    static double? Number(ChangeDef p, TryRow row, string key, List<ResultRow> rows, Configurations.CommonChecks common) => p.Check is { } check
         ? rows.Count(r => r.Configuration == key && r.TryNumber == row.N && r.Checks?.GetValueOrDefault(check) == Verdict.Pass)
         : p.Metric switch
         {
-            "held" => row.Held, "quality_held" => row.QualityHeld, "tool_calls" => row.ToolCalls, "tokens" => row.TokensIn, _ => null,
+            "held" => Configurations.HeldOn(row, common), "quality_held" => Configurations.QualityOn(row, common), "tool_calls" => row.ToolCalls, "tokens" => row.TokensIn, _ => null,
         };
 
     static string P(double p) => p < 0.001 ? "<0.001" : p.ToString("0.###", CultureInfo.InvariantCulture);

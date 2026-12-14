@@ -41,6 +41,12 @@ formats or the vocabulary; a patch bump does not.
     every correctness Check, of the Tries, on each side.
   - A `too_few` assessment says why (`too_few_because`): `tries`, too
     few to confirm anything, or `alike`, enough Tries this much alike.
+- **A comparison counts only the Checks both sides are asked.** A Check
+  whose `when` asks it of one side alone is left out of Checks held,
+  quality Checks held, `passed` and a Prediction's outcome on both
+  sides, and named in a caution of kind `one_side`; a Prediction of such
+  a Check is refused. A Configuration's own numbers still count every
+  Check asked of it.
 - **Breaking: a caution is a record**, in `cautions` of a comparison
   and, new, of the report: `kind`, a short `fact`, the whole `sentence`
   and the `address` of what it is about; one a kind. It was a sentence.

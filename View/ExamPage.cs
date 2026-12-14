@@ -433,6 +433,7 @@ static class ExamPage
         [P.Caution.OtherRunner] = "Made with another runner",
         [P.Caution.StartSpread] = "Not all from one start",
         [P.Caution.Apart] = "Sides made",
+        [P.Caution.OneSide] = "Asked of one side only",
     };
 
     /// <summary>A header's facts for its cautions, one a kind, in the order Auspex gave them.</summary>

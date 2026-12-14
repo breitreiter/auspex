@@ -53,6 +53,11 @@ what applies everywhere.
   (`StageCompared`). Nothing tests a Check or a Stage, so an author cannot grow the family. `PassedTries` counts the
   Tries that passed, per cell and read as one; `Measure.Medians` and `OtherMedians` are each Scenario's typical Try
   read across; `Measure.TooFewBecause` says why `too_few` (`CountsFloor`: the counts alone could confirm nothing).
+  **A comparison counts only the Checks both sides are asked** (the user, 2026-12-13): `Configurations.Common` is
+  what a Scenario's two units are both asked, as "stage/check"; a Try keeps the ones it held (`TryRow.Holds`,
+  `QualityHolds`) so `HeldOn`, `PassedOn` and `QualityOn` recount it, in a cell, read as one and in a Prediction's
+  outcome. A Configuration's own row counts everything asked of it. A check asked of one side alone is a `one_side`
+  caution.
   **A caution is a fact and a sentence** (`Report/Cautions.cs`, rule 5): `Caution` has a kind, a short `Fact` for a
   page's header, the whole `Sentence` and an `Address`; `Cautions.Merged` makes one a kind, its fact holding at any
   count ("24 tries · 2 configurations in 3 scenarios", "5 checks added"). A comparison's `cautions` and the report's

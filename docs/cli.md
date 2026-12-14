@@ -551,7 +551,9 @@ that is answering a person.
   `more_often`, `less_often` or `as_often`, which says only which share
   is larger, and at the top `scenarios`, in how many it went each way;
   sorted by the gap, the widest first. A claim about one check is a
-  prediction. `by_stage` is each stage's tallies, untested.
+  prediction. Every number of a comparison counts only the checks both
+  sides are asked; a check a `when` asks of one side alone is in a
+  caution of kind `one_side`, never counted. `by_stage` is each stage's tallies, untested.
   `differs` is
   what the two say differently, read from their definitions ("model:
   claude-sonnet-5-5 against qwen3-coder-next", "DOCS: values/docs/restructure

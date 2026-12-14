@@ -428,7 +428,7 @@ without being told, by layout, a heading or a tooltip (case 2 of
 where the Exam has one Scenario, since the word appears nowhere else on
 its pages.
 
-## A comparison counts only the Checks both sides are asked (the user, 2026-12-13)
+## A comparison counts only the Checks both sides are asked (the user, 2026-12-13; built 2026-12-14)
 
 A Check's `when` can name a Configuration, and a Try's Checks held is what
 it held of the Checks that apply in its own Configuration
@@ -439,6 +439,11 @@ Check on one side alone is listed, never counted. First see what the
 report and `compare` do today with such a pair (unverified), then make
 Checks held, the per-Check rows and the Prediction outcomes read the
 common Checks only, and say which were left out.
+
+Built (2026-12-14, in 0.10.0): before it, Checks held and the Tries that
+passed were each side's own, so such a pair compared 3 of 3 against 4 of
+4. `Configurations.Common`; a `one_side` caution names what was left out;
+a Prediction of a Check the other side is not asked is refused.
 
 ## One Check, implemented for each Configuration (the user, 2026-12-13)
 

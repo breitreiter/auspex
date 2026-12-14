@@ -864,7 +864,11 @@ A Check may carry `"when": "configuration = <name>"` or
 `"when": "scenario = <id>"` (`!=`, and several terms joined by `and`):
 it names Configurations and Scenarios, never a label. Where
 it does not hold the Check does not apply, no script runs, no judge is
-asked, and it counts toward nothing.
+asked, and it counts toward nothing. A comparison counts only the
+Checks both sides are asked: one that a `when` asks of one side alone
+is left out of Checks held, quality Checks held, the Tries that passed
+and a Prediction's outcome on both sides, and named as asked of one
+side only. A Prediction of such a Check is refused.
 
 **A grade names its standard.** `grade` writes `checks.json` (the
 verdicts of the last grade) and keeps each grade under the checks it was
