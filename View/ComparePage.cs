@@ -51,14 +51,13 @@ static class ComparePage
             // What the two differ in by name; the values, which can be long (a revision, a path), are the name's title.
             .Append(answer.Differs.Count == 0 ? "" : Fact("Differs in", string.Join("; ", answer.Differs.Select(d => $"<span title=\"{E(d)}\">{E(d.Split(": ", 2)[0])}</span>"))))
             .Append(made.Count == 0 ? "" : Fact("Tries made", E(made.Count == 1 ? made[0] : $"{made[0]} to {made[^1]}")))
-            .Append(query("as_of") is { Length: > 0 } ? Fact("As it stood at", E(answer.AsOf)) : "").Append("</dl>");
+            .Append(query("as_of") is { Length: > 0 } ? Fact("As it stood at", E(answer.AsOf)) : "")
+            // Auspex's cautions on this answer, each a fact as the Exam's page has its own; the sentence is a hover away.
+            .Append(CautionFacts(answer.Cautions)).Append("</dl>");
         // Where neither is the exam's baseline there is no given order: the same page, read from the other side.
         if (exam.Baseline != left && exam.Baseline != right)
             page.Append($"<a class=\"small\" href=\"{AnswerPages.Q($"/{e.Id}/compare", ("configuration", right), ("against", left), ("scenario", answer.Scenario))}\">Read it the other way: {E(right)} vs {E(left)}</a>");
         page.Append("</header>");
-        // Auspex's cautions on this answer, each a reason to read a number with care, as the Exam's page says its own.
-        foreach (var caution in answer.Cautions)
-            page.Append($"<div class=\"said\"><span class=\"soft\">{E(caution)}</span></div>");
         // The address says as of when. A claim quoted last week opens on the numbers it quoted; what has been made since is one link away.
         if (answer.TriesSince > 0)
             page.Append($"<div class=\"said soft\">{answer.TriesSince} {(answer.TriesSince == 1 ? "try has" : "tries have")} been made in these configurations since. <a href=\"{AnswerPages.Q($"/{e.Id}/compare", ("configuration", left), ("against", right), ("scenario", answer.Scenario))}\">As it is now</a></div>");

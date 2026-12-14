@@ -83,7 +83,7 @@ record Power(bool CouldConfirm, double SmallestP, string Note);
 /// </summary>
 record ComparisonAnswer(string Schema, string Exam, string AsOf, string Address, string Configuration, string Against, string? Scenario, List<string> Differs,
     string Verdict, bool? Confirmed, string Sentence, List<CellAnswer> Cells, Pooled? ReadAsOne, List<string> NotRun, Power? Power, Timing Timing,
-    List<string> Cautions, List<string> OtherComparisons, int TriesSince, string Methods, List<PredictionReport>? Predictions = null, Differences? ConfirmedDifferences = null, List<Finding>? Findings = null,
+    List<Caution> Cautions, List<string> OtherComparisons, int TriesSince, string Methods, List<PredictionReport>? Predictions = null, Differences? ConfirmedDifferences = null, List<Finding>? Findings = null,
     List<CheckCompared>? ByCheck = null);
 
 /// <summary>`auspex compare --label` (answer/3): each configuration carrying the label against the exam's baseline. The label only selects; no number is taken across the answers.</summary>
@@ -222,19 +222,19 @@ static class Answers
         var timing = new Timing(mine.Count > 0 ? Iso(mine[0]) : null, mine.Count > 0 ? Iso(mine[^1]) : null, theirs.Count > 0 ? Iso(theirs[0]) : null, theirs.Count > 0 ? Iso(theirs[^1]) : null, apart,
             apart >= 1 ? $"The two sides were made about {apart.Value.ToString("0.#", CultureInfo.InvariantCulture)} days apart. A hosted model, the agent or the machine may have changed between them, and that would read as a difference between the configurations." : null);
 
-        var cautions = new List<string>(comparison.Cautions ?? []);
-        if (timing.Note is not null) cautions.Add(timing.Note);
-        if (power is { CouldConfirm: false }) cautions.Add(power.Note);
+        var cautions = new List<Caution>(comparison.Cautions ?? []);
+        if (timing.Note is not null) cautions.Add(new Caution(Caution.Apart, $"about {timing.DaysApart!.Value.ToString("0.#", CultureInfo.InvariantCulture)} days apart", timing.Note));
+        if (power is { CouldConfirm: false }) cautions.Add(new Caution(Caution.TooFew, "too few tries", power.Note));
 
         // How many comparisons the exam's report holds beside this one: asked for one at a time, some will look confirmed by chance.
         var others = set.Wholes.Values.Where(w => exam.Baseline is { } b && w.Name != b && !(w.Name == one && against == b))
             .Where(w => Configurations.Compare(exam, byKey, w.Name, exam.Baseline!).Cells.Any(c => c.State == "compared")).Select(w => $"{w.Name} against {exam.Baseline}").ToList();
-        if (others.Count > 0) cautions.Add($"The exam's report holds {others.Count} other comparison{(others.Count == 1 ? "" : "s")} with tries on both sides ({string.Join("; ", others)}). At p < 0.05 about one in twenty comparisons of things that do not differ is confirmed by chance.");
+        if (others.Count > 0) cautions.Add(new Caution(Caution.OtherComparisons, $"{others.Count} other comparison{(others.Count == 1 ? "" : "s")}", $"The exam's report holds {others.Count} other comparison{(others.Count == 1 ? "" : "s")} with tries on both sides ({string.Join("; ", others)}). At p < 0.05 about one in twenty comparisons of things that do not differ is confirmed by chance."));
 
         var since = asOf is null ? 0 : all.Where(x => x.Made > at && keys.Contains(x.Attempt.Configuration)).Select(x => x.Id).Distinct().Count();
         // Two configurations may differ in several things at once: the answer says in which, and not which of them made a difference.
         if (comparison.Differs is { Count: > 1 } several)
-            cautions.Add($"The two differ in {several.Count} things ({string.Join("; ", several)}). This does not say which of them made a difference: that takes a configuration that changes one and not the others.");
+            cautions.Add(new Caution(Caution.DiffersInSeveral, $"{several.Count} things", $"The two differ in {several.Count} things ({string.Join("; ", several)}). This does not say which of them made a difference: that takes a configuration that changes one and not the others."));
         var address = $"/{exam.Id}/compare?configuration={Encoded(one)}&against={Encoded(against)}" + (scenario is null ? "" : $"&scenario={Encoded(scenario)}") + $"&as_of={Encoded(Iso(at))}";
         // What was predicted of a configuration in this comparison, and how it came out: the predictions whose configuration is one of the value's sides.
         var problems = new List<Problem>();
@@ -251,6 +251,7 @@ static class Answers
             + "differs is what the two configurations say differently, read from their definitions; start_differs in a cell is where the workspaces their tries started from differed, which was measured. "
             + "says on a side is derived from the definition, never typed. A label is what its author typed, for finding a configuration: nothing here is worked out from one. "
             + "quality on a measure's place and quality_held on a try are the quality checks it held, of quality_asked that were asked and answered: what its author prefers and does not require, compared like held and never joined with it; absent where no quality check applies. checks on a try is each check there that did not pass, whatever its role, and each observation with its answer, by stage, with the verdict's reason; a check that passed and has a role is left out. checks in a cell counts, per correctness check, the tries of each side that held it; it tests nothing. "
+            + "Each caution has a kind, a fact (short, for a page's header), its sentence and, where there is one, the address of what it is about; the sentence is the whole of it. "
             + "A scenario not run is not run, never no difference. tries_since counts tries made after as_of in these configurations: the numbers are as they stood at as_of. "
             + "findings is each of the four confirmed apart from correctness checks held, which alone makes the verdict, in the one reading there is; confirmed_differences counts the four that are confirmed, of those made. "
             + "by_check, in a cell and at the top over the scenarios compared where both sides were asked it, is each check as counts: held of asked on each side, and direction more_often, less_often or as_often, which says only which share is larger and is never a test; scenarios at the top is in how many it passed more often, less often and as often; sorted by the gap, the widest first. A claim about one check is a prediction. "

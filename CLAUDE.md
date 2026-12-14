@@ -151,6 +151,7 @@ what each file holds in full, and each Exam and Fixture, is
 | `Report/Configurations.cs` | the report (`configurations/6`) and `Compare` |
 | `Report/PredictionOutcomes.cs` | how a Prediction came out |
 | `Report/Errored.cs`, `AgentErrors.cs` | errored correctness Checks; vendor agent errors |
+| `Report/Cautions.cs` | a caution as a fact for a page's header and a sentence, one a kind |
 | `Report/Analysis.cs` | the Analysis: read, checked, stamped |
 | `Report/Answers.cs` | `compare` and `coverage` (`answer/5`) |
 | `exams/` | Auspex's own Exams, `runners/` among them |

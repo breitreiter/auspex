@@ -108,8 +108,9 @@ configuration that changes one and not the others, which may not exist.
    was seen: never say the two are the same. Pass a lean on as a
    lean: it describes the tries made so far and more tries can reverse
    it.
-6. **Pass on every caution that bears on what you say** (`cautions`,
-   `timing`). If the two configurations differ in several things, you
+6. **Pass on every caution that bears on what you say** (each of
+   `cautions` by its `sentence`, which is the whole of it; `fact` is a
+   page's short form; and `timing`). If the two configurations differ in several things, you
    cannot say which one did it. If their tries started from different
    workspaces (`start_differs`), say where.
 7. **Link the evidence.** Each answer has an `address`, and each try has

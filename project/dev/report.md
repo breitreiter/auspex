@@ -53,6 +53,10 @@ what applies everywhere.
   (`StageCompared`). Nothing tests a Check or a Stage, so an author cannot grow the family. `PassedTries` counts the
   Tries that passed, per cell and read as one; `Measure.Medians` and `OtherMedians` are each Scenario's typical Try
   read across; `Measure.TooFewBecause` says why `too_few` (`CountsFloor`: the counts alone could confirm nothing).
+  **A caution is a fact and a sentence** (`Report/Cautions.cs`, rule 5): `Caution` has a kind, a short `Fact` for a
+  page's header, the whole `Sentence` and an `Address`; `Cautions.Merged` makes one a kind, its fact holding at any
+  count ("24 tries · 2 configurations in 3 scenarios", "5 checks added"). A comparison's `cautions` and the report's
+  (`ConfigurationsFile.Cautions`) are these; the viewer shows the fact and never the sentence.
   `stats.json` sums each
   Configuration by name over its Scenarios (`totals`) and counts the Bank's Stale Tries (`stale_tries`): counts the
   agreed pages show, computed here so the viewer computes none.

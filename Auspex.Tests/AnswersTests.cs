@@ -117,7 +117,8 @@ public class AnswersTests
         var two = Answers.Compare(repo.Root, exam, "terse-two", "rewritten", null, null);
         Assert.Equal(("terse-two", "rewritten"), (two.Configuration, two.Against));
         Assert.Equal(["EXAMPLES: two against not set", "TONE: terse against not set", "lays 1 tree of files against 2 trees of files"], two.Differs);
-        Assert.Contains(two.Cautions, c => c.StartsWith("The two differ in 3 things"));
+        // A caution is a kind, a short fact for a page's header and the sentence for whoever reads the answer.
+        Assert.Contains(two.Cautions, c => c is { Kind: Caution.DiffersInSeveral, Fact: "3 things" } && c.Sentence.StartsWith("The two differ in 3 things"));
         Assert.All(two.Cells, c => Assert.Equal(("compared", "terse-two", "rewritten"), (c.State, c.Configuration.Name, c.Against.Name)));
         // The report holds its own comparisons beside this one, and the answer says how many.
         Assert.Equal(["rewritten against shipped", "terse-two against shipped"], two.OtherComparisons);

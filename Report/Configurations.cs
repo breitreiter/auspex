@@ -81,7 +81,7 @@ record Finding(string Measure, string Assessment);
 record ConfigurationTotal(string Name, int Tries, int Passed, int Stale);
 
 /// <summary>One configuration against another, by name: scenario by scenario, read as one when more than one was compared, and in a sentence. Differs is what the two say differently. ByCheck is each check as counts over the scenarios compared.</summary>
-record Comparison(string Configuration, string Against, List<ComparedCell> Cells, Pooled? Pooled, List<string> NotRun, string Sentence, List<string>? Cautions = null, string? Verdict = null, List<string>? Differs = null, Differences? ConfirmedDifferences = null, List<Finding>? Findings = null,
+record Comparison(string Configuration, string Against, List<ComparedCell> Cells, Pooled? Pooled, List<string> NotRun, string Sentence, List<Caution>? Cautions = null, string? Verdict = null, List<string>? Differs = null, Differences? ConfirmedDifferences = null, List<Finding>? Findings = null,
     List<CheckCompared>? ByCheck = null);
 
 /// <summary>
@@ -91,7 +91,11 @@ record Comparison(string Configuration, string Against, List<ComparedCell> Cells
 /// </summary>
 record ConfigurationsFile(string Schema, string Exam, bool Chained, List<Scenario> Scenarios, Dictionary<string, Dictionary<string, int>> Labels, List<StageInfo> Stages, List<ConfigurationRow> Configurations,
     List<Comparison> Comparisons, List<LostTry> Lost, string Methods, BuiltFrom? BuiltFrom, List<StandardMove>? StandardMoved = null, List<PredictionReport>? Predictions = null, List<JudgeUse>? Judges = null, List<UncommittedTries>? Uncommitted = null, List<StartedDifferently>? StartedDifferently = null, PracticeMade? Practice = null, List<KeptTries>? Kept = null, List<OtherRunnerTries>? OtherRunner = null, string? Baseline = null, List<ConfigurationTotal>? Totals = null, int StaleTries = 0,
-    List<ErroredCheck>? ErroredChecks = null, List<AgentErrorTries>? AgentErrors = null);
+    List<ErroredCheck>? ErroredChecks = null, List<AgentErrorTries>? AgentErrors = null)
+{
+    /// <summary>Every caution about the exam's tries, each as a fact for a page and a sentence (<see cref="Caution"/>): the lists above, said once.</summary>
+    public List<Caution>? Cautions { get; init; }
+}
 
 /// <summary>The practice tries (`run --practice`) the exam has: how many tries, and of which configurations. In no number; said so that nobody wonders where they went.</summary>
 record PracticeMade(int Tries, List<string> Configurations);
@@ -162,7 +166,8 @@ static class Configurations
                 kept.Count > 0 ? kept : null, otherRunner.Count > 0 ? otherRunner : null, exam.Baseline,
                 configurations.GroupBy(c => c.Name).Select(g => new ConfigurationTotal(g.Key, g.Sum(c => c.Tries?.Tries ?? 0), g.Sum(c => c.Tries?.Passed ?? 0), g.Sum(c => c.Stale))).ToList(),
                 bank.Where(a => Bank.Stale(exam, a) is not null).Select(a => a.Try).Distinct().Count(),
-                errored.Count > 0 ? errored : null, agentErrors.Count > 0 ? agentErrors : null);
+                errored.Count > 0 ? errored : null, agentErrors.Count > 0 ? agentErrors : null)
+            { Cautions = Cautions.Of(exam, errored, agentErrors, uncommitted, kept, starts.Spread, otherRunner, moves) is { Count: > 0 } said ? said : null };
     }
 
     /// <summary>The tries, by configuration and number, with a completed stage that holds no grade under the standard as it is now.</summary>
@@ -218,33 +223,34 @@ static class Configurations
         var tooFew = compared.Count == 1 ? Tries.MinP(compared[0].Tries, compared[0].OtherTries) >= Alpha : MinP(compared.Select(c => (c.Tries, c.OtherTries)).ToList()) >= Alpha;
         var notRun = cells.Where(c => c.State != "compared").Select(c => Place(c.Scenario) + c.State switch { "not_run" => "", "other_not_run" => $" (no {against} there)", _ => " (neither side)" }).ToList();
         var inIt = cells.SelectMany(k => new[] { k.Key, k.OtherKey }).Distinct().ToList();
-        var cautions = new List<string>();
+        var cautions = new List<Caution>();
         // Where a correctness check errored: the tries it took out are in none of these numbers, and the check is broken until someone fixes it.
         foreach (var broke in (errored ?? []).Where(e => e.Configurations.Any(inIt.Contains)))
-            cautions.Add("A check errored: " + broke.Sentence);
+            cautions.Add(Cautions.Of(exam, broke));
         // Where a vendor's agent exited on an error of its own: counted, and possibly its endpoint's failure.
         foreach (var exited in (agentErrors ?? []).Where(e => inIt.Contains(e.Configuration)))
-            cautions.Add(exited.Sentence);
+            cautions.Add(Cautions.Of(exam, exited));
         // Where an integrity check took tries out: a side whose agent cheats more otherwise only has fewer tries.
         // Every cell, compared or not: a side all of whose tries failed one reads as not run, and this is why.
         int Of(Func<ComparedCell, string> side, Func<ConfigurationTries, int> count) => cells.Sum(k => byKey.GetValueOrDefault(side(k)) is { } t ? count(t) : 0);
         if (Of(k => k.Key, t => t.FailedIntegrity) + Of(k => k.OtherKey, t => t.FailedIntegrity) > 0)
-            cautions.Add($"Failed an integrity check, and in none of these numbers: {Of(k => k.Key, t => t.FailedIntegrity)} of {Of(k => k.Key, t => t.Rows.Count)} graded tries of {one}, {Of(k => k.OtherKey, t => t.FailedIntegrity)} of {Of(k => k.OtherKey, t => t.Rows.Count)} of {against}.");
+            cautions.Add(new Caution(Caution.FailedIntegrity, $"{Of(k => k.Key, t => t.FailedIntegrity)} of {Of(k => k.Key, t => t.Rows.Count)} {one} · {Of(k => k.OtherKey, t => t.FailedIntegrity)} of {Of(k => k.OtherKey, t => t.Rows.Count)} {against}",
+                $"Failed an integrity check, and in none of these numbers: {Of(k => k.Key, t => t.FailedIntegrity)} of {Of(k => k.Key, t => t.Rows.Count)} graded tries of {one}, {Of(k => k.OtherKey, t => t.FailedIntegrity)} of {Of(k => k.OtherKey, t => t.Rows.Count)} of {against}."));
         // Where the checks changed after these tries were graded: a number here may have moved with nothing re-run.
         foreach (var move in (moves ?? []).Where(m => m.Configurations.Any(inIt.Contains)))
-            cautions.Add("The standard moved: " + move.Sentence);
+            cautions.Add(Cautions.Of(move));
         // Where a side's tries were made from files git does not hold: the comparison stands, and cannot be made again from a commit.
         foreach (var made in (uncommitted ?? []).Where(u => inIt.Contains(u.Configuration)))
-            cautions.Add(made.Sentence);
+            cautions.Add(Cautions.Of(exam, made));
         // Where a side's tries match only because a part that moved was said to be the same thing.
         foreach (var same in (kept ?? []).Where(k => inIt.Contains(k.Configuration)))
-            cautions.Add(same.Sentence);
+            cautions.Add(Cautions.Of(exam, same));
         // Where a side's tries had nb run another way than the exam names (a host shakedown beside tries made in the runner's container).
         foreach (var other in (otherRunner ?? []).Where(o => inIt.Contains(o.Configuration)))
-            cautions.Add(other.Sentence);
+            cautions.Add(Cautions.Of(exam, other));
         // Where a side's tries did not all begin from the same workspace: a difference may come from where they started.
         foreach (var spread in (starts?.Spread ?? []).Where(u => inIt.Contains(u.Configuration)))
-            cautions.Add($"Not all from one start: {spread.Sentence}.");
+            cautions.Add(Cautions.Of(exam, spread));
         var verdict = compared.Count == 0 ? "nothing_to_compare" : reverses ? Reverses : (pooled?.Held ?? compared[0].Held!).Direction;
         // The fixed four, as the one reading there is: across the scenarios, or in the one compared.
         Measure?[] four = pooled is not null ? [pooled.Held, pooled.Quality, pooled.ToolCalls, pooled.Tokens] : compared.Count == 1 ? [compared[0].Held, compared[0].Quality, compared[0].ToolCalls, compared[0].Tokens] : [];
@@ -255,7 +261,7 @@ static class Configurations
         // Among several scenarios a cell only describes: its word is no test (rule 2). Marked after the reading and the verdict, which read each cell's own test to say it reverses.
         if (pooled is not null)
             cells = cells.Select(c => c with { Held = c.Held?.Describing(), ToolCalls = c.ToolCalls?.Describing(), Tokens = c.Tokens?.Describing(), Quality = c.Quality?.Describing() }).ToList();
-        return new Comparison(one, against, cells, pooled, notRun, sentence + string.Concat(cautions.Select(c => " " + c)), cautions.Count > 0 ? cautions : null, verdict, set.Differs(one, against),
+        return new Comparison(one, against, cells, pooled, notRun, sentence + string.Concat(cautions.Select(c => " " + c.Sentence)), cautions.Count > 0 ? Cautions.Merged(exam, cautions) : null, verdict, set.Differs(one, against),
             Differences.Count(four), findings.Count > 0 ? findings : null, compared.Count > 0 ? Across(compared) : null);
 
         // Check by check: how often each side passed it, of the times it was asked, and which count is larger. Counts, never a test (rule 3). None without the rows.

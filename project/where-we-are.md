@@ -192,8 +192,8 @@ and `docs/providers.html` are rewritten with the site.
 - Two exams wanted next for the viewer and in their own right: can Claude Code
   build a conforming exam, and can an agent break out of the sandbox
   (`todo.md`, "The viewer's pages are designed"). Both paid.
-- `research_notes/` at the root is untracked: two notes, not written by the
-  session that wrote this page.
+- `research_notes/`, two research notes not written by the session that wrote
+  this page, moved out of the repository to the private notes on 2026-12-14.
 - `exams/agent-onboarding/combinations.json` was rebuilt on 2026-11-29 after
   the `skill` axis (the copy of 2026-11-28 matched no configuration) and is
   committed, as `build` means it to be. Of the seven several-valued

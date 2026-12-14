@@ -209,6 +209,13 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         var picked = await Get($"/{Exam}/compare?configuration=rewritten&checks=returns");
         Assert.Contains("<span class=\"dim regular\">Scenario</span> returns</wa-button>", picked);
         Assert.DoesNotContain("How this is counted", page);
+        // A caution is a fact in the header, its sentence a hover away and never a paragraph on the page (rule 5).
+        foreach (var caution in answer["cautions"]!.AsArray())
+        {
+            Assert.DoesNotContain(caution!["sentence"]!.GetValue<string>(), page);
+            if (caution["kind"]!.GetValue<string>() is not ("too_few" or "other_comparisons" or "differs_in_several"))
+                Assert.Contains($"title=\"{System.Net.WebUtility.HtmlEncode(caution["sentence"]!.GetValue<string>())}\">{System.Net.WebUtility.HtmlEncode(caution["fact"]!.GetValue<string>())}<", html);
+        }
 
         // Pinned before any try was made, it shows that time's nothing, and what it is now is one link away.
         var earlier = Text(await Get($"/{Exam}/compare?configuration=rewritten&against=shipped&as_of=2020-01-01"));

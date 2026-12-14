@@ -187,9 +187,17 @@ holding `bank/` and `exams/`.
   held, then tool calls and tokens, no colour and no confirmed; Checks
   under their roles as counts with "more often", "less often" or "as
   often" between, over every Scenario with in how many each way, or the
-  one `checks=` picks (a Scenario's name links there). No time. The
-  answer's cautions sit under the header, as the Exam page's do; facts
-  at the top (`confirmed_differences` among them).
+  one `checks=` picks (a Scenario's name links there). No time. Facts
+  at the top (`confirmed_differences` among them), and the answer's
+  cautions among them (`ExamPage.CautionFacts`).
+- **A caution is a fact in the header** (the user, 2026-12-13): on the
+  Exam's page and a comparison's, each kind of caution is one fact, a
+  term (`ExamPage.CautionTerm`) and Auspex's `fact`, a link to what it
+  is about, with its sentence as the title; never a paragraph. A kind
+  with no term (too few tries, other comparisons, differs in several
+  things) is said elsewhere on the page or is not about these tries,
+  and stays in the JSON. The Configuration page still shows the
+  standard's moves as a paragraph.
 - `StalePage.cs`: an Exam's Stale Tries, `/<exam>/stale`, narrowed by
   `?configuration=` and `&scenario=`: each Try under the Configuration
   it ran as, with what moved since (`Measured.Stale`, Auspex's words).

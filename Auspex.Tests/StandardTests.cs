@@ -144,10 +144,12 @@ public class StandardTests
         Assert.Contains("Nothing was re-run; these numbers moved because the standard did.", moved.Sentence);
         Assert.Contains("## The standard moved", Configurations.Markdown(after));
         var onB = Answers.Compare(repo.Root, exam, "rewritten", null, "returns", null);
-        Assert.Contains(onB.Cautions, c => c.StartsWith("The standard moved: cites-note no longer applies"));
+        Assert.Contains(onB.Cautions, c => c is { Kind: Caution.StandardMoved, Fact: "cites-note no longer applies" } && c.Sentence.StartsWith("The standard moved: cites-note no longer applies"));
+        // The report says it once for the exam, in the same form, for its page's header.
+        Assert.Contains(after.Cautions!, c => c is { Kind: Caution.StandardMoved, Fact: "cites-note no longer applies" });
         Assert.DoesNotContain("cites-note", onB.Cells.Single(c => c.State == "compared").Checks!.Select(k => k.Check));
         // A comparison that reads none of them carries no such caution.
-        Assert.DoesNotContain(Answers.Compare(repo.Root, exam, "rewritten", null, "billing", null).Cautions, c => c.StartsWith("The standard moved"));
+        Assert.DoesNotContain(Answers.Compare(repo.Root, exam, "rewritten", null, "billing", null).Cautions, c => c.Sentence.StartsWith("The standard moved"));
     }
 
     [Fact]

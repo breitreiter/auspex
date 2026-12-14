@@ -508,7 +508,10 @@ that is answering a person.
   one Configuration against another, the other defaulting to the
   Exam's baseline. It says what was found, in which Scenarios,
   what was not run, when the tries were made, what so few tries could
-  have shown, and any caution that goes with the answer. Each try
+  have shown, and any caution that goes with the answer: each of
+  `cautions` has a `kind`, a short `fact` (what the viewer shows in its
+  header), its whole `sentence`, and the `address` of what it is about
+  where there is one; cautions of one kind are one entry. Each try
   behind a number is listed on its side of a cell with its address,
   what it held (`held`, and `quality_held` of `quality_asked` where
   the exam has quality checks) and `checks`: every check there that

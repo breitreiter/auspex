@@ -299,8 +299,11 @@ change is to how Tries on file are read.
    comparison page as Results, Scenarios and Checks in five columns,
    the Checks picker (`checks=`), the confirmed marker; the Exam's page
    over every Scenario as its picker's first choice, in the short
-   words. Not yet: a caution as a fact in the header in place of the
-   paragraph under it (rule 5, "No sentences on the page").
+   words. A caution is a fact in the header of both pages, built in
+   `Report/Cautions.cs` (a kind, a fact, the sentence, an address; one
+   a kind, so it holds at any count), with the sentence a hover away
+   (the user, 2026-12-13); `cautions` in an answer changed shape, for
+   `answer/6` at step 7.
 6. **Rule 4's label** on a Prediction's outcome, and a Prediction
    across Scenarios if settled so.
 7. **Words and versions:** this is 0.10.0, with `answer/6` and

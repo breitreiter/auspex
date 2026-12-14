@@ -69,24 +69,11 @@ static class ExamPage
             .Append(Fact("Tries", tries + (lost > 0 ? $" <span class=\"dim regular\">· {lost} lost</span>" : "")))
             .Append(stats.StaleTries > 0 ? Fact("Stale tries", $"<a href=\"{U($"/{e.Id}/stale")}\">{stats.StaleTries}</a>") : "")
             .Append(stats.Baseline is { } baseline ? Fact("Baseline", $"<a href=\"{U($"/{e.Id}/configuration/{baseline}")}\">{E(baseline)}</a>") : "")
-            .Append(Fact("As of", asOf)).Append("</dl>")
+            .Append(Fact("As of", asOf))
+            // What Auspex says wherever these tries are read, each a reason to read a number with care: a fact here, its sentence a hover away.
+            .Append(CautionFacts(stats.Cautions)).Append("</dl>")
             .Append(stats.StaleTries > 0 ? "<p class=\"small dim\" style=\"margin:0\">Stale tries were made before the exam changed. The tries are still there, but do not count toward scoring.</p>" : "")
             .Append("</header>");
-
-        foreach (var move in stats.StandardMoved ?? [])
-            page.Append($"<div class=\"said\"><b>The standard moved.</b> <span class=\"soft\">{E(move.Sentence)}</span></div>");
-        // What Auspex says wherever these tries are read (`list`, the report, a comparison's cautions), said here too: each is a reason to read a number with care, and none takes a try out but an errored check.
-        void Caution(string lead, IEnumerable<string>? sentences)
-        {
-            if (sentences?.ToList() is not { Count: > 0 } said) return;
-            page.Append($"<div class=\"said\"><b>{lead}</b> <span class=\"soft\">{string.Join("<br>", said.Select(sentence => E(sentence.TrimEnd('.')) + "."))}</span></div>");
-        }
-        Caution("A check errored.", stats.ErroredChecks?.Select(c => c.Sentence));
-        Caution("The agent exited on an error.", stats.AgentErrors?.Select(c => c.Sentence));
-        Caution("Made from uncommitted files.", stats.Uncommitted?.Select(c => c.Sentence));
-        Caution("Kept as the same thing.", stats.Kept?.Select(c => c.Sentence));
-        Caution("Started differently.", stats.StartedDifferently?.Select(c => c.Sentence));
-        Caution("Made with another runner.", stats.OtherRunner?.Select(c => c.Sentence));
 
         AnalysisPage.Section(page, e, exam);
         Scenarios(page, stats);
@@ -428,6 +415,31 @@ static class ExamPage
         page.Append($"<section class=\"sec\"{(id is null ? "" : $" id=\"{id}\"")} aria-label=\"{E(heading)}\"><div class=\"sec-head\"><h2>{E(heading)}</h2><span class=\"note\">{E(note)}</span></div><div class=\"sec-body\"{(bodyStyle is null ? "" : $" style=\"{bodyStyle}\"")}>");
 
     internal static string Fact(string term, string html) => $"<div><dt>{E(term)}</dt><dd>{html}</dd></div>";
+
+    /// <summary>
+    /// What a page calls each kind of caution in its header. A caution is a fact there, never a paragraph (rule 5 of
+    /// plans/reading-across-scenarios.md): the term, then each fact Auspex gave, a link to what it is about, with the whole
+    /// sentence one hover away. A kind with no term here is said elsewhere on the page (too few tries in Results, the
+    /// things the two differ in) or is not about these tries (other comparisons), and stays in the JSON.
+    /// </summary>
+    static readonly Dictionary<string, string> CautionTerm = new()
+    {
+        [P.Caution.StandardMoved] = "The standard moved",
+        [P.Caution.CheckErrored] = "A check errored",
+        [P.Caution.AgentError] = "Agent exited on an error",
+        [P.Caution.FailedIntegrity] = "Failed an integrity check",
+        [P.Caution.Uncommitted] = "Made from uncommitted files",
+        [P.Caution.Kept] = "Kept as the same thing",
+        [P.Caution.OtherRunner] = "Made with another runner",
+        [P.Caution.StartSpread] = "Not all from one start",
+        [P.Caution.Apart] = "Sides made",
+    };
+
+    /// <summary>A header's facts for its cautions, one a kind, in the order Auspex gave them.</summary>
+    internal static string CautionFacts(IEnumerable<P.Caution>? cautions) => string.Concat((cautions ?? []).Where(c => CautionTerm.ContainsKey(c.Kind)).GroupBy(c => c.Kind)
+        .Select(g => Fact(CautionTerm[g.Key], string.Join("; ", g.Select(c => c.Address is { } to
+            ? $"<a href=\"{E(to)}\" title=\"{E(c.Sentence)}\">{E(c.Fact)}</a>"
+            : $"<span title=\"{E(c.Sentence)}\">{E(c.Fact)}</span>")))));
 
     internal static string Number(double x) => x.ToString("0.##", CultureInfo.InvariantCulture);
     internal static string Count(double x) => x.ToString("0.#", CultureInfo.InvariantCulture);
