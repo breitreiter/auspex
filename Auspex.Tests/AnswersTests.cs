@@ -37,7 +37,7 @@ public class AnswersTests
         var answer = Answers.Compare(repo.Root, exam, "rewritten", null, null, null);
 
         // Better in billing and worse in returns, neither confirmed against the other: it does not reverse, and the verdict is the one reading across both.
-        Assert.Equal(("answer/5", "rewritten", "shipped"), (answer.Schema, answer.Configuration, answer.Against));
+        Assert.Equal(("answer/6", "rewritten", "shipped"), (answer.Schema, answer.Configuration, answer.Against));
         Assert.False(answer.Cells.Any(c => c.Held!.Confirmed) && answer.Cells.All(c => c.Held!.Confirmed));
         Assert.Equal((answer.ReadAsOne!.Held.Direction, answer.ReadAsOne.Held.Confirmed), (answer.Verdict, answer.Confirmed!.Value));
         Assert.Equal(new Pointing(1, 1, 0), answer.ReadAsOne.Held.Pointing);
@@ -187,7 +187,7 @@ public class AnswersTests
 
         // As written: the configuration's name with its scenario beside it.
         var json = System.Text.Json.Nodes.JsonNode.Parse(Scenarios.Json(coverage, Verbs.AnswerJson))!;
-        Assert.Equal(("answer/5", "terse-two", "returns"), (json["schema"]!.GetValue<string>(), json["configurations"]![7]!["configuration"]!.GetValue<string>(), json["configurations"]![7]!["scenario"]!.GetValue<string>()));
+        Assert.Equal(("answer/6", "terse-two", "returns"), (json["schema"]!.GetValue<string>(), json["configurations"]![7]!["configuration"]!.GetValue<string>(), json["configurations"]![7]!["scenario"]!.GetValue<string>()));
         Assert.DoesNotMatch("scenario%3D|scenario=[^\"&]*,", json.ToJsonString());
     }
 

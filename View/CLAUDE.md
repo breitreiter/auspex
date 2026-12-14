@@ -58,8 +58,8 @@ holding `bank/` and `exams/`.
   kept. Every asset is embedded in the assembly and served by one
   handler. No development mode (`project/workbench.md`, "Packaging").
   `?format=json` (`project/plans/share-link.md`) answers Auspex's own JSON
-  through the same gate: an exam's `configurations/2` (`Measured.Stats`),
-  a comparison's and coverage's `answer/5`, serialized with the CLI's
+  through the same gate: an exam's `configurations/7` (`Measured.Stats`),
+  a comparison's and coverage's `answer/6`, serialized with the CLI's
   `Verbs.AnswerJson`; a refusal is Auspex's words as text (422); a page with
   no schema yet (a configuration, a try, a stage) says where the exam's is
   (404). Run locally, a request carrying the start's token and

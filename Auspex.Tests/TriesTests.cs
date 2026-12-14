@@ -133,7 +133,7 @@ public class TriesTests
 
         // As run, the two are the same: every try holds every correctness check.
         var same = Report(repo, exam);
-        Assert.Equal(("configurations/6", 4, "a"), (same.Schema, same.Configurations[0].CorrectnessChecks, same.Configurations[1].From));
+        Assert.Equal(("configurations/7", 4, "a"), (same.Schema, same.Configurations[0].CorrectnessChecks, same.Configurations[1].From));
         Assert.Equal(["exit_ok", "says-expected"], same.Stages[0].CorrectnessChecks);
         Assert.All(same.Configurations, c => Assert.Equal((4, 4, 0, new Spread(4, 4, 4)), (c.Tries!.Tries, c.Tries.Passed, c.Tries.Lost, c.Tries.Held)));
         var cell = Assert.Single(Assert.Single(same.Comparisons).Cells);
@@ -246,7 +246,7 @@ public class TriesTests
         var dir = Path.Combine(repo.Root, "reports", "smoke", "explore");
         Assert.Equal(["results.jsonl", "stats.json", "summary.md"], Directory.GetFiles(dir).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         var stats = JsonNode.Parse(File.ReadAllText(Path.Combine(dir, "stats.json")))!;
-        Assert.Equal("configurations/6", stats["schema"]!.GetValue<string>());
+        Assert.Equal("configurations/7", stats["schema"]!.GetValue<string>());
         Assert.Equal(2, stats["configurations"]![0]!["tries"]!["rows"]![0]!["stages"]!.AsArray().Count);
         Assert.Equal(4, File.ReadAllLines(Path.Combine(dir, "results.jsonl")).Length);
     }

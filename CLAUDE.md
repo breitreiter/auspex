@@ -39,7 +39,7 @@ text on one of its pages.
 | a Try through Harbor: `Harbor/`, `Run/Harbor.cs`, `Ingest`, `Relay`, `Regrade`, `Interrupt`, a Fixture's `image`, a vendor's agent, podman, the gate, conformance | `project/dev/harbor.md` |
 | grading: `Grade/`, `Exam/Judges.cs`, a Check spec, a role, a judge, a window, a verdict file | `project/dev/grading.md` |
 | which Tries count: `Run/Bank.cs`, `Stop`, `Kept`, `Parts`, `Starts`, `Build`, `Snapshot`, `Uncommitted`, Practice, a Configuration's hash | `project/dev/bank.md` |
-| a number or sentence of the report, `compare` or `coverage`: `Report/`, `stats.json`, `answer/5`, the Analysis | `project/dev/report.md` |
+| a number or sentence of the report, `compare` or `coverage`: `Report/`, `stats.json`, `answer/6`, the Analysis | `project/dev/report.md` |
 | nb run bare: `Run/Runner.cs`, `Run/Checkout.cs`, `GitFiles`, program templates, hooks, script Checks' environment, a runner, the oracle | `project/dev/running.md` |
 | a refusal, a porting note, anything that reads what an earlier version made | `project/dev/history.md` |
 | what a file holds in full, or an Exam or Fixture of this repository | `project/dev/structure.md` |
@@ -148,12 +148,12 @@ what each file holds in full, and each Exam and Fixture, is
 | `Setup/*.cs` | `auspex setup` and `--check` |
 | `Report/Results.cs`, `Stamp.cs` | `results.jsonl`, the report's stamp |
 | `Report/Tries.cs` | a Configuration's Tries as the unit; Mann–Whitney, `MinP` |
-| `Report/Configurations.cs` | the report (`configurations/6`) and `Compare` |
+| `Report/Configurations.cs` | the report (`configurations/7`) and `Compare` |
 | `Report/PredictionOutcomes.cs` | how a Prediction came out |
 | `Report/Errored.cs`, `AgentErrors.cs` | errored correctness Checks; vendor agent errors |
 | `Report/Cautions.cs` | a caution as a fact for a page's header and a sentence, one a kind |
 | `Report/Analysis.cs` | the Analysis: read, checked, stamped |
-| `Report/Answers.cs` | `compare` and `coverage` (`answer/5`) |
+| `Report/Answers.cs` | `compare` and `coverage` (`answer/6`) |
 | `exams/` | Auspex's own Exams, `runners/` among them |
 | `fixtures/` | the repositories Stages run in |
 | `Auspex.Tests/` | xunit, flat; `TestRepo` has the helpers |
@@ -240,7 +240,7 @@ The directories are for reading, not for namespaces: everything is
   may print a resolved value or a host a variable made up, or redact after excerpting.
 - **Built to be built on** (`project/plans/remix.md`, 2026-11-27). Other people's code stands beside Auspex: it reads
   the files and calls the commands. Four rules keep what is built ready for that, before anything is promised: a new
-  file a person or a program may read carries a schema name and number (`answer/5`, `configurations/6`); a new verb can give
+  file a person or a program may read carries a schema name and number (`answer/6`, `configurations/7`); a new verb can give
   its answer as JSON and says what its exit codes mean; nothing new under `exams/` or `fixtures/` means something on
   this machine only (that belongs in `auspex.json`); and no new branch on `harbor.engine` outside `Run/Harbor.cs`,
   `Harbor/Compile.cs` and `Exam/Exam.cs`'s `HarborConfig`. The one engine is rootless podman on Arch and Ubuntu.

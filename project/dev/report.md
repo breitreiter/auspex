@@ -1,7 +1,7 @@
 # The report and its statistics
 
 Read before working on a number, a comparison or a sentence the report, `compare` or `coverage` gives: `Report/`,
-`stats.json`, `answer/5`, the Analysis. The rules behind them are `project/learnings/blood-rules/statistics.md`. Moved out of the root `CLAUDE.md` on 2026-12-13; the root still holds
+`stats.json`, `answer/6`, the Analysis. The rules behind them are `project/learnings/blood-rules/statistics.md`. Moved out of the root `CLAUDE.md` on 2026-12-13; the root still holds
 what applies everywhere.
 
 - **Quality Checks held is the second measure** (step 1 of `project/plans/friction-to-checks.md`, 2026-12-12; the user
@@ -29,7 +29,7 @@ what applies everywhere.
   to reach no p under 0.05 however they fall. "Cannot confirm" in the report,
   a prediction's outcome and `compare`'s `power` and cells go by that.
 - **A measure carries one word, its assessment** (the user, 2026-12-09; `Measure.Assessment`, written with every
-  Measure in `answer/5` and `configurations/6`): `better` or `worse` when confirmed, `leans_better` or `leans_worse`
+  Measure in `answer/6` and `configurations/7`): `better` or `worse` when confirmed, `leans_better` or `leans_worse`
   when not confirmed and one side is ahead by at least half of all pairings (`Measure.Lean`, Auspex's own threshold),
   `unclear` otherwise. It is read from the pairings the p is read from, so a page shows the word and each side's
   median and no percentage (`change` stays in the files and can point the other way). A lean decides nothing: a

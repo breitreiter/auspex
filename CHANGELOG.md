@@ -6,6 +6,60 @@ The project was called proctor until 2026-11-28, and entries from before then sa
 Before 1.0 a minor bump means a breaking change to the layout, the file
 formats or the vocabulary; a patch bump does not.
 
+## 0.10.0 (unreleased)
+
+- **Breaking: a comparison is read across its Scenarios, by a fixed four
+  tests** (`project/plans/reading-across-scenarios.md`). Every Try is
+  read as it was; what changes is how a comparison reads them.
+  - Correctness Checks held, quality Checks held, tool calls and tokens
+    are each read across every Scenario compared, a Try ranked only
+    against Tries of its own Scenario (van Elteren), always, whichever
+    way each Scenario points. The reading across has how the Scenarios
+    point (`pointing`: better, worse, no difference) and each side's
+    medians by Scenario (`medians`, `other_medians`).
+  - The verdict is the reading across for correctness Checks held. A
+    comparison `reverses` only when one Scenario is confirmed better
+    and another confirmed worse; `better_here_worse_there` is no longer
+    given. A stamped Analysis that pinned it still reads it.
+  - Among several Scenarios, one Scenario's cell only describes: its
+    Measures have no `p`, no `confirmed` and no `assessment`, only the
+    direction and the pairings. A comparison of one Scenario
+    (`--scenario`, or an Exam with one) is that Scenario's test, as
+    before. `confirmed_differences` counts the four confirmed;
+    `findings` is each of the other three confirmed, a `measure` and an
+    `assessment`, and `role`, `in` and `not_in` are gone.
+  - **Time is not compared.** `duration` is gone from a cell and the
+    reading as one, and is refused as a Prediction's metric: name
+    `tool_calls` or `tokens`. A stamped Analysis that pinned time says
+    of it "not compared now" until it is stamped again.
+  - **A Check is not tested**: it is counts on each side. `by_check`
+    sums each Check over the Scenarios with a `direction` (`more_often`,
+    `less_often`, `as_often`) and how the Scenarios point; a Check of
+    one Scenario (`by_check` in a cell) and a Stage (`stages`) have no
+    `measure`.
+  - `passed` on a cell and the reading as one: the Tries that held
+    every correctness Check, of the Tries, on each side.
+  - A `too_few` assessment says why (`too_few_because`): `tries`, too
+    few to confirm anything, or `alike`, enough Tries this much alike.
+- **Breaking: a caution is a record**, in `cautions` of a comparison
+  and, new, of the report: `kind`, a short `fact`, the whole `sentence`
+  and the `address` of what it is about; one a kind. It was a sentence.
+  Quote the `sentence`.
+- **A Prediction that names no Scenario is read across every one**, by
+  the same test, in an Exam with several (`across` on its outcome). A
+  list of Scenarios stays refused, and so does one across every
+  Scenario of a Check some Scenario does not ask.
+- **A predicted change of a Check first graded after the Tries it is
+  read on is post hoc** (`post_hoc` on the change, a label on the
+  Prediction): the Check may have been chosen for what those Tries
+  showed. A label, never a refusal.
+- `answer/6` and `configurations/7`. Nothing reads the earlier forms:
+  build the report again.
+- The viewer: the comparison's page is Results, Scenarios and Checks
+  in one grid, with a ringed check for confirmed; the Exam's page reads
+  every Scenario by default where there are several, in short words;
+  cautions are facts in the header of both; no page shows time.
+
 ## 0.9.0 (unreleased)
 
 - **Breaking: friction is removed, whole.** Where an agent struggled is

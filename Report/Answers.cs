@@ -98,7 +98,7 @@ record CoverageAnswer(string Schema, string Exam, string AsOf, string Address, L
 
 static class Answers
 {
-    public const string Schema = "answer/5";
+    public const string Schema = "answer/6";
     const double Alpha = 0.05;
 
     /// <summary>When a try was made, from its id (yyyyMMdd-HHmm-xxxx, UTC): the one time every try carries without opening it.</summary>

@@ -22,7 +22,7 @@ static class Program
                                  trying a new or edited check before `grade`. A script that needs the workspace is not
                                  run for a try through Harbor; one that says "reads": "record" is. --json: as check/1
           report <exam>          write reports/<exam>/explore/: results.jsonl, stats.json and summary.md, stamped with what they were built from
-          compare <exam> <configuration> [<other>]  as JSON (answer/5): one configuration against another, the other
+          compare <exam> <configuration> [<other>]  as JSON (answer/6): one configuration against another, the other
                                  defaulting to the exam's "baseline"; scenario by scenario and read as one,
                                  what the two say differently, what was not run, when the tries were made and what
                                  so few could have shown. With --label <key=value> in place of a name: each

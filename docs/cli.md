@@ -32,7 +32,7 @@ auspex grade <exam> --configuration <name>   # only those tries (also --label); 
 auspex check <exam> <check>  # ask one check, as exam.json has it now, of the tries already made; nothing is graded ("Trying a Check", below); --json answers as check/1
 auspex check <exam> <check> --linked   # only the tries its why links to; --try <id> (repeatable) names them yourself
 auspex report <exam>         # reports/<exam>/explore/{results.jsonl,stats.json,summary.md}, stamped with what they were built from
-auspex compare <exam> <configuration>   # JSON (answer/5): that configuration against the exam's baseline
+auspex compare <exam> <configuration>   # JSON (answer/6): that configuration against the exam's baseline
 auspex compare <exam> <one> <other>     # JSON: one configuration against another
 auspex compare <exam> --label change=terse   # JSON: each configuration so labelled against the baseline, as a list of answers
 auspex coverage <exam>       # JSON: every configuration in every scenario, with the tries it has
@@ -504,7 +504,7 @@ In an Exam that names no baseline nothing is compared until you ask:
 `compare`, `coverage` and `list --json` answer as JSON, for an agent
 that is answering a person.
 
-- **`auspex compare <exam> <one> [<other>]`** (`"schema": "answer/5"`):
+- **`auspex compare <exam> <one> [<other>]`** (`"schema": "answer/6"`):
   one Configuration against another, the other defaulting to the
   Exam's baseline. It says what was found, in which Scenarios,
   what was not run, when the tries were made, what so few tries could
@@ -565,7 +565,7 @@ that is answering a person.
   answers. The label only selects. There is no number across the
   answers: "did it help on all three agents" is three answers, read
   together by whoever asked.
-- **`auspex coverage <exam>`** (`answer/5`): every Configuration in
+- **`auspex coverage <exam>`** (`answer/6`): every Configuration in
   every Scenario with the tries it has, what it was made `from`, its
   labels, and what `build` measured it to change. The list knows only
   what exists: "did we try it on Qwen" is a filter on labels, and a

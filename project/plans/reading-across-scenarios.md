@@ -2,7 +2,7 @@
 type: plan
 title: Reading across Scenarios — one reading per measure, Checks that explain and are not tested, pages that show it
 created: 2026-12-13
-status: proposed by Claude from a survey asked for by the user, 2026-12-13. The layout was agreed on the canvas and every choice of "To settle" was settled by the user that day. Nothing built: it waits for friction's step 4 to be committed as 0.9.0, and is 0.10.0
+status: built, 2026-12-13, as 0.10.0 (answer/6, configurations/7). Proposed by Claude from a survey asked for by the user that day; the layout was agreed on the canvas and every choice of "To settle" was settled by the user
 ---
 
 # Reading across Scenarios
@@ -317,6 +317,7 @@ change is to how Tries on file are read.
    restatement as `read-reference` was never written.
 7. **Words and versions:** this is 0.10.0, with `answer/6` and
    `configurations/7` and its own CHANGELOG entry ("To settle" 5).
+   Built 2026-12-13.
    `docs/cli.md`;
    `skills/auspex-answers` (what may be quoted as confirmed);
    `project/dev/report.md`.

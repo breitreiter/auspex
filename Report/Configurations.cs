@@ -102,7 +102,7 @@ record PracticeMade(int Tries, List<string> Configurations);
 
 static class Configurations
 {
-    public const string Schema = "configurations/6";
+    public const string Schema = "configurations/7";
     const double Alpha = 0.05;
 
     /// <summary>Each label key the exam's configurations carry, with its values and how many configurations carry each: a mistyped label shows here as a value of one.</summary>

@@ -22,7 +22,7 @@ because Auspex is before 1.0, and it says so wherever that matters.
 Every seam on the [seams page](seams.md) is at one of these.
 
 **Named.** The file carries a `schema` field with a name and a number:
-`answer/5`, `configurations/6`, `check/1`,
+`answer/6`, `configurations/7`, `check/1`,
 `retire/1`, `retired/1`. The intent is that a number keeps its meaning,
 and a breaking change is a new number with a changelog entry. Check the
 `schema` field before you read the rest, and stop if it is not the one
