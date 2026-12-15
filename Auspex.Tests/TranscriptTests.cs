@@ -181,6 +181,45 @@ public class AtifTranscriptTests
         }),
     };
 
+    // A tool an MCP server brought is in no agent's table: the Configuration decides which servers there are.
+    [Theory]
+    [InlineData("claude-code")]
+    [InlineData("qwen-code")]
+    public void AToolAnMcpServerBrought_IsKindMcp_WhicheverAgentCalledIt(string agent)
+    {
+        var trajectory = new JsonObject
+        {
+            ["steps"] = new JsonArray(new JsonObject
+            {
+                ["step_id"] = 1, ["source"] = "agent", ["message"] = "",
+                ["tool_calls"] = new JsonArray(
+                    new JsonObject { ["tool_call_id"] = "a", ["function_name"] = "mcp__camunda__getClusterStatus", ["arguments"] = new JsonObject() },
+                    new JsonObject { ["tool_call_id"] = "b", ["function_name"] = "mcp__camunda-docs__search", ["arguments"] = new JsonObject { ["query"] = "user task" } }),
+            }),
+        };
+        var (core, unmapped) = Ingest.Count(trajectory, agent, "ok");
+        Assert.Null(unmapped);
+        Assert.Equal(new Dictionary<string, int> { ["mcp"] = 2 }, core!.Kinds);
+    }
+
+    [Fact]
+    public void QwenCodesMcpCall_ThroughItsWrapper_IsKindMcp_AndItsTaskStopIsShell()
+    {
+        var trajectory = new JsonObject
+        {
+            ["steps"] = new JsonArray(new JsonObject
+            {
+                ["step_id"] = 1, ["source"] = "agent", ["message"] = "",
+                ["tool_calls"] = new JsonArray(
+                    new JsonObject { ["tool_call_id"] = "a", ["function_name"] = "tool_call", ["arguments"] = new JsonObject { ["name"] = "mcp__camunda__getClusterStatus", ["arguments"] = new JsonObject() } },
+                    new JsonObject { ["tool_call_id"] = "b", ["function_name"] = "task_stop", ["arguments"] = new JsonObject { ["task_id"] = "t1" } }),
+            }),
+        };
+        var (core, unmapped) = Ingest.Count(trajectory, "qwen-code", "ok");
+        Assert.Null(unmapped);
+        Assert.Equal(new Dictionary<string, int> { ["mcp"] = 1, ["shell"] = 1 }, core!.Kinds);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

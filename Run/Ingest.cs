@@ -25,6 +25,7 @@ record CountedCore(string ExitReason, int Turns, int ToolCalls, int Denied, Dict
 /// and the counted core. Strict: a step or tool the agent's mapping does not know fails the attempt as adapter_unmapped
 /// rather than being dropped, so a vendor or Harbor format change shows on the first attempt after the bump. The one
 /// exception is a tool name the model made up and the agent refused with an error result, counted as kind "none".
+/// A tool an MCP server brought (mcp__server__tool) is kind "mcp" for every agent.
 /// </summary>
 static class Ingest
 {
@@ -59,7 +60,7 @@ static class Ingest
         },
         [Assistant.QwenCode] = new()
         {
-            ["run_shell_command"] = "shell",
+            ["run_shell_command"] = "shell", ["task_stop"] = "shell",
             ["read_file"] = "read", ["read_many_files"] = "read", ["list_directory"] = "read",
             ["write_file"] = "write",
             ["edit"] = "edit", ["replace"] = "edit", ["notebook_edit"] = "edit",
@@ -89,9 +90,17 @@ static class Ingest
     /// A tool's kind whichever agent called it, for a check that names a kind. No name means two things across the agents
     /// (KindsTests holds that), so the grader needs no agent to ask.
     /// </summary>
-    public static string? KindOf(string tool) => ByName.GetValueOrDefault(tool);
+    public static string? KindOf(string tool) => KindIn(ByName, tool);
+    static string? KindIn(Dictionary<string, string> kinds, string tool) => kinds.GetValueOrDefault(tool) ?? (tool.StartsWith(McpPrefix) ? Mcp : null);
     static readonly Dictionary<string, string> ByName = Kinds.Values.SelectMany(k => k).GroupBy(k => k.Key).ToDictionary(g => g.Key, g => g.First().Value);
-    public static readonly List<string> KindNames = Kinds.Values.SelectMany(k => k.Values).Distinct().Order().ToList();
+    public static readonly List<string> KindNames = Kinds.Values.SelectMany(k => k.Values).Append(Mcp).Distinct().Order().ToList();
+
+    /// <summary>
+    /// The kind of a tool an MCP server brought, which no table can list: the configuration decides which servers there
+    /// are. Claude Code and Qwen Code both name such a tool mcp__&lt;server&gt;__&lt;tool&gt;.
+    /// </summary>
+    public const string Mcp = "mcp";
+    const string McpPrefix = "mcp__";
 
     /// <summary>
     /// A multi-step trial's steps, each made to read as a trial of its own: Harbor keeps a step's agent logs, verifier
@@ -335,7 +344,7 @@ static class Ingest
                     var (name, _) = Called(call);
                     calls++;
                     if (call["extra"]?["approved"]?.GetValue<string>() == "deny") denied++;
-                    if (kinds.TryGetValue(name, out var kind)) tally[kind] = tally.GetValueOrDefault(kind) + 1;
+                    if (KindIn(kinds, name) is { } kind) tally[kind] = tally.GetValueOrDefault(kind) + 1;
                     // A name the model made up, which the agent answered with an error: the model's slip, not a format change.
                     else if (refused.Contains(call["tool_call_id"]?.GetValue<string>() ?? "")) tally[NoSuchTool] = tally.GetValueOrDefault(NoSuchTool) + 1;
                     else unmapped ??= $"tool '{name}' has no kind for {agent}";

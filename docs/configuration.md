@@ -706,7 +706,7 @@ declares is refused.
 | field | means |
 |---|---|
 | `name` | the tool, as the agent calls it (`Bash` on Claude Code, `run_shell_command` on Qwen Code) |
-| `kind` | in place of `name`: what the tool does, the same for every agent: `shell`, `read`, `write`, `edit`, `search`, `web`, `skill`, `agent`, `plan`, `ask`, `memory`, `schedule`, `meta` |
+| `kind` | in place of `name`: what the tool does, the same for every agent: `shell`, `read`, `write`, `edit`, `search`, `web`, `skill`, `agent`, `plan`, `ask`, `memory`, `schedule`, `meta`, `mcp` (any tool an MCP server brought, named `mcp__<server>__<tool>`) |
 | `args` | argument name to expected value; with `match: regex` a string is a pattern. `mode: exact` allows no other argument, apart from `ignore` globs |
 | `pattern` | a regular expression that some string among the call's arguments must match, whatever the argument is called |
 | `result` | a regular expression the same call's own result must match |

@@ -321,7 +321,7 @@ public class ChecksTests
     [InlineData("{\"name\": \"web_fetch\", \"args\": {\"url\": \"(\"}, \"match\": \"regex\"}", "args.url is not a valid regular expression")]
     [InlineData("{\"name\": \"web_fetch\", \"args\": {}, \"match\": \"glob\"}", "match is equals or regex")]
     [InlineData("{\"kind\": \"shell\", \"pattern\": \"deploy\", \"result\": \"ok\"}", null)]
-    [InlineData("{\"kind\": \"terminal\"}", "kind is one of agent, ask, edit, memory, meta, plan, read, schedule, search, shell, skill, web, write")]
+    [InlineData("{\"kind\": \"terminal\"}", "kind is one of agent, ask, edit, mcp, memory, meta, plan, read, schedule, search, shell, skill, web, write")]
     [InlineData("{\"kind\": \"shell\", \"pattern\": \"(\"}", "pattern is a regular expression, held to each string among the call's arguments")]
     [InlineData("{\"kind\": \"shell\", \"result\": 3}", "result is a regular expression, held to the call's own result")]
     public void ToolArgs_MatchIsValidated(string spec, string? problem) =>
@@ -350,6 +350,7 @@ public class ChecksTests
         Assert.Equal("shell", Ingest.KindOf("Bash"));
         Assert.Equal("shell", Ingest.KindOf("run_shell_command"));
         Assert.Null(Ingest.KindOf("no_such_tool"));
+        Assert.Equal("mcp", Ingest.KindOf("mcp__camunda__getClusterStatus"));
     }
 
     // Issue 20: a value of the wrong type passed the load-time check and threw at grade.

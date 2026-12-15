@@ -379,8 +379,8 @@ public class HarborTests
         var attempt = Directory.CreateDirectory(Path.Combine(repo.Root, "attempt")).FullName;
         Assert.Equal("agent_version_mismatch: the trial ran claude-code 2.1.302, the configuration pins 2.1.301",
             Ingest.Trial(WriteTrial(Path.Combine(repo.Root, "t1"), version: "2.1.302"), attempt, ClaudeCode, NewManifest(), ClaudeCode.AgentVersion!));
-        Assert.Equal("adapter_unmapped: tool 'mcp__fs__read' has no kind for claude-code",
-            Ingest.Trial(WriteTrial(Path.Combine(repo.Root, "t2"), trajectory: Trajectory("Read", "mcp__fs__read")), attempt, ClaudeCode, NewManifest(), ClaudeCode.AgentVersion!));
+        Assert.Equal("adapter_unmapped: tool 'Teleport' has no kind for claude-code",
+            Ingest.Trial(WriteTrial(Path.Combine(repo.Root, "t2"), trajectory: Trajectory("Read", "Teleport")), attempt, ClaudeCode, NewManifest(), ClaudeCode.AgentVersion!));
         Assert.Equal("adapter_unmapped: the trial has no agent/trajectory.json",
             Ingest.Trial(WriteTrial(Path.Combine(repo.Root, "t3"), trajectory: ""), attempt, ClaudeCode, NewManifest(), ClaudeCode.AgentVersion!));
         var noDiff = WriteTrial(Path.Combine(repo.Root, "t5"));

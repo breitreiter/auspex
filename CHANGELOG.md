@@ -67,6 +67,11 @@ formats or the vocabulary; a patch bump does not.
   cautions are facts in the header of both; no page shows time. Stale
   Tries have no page and no count (`/<exam>/stale` is gone, 404): they
   are in no number, and `auspex list` says each with its reason.
+- **A tool an MCP server brought has a kind: `mcp`.** A call to
+  `mcp__<server>__<tool>` lost the Try as `adapter_unmapped` on every
+  agent, since no table can list a Configuration's servers; it is now
+  counted as kind `mcp`, and `tool_args` takes `"kind": "mcp"`. Qwen
+  Code's `task_stop` is kind `shell`, as Claude Code's `TaskStop` is.
 - **`run --jobs N`** makes N Tries of a Configuration at once when nb
   runs bare; its hooks stay around all of them, and Tries through
   Harbor are still made one at a time. **A run refuses a Configuration
