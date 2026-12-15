@@ -137,10 +137,20 @@ static class Ingest
         foreach (var collect in fixture?.Def.Image?.Collect ?? [])
         {
             var from = Collected(trialDir, collect);
-            if (!File.Exists(from)) continue;
-            var to = Path.Combine(attemptDir, Layout.EvidenceDir, collect.Service!, Path.GetFileName(collect.Path!));
-            Directory.CreateDirectory(Path.GetDirectoryName(to)!);
-            File.Copy(from, to, overwrite: true);
+            var to = Path.Combine(attemptDir, Layout.EvidenceDir, collect.Service!, Path.GetFileName(collect.Path!.TrimEnd('/')));
+            if (File.Exists(from))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+                File.Copy(from, to, overwrite: true);
+            }
+            // A path may be a directory (docs/service-fixtures.md): every file under it, as the service left them.
+            else if (Directory.Exists(from))
+                foreach (var file in Directory.EnumerateFiles(from, "*", SearchOption.AllDirectories))
+                {
+                    var copy = Path.Combine(to, Path.GetRelativePath(from, file));
+                    Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                    File.Copy(file, copy, overwrite: true);
+                }
         }
     }
 
@@ -150,11 +160,11 @@ static class Ingest
     /// </summary>
     public static string? EvidenceFile(string attemptDir, FixtureCollect collect)
     {
-        var own = Path.Combine(attemptDir, Layout.EvidenceDir, collect.Service!, Path.GetFileName(collect.Path!));
-        if (File.Exists(own)) return own;
+        var own = Path.Combine(attemptDir, Layout.EvidenceDir, collect.Service!, Path.GetFileName(collect.Path!.TrimEnd('/')));
+        if (Path.Exists(own)) return own;
         var manifest = Path.Combine(attemptDir, Layout.ManifestFile);
         var trial = File.Exists(manifest) ? JsonNode.Parse(File.ReadAllText(manifest))?["agent"]?["trial"]?.GetValue<string>() : null;
-        return trial is not null && Collected(Path.GetFullPath(Path.Combine(attemptDir, trial)), collect) is var kept && File.Exists(kept) ? kept : null;
+        return trial is not null && Collected(Path.GetFullPath(Path.Combine(attemptDir, trial)), collect) is var kept && Path.Exists(kept) ? kept : null;
     }
 
     /// <summary>

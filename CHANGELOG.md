@@ -72,6 +72,11 @@ formats or the vocabulary; a patch bump does not.
   agent, since no table can list a Configuration's servers; it is now
   counted as kind `mcp`, and `tool_args` takes `"kind": "mcp"`. Qwen
   Code's `task_stop` is kind `shell`, as Claude Code's `TaskStop` is.
+- **Fixed: a directory a service handed over is kept.** `image.collect`
+  takes a file or a directory as its `path`, and the verifier got
+  either; the Attempt kept only a file, so a record Check of a
+  directory found nothing. A Try made before the fix is read where
+  Harbor left the directory.
 - **`run --jobs N`** makes N Tries of a Configuration at once when nb
   runs bare; its hooks stay around all of them, and Tries through
   Harbor are still made one at a time. **A run refuses a Configuration

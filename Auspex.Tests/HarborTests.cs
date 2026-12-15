@@ -845,6 +845,34 @@ public class HarborTests
         Assert.Equal(Path.Combine(trial, "artifacts", "evidence", "requests.txt"), Ingest.EvidenceFile(attempt, collect));
     }
 
+    // docs/service-fixtures.md: a collect path is a file or a directory.
+    [Fact]
+    public void Ingest_KeepsADirectoryAServiceHandedOver_FileByFile()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("evidence-harbor");
+        var exam = repo.LoadExam("evidence-harbor");
+        var loaded = exam.FixtureOf(exam.Stages[0])!;
+        var collect = Assert.Single(loaded.Def.Image!.Collect!) with { Path = "/evidence" };
+        var fixture = loaded with { Def = loaded.Def with { Image = loaded.Def.Image with { Collect = [collect] } } };
+        var attempt = Directory.CreateDirectory(Path.Combine(repo.Root, "attempt")).FullName;
+        var trial = WriteTrial(Path.Combine(repo.Root, "trial"));
+        Directory.CreateDirectory(Path.Combine(trial, "artifacts", "evidence", "definitions"));
+        File.WriteAllText(Path.Combine(trial, "artifacts", "evidence", "instances.json"), "{}");
+        File.WriteAllText(Path.Combine(trial, "artifacts", "evidence", "definitions", "one.bpmn"), "<definitions/>");
+
+        Assert.Null(Ingest.Trial(trial, attempt, ClaudeCode, NewManifest(), ClaudeCode.AgentVersion!, fixture: fixture));
+
+        var kept = Path.Combine(attempt, "evidence", "tally", "evidence");
+        Assert.Equal("{}", File.ReadAllText(Path.Combine(kept, "instances.json")));
+        Assert.Equal("<definitions/>", File.ReadAllText(Path.Combine(kept, "definitions", "one.bpmn")));
+        Assert.Equal(kept, Ingest.EvidenceFile(attempt, collect));
+
+        Directory.Delete(Path.Combine(attempt, "evidence"), recursive: true);
+        File.WriteAllText(Path.Combine(attempt, "manifest.json"), "{\"agent\": {\"trial\": \"../trial\"}}");
+        Assert.Equal(Path.Combine(trial, "artifacts", "evidence"), Ingest.EvidenceFile(attempt, collect));
+    }
+
     [Fact]
     public void Grade_ACheckPointedAtAnotherScript_OrChangedExpectations_IsOutdated()
     {
