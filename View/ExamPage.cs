@@ -165,6 +165,8 @@ static class ExamPage
         }
         if (stats.Practice is { } practice)
             page.Append($"<div class=\"row note\" style=\"display:block\"><a id=\"practice\" href=\"{U($"/{e.Id}/practice")}\">{practice.Tries} {(practice.Tries == 1 ? "practice try" : "practice tries")}</a> <span class=\"dim\">{(practice.Tries == 1 ? "It is" : "These are")} not counted as part of the exam's tries.</span></div>");
+        if (Measured.Lost(root, exam).Lost is { Count: > 0 } lostTries)
+            page.Append($"<div class=\"row note\" style=\"display:block\"><a id=\"lost\" href=\"{U($"/{e.Id}/lost")}\">{lostTries.Count} {(lostTries.Count == 1 ? "lost try" : "lost tries")}</a> <span class=\"dim\">{(lostTries.Count == 1 ? "It is" : "These are")} not counted as part of the exam's tries.</span></div>");
         if (EarlierLink(e) is { Length: > 0 } earlier) page.Append($"<div class=\"row note\" style=\"display:block\">{earlier}</div>");
         page.Append("</div></div></section>");
     }

@@ -50,7 +50,21 @@ public sealed class AnswersBank : IDisposable
         Cli("run", Exam, "--configuration", "shipped", "--scenario", "billing", "--practice");
         Practice = Made().Except(made).Single();
         Cli("grade", Exam);
+        // A second practice try, lost: its stage did not run, as a provider's limit leaves one.
+        made = Made();
+        Cli("run", Exam, "--configuration", "shipped", "--scenario", "billing", "--practice");
+        Lost = Made().Except(made).Single();
+        foreach (var stage in Directory.GetDirectories(Path.Combine(Root, "bank", Exam, "tries", Lost, "stages")))
+        {
+            File.WriteAllText(Path.Combine(stage, "status"), "failed\n");
+            var manifest = JsonNode.Parse(File.ReadAllText(Path.Combine(stage, "manifest.json")))!.AsObject();
+            manifest["status"] = "failed"; manifest["status_reason"] = "did not run: rate_limited";
+            File.WriteAllText(Path.Combine(stage, "manifest.json"), manifest.ToJsonString());
+        }
     }
+
+    /// <summary>The id of the one lost try, a practice try of shipped whose stage did not run.</summary>
+    public string Lost { get; private set; } = "";
 
     /// <summary>The id of the one practice try (`auspex run --practice`), of shipped.</summary>
     public string Practice { get; private set; } = "";

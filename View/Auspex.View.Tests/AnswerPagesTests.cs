@@ -357,6 +357,23 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         await Get($"/{Exam}/try/no-such-try", HttpStatusCode.NotFound);
     }
 
+    // project/plans/reading-tries.md, cut 6: a lost try was on no page, so nobody could be shown it.
+    [Fact]
+    public async Task ALostTry_IsListedOnItsOwnPage_WithWhy_AndItsStageOpens()
+    {
+        var exam = await Get($"/{Exam}");
+        Assert.Contains($"href=\"/{Exam}/lost\">1 lost try</a>", exam);
+        // Lost, so not among the practice tries, which are the ones to read as results.
+        Assert.DoesNotContain(bank.Lost, await Get($"/{Exam}/practice"));
+        var lost = await Get($"/{Exam}/lost");
+        Assert.Contains($"href=\"/{Exam}/try/{bank.Lost}\">try {bank.Lost}</a><span class=\"small dim\">practice</span>", lost);
+        Assert.Contains("billing-question: did not run: rate_limited", lost);
+        Assert.Contains(">failed</wa-badge>", lost);
+        Assert.DoesNotContain(bank.Practice, lost);
+        // What it left is there to read.
+        await Get($"/{Exam}/try/{bank.Lost}/billing-question");
+    }
+
     [Fact]
     public async Task APracticeTry_IsListedOnItsOwnPage_InNoNumber_AndItsStagesOpen()
     {

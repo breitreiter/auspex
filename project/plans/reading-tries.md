@@ -98,3 +98,5 @@ list.
   Codex Practice Tries.
 - **Cut 5** (2026-12-15): `skills/auspex-reading/`. `auspex-answers` does not point at it: it answers from
   `compare` and `coverage` and reads no transcript.
+- **Cut 6** (2026-12-15): the viewer's `/<exam>/lost` (`Pages.Lost`, from `TryList.LostOf`), linked from the
+  Exam's page as the Practice Tries are. A lost Try that is otherwise Stale is left off, as the report leaves it.

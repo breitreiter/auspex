@@ -56,6 +56,35 @@ public static class Pages
         return Close(page.Append("</div></section>"));
     }
 
+    /// <summary>The exam's lost tries, under the configuration each ran as: the stage it was lost at and the run's reason, and its stages, which open as far as they left a record.</summary>
+    internal static string Lost(Exam e, IReadOnlyList<Auspex.LostLine> lost)
+    {
+        const int WhyChars = 400;
+        var page = Open(e.Id, [("exams", "/"), (e.Id, $"/{e.Id}"), ("lost tries", null)], style: "one", share: ExamJson(e.Id));
+        page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">lost tries</span>")
+            .Append($"<h1 class=\"title\">{E(e.Id)}</h1>").Append(e.Description is { } d ? $"<p class=\"desc\">{E(d)}</p>" : "")
+            .Append("<dl class=\"facts\">").Append(ExamPage.Fact("Tries", lost.Count.ToString())).Append("</dl></header>");
+        ExamPage.Section(page, "Lost tries", "A try that broke before the agent could finish, for a reason outside its work: the model did not answer, or the sandbox failed. It says nothing about the agent, so it is never counted.");
+        var first = true;
+        foreach (var of in lost.GroupBy(l => l.Configuration))
+        {
+            page.Append($"<div class=\"row{(first ? " first" : "")}\" style=\"grid-template-columns:minmax(180px,260px) minmax(0,1fr);padding:14px 0\">")
+                .Append($"<span class=\"name\">{E(Auspex.Scenarios.Said(of.Key))}</span><span class=\"stack\" style=\"gap:12px\">");
+            first = false;
+            foreach (var l in of)
+            {
+                var stages = e.Attempts.Where(a => a.ById && a.N == l.Id).ToList();
+                var why = l.Why.Length <= WhyChars ? l.Why : $"{l.Why[..WhyChars]}… (+{l.Why.Length - WhyChars:N0} characters)";
+                page.Append($"<span class=\"stack\" style=\"gap:4px\"><span style=\"display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline\"><a href=\"{U($"/{e.Id}/try/{l.Id}")}\">try {E(l.Id)}</a>")
+                    .Append(l.Practice ? "<span class=\"small dim\">practice</span>" : "")
+                    .Append(string.Concat(stages.Select(a => $"<span class=\"small\"><a href=\"{U(a.Path)}\">{E(a.Stage)}</a>{(a.Status == "completed" ? "" : $" <wa-badge class=\"tag tag-none\" appearance=\"outlined\">{E(a.Status)}</wa-badge>")}</span>")))
+                    .Append($"</span><span class=\"small soft\" style=\"word-break:break-word\">{E(why)}</span></span>");
+            }
+            page.Append("</span></div>");
+        }
+        return Close(page.Append("</div></section>"));
+    }
+
     /// <summary>The text with each cited quote wrapped in a mark, found by the judge rule. A quote not found leaves the text alone.</summary>
     internal static string Marked(string text, List<string>? quotes)
     {

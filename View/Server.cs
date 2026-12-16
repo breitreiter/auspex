@@ -165,6 +165,11 @@ public static class Server
         // The addresses `auspex compare` and `auspex coverage` give in their answers .
         // A try sits under its own id; a comparison and coverage carry the time they were answered (as_of).
         // With ?format=json, each is the answer the CLI gives (answer/6).
+        // The lost tries: a stage of each did not run, so none counts; each opens as far as it left a record, with the run's reason.
+        app.MapGet("/{exam}/lost", (string exam, HttpRequest request) =>
+            Bank.FindExam(root, exam) is { Readable: true } e && Measured.Load(root, e.Id).Exam is { } x && Measured.Lost(root, x).Lost is { Count: > 0 } lost
+                ? AsJson(request) ? NoJson(exam) : Page(exam, Pages.Lost(e, lost))
+                : Results.NotFound());
         app.MapGet("/{exam}/coverage", (string exam, HttpRequest request) =>
             Bank.FindExam(root, exam) is not { Readable: true } e ? Results.NotFound()
             : AsJson(request) ? Json(Asked(root, e.Id, x => Measured.Coverage(root, x, request.Query["as_of"])))

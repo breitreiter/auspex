@@ -100,6 +100,10 @@ formats or the vocabulary; a patch bump does not.
   Stage and step, then in how many Tries of each Configuration, and
   the Tries with none. `--in`, `--kind` and `--try` narrow it;
   `--json` answers as `grep/1`. Nothing is graded and no Exam edited.
+- **The viewer lists lost Tries** at `/<exam>/lost`, Practice ones
+  among them, each with the Stage it was lost at and the run's reason,
+  and its Stages open as far as they left a record. The Exam's page
+  links there. A lost Try was on no page before.
 - **A skill for reading Tries**, `skills/auspex-reading/`: the order
   to read one Try and a set in, and the rules that keep a finding
   true to the record. `auspex-exam` and `auspex-analysis` point at it;

@@ -15,6 +15,9 @@ record TryLine(string Id, string Configuration, int N, string? Made, string Stat
     int? Held, int? Of, int? Turns, int? ToolCalls, Dictionary<string, int>? Kinds, long? TokensIn, long? TokensOut, double? CostUsd, long? DurationMs,
     List<TryCheck>? Checks, string? Address, string Path);
 
+/// <summary>A lost try for a page: its id, its configuration, whether it was practice, and the stage it was lost at with the run's reason.</summary>
+record LostLine(string Id, string Configuration, bool Practice, string Why);
+
 /// <summary>`auspex tries` as JSON: every try of the exam, or of the configurations asked for, in the exam's order of configurations and then by number, which is the order they were made in.</summary>
 record TriesAnswer(string Schema, string Exam, List<TryLine> Tries)
 {
@@ -74,6 +77,15 @@ static class TryList
         }).ToList();
         return new TriesAnswer(TriesAnswer.SchemaName, exam.Id, lines);
     }
+
+    /// <summary>
+    /// The lost tries a reader can be shown: those of a configuration as it is now, and the practice ones. Read off the
+    /// manifests alone, with no transcript opened, since a page asks it on every visit.
+    /// </summary>
+    public static List<LostLine> LostOf(string root, Exam exam) =>
+        Bank.All(root, exam).Where(a => a.Lost && !a.Orphaned && (a.Practice || Bank.Stale(exam, a) is null)).GroupBy(a => a.Try).Select(g => g.ToList())
+            .OrderBy(g => exam.Assistants.FindIndex(v => v.Id == g[0].Configuration)).ThenBy(g => g[0].TryNumber)
+            .Select(g => new LostLine(g[0].Try, g[0].Configuration, g[0].Practice, LostWhy(root, g))).ToList();
 
     /// <summary>The stage a lost try was lost at and the reason the run recorded, as the report's list of lost tries says it.</summary>
     static string LostWhy(string root, List<BankAttempt> stages)

@@ -432,6 +432,10 @@ role that did not pass, as `<stage>/<check>`, with the verdict when it
 is not a plain fail. The counts are over the Stages that completed, so
 a lost Try shows what it did before it was lost.
 
+The viewer lists the lost Tries at `/<exam>/lost`, each with the
+Stage it was lost at and the run's reason, and opening as far as it
+left a record; the Exam's page links there.
+
 `--configuration`, `--label` and `--scenario` narrow it as they do
 elsewhere. `--json` answers as `tries/1`: the same Tries, each with
 `state`, `practice`, `why`, the counts, `checks` (every Check that did
