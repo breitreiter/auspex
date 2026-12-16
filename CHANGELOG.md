@@ -83,6 +83,16 @@ formats or the vocabulary; a patch bump does not.
   another run on the machine is still making**, since both would take
   the same Try numbers: runs of different Configurations can go side by
   side in separate processes.
+- **Fixed: a `tool_args` Check's evidence is the calls that matched**
+  (#27): the tool or kind, `args`, `pattern` and the call's own
+  `result`, with `min` or `max` too. It was every call to the tool or
+  kind, so the viewer and `auspex check` pointed at steps the Check was
+  not about. One that matched nothing points at nothing. A result is
+  held to the call of its own step. `grade` again to correct the
+  evidence of Tries already graded.
+- **Fixed: the viewer's folded step says what it hides** (#26): the
+  lines after the first of a command, a result or a message, and the
+  calls after the first, as `+212 lines, +2 calls`.
 
 ## 0.9.0 (unreleased)
 

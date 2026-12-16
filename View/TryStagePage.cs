@@ -188,8 +188,9 @@ static class TryStagePage
             // Folded, a step is who spoke and its first line or command with the first line of what came back; open, the whole of each.
             page.Append($"<wa-details class=\"step\" id=\"s{E(id)}\" appearance=\"plain\"><div slot=\"summary\" class=\"step-sum\"><a class=\"mono\" href=\"#s{U(id)}\" title=\"Link to step {E(id)}: opens this page on it\">{E(id)}</a>")
                 .Append($"<div style=\"display:flex;flex-direction:column;gap:6px;min-width:0\"><span class=\"who\">{E(who)}</span>");
-            if (calls.Count == 0) page.Append($"<div class=\"out out-say\">{E(FirstLine(message))}</div>");
-            else page.Append($"<div class=\"cmd\">{E(FirstLine(Gist(calls[0])))}</div><div class=\"out\">{E(FirstLine(ResultOf(calls[0])))}</div>");
+            // What the fold hides is counted beside it (issue 26): a first line that is a whole command reads as the whole step.
+            if (calls.Count == 0) page.Append(Folded("out out-say", message));
+            else page.Append(Folded("cmd", Gist(calls[0]), calls.Count - 1)).Append(Folded("out", ResultOf(calls[0])));
             page.Append("</div></div><div class=\"step-body\">");
             cited.TryGetValue(id, out var quoted);
             if (message.Length > 0) page.Append($"<div class=\"say\">{Marked(Shown(message), quoted)}</div>");
@@ -207,6 +208,14 @@ static class TryStagePage
 
     static string ExitOf(Attempt a) =>
         Bank.Str(a.Core?["exit_reason"]) is { Length: > 0 } counted ? counted : Bank.Str(a.Trajectory?["extra"]?["result"]?["exit_reason"]);
+
+    /// <summary>A step's folded line with what it leaves out: the lines after the first, and the calls after the first.</summary>
+    static string Folded(string kind, string text, int moreCalls = 0)
+    {
+        var lines = MoreLines(text);
+        var more = string.Join(", ", new[] { lines > 0 ? $"+{lines:N0} line{(lines == 1 ? "" : "s")}" : null, moreCalls > 0 ? $"+{moreCalls} call{(moreCalls == 1 ? "" : "s")}" : null }.Where(m => m is not null));
+        return $"<div class=\"fold\"><div class=\"{kind}\">{E(FirstLine(text))}</div>{(more.Length > 0 ? $"<span class=\"more\">{more}</span>" : "")}</div>";
+    }
 
     static string Gist(JsonObject call) =>
         call["arguments"] is JsonObject args && args.Select(kv => kv.Value).OfType<JsonValue>().Select(v => v.ToString()).FirstOrDefault(v => v.Length > 0) is { } first

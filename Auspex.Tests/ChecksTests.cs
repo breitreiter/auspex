@@ -191,6 +191,28 @@ public class ChecksTests
     }
 
     [Fact]
+    public void Evidence_OfToolArgs_IsTheCallsThatMatchEverythingItNames()
+    {
+        // Issue 27: four shell calls, of which step 3 sleeps and step 4's result differs.
+        var json = JsonNode.Parse(File.ReadAllText(Path.Combine(TestRepo.SourceRoot, "Auspex.Tests", "fixtures", "nb-run", "loop-nudged.trajectory.json")))!.AsObject();
+        var steps = json["steps"]!.AsArray();
+        JsonObject Step(string id) => steps.First(s => s!["step_id"]!.ToString() == id)!.AsObject();
+        Step("3")["tool_calls"]![0]!["arguments"]!["command"] = "sleep 5";
+        Step("4")["observation"]!["results"]![0]!["content"] = "refused";
+        var t = Transcript.FromAtif(json, null);
+
+        var over = Exam("{\"tool_args\": {\"kind\": \"shell\", \"pattern\": \"^sleep \", \"max\": 0}}", t);
+        Assert.Equal("fail", over.Result);
+        Assert.Equal(["3"], Steps(over));
+        Assert.Equal(["4"], Steps(Exam("{\"tool_args\": {\"kind\": \"shell\", \"result\": \"^refused\", \"max\": 0}}", t)));
+        Assert.Equal(["2", "4", "6"], Steps(Exam("{\"tool_args\": {\"kind\": \"shell\", \"pattern\": \"^echo \"}}", t)));
+        Assert.Equal(["2", "6"], Steps(Exam("{\"tool_args\": {\"kind\": \"shell\", \"pattern\": \"^echo \", \"result\": \"exit code: 0\"}}", t)));
+        // None matched: nothing to point at, whether that fails or passes.
+        Assert.Null(Exam("{\"tool_args\": {\"kind\": \"shell\", \"pattern\": \"^rm \"}}", t).Evidence);
+        Assert.Null(Exam("{\"tool_args\": {\"kind\": \"shell\", \"pattern\": \"^rm \", \"max\": 0}}", t).Evidence);
+    }
+
+    [Fact]
     public void Evidence_ForFiles_IsTheTouchedPathsTheModeIsAbout()
     {
         var t = Trajectory("plain", Diff);

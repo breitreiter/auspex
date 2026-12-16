@@ -515,22 +515,17 @@ static class Checks
             case "tool_args":
             {
                 var said = ToolSaid(v);
-                var expected = v["args"] as JsonObject ?? new JsonObject();
-                var exact = v["mode"]?.GetValue<string>() == "exact";
-                var regex = v["match"]?.GetValue<string>() == "regex";
-                var ignore = (v["ignore"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
-                var pattern = v["pattern"]?.GetValue<string>();
                 var result = v["result"]?.GetValue<string>();
                 var (min, max) = (v["min"]?.GetValue<int>(), v["max"]?.GetValue<int>());
                 var calls = t.ToolCalls.Where(c => IsTool(v, c)).ToList();
                 if (calls.Count == 0 && min is null && max is null) return new Verdict(Verdict.Fail, $"no call to {said}");
-                List<ToolCall> matched;
-                try { matched = calls.Where(c => ArgsMatch(expected, c.Arguments ?? new JsonObject(), exact, regex, ignore) && (pattern is null || Strings(c.Arguments).Any(a => Regex.IsMatch(a, pattern)))).ToList(); }
+                List<ToolCall> matched, whole;
+                try { (matched, whole) = (WithArgs(v, calls), Matching(v, t)); }
                 catch (ArgumentException e) { return Verdict.Err($"tool_args: {e.Message}"); } // a pattern from the stage's expect is unchecked until now
                 // With a count, the question is how many calls match everything named, the result included: none can be the preferred answer.
                 if (min is not null || max is not null)
                 {
-                    var n = matched.Count(c => result is null || t.ToolResults.Any(r => r.Id == c.Id && Regex.IsMatch(r.Output, result)));
+                    var n = whole.Count;
                     var wanted = (min, max) switch { ({ } least, null) => $"at least {least}", (null, { } most) => $"at most {most}", _ => $"{min} to {max}" };
                     return Verdict.Of(n >= (min ?? 0) && (max is null || n <= max), $"{n} matching call{(n == 1 ? "" : "s")} to {said}, {wanted} wanted");
                 }
@@ -538,7 +533,7 @@ static class Checks
                 if (matched.Count == 0) return new Verdict(Verdict.Fail, $"{count}, none with the expected args");
                 if (result is null) return new Verdict(Verdict.Pass, $"{said} called with the expected args");
                 // The call's own result, by its id: a command issued is not a command that worked.
-                var came = matched.Any(c => t.ToolResults.Any(r => r.Id == c.Id && Regex.IsMatch(r.Output, result)));
+                var came = whole.Count > 0;
                 return Verdict.Of(came, came ? $"{said} called with the expected args, and its result matches /{result}/"
                     : $"{count}, {matched.Count} with the expected args, none whose own result matches /{result}/");
             }
@@ -575,8 +570,8 @@ static class Checks
     /// Where a built-in field found what it looks for, whatever the verdict (check-evidence.md, C3): the same steps serve a
     /// pass and a negated fail, and a field that found nothing points at nothing (absent evidence was dropped). Steps are
     /// ATIF step ids, so they exist only on a transcript read from a trajectory. A check on the run as a whole (exit
-    /// reason, budgets, the nudge, the oracle) has none; nor has a call count over its limit, since which call went over
-    /// is arbitrary.
+    /// reason, budgets, the nudge, the oracle) has none. A tool_args check points at the calls that match everything it
+    /// names, with a count too: over a limit of none, each of them is what the reader wants to see.
     /// </summary>
     static List<Evidence> Found(string name, JsonNode v, Transcript t)
     {
@@ -590,7 +585,7 @@ static class Checks
                 return Steps(t.ToolCalls.Where(c => wanted.Contains(c.Name)).Select(c => c.Step));
             }
             case "tool_args":
-                return Steps(t.ToolCalls.Where(c => IsTool(v, c)).Select(c => c.Step));
+                try { return Steps(Matching(v, t).Select(c => c.Step)); } catch (ArgumentException) { return []; }
             case "tool_sequence":
             {
                 var names = Names(v["names"]);
@@ -624,6 +619,24 @@ static class Checks
     /// <summary>Whether a call is to the tool a tool_args check names: by the agent's own name for it, or by its kind, which is the same for every agent.</summary>
     private static bool IsTool(JsonNode v, ToolCall c) =>
         v["kind"]?.GetValue<string>() is { } kind ? Ingest.KindOf(c.Name) == kind : c.Name == v["name"]?.GetValue<string>();
+
+    /// <summary>Of the calls to the tool a tool_args check names, those with the args and the pattern it names. Throws ArgumentException on a pattern that is no regular expression.</summary>
+    private static List<ToolCall> WithArgs(JsonNode v, IEnumerable<ToolCall> calls)
+    {
+        var expected = v["args"] as JsonObject ?? new JsonObject();
+        var exact = v["mode"]?.GetValue<string>() == "exact";
+        var regex = v["match"]?.GetValue<string>() == "regex";
+        var ignore = (v["ignore"] as JsonArray)?.Select(n => n!.GetValue<string>()).ToList() ?? [];
+        var pattern = v["pattern"]?.GetValue<string>();
+        return [.. calls.Where(c => ArgsMatch(expected, c.Arguments ?? new JsonObject(), exact, regex, ignore) && (pattern is null || Strings(c.Arguments).Any(a => Regex.IsMatch(a, pattern))))];
+    }
+
+    /// <summary>The calls that match everything a tool_args check names: the tool or kind, args, pattern, and the call's own result. The verdict counts these and the evidence points at them.</summary>
+    private static List<ToolCall> Matching(JsonNode v, Transcript t)
+    {
+        var result = v["result"]?.GetValue<string>();
+        return [.. WithArgs(v, t.ToolCalls.Where(c => IsTool(v, c))).Where(c => result is null || t.ToolResults.Any(r => r.Id == c.Id && r.Step == c.Step && Regex.IsMatch(r.Output, result)))];
+    }
 
     private static string Times(JsonNode n) => n.GetValue<int>() == 1 ? "once" : $"{n} times";
 

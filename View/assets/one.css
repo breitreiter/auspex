@@ -218,7 +218,10 @@ wa-details.quiet::part(content){padding:0 0 8px}
 .full{font:var(--t-code);color:var(--soft);white-space:pre-wrap;word-break:break-word;margin:0;max-height:560px;overflow:auto}
 .say{white-space:pre-wrap}
 .out-say{font:var(--t-body);color:var(--text)}
-wa-details.step[open] .step-sum .out,wa-details.step[open] .step-sum .cmd{display:none}
+.fold{display:flex;align-items:baseline;gap:8px;min-width:0}
+.fold>div{min-width:0}
+.more{flex:none;font:var(--t-code);color:var(--soft)}
+wa-details.step[open] .step-sum .fold{display:none}
 .who{font:var(--t-small);color:var(--dim)}
 .stab{gap:8px}
 .sub{gap:22px;margin-bottom:4px}

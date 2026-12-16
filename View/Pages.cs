@@ -87,6 +87,9 @@ public static class Pages
         return line.Length > 140 ? line[..140].ToString() + "…" : line.ToString();
     }
 
+    /// <summary>How many lines FirstLine leaves out.</summary>
+    internal static int MoreLines(string text) => text.AsSpan().Trim().Count('\n');
+
     internal static double? Number(JsonNode? node) => node is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
 
     internal static string Usd(double? value) => value is { } v ? "$" + v.ToString(v < 0.1 ? "0.000" : "0.00", CultureInfo.InvariantCulture) : "";

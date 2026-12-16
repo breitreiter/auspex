@@ -86,6 +86,16 @@ public class CrawlTests
     }
 
     [Fact]
+    public async Task AFoldedStep_SaysHowMuchItHides()
+    {
+        // Issue 26: a first line that is a whole command reads as the whole step.
+        var page = await Page(SampleBank.Try);
+        Assert.Contains("<div class=\"out\">&lt;title&gt;Not</div><span class=\"more\">+1 line</span>", page);
+        // Nothing hidden, nothing said.
+        Assert.Contains("<div class=\"out\">print(1)</div></div>", page);
+    }
+
+    [Fact]
     public async Task AStageWhereEveryCheckHeld_ListsItsChecks()
     {
         var page = await Page(SampleBank.GreenTry);
