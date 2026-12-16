@@ -209,6 +209,53 @@ public class TriesTests
         Assert.Equal(PredictionOutcomes.Supported, outcome.Outcome);
     }
 
+    // project/plans/reading-tries.md, cut 2: the table a reader starts from, with the tries no report reads.
+    [Fact]
+    public void TheTryList_HasEveryTryOfTheBank_WithWhatBecameOfIt()
+    {
+        using var repo = new TestRepo();
+        var exam = Made(repo, attempts: 2);
+        var tries = TriesOf(repo, exam, B);
+        EditChecks(tries[0], "2-say-hello", c => c["says-expected"]!["result"] = "fail");
+        var lostStage = Path.Combine(tries[1], "stages", "2-say-hello");
+        File.WriteAllText(Path.Combine(lostStage, "status"), "failed\n");
+        var manifest = JsonNode.Parse(File.ReadAllText(Path.Combine(lostStage, "manifest.json")))!.AsObject();
+        manifest["status"] = "failed"; manifest["status_reason"] = "did not run: provider_error";
+        File.WriteAllText(Path.Combine(lostStage, "manifest.json"), manifest.ToJsonString());
+        Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, A), null, practice: true);
+
+        var answer = TryList.Of(repo.Root, exam);
+        Assert.Equal(TriesAnswer.SchemaName, answer.Schema);
+        Assert.Equal(["counted", "counted", "practice", "counted", "lost"], answer.Tries.Select(t => t.State));
+        Assert.Equal([A, A, A, B, B], answer.Tries.Select(t => t.Configuration));
+
+        // A counted try has the report's numbers, and the checks it did not pass.
+        var missed = answer.Tries[3];
+        var row = Report(repo, exam).Configurations[1].Tries!.Rows.Single();
+        Assert.Equal((row.Held, row.Of, row.ToolCalls, row.TokensIn), (missed.Held!.Value, missed.Of!.Value, missed.ToolCalls, missed.TokensIn));
+        Assert.Equal(1, missed.Kinds!["shell"]);
+        Assert.Contains(missed.Checks!, c => (c.Stage, c.Check, c.Result) == ("say-hello", "says-expected", "fail"));
+        Assert.Equal($"/smoke/try/{missed.Id}", missed.Address);
+
+        // A lost try says where and why, has no page, and still counts the stage that completed.
+        var lost = answer.Tries[4];
+        Assert.Equal(("say-hello: did not run: provider_error", null, null), (lost.Why, lost.Address, lost.Held));
+        Assert.Equal(1, lost.ToolCalls);
+
+        // A practice try is listed, marked, and holds nothing of the report's.
+        var practice = answer.Tries[2];
+        Assert.True(practice.Practice);
+        Assert.Null(practice.Held);
+
+        var said = TryList.Said(answer).ToList();
+        Assert.Equal("smoke: 5 tries: 3 counted, 1 lost, 1 practice", said[0]);
+        Assert.Matches($@"^{missed.Id}  b  counted   held {missed.Held} of {missed.Of}; .*calls? \(.*shell 1.*\); .*not passed: say-hello/says-expected$", said[4]);
+        Assert.EndsWith("say-hello: did not run: provider_error", said[5]);
+
+        // Narrowed to one configuration, as the other verbs are.
+        Assert.All(TryList.Of(repo.Root, exam, [A]).Tries, t => Assert.Equal(A, t.Configuration));
+    }
+
     [Fact]
     public void TooFewTries_CannotConfirm_AndALostTryIsInNoNumber()
     {

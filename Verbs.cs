@@ -475,6 +475,17 @@ static class Verbs
     /// One check, as the exam on disk has it, asked of tries already made, with nothing graded (Grade/CheckTrial.cs).
     /// What a model check would ask its judge is said before any is asked. Exit 0 with an answer, 1 when there is none to give.
     /// </summary>
+    /// <summary>Every try in the exam's bank, one line each: counted, not counted, stale, lost and practice, with what each cost and the checks it did not pass.</summary>
+    public static int Tries(string root, string examId, bool json)
+    {
+        var exam = LoadExam(root, examId);
+        var answer = TryList.Of(root, exam, Narrowed(exam));
+        if (answer.Tries.Count == 0) throw new AuspexException($"exam '{exam.Id}' has no tries{(Narrowed(exam) is null ? "" : " among those selected")}; `auspex run {exam.Id}` makes them");
+        if (json) Console.WriteLine(Scenarios.Json(answer, AnswerJson));
+        else foreach (var line in TryList.Said(answer)) Console.WriteLine(line);
+        return 0;
+    }
+
     public static int Check(string root, string examId, string check, List<string>? tries, bool linked, bool rejudge, bool json, string? configFile)
     {
         var exam = LoadExam(root, examId);

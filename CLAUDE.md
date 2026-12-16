@@ -155,6 +155,7 @@ what each file holds in full, and each Exam and Fixture, is
 | `Report/Cautions.cs` | a caution as a fact for a page's header and a sentence, one a kind |
 | `Report/Analysis.cs` | the Analysis: read, checked, stamped |
 | `Report/Answers.cs` | `compare` and `coverage` (`answer/6`) |
+| `Report/TryList.cs` | `tries` (`tries/1`): every Try of the Bank in a line |
 | `exams/` | Auspex's own Exams, `runners/` among them |
 | `fixtures/` | the repositories Stages run in |
 | `Auspex.Tests/` | xunit, flat; `TestRepo` has the helpers |

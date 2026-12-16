@@ -30,6 +30,7 @@ auspex grade <exam>          # the checks over every stage of every current try 
 auspex grade <exam> --rejudge   # call the judges again instead of reusing the verdict files
 auspex grade <exam> --judge glm=k2   # compare k2 against glm on the checks glm grades; checks.json is untouched
 auspex grade <exam> --configuration <name>   # only those tries (also --label); the rest keep their grades, so a paid judge pass can be staged
+auspex tries <exam>          # every try in the bank, one line each, with what became of it ("Reading the Tries", below); --json answers as tries/1
 auspex check <exam> <check>  # ask one check, as exam.json has it now, of the tries already made; nothing is graded ("Trying a Check", below); --json answers as check/1
 auspex check <exam> <check> --linked   # only the tries its why links to; --try <id> (repeatable) names them yourself
 auspex report <exam>         # reports/<exam>/explore/{results.jsonl,stats.json,summary.md}, stamped with what they were built from
@@ -392,6 +393,47 @@ with `try`, `configuration`, `scenario` (where the Exam has several), `stage`, `
 `practice`, `linked`, `verdict` (null where not run), `reason`,
 `on_file` and `address`. Exit 0 with an answer; 1 when there is none to
 give (no such Check, no such Try, nothing to ask it of).
+
+## Reading the Tries
+
+`auspex tries <exam>` lists every Try in the Exam's Bank, one line
+each: the ones a report counts and the ones it never reads. It is
+where a reader starts, before opening any transcript.
+
+```
+$ auspex tries cli-for-agents
+cli-for-agents: 6 tries: 3 counted, 3 lost
+20261206-2230-46tk  local  lost     clear-for-scripts: running
+20261206-2334-31oj  local  counted  held 4 of 4; 35 turns; 34 calls (edit 7, plan 7, read 10, shell 10); 350k in, 5.6k out; 183s
+20261206-2334-98bg  local  counted  held 3 of 4; 28 turns; 27 calls (edit 7, plan 7, read 11, shell 2); 216k in, 3.8k out; 156s; not passed: clear-for-scripts/acceptance
+```
+
+A line has the Try's id, its Configuration (and Scenario), and what
+became of it:
+
+| state | means |
+|---|---|
+| `counted` | current, graded, and in the report's numbers |
+| `not counted` | current and graded, but an integrity Check failed or a correctness Check errored; the line says which |
+| `not graded` | current, with a Stage not graded under the Checks as they are now: `auspex grade` |
+| `stale` | a part of what it met has moved; the line says which |
+| `lost` | a Stage did not run; the line says which and why. A Practice Try that was lost reads `lost (practice)` |
+| `practice` | made by `run --practice` |
+
+Then, where the Try has them: the correctness Checks it held, as the
+report counts them; its turns; its tool calls, by kind; its tokens in
+and out; its cost; the seconds its Stages took; and each Check with a
+role that did not pass, as `<stage>/<check>`, with the verdict when it
+is not a plain fail. The counts are over the Stages that completed, so
+a lost Try shows what it did before it was lost.
+
+`--configuration`, `--label` and `--scenario` narrow it as they do
+elsewhere. `--json` answers as `tries/1`: the same Tries, each with
+`state`, `practice`, `why`, the counts, `checks` (every Check that did
+not pass and every observation with its answer and reason, as
+`compare` gives them on a Try), `path` (the Try's directory) and
+`address` (its page in the viewer; a lost or Stale Try has none). It
+exits 0, or 1 when the Exam does not load or has no Try.
 
 ## Practice before measuring
 

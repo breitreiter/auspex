@@ -120,6 +120,18 @@ static class Answers
     /// <summary>A configuration's page by its name, the scenario beside it: a unit's key is never in an address.</summary>
     static string ConfigurationAddress(Exam exam, string key) => Scenarios.Split(key) is var (name, scenario)
         ? $"/{exam.Id}/configuration/{Encoded(name)}" + (scenario is null ? "" : $"?scenario={Encoded(scenario)}") : "";
+    /// <summary>What a try's checks answered wherever it is worth a look (<see cref="TryAddress.Checks"/>), from the rows of its stages; null when none is graded.</summary>
+    internal static List<TryCheck>? TryChecksOf(Exam exam, string key, IEnumerable<ResultRow> ofTry)
+    {
+        var graded = ofTry.Where(r => r.Checks is not null).ToList();
+        if (graded.Count == 0) return null;
+        return exam.StagesOf(key).SelectMany(s => graded.Where(r => r.Stage == s.Id).SelectMany(r => r.Checks!
+            .Select(c => (Name: c.Key, Result: c.Value, Role: exam.RoleOf(c.Key)))
+            .Where(c => c.Result != Verdict.NotApplicable && (c.Result != Verdict.Pass || c.Role == Roles.Observation))
+            .OrderBy(c => c.Name, StringComparer.Ordinal)
+            .Select(c => new TryCheck(s.Id!, c.Name, c.Role, c.Result, r.Reasons?.GetValueOrDefault(c.Name))))).ToList();
+    }
+
     static string TryPath(string root, Exam exam, string id) => Path.GetRelativePath(root, Layout.Try(root, exam.Id, id)).Replace('\\', '/');
 
     /// <summary>The current tries as of a time, each stage with the id of its try.</summary>
@@ -160,16 +172,7 @@ static class Answers
         if (ungraded > 0) throw new AuspexException($"{ungraded} stage{(ungraded == 1 ? "" : "s")} of the tries in this comparison {(ungraded == 1 ? "is" : "are")} not yet graded under the checks as they are now, and an ungraded try would read as one that held nothing: run `auspex grade {exam.Id}` first");
 
         var ids = then.GroupBy(x => (x.Attempt.Configuration, x.Attempt.TryNumber)).ToDictionary(g => g.Key, g => g.First().Id);
-        List<TryCheck>? ChecksOfTry(string key, int n)
-        {
-            var graded = rows.Where(r => r.Configuration == key && r.TryNumber == n && r.Checks is not null).ToList();
-            if (graded.Count == 0) return null;
-            return exam.StagesOf(key).SelectMany(s => graded.Where(r => r.Stage == s.Id).SelectMany(r => r.Checks!
-                .Select(c => (Name: c.Key, Result: c.Value, Role: exam.RoleOf(c.Key)))
-                .Where(c => c.Result != Verdict.NotApplicable && (c.Result != Verdict.Pass || c.Role == Roles.Observation))
-                .OrderBy(c => c.Name, StringComparer.Ordinal)
-                .Select(c => new TryCheck(s.Id!, c.Name, c.Role, c.Result, r.Reasons?.GetValueOrDefault(c.Name))))).ToList();
-        }
+        List<TryCheck>? ChecksOfTry(string key, int n) => TryChecksOf(exam, key, rows.Where(r => r.Configuration == key && r.TryNumber == n));
         SideAnswer Side(string key)
         {
             var name = Scenarios.Split(key).Configuration;

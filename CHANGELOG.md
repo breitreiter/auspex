@@ -83,6 +83,12 @@ formats or the vocabulary; a patch bump does not.
   another run on the machine is still making**, since both would take
   the same Try numbers: runs of different Configurations can go side by
   side in separate processes.
+- **`auspex tries <exam>`** lists every Try in the Bank, one line
+  each, with what became of it (counted, not counted, not graded,
+  Stale, lost, Practice) and why, what it held, its turns, calls by
+  kind, tokens and cost, and the Checks it did not pass. `--json`
+  answers as `tries/1`. The first of the verbs for reading Tries
+  (`project/plans/reading-tries.md`).
 - **Fixed: a `tool_args` Check's evidence is the calls that matched**
   (#27): the tool or kind, `args`, `pattern` and the call's own
   `result`, with `min` or `max` too. It was every call to the tool or

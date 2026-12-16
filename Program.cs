@@ -18,6 +18,9 @@ static class Program
                                  scenario and say what it changes against the one it was made from; one made from nothing
                                  is built twice. Kept in exams/<exam>/built.json; --configuration for one with its text
           grade <exam>           run the checks over every stage of every current try; a model check's verdict is kept beside it
+          tries <exam>           every try in the exam's bank, one line each: counted, not counted, not graded, stale, lost
+                                 or practice, and why; what it held, its turns, calls by kind, tokens and cost, and the
+                                 checks it did not pass. Where a reader starts. --json: as tries/1, observations included
           check <exam> <check>   ask one check, as exam.json has it now, of the tries already made, and grade nothing: for
                                  trying a new or edited check before `grade`. A script that needs the workspace is not
                                  run for a try through Harbor; one that says "reads": "record" is. --json: as check/1
@@ -83,7 +86,7 @@ static class Program
         --by <text>           analysis --stamp: the harness and model that wrote this edition ("Claude Code, claude-fable-5-2")
         --with <name>         analysis --stamp: a person who changed what it says (repeatable); kept from the last stamp
                               when not given, and --with "" takes the names off
-        --json                analysis: as analysis-check/1; list: as list/2, each exam's scenarios, configurations and labels; retire: as retire/1, what was done
+        --json                tries: as tries/1; analysis: as analysis-check/1; list: as list/2, each exam's scenarios, configurations and labels; retire: as retire/1, what was done
                               and what is retired now; publish: as publish/1; keep: as keep/1
         --dir <directory>     publish: where the published root is written; it may hold other published exams
         --version             print auspex's version (see CHANGELOG.md for what changed between versions)
@@ -187,6 +190,7 @@ static class Program
                 ("predict", [var exam]) => Verbs.Predict(root, exam, null),
                 ("predict", [var exam, var prediction]) => Verbs.Predict(root, exam, prediction),
                 ("grade", [var exam]) => Verbs.Grade(root, exam, judges, rejudge, configFile),
+                ("tries", [var exam]) => Verbs.Tries(root, exam, json),
                 ("check", [var exam, var name]) => Verbs.Check(root, exam, name, tries, linked, rejudge, json, configFile),
                 ("friction", _) => Fail(NoFriction),
                 ("report", [var exam]) => Verbs.Report(root, exam),
