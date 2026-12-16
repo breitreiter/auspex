@@ -23,6 +23,16 @@ maintains cannot be everything to each of them. So:
 3. **A documentation set, written for a coding agent to read, says how
    to make auspex do something it does not do.** Where the seams are,
    what is promised about them, and worked recipes.
+4. **Auspex owns the experiment; Harbor owns the plumbing** (the user,
+   2026-12-16). What Auspex builds is what makes a result mean
+   something: the Configuration and its baseline, the Prediction written
+   first, whether a difference is real, what a Check is for, which Tries
+   count, and the pages that let a person read all of that. Running
+   agents, containers, verifiers, criteria libraries, registries and
+   hosting are borrowed from Harbor and RewardKit or left to them. The
+   test for a new feature: if Harbor shipped it next month, would ours
+   still be worth having? If not, it waits, borrows, or stays thin. The
+   record is `learnings/build-or-borrow.md`.
 
 This fits what was already decided: auspex is a source of truth and a
 data access layer for an agent and what the agent builds (`axes.md`,

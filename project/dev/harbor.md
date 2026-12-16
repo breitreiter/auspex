@@ -184,6 +184,10 @@ what applies everywhere.
   name internal to it) is known to one file, which the rest of Auspex asks in Auspex's own words and is answered in
   them, as `Run/Ingest.cs` already turns a trial into an Attempt and `Harbor/Compile.cs` alone knows the sidecar's
   name. A new use of Harbor is built that way from the start, so a pin that breaks it is a change in one place.
+- **Every new Harbor release is read for one thing first** (the user, 2026-12-16): whether a simulated-user trial now
+  leaves the target agent's ATIF trajectory. Until it does, an answer sheet runs on nb only (`Exam/Exam.cs:830`),
+  and that is costing us now. What to look for and the other ways out are in `project/todo.md`, "Watch: an answer
+  sheet on a vendor agent".
 - **A check of the layer costs nothing.** Auspex checks that it drives
   Harbor and reads back what Harbor wrote, never Harbor itself and never a
   model: the unit tests, the gate (nb on Mock) and conformance (each vendor

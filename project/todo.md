@@ -461,6 +461,44 @@ Configuration's page says it is retired (`Measured.Practice` has the
 ids). The same holds for a Stale Try, which is on no page now but
 still opens by its address.
 
+## Reading cold, with constructive friction (the user, 2026-12-16)
+
+**The practice.** In a tool the user knows, they read every Try fresh
+before seeing any model's opinion, so they aren't anchored and don't
+miss things (Husain's error analysis; `learnings/build-or-borrow.md`,
+"Where the opinions come from"). Today the viewer puts model output on
+the pages a person reads: judge and `decide` verdicts on a Stage page,
+and the Analysis. A "reading cold" mode hides model output until the
+reader asks for it. Script Checks' pass or fail is a fact, not an
+opinion, and may stay; whether it does is a design call for the user.
+
+**The friction is the point** (the user, 2026-12-16). When tired or under
+pressure, it's tempting to hand the reading to a model, skim, and sign
+the result. Cold reading should be made harder on purpose, so it can
+only be done with full attention; and when attention isn't there, the
+honest move is to do something else (a walk, a small issue), not to
+read badly. Raw material, not a design:
+
+- **Your call before theirs:** a model's verdict on a Stage opens only
+  after the reader has made their own call (pass or fail and a line).
+  The calls are labels, so they also measure the judge as Husain
+  measures one (how often it agrees on passes and on failures, kept
+  apart: `prior-art/judges.md`), which no part of Auspex has now.
+- **One at a time:** in cold mode, no list of verdicts, no summary, no
+  bulk view. A Try at a time, in an order the reader didn't choose,
+  with the Configuration masked if `plans/audit.md`'s blind reading is
+  taken up (the same setting, possibly).
+- **The cost, up front:** what's left to read, so the reader can decide
+  whether they have it in them today, before they start.
+
+To settle first: making your own call is a write, and the viewer writes
+nothing (memory: viewer v1 read-only; the exceptions are publish and
+keys). The calls could live in the browser only, or be made on the CLI
+(`auspex read` with a prompt for a call), or be a new exception that the
+user agrees to. The unfamiliar-domain case (an explainer first, then
+Claude's reading) wants an explainer page apart from the Analysis; it
+belongs with this, but isn't friction.
+
 ## A comparison counts only the Checks both sides are asked (the user, 2026-12-13; built 2026-12-14)
 
 A Check's `when` can name a Configuration, and a Try's Checks held is what
@@ -720,30 +758,53 @@ version §6 is no longer needed. If more people trip on it first,
 `HarborRun.CheckPodman` could warn when pasta's profile and its local
 file have no `signal` rule; both files are world-readable.
 
-## An oracle for vendor arms, the hokey way, if the refusal starts costing us
+## Watch: an answer sheet on a vendor agent (the user, 2026-12-16)
 
-A task with an `oracle` is refused on Claude Code, Codex and Qwen Code arms
-(`plans/oracle-in-proctor.md`, question 4): bridged through Harbor's simulated user, cc
-and Codex leave no ATIF, and Qwen Code can't be a target at all. Revisit only if a
-real use case is being disqualified by it, i.e. a suite we want to run on a vendor
-agent needs the scripted user.
+**Open, and costing us now.** An answer sheet (a simulated user that
+answers the agent from the sheet, unstructured and multi-turn) runs on nb
+only: `Exam/Exam.cs:830` refuses it for a Configuration whose agent is
+Claude Code, Codex or Qwen Code. So Tries that want a multi-turn user on a
+vendor harness are being put through nb in shapes they would not
+otherwise take (the user, 2026-12-16). Not a "revisit if it costs us"
+entry any more: look again at every Harbor release, and at the latest
+on 2026-12-31 if none comes.
 
-The cheap route skips the bridge entirely. Run the vendor agent direct, as today, and
-give it a way to ask:
-- **The channel:** inject an MCP server (`proctor_chat`, say) whose one tool takes a
-  question and answers it with `nb --judge` against the task's sheet. The server runs
-  on the host side of the wall, so the sheet stays out of the container.
-- **The prompt:** append a line telling the agent it exists, e.g. "I'm not at my desk
-  right now. Use the proctor_chat tool if you need to ask me a question; I'll respond
-  immediately."
+**Why the refusal holds** (read in Harbor 0.28.0's source on
+2026-12-16, the latest release): Harbor's simulated user (since 0.22.0,
+RFC 0002, over ACP through acpx) takes `claude-code`, `codex`,
+`gemini-cli`, `opencode`, `opencode-v2` and `copilot-cli` as targets, so
+the bridge works. But in such a trial the only ATIF trajectory is the
+simulated user's (`trial.py` `_sync_agent_output`:
+`self.user_agent or self.agent`). The target leaves only the raw
+`acpx sessions export` (`bridges/acp.py` `export_trajectory`), of which
+Harbor reads back a token count (`acp_target_usage`). Nothing is there
+for `Ingest` to make an Attempt from. A simulated user also answers a
+task, never a step, so a chained Exam can have no answer sheet on any
+agent (`Harbor/Compile.cs:101`).
 
-Costs to weigh first:
-- **The prompt under test changes.** That's the thing nb's oracle refuses to do (no ask
-  tool, no system-prompt steer). The results compare only to other arms run the same
-  way, never to an nb arm on the in-process oracle.
-- **A tool call is not a halt.** A model that would have stopped and asked in prose may
-  call the tool instead, or may not. Ingest would count `proctor_chat` calls as oracle
-  turns, and the method section has to say this arm's oracle is a tool.
+**What would end it, in order of preference:**
+1. Harbor writes the target's ATIF in a simulated-user trial. Then the
+   change is lifting the refusal and an `Ingest` test on the stub. What
+   to look for in a release's notes: "simulated user", "ACP", "bridge",
+   "target trajectory".
+2. Auspex translates the acpx session export into the Attempt itself,
+   in `Ingest`, behind the one Harbor-facing surface. First see what the
+   export holds per agent (tool calls, their results, thinking) on the
+   stub, at $0; acpx calls its format alpha, so a pin moves it.
+3. The cheap route, skipping the bridge: run the vendor agent direct, as
+   today, with an injected MCP server whose one tool takes a question and
+   answers it with `nb --judge` against the sheet, on the host side of
+   the wall, and a line in the prompt that says it is there. Its costs:
+   the prompt under test changes (what nb's oracle refuses to do), so
+   such Tries compare only with others run the same way, never with nb
+   on the in-process oracle; and a tool call is not a halt, since a model
+   that would have stopped and asked in prose may call the tool or may
+   not. `Ingest` would count the tool's calls as the user's turns, and
+   the report would have to say this oracle is a tool.
+
+Background: `plans/oracle-in-proctor.md`, question 4. What the field does
+(SWE-Interact, the reference coding benchmark, takes way 3 on Harbor with an
+MCP `ask_user` tool) is `learnings/user-simulation.md`.
 
 ## Find out why glm's multi-line diff quotes fail verification
 
