@@ -44,7 +44,7 @@ public class StopTests
 
         // A practice try never stops.
         var exam = repo.LoadExam("smoke");
-        var keys = Verbs.ForRun(exam, "a");
+        var keys = Verbs.ForRun(exam, ["a"]);
         Assert.NotNull(Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys, null, practice: true));
         Assert.Throws<AuspexStop>(() => repo.Run("smoke"));
 

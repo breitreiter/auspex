@@ -206,10 +206,10 @@ public class RunnerTests
             Assert.Contains("another `auspex run` is making tries of a now", refused.Message);
             Assert.False(Directory.Exists(Path.Combine(repo.Root, "log")));
             // b alone is not held, so it is made.
-            Assert.NotNull(Runner.Run(repo.Root, exam, config, null, null, "test", TextWriter.Null, Verbs.ForRun(exam, "b")));
+            Assert.NotNull(Runner.Run(repo.Root, exam, config, null, null, "test", TextWriter.Null, Verbs.ForRun(exam, ["b"])));
         }
         // Once the other run has ended, a is free again.
-        Assert.NotNull(Runner.Run(repo.Root, exam, config, null, null, "test", TextWriter.Null, Verbs.ForRun(exam, "a")));
+        Assert.NotNull(Runner.Run(repo.Root, exam, config, null, null, "test", TextWriter.Null, Verbs.ForRun(exam, ["a"])));
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public class RunnerTests
         // Asking for one configuration narrows: a has all it wants, so asking for a alone makes nothing.
         var log = new StringWriter();
         var exam = repo.LoadExam("smoke");
-        var keys = Verbs.ForRun(exam, "a");
+        var keys = Verbs.ForRun(exam, ["a"]);
         Assert.Null(Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", log, keys));
         Assert.EndsWith("nothing to make\n", log.ToString());
     }

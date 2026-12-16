@@ -222,7 +222,7 @@ public class TriesTests
         var manifest = JsonNode.Parse(File.ReadAllText(Path.Combine(lostStage, "manifest.json")))!.AsObject();
         manifest["status"] = "failed"; manifest["status_reason"] = "did not run: provider_error";
         File.WriteAllText(Path.Combine(lostStage, "manifest.json"), manifest.ToJsonString());
-        Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, A), null, practice: true);
+        Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, [A]), null, practice: true);
 
         var answer = TryList.Of(repo.Root, exam);
         Assert.Equal(TriesAnswer.SchemaName, answer.Schema);

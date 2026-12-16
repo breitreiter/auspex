@@ -100,6 +100,11 @@ formats or the vocabulary; a patch bump does not.
   Stage and step, then in how many Tries of each Configuration, and
   the Tries with none. `--in`, `--kind` and `--try` narrow it;
   `--json` answers as `grep/1`. Nothing is graded and no Exam edited.
+- **Fixed: `--configuration` given twice narrows to both** (issue 25).
+  `run --configuration a --configuration b` made only `b`, and said
+  nothing of `a`. The flag is repeatable now, as `--label` and `--try`
+  are, on every verb it narrows; `compare`, which asks of one, refuses a
+  second.
 - **The viewer lists lost Tries** at `/<exam>/lost`, Practice ones
   among them, each with the Stage it was lost at and the run's reason,
   and its Stages open as far as they left a record. The Exam's page

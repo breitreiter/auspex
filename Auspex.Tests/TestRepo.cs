@@ -112,7 +112,7 @@ sealed class TestRepo : IDisposable
     {
         var log = new StringWriter();
         var exam = LoadExam(examId);
-        var keys = Verbs.ForRun(exam, configuration, labels, scenario);
+        var keys = Verbs.ForRun(exam, configuration is null ? null : [configuration], labels, scenario);
         var id = Runner.Run(Root, exam, config ?? Exam.LoadConfig(Root, []), null, null, "test", log, keys, uncommitted, startOver: startOver);
         return (id, log.ToString());
     }

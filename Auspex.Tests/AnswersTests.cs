@@ -16,7 +16,7 @@ public class AnswersTests
         foreach (var name in new[] { "shipped", "rewritten", "terse-two" })
         {
             var exam = repo.LoadExam("axes-answers");
-            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, name));
+            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, [name]));
         }
         return repo;
     });
@@ -200,7 +200,7 @@ public class AnswersTests
         foreach (var name in new[] { "shipped", "rewritten" })
         {
             var exam = repo.LoadExam("axes-answers");
-            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, name, scenario: "billing"));
+            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, [name], scenario: "billing"));
         }
         var refused = Assert.Throws<AuspexException>(() => Answers.Compare(repo.Root, repo.LoadExam("axes-answers"), "rewritten", null, null, null));
         Assert.Contains("2 stages of the tries in this comparison are not yet graded under the checks as they are now", refused.Message);

@@ -97,7 +97,7 @@ public class ReadingTests
     {
         using var repo = Smoke();
         var exam = repo.LoadExam("smoke");
-        Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, TestRepo.A), null, practice: true);
+        Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, [TestRepo.A]), null, practice: true);
         var bank = Bank.All(repo.Root, exam);
         var attempts = Grep.Default(exam, bank);
         Assert.Equal(2, attempts.Select(a => a.Try).Distinct().Count());

@@ -24,7 +24,7 @@ public class PredictionsTests
         foreach (var name in names)
         {
             var exam = repo.LoadExam("axes-answers");
-            var keys = Verbs.ForRun(exam, name, scenario: "billing");
+            var keys = Verbs.ForRun(exam, [name], scenario: "billing");
             Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys);
         }
         var graded = repo.LoadExam("axes-answers");
@@ -166,7 +166,7 @@ public class PredictionsTests
         foreach (var name in new[] { "shipped", "rewritten" })
         {
             var exam = repo.LoadExam("axes-answers");
-            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, name));
+            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, [name]));
         }
         var graded = repo.LoadExam("axes-answers");
         Grade.Attempts(repo.Root, graded, Bank.Select(repo.Root, graded).Current, TextWriter.Null);

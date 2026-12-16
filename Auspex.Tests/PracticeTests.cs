@@ -21,7 +21,7 @@ public class PracticeTests
     static string? Practise(TestRepo repo, string? name = null, List<string>? uncommitted = null)
     {
         var exam = repo.LoadExam("smoke");
-        var keys = Verbs.ForRun(exam, name);
+        var keys = Verbs.ForRun(exam, name is null ? null : [name]);
         return Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys, uncommitted, practice: true);
     }
 

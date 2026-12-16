@@ -70,7 +70,7 @@ static class Program
                               run, build, grade, report, keep, compare: only the configurations carrying it
         --nb <path>           the nb binary (default: exams/auspex.json nb.path, else PATH)
         --runner <script>     the script that runs nb (default: the exam's nb.runner); none runs nb bare
-        --configuration <name>  only the configuration of this name; without it or --label, run makes every
+        --configuration <name>  only the configuration of this name (repeatable: each one named); without it or --label, run makes every
                               configuration not retired, in every scenario
         --scenario <id>       only this scenario, in an exam that has several; a configuration is otherwise run,
                               graded and read in every one
@@ -149,7 +149,7 @@ static class Program
                 case "--live": return Fail(NoLive);
                 case "--tasks": return Fail(NoTasks);
                 case "--value": return Fail(NoValue);
-                case "--configuration" when i + 1 < args.Length: Verbs.ConfigurationName = args[++i]; break;
+                case "--configuration" when i + 1 < args.Length: (Verbs.ConfigurationNames ??= []).Add(args[++i]); break;
                 case "--scenario" when i + 1 < args.Length: Verbs.ScenarioName = args[++i]; break;
                 case "--against" when i + 1 < args.Length: against = args[++i]; break;
                 case "--within": return Fail(NoWithin);

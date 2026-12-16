@@ -99,7 +99,7 @@ static class Verbs
             foreach (var p in problems) Console.Error.WriteLine(p);
             return 1;
         }
-        var keys = ForRun(exam, ConfigurationName, LabelFilters, ScenarioName);
+        var keys = ForRun(exam, ConfigurationNames, LabelFilters, ScenarioName);
         // The stop comes before anything is written, a prediction's pin included (Runner.Run holds the same rule for its other callers).
         if (!practice && !startOver && Stop.Of(root, exam, keys) is { } stop) throw new AuspexStop(stop);
         // A prediction whose configuration is about to be run is pinned first: the standard it was made under is on record before the tries.
@@ -180,7 +180,9 @@ static class Verbs
     public static int Compare(string root, string examId, string? one, string? other, string? asOf)
     {
         var exam = LoadExam(root, examId);
-        one ??= ConfigurationName;
+        if (ConfigurationNames is { Count: > 1 })
+            throw new AuspexException($"compare asks of one configuration at a time, and --configuration names {string.Join(" and ", ConfigurationNames)}: `auspex compare {exam.Id} <configuration> [<other>]`");
+        one ??= ConfigurationNames?[0];
         var (scenario, at) = (ScenarioGiven(exam, ScenarioName), asOf is null ? (DateTime?)null : Answers.ParseAsOf(asOf));
         if ((one is null) == (LabelFilters is null))
             throw new AuspexException($"compare takes one thing to ask about: `auspex compare {exam.Id} <configuration> [<other>]`, the other defaulting to the exam's baseline; "
@@ -594,8 +596,8 @@ static class Verbs
         return exam;
     }
 
-    /// <summary>--configuration name, set by the command line: the one configuration a verb reads.</summary>
-    public static string? ConfigurationName;
+    /// <summary>--configuration name (repeatable): the configurations a verb reads, each one named.</summary>
+    public static List<string>? ConfigurationNames;
     /// <summary>--label key[=glob] (repeatable): the configurations carrying every one, on a verb that reads or makes tries.</summary>
     public static List<string>? LabelFilters;
     /// <summary>--scenario: the one scenario a verb is narrowed to.</summary>
@@ -611,30 +613,32 @@ static class Verbs
     }
 
     /// <summary>
-    /// The configurations `run` makes, by unit: every one in every scenario; with --configuration, the one of that name;
+    /// The configurations `run` makes, by unit: every one in every scenario; with --configuration, each one named;
     /// with --label, those carrying it; with --scenario, in that scenario only. A retired one is left out of a plain run,
     /// and refused when asked for by name.
     /// </summary>
-    internal static List<string> ForRun(Exam exam, string? name, List<string>? labels = null, string? scenario = null)
+    internal static List<string> ForRun(Exam exam, List<string>? names, List<string>? labels = null, string? scenario = null)
     {
-        var asked = Selected(exam, name, labels, scenario);
+        var asked = Selected(exam, names, labels, scenario);
         var retired = Retired.Load(exam);
-        if (name is not null && retired.TryGetValue(name, out var mark))
-            throw new AuspexException($"{name} is retired ({mark.Since}: {mark.Reason}), so no new tries are made of it; `auspex retire {exam.Id} {name} --bring-back` first");
+        foreach (var name in names ?? [])
+            if (retired.TryGetValue(name, out var mark))
+                throw new AuspexException($"{name} is retired ({mark.Since}: {mark.Reason}), so no new tries are made of it; `auspex retire {exam.Id} {name} --bring-back` first");
         asked = asked.Where(c => !retired.ContainsKey(c.Name)).ToList();
         if (asked.Count == 0) throw new AuspexException($"every configuration {(labels is null ? $"of exam '{exam.Id}'" : "so labelled")} is retired, so there is nothing to run; `auspex retire {exam.Id}` lists them");
         return asked.Select(c => c.Key).ToList();
     }
 
-    /// <summary>The units a name, labels and a scenario select: all of them when none is given.</summary>
-    static List<Configuration> Selected(Exam exam, string? name, List<string>? labels, string? scenario)
+    /// <summary>The units names, labels and a scenario select: all of them when none is given; with names, each one named.</summary>
+    static List<Configuration> Selected(Exam exam, List<string>? names, List<string>? labels, string? scenario)
     {
         var set = exam.Configurations;
-        if (name is not null && labels is not null) throw new AuspexException("--configuration and --label: one or the other. --configuration is one by its name; --label is every one carrying the label");
-        if (name is not null && !set.Wholes.ContainsKey(name))
-            throw new AuspexException($"--configuration {name}: exam '{exam.Id}' has no such configuration ({string.Join(", ", set.Names)})");
+        if (names is not null && labels is not null) throw new AuspexException("--configuration and --label: one or the other. --configuration names each one; --label is every one carrying the label");
+        foreach (var name in names ?? [])
+            if (!set.Wholes.ContainsKey(name))
+                throw new AuspexException($"--configuration {name}: exam '{exam.Id}' has no such configuration ({string.Join(", ", set.Names)})");
         var place = ScenarioGiven(exam, scenario);
-        var units = set.Units.Where(c => (name is null || c.Name == name) && (place is null || c.Scenario == place) && (labels is null || labels.All(f => Labels.Matches(c.Whole.Labels, f)))).ToList();
+        var units = set.Units.Where(c => (names is null || names.Contains(c.Name)) && (place is null || c.Scenario == place) && (labels is null || labels.All(f => Labels.Matches(c.Whole.Labels, f)))).ToList();
         if (units.Count == 0)
             throw new AuspexException($"no configuration of exam '{exam.Id}' carries {string.Join(" and ", labels ?? [])}; `auspex list {exam.Id}` prints each label with its values");
         return units;
@@ -642,7 +646,7 @@ static class Verbs
 
     /// <summary>What --configuration, --label and --scenario narrow a verb to, as units' keys. Null when nothing narrows.</summary>
     static List<string>? Narrowed(Exam exam) =>
-        ConfigurationName is null && LabelFilters is null && ScenarioGiven(exam, ScenarioName) is null ? null : Selected(exam, ConfigurationName, LabelFilters, ScenarioName).Select(c => c.Key).ToList();
+        ConfigurationNames is null && LabelFilters is null && ScenarioGiven(exam, ScenarioName) is null ? null : Selected(exam, ConfigurationNames, LabelFilters, ScenarioName).Select(c => c.Key).ToList();
 
     /// <summary>An exam's scenarios, its configurations with what each says and its tries, and its labels with how many configurations carry each.</summary>
     static void ListConfigurations(string root, Exam exam)
@@ -724,7 +728,7 @@ static class Verbs
             throw new AuspexException($"exam '{exam.Id}' has no current tries{(keys is null ? "" : " among those selected")} to report; `auspex run {exam.Id}` makes them"
                 + (PracticeSaid(exam, selection.Practice) is { } practised ? $". It has {practised}, which a report never reads" : ""));
         var rows = Results.Collect(root, exam, selection.Current);
-        var narrowed = string.Join(" ", (LabelFilters ?? []).Select(v => $"--label {v}").Append(ConfigurationName is null ? null : $"--configuration {ConfigurationName}").OfType<string>());
+        var narrowed = string.Join(" ", (LabelFilters ?? []).Select(v => $"--label {v}").Concat((ConfigurationNames ?? []).Select(n => $"--configuration {n}")).OfType<string>());
         var built = Stamp.Of(exam, selection, narrowed.Length > 0 ? narrowed : null, DateTime.UtcNow);
 
         var stats = Configurations.Compute(root, exam, selection.Current, Bank.Of(root, exam), rows, built, PredictionsOf(root, exam));

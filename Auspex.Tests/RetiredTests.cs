@@ -23,7 +23,7 @@ public class RetiredTests
     static List<string?> Asked(TestRepo repo, string? name = null)
     {
         var exam = repo.LoadExam(Id);
-        var keys = Verbs.ForRun(exam, name);
+        var keys = Verbs.ForRun(exam, name is null ? null : [name]);
         return keys.Select(k => (string?)Scenarios.Split(k).Configuration).Distinct().ToList();
     }
 

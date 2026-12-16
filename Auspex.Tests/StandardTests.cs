@@ -19,7 +19,7 @@ public class StandardTests
         foreach (var name in new[] { "shipped", "rewritten" })
         {
             var exam = repo.LoadExam("axes-answers");
-        var keys = Verbs.ForRun(exam, name);
+        var keys = Verbs.ForRun(exam, [name]);
             Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, keys);
         }
         Grade_(repo);

@@ -51,7 +51,7 @@ public class ConfigurationRunTests
     {
         var log = new StringWriter();
         var exam = repo.LoadExam("smoke");
-        Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", log, Verbs.ForRun(exam, configuration, labels, scenario));
+        Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", log, Verbs.ForRun(exam, configuration is null ? null : [configuration], labels, scenario));
         return log.ToString();
     }
 
@@ -194,6 +194,19 @@ public class ConfigurationRunTests
         Assert.Contains("one or the other", Assert.Throws<AuspexException>(() => Run(repo, ["docs=rewritten"], "shipped")).Message);
         Assert.Contains("has no such configuration (shipped, shipped-terse, rewritten, rewritten-terse)", Assert.Throws<AuspexException>(() => Run(repo, configuration: "docs=shipped")).Message);
         Assert.Contains("no configuration of exam 'smoke' carries tone=warm", Assert.Throws<AuspexException>(() => Run(repo, ["tone=warm"])).Message);
+    }
+
+    /// <summary>--configuration given twice makes both, never only the last (issue 25); a name the exam lacks is refused whichever place it has.</summary>
+    [Fact]
+    public void ConfigurationRepeatedSelectsEachOneNamed()
+    {
+        using var repo = Smoke();
+        var exam = repo.LoadExam("smoke");
+
+        Assert.Equal(["shipped", "rewritten"], Verbs.ForRun(exam, ["shipped", "rewritten"]));
+        Assert.Equal(["shipped"], Verbs.ForRun(exam, ["shipped", "shipped"]));
+        Assert.Contains("--configuration nope: exam 'smoke' has no such configuration", Assert.Throws<AuspexException>(() => Verbs.ForRun(exam, ["shipped", "nope"])).Message);
+        Assert.Contains("one or the other", Assert.Throws<AuspexException>(() => Verbs.ForRun(exam, ["shipped", "rewritten"], ["tone=plain"])).Message);
     }
 
     [Fact]

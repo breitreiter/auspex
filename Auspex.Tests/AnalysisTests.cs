@@ -19,7 +19,7 @@ public class AnalysisTests
         foreach (var name in new[] { "shipped", "rewritten" })
         {
             var exam = repo.LoadExam(Id);
-            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, name));
+            Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, [name]));
         }
         var made = repo.LoadExam(Id);
         Grade.Attempts(repo.Root, made, Bank.Select(repo.Root, made).Current, TextWriter.Null);

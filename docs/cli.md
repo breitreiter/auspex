@@ -59,7 +59,8 @@ not to be", below). `--uncommitted` is accepted and does nothing.
 
 `--configuration <name>` and `--label <key[=glob]>` narrow `run`,
 `build`, `grade`, `report` and `keep` to that Configuration,
-or to every Configuration carrying the label. In an Exam with Scenarios
+or to every Configuration carrying the label. `--configuration` can be
+given more than once, for each one named; `compare` takes one. In an Exam with Scenarios
 a Configuration is run, graded and read in every one; `--scenario <id>`
 narrows those verbs to one, and holds a `compare` to it. A Try is then
 said as `terse in fetchcli`, addressed as `<name>@<scenario>/<n>`, and
