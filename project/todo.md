@@ -428,6 +428,39 @@ without being told, by layout, a heading or a tooltip (case 2 of
 where the Exam has one Scenario, since the word appears nowhere else on
 its pages.
 
+## From a Check's count on a comparison to the Attempts that missed it (the user, 2026-12-15)
+
+Reading a pair on the comparison page, one side misses Checks the other
+holds, and the reader wants to find those misses and see what went
+wrong. Today the Checks section's rows (`ComparePage.Checks`) are bare
+counts, `Held/Asked` on each side, with no link. The Configuration page
+does not help either when the Check is a quality one, which was the
+user's case. Its Tries squares and its Stages "What went wrong" are
+right or wrong by correctness only, so a Try that missed a quality Check
+looks right there. Its Checks section is counts without links too, and
+the only way left is opening every Stage of every Try. Make each
+side's count lead to the Attempts where that Check failed: each one opening its Stage at the verdict (`?check=<name>`,
+which the Stage page already takes), under the picked Scenario or all
+of them. The rule still holds: the viewer lists, it does not count. So
+the list comes from Auspex's answer (the failing Attempts per Check and
+side in `answer/N`), not from the viewer reading grades.
+`Measured.Report`'s Stages group failed Checks by reason, but only
+correctness ones, so they would need every role first. The same link
+belongs on the Configuration page's Checks counts. Unsettled: where the
+list sits (a fold-out under the row, a popover, or a page of its own),
+and whether a side that held it every time links anywhere.
+
+## A practice Try's Stage page does not say it is practice (the user, 2026-12-15)
+
+A practice Try's Stages open on the same page as a counted Try's
+(`TryStagePage.cs`), and nothing on that page says it is practice. A
+reader who comes from the Exam page's practice list knows, but one who
+comes from a link, or who goes back to the page later, reads it as a
+counted Try. Say so in the header, as a fact the way a retired
+Configuration's page says it is retired (`Measured.Practice` has the
+ids). The same holds for a Stale Try, which is on no page now but
+still opens by its address.
+
 ## A comparison counts only the Checks both sides are asked (the user, 2026-12-13; built 2026-12-14)
 
 A Check's `when` can name a Configuration, and a Try's Checks held is what
