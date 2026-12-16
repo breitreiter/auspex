@@ -206,7 +206,9 @@ from it, so it follows):
 Who: you and your agent together. You approve the plan and any spend.
 
 Copy `skills/auspex-exam/` into your agent's skills directory
-(`~/.claude/skills/` for Claude Code, `~/.codex/skills/` for Codex). Then,
+(`~/.claude/skills/` for Claude Code, `~/.codex/skills/` for Codex), and
+`skills/auspex-reading/` beside it, which is how the agent reads the
+Tries it makes. Then,
 in your own repository, ask the agent to help you plan an Auspex exam. It
 goes through your project with you, proposes the stages and the check for
 each one, writes the plan as `exams/<id>/PLAN.md`, and builds the exam

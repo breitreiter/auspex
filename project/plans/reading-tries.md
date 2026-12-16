@@ -96,3 +96,5 @@ list.
   Practice and lost Tries; a Stale Try when named. `said` includes the answer, so the default places hold no line
   twice. Beside it, Codex's code mode (`exec`) is unwrapped in `Ingest.Called`, which had lost the report's
   Codex Practice Tries.
+- **Cut 5** (2026-12-15): `skills/auspex-reading/`. `auspex-answers` does not point at it: it answers from
+  `compare` and `coverage` and reads no transcript.

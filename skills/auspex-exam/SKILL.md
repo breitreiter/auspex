@@ -385,7 +385,11 @@ no axes and no values, and nothing is live.
    for each check that failed, whether it failed for the reason the
    check means. A clean verdict on the wrong question looks exactly
    like a result. A practice try is never a measurement, and the report
-   never reads one.
+   never reads one. A transcript is not read whole as a file: `auspex
+   tries <id>` lists the tries, `auspex read <id> <try>` prints one as
+   a page with every cut marked, and `auspex grep <id> '<regex>'` asks
+   one thing of all of them. The `auspex-reading` skill is how to read
+   them without saying more than the record holds.
 5. Then the agreed run: `auspex run <id>`, then `auspex grade <id>` and
    `auspex report <id>` (they read every current try of the exam,
    whenever it was made). Walk the user through

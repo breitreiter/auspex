@@ -163,7 +163,7 @@ what each file holds in full, and each Exam and Fixture, is
 | `fixtures/` | the repositories Stages run in |
 | `Auspex.Tests/` | xunit, flat; `TestRepo` has the helpers |
 | `docs/` | user-facing guides beyond the README |
-| `skills/` | `auspex-exam`, `auspex-answers`, `auspex-analysis` |
+| `skills/` | `auspex-exam`, `auspex-answers`, `auspex-analysis`, `auspex-reading` |
 | `View/` | the viewer, its own project; its notes are `View/CLAUDE.md` |
 | `project/` | the brief, plans, learnings, `todo.md`, `archive/`; these notes' topics in `dev/` |
 

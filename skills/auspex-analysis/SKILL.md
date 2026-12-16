@@ -34,6 +34,10 @@ for whoever opens the Exam next, cold, with no one to ask.
    run was on the 28th" does not.
 5. **Do not narrate the tables.** The pages already show them. Read
    transcripts, and say why, what is surprising, and what connects.
+   `auspex tries`, `auspex read` and `auspex grep` are how to read
+   them, and the `auspex-reading` skill has the rules: a claim that
+   something is absent comes from a search of the whole record, a
+   count from a command, and a step is opened before it is cited.
 6. **A measured claim links its comparison and uses Auspex's word for
    it.** A measure is `better` or `worse` (say "confirmed"),
    `leans_better` or `leans_worse` (say "leans"), `too_few` (say the

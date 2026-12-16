@@ -100,6 +100,10 @@ formats or the vocabulary; a patch bump does not.
   Stage and step, then in how many Tries of each Configuration, and
   the Tries with none. `--in`, `--kind` and `--try` narrow it;
   `--json` answers as `grep/1`. Nothing is graded and no Exam edited.
+- **A skill for reading Tries**, `skills/auspex-reading/`: the order
+  to read one Try and a set in, and the rules that keep a finding
+  true to the record. `auspex-exam` and `auspex-analysis` point at it;
+  copy it into your agent beside them.
 - **Codex in code mode is read.** Codex 0.163 calls one tool, `exec`,
   whose input is a script that calls the others; a Try made with it
   was lost as `adapter_unmapped`. A script of one call is now the tool
