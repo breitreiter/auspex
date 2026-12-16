@@ -509,6 +509,39 @@ it is about to make counted Tries of with no Prediction naming them
 (`predict` already knows the pins), so the reminder does not depend on
 anyone reading the skill.
 
+## Reconsider a hold-out set of Tries (the user, 2026-12-16)
+
+The report's warning about a standard changed after its Tries was
+removed: it discouraged the core loop, which is reading Tries carefully
+and tuning Checks to catch bad behaviour nobody planned for. That leaves
+nothing between free post hoc tuning and a Check fitted to the Tries it
+is then counted on, or gamed to move a comparison.
+
+A hold-out set would give modest protection without taking the freedom
+away: some Tries of each Configuration are set aside, never read while
+Checks are tuned, and graded only once the Checks are settled. A Check
+written against the Tries that were read can then be shown to fire, or
+not, on Tries it was not fitted to. Unknown unknowns are still handled
+after the fact, on the read set.
+
+To decide before building anything:
+
+- what is held out: Tries of the same run, or a later run made after the
+  Checks settle (the second needs no bookkeeping, and costs a run)
+- how the tools keep them unread: `read`, `grep`, `check` and the viewer
+  would have to leave them out until they are opened
+- what opening them means, and whether it can be undone
+- what the report says: the held-out numbers beside the tuned ones, or
+  only whether they agree
+- whether four Tries a side leaves anything worth holding out
+
+"Held-out stages" was deleted from this file on 2026-12-11 as too much
+for the time; it is in git history. This is about Tries, not Stages.
+
+Seen on: `camunda-expense` (2026-12-16), where a quality Check was moved
+into correctness after twelve counted Tries were read, for a sound
+reason, and nothing but a note in the Exam's plan records it.
+
 ## Tries in parallel (the user, 2026-12-14)
 
 Every Try is made one after another (`Runner.Make`, `Run/Runner.cs`): one
