@@ -195,8 +195,11 @@ holding `bank/` and `exams/`.
   is about, with its sentence as the title; never a paragraph. A kind
   with no term (too few tries, other comparisons, differs in several
   things) is said elsewhere on the page or is not about these tries,
-  and stays in the JSON. The Configuration page still shows the
-  standard's moves as a paragraph.
+  and stays in the JSON. The standard's moves are on no page (the user,
+  2026-12-15): every number reads the Checks as they are now, both sides
+  alike, so a move leaves nothing mixed, and changing the Checks after
+  Tries is how an Exam gets better. `list`, `grade` and `summary.md`
+  still say them.
 - `AnalysisPage.cs`: an Exam's Analysis, a section of the Exam's page
   (`#analysis`, the user, 2026-12-13; it had a page of its own at
   `/<exam>/analysis` until then, now 404; nothing when the Exam has

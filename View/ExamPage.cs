@@ -164,7 +164,7 @@ static class ExamPage
             page.Append("</wa-details></div>");
         }
         if (stats.Practice is { } practice)
-            page.Append($"<div class=\"row note\" style=\"display:block\"><a id=\"practice\" href=\"{U($"/{e.Id}/practice")}\">{practice.Tries} {(practice.Tries == 1 ? "practice try" : "practice tries")}</a> <span class=\"dim\">made to be read. In the bank, and in no number here.</span></div>");
+            page.Append($"<div class=\"row note\" style=\"display:block\"><a id=\"practice\" href=\"{U($"/{e.Id}/practice")}\">{practice.Tries} {(practice.Tries == 1 ? "practice try" : "practice tries")}</a> <span class=\"dim\">{(practice.Tries == 1 ? "It is" : "These are")} not counted as part of the exam's tries.</span></div>");
         if (EarlierLink(e) is { Length: > 0 } earlier) page.Append($"<div class=\"row note\" style=\"display:block\">{earlier}</div>");
         page.Append("</div></div></section>");
     }
@@ -417,11 +417,11 @@ static class ExamPage
     /// What a page calls each kind of caution in its header. A caution is a fact there, never a paragraph (rule 5 of
     /// plans/reading-across-scenarios.md): the term, then each fact Auspex gave, a link to what it is about, with the whole
     /// sentence one hover away. A kind with no term here is said elsewhere on the page (too few tries in Results, the
-    /// things the two differ in) or is not about these tries (other comparisons), and stays in the JSON.
+    /// things the two differ in), is not about these tries (other comparisons), or is history that leaves no number mixed (the
+    /// standard moved: every number reads the Checks as they are now), and stays in the JSON.
     /// </summary>
     static readonly Dictionary<string, string> CautionTerm = new()
     {
-        [P.Caution.StandardMoved] = "The standard moved",
         [P.Caution.CheckErrored] = "A check errored",
         [P.Caution.AgentError] = "Agent exited on an error",
         [P.Caution.FailedIntegrity] = "Failed an integrity check",

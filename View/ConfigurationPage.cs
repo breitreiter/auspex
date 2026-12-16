@@ -51,8 +51,9 @@ static class ConfigurationPage
             .Append("</dl></header>");
         if (rows[0].Row.Retired is { } retired)
             page.Append($"<div class=\"said\"><b>Retired {E(retired.Since)}.</b> <span class=\"soft\">{E(retired.Reason)} Its tries, predictions and comparisons are kept, and auspex makes no new tries of it until it is brought back.</span></div>");
-        foreach (var move in (stats.StandardMoved ?? []).Where(m => rows.Any(r => m.Configurations.Contains(r.Unit.Key))))
-            page.Append($"<div class=\"said\"><b>The standard moved.</b> <span class=\"soft\">{E(move.Sentence)}</span></div>");
+        // No word of the standard's moves (the user, 2026-12-15): every number reads the Checks as they are now, both sides
+        // alike, so a move leaves nothing mixed, and changing the Checks after Tries is how an Exam is improved. Tries not yet
+        // graded under them are the one thing mixed, and the note below says so.
         if (rows.Any(r => r.Row.NotGraded > 0))
             page.Append("<div class=\"said soft\">Some of its tries are not yet graded under the checks as they are now, and are in no number here. Grading the exam brings them in; nothing has to be run again.</div>");
 
