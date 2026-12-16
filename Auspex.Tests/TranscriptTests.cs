@@ -181,6 +181,36 @@ public class AtifTranscriptTests
         }),
     };
 
+    // Codex 0.163 in code mode: every call is `exec`, and the tool is in the script. A practice try was lost to it as adapter_unmapped.
+    [Fact]
+    public void CodexsExecScript_OfOneCall_IsTheToolItCalls_AndAnyOtherScriptIsItself()
+    {
+        static JsonObject Exec(string id, string script) => new() { ["tool_call_id"] = id, ["function_name"] = "exec", ["arguments"] = new JsonObject { ["input"] = script } };
+        var trajectory = new JsonObject
+        {
+            ["agent"] = new JsonObject { ["name"] = "codex" },
+            ["steps"] = new JsonArray(new JsonObject
+            {
+                ["step_id"] = 1, ["source"] = "agent", ["message"] = "",
+                ["tool_calls"] = new JsonArray(
+                    Exec("a", "const r = await tools.exec_command({\"cmd\":\"sleep 5 && ls\",\"workdir\":\"/app\",\"yield_time_ms\":10000});\ntext(r.output);\n"),
+                    Exec("b", "const patch = \"*** Begin Patch\\n*** Add File: a.txt\\n+say \\\"hi\\\"\\n*** End Patch\\n\";\nconst r = await tools.apply_patch(patch);\ntext(r);\n"),
+                    Exec("c", "const a = await tools.exec_command({\"cmd\":\"ls\"});\nconst b = await tools.exec_command({\"cmd\":\"pwd\"});\ntext(a.output + b.output);\n"),
+                    Exec("d", "text(String(1 + 1));\n")),
+            }),
+        };
+        var (core, unmapped) = Ingest.Count(trajectory, "codex", "ok");
+        Assert.Null(unmapped);
+        Assert.Equal(new Dictionary<string, int> { ["shell"] = 1, ["edit"] = 1, ["meta"] = 2 }, core!.Kinds);
+
+        var calls = Transcript.FromAtif(trajectory, null).ToolCalls;
+        Assert.Equal(["exec_command", "apply_patch", "exec", "exec"], calls.Select(c => c.Name));
+        Assert.Equal("sleep 5 && ls", calls[0].Arguments!["cmd"]!.GetValue<string>());
+        Assert.Equal("*** Begin Patch\n*** Add File: a.txt\n+say \"hi\"\n*** End Patch\n", calls[1].Arguments!["input"]!.GetValue<string>());
+        // The trajectory keeps what the agent wrote.
+        Assert.Equal("exec", trajectory["steps"]![0]!["tool_calls"]![0]!["function_name"]!.GetValue<string>());
+    }
+
     // A tool an MCP server brought is in no agent's table: the Configuration decides which servers there are.
     [Theory]
     [InlineData("claude-code")]
