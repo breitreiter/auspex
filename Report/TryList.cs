@@ -29,6 +29,7 @@ record TriesAnswer(string Schema, string Exam, List<TryLine> Tries)
 /// </summary>
 static class TryList
 {
+    const int WhyChars = 160;
     public const string Counted = "counted", NotCounted = "not_counted", NotGraded = "not_graded", Stale = "stale", Lost = "lost", Practice = "practice";
 
     public static TriesAnswer Of(string root, Exam exam, IReadOnlyCollection<string>? keys = null)
@@ -90,7 +91,7 @@ static class TryList
         yield return $"{answer.Exam}: {tries.Count} {(tries.Count == 1 ? "try" : "tries")}: "
             + string.Join(", ", states.Select(s => (State: s, N: tries.Count(t => t.State == s))).Where(x => x.N > 0).Select(x => $"{x.N} {Word(x.State)}"));
         int Width(Func<TryLine, string> of) => tries.Max(t => of(t).Length);
-        var (ids, names, words) = (Width(t => t.Id), Width(t => Scenarios.Said(t.Configuration)), Width(State));
+        var (ids, names, words) = (Width(t => t.Id), Width(t => Scenarios.Said(t.Configuration)), Width(StateSaid));
         foreach (var t in tries)
         {
             var parts = new List<string?>
@@ -101,18 +102,18 @@ static class TryList
                 t.TokensIn is { } tokens ? $"{Compact(tokens)} in, {Compact(t.TokensOut ?? 0)} out" : null,
                 t.CostUsd is { } cost ? "$" + cost.ToString("0.00", CultureInfo.InvariantCulture) : null,
                 t.DurationMs is { } ms ? $"{ms / 1000}s" : null,
-                t.Why,
+                t.Why is { Length: > WhyChars } why ? $"{why[..WhyChars]}…[+{why.Length - WhyChars} characters]" : t.Why,
                 t.Checks?.Where(c => c.Result != Verdict.Pass && c.Role != Roles.Observation).ToList() is { Count: > 0 } missed
                     ? "not passed: " + string.Join(", ", missed.Select(c => $"{c.Stage}/{c.Check}{(c.Result == Verdict.Fail ? "" : $" ({c.Result})")}")) : null,
             };
-            yield return $"{t.Id.PadRight(ids)}  {Scenarios.Said(t.Configuration).PadRight(names)}  {State(t).PadRight(words)}  {string.Join("; ", parts.OfType<string>())}".TrimEnd();
+            yield return $"{t.Id.PadRight(ids)}  {Scenarios.Said(t.Configuration).PadRight(names)}  {StateSaid(t).PadRight(words)}  {string.Join("; ", parts.OfType<string>())}".TrimEnd();
         }
     }
 
     static string Word(string state) => state.Replace('_', ' ');
-    static string State(TryLine t) => t.Practice && t.State == Lost ? "lost (practice)" : Word(t.State);
+    internal static string StateSaid(TryLine t) => t.Practice && t.State == Lost ? "lost (practice)" : Word(t.State);
 
-    static string Compact(long n) => n < 1000 ? n.ToString(CultureInfo.InvariantCulture)
+    internal static string Compact(long n) => n < 1000 ? n.ToString(CultureInfo.InvariantCulture)
         : n < 1_000_000 ? (n / 1000.0).ToString(n < 10_000 ? "0.#" : "0", CultureInfo.InvariantCulture) + "k"
         : (n / 1_000_000.0).ToString("0.##", CultureInfo.InvariantCulture) + "M";
 }

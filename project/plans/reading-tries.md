@@ -81,3 +81,14 @@ says how many Tries had no hit. Nothing here may show part of something as if it
 The agent that wrote the report reads a set of Tries it has not seen with `tries`, `read` and `grep` alone,
 made by an agent these were not shaped around, and reports again. What it still has to script is the next
 list.
+
+## What is built
+
+- **Cut 1** (2026-12-15): #27 and #26. The viewer's fold stayed its own, one line with the count of what it hides;
+  the heredoc fold is `read`'s (`Report/Fold.cs`), since an open step in the viewer shows the command whole.
+- **Cut 2** (2026-12-15): `auspex tries`, `tries/1` (`Report/TryList.cs`). The printed line leaves observations
+  out; the JSON has them.
+- **Cut 3** (2026-12-15): `auspex read`, `read/1` (`Report/Reading.cs`). The section flag is `--only`, since
+  `--part` is `keep`'s. A lost Try that left a trajectory reads like any other, which is cut 6's half for the
+  command line. Not built: handing a record script the normalised form. On the eight counted Tries of the report,
+  909 KB of trajectories read as 106 KB of pages.

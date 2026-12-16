@@ -21,6 +21,11 @@ static class Program
           tries <exam>           every try in the exam's bank, one line each: counted, not counted, not graded, stale, lost
                                  or practice, and why; what it held, its turns, calls by kind, tokens and cost, and the
                                  checks it did not pass. Where a reader starts. --json: as tries/1, observations included
+          read <exam> <try>[/<stage>]  a try's stages as pages to read: each step with what the agent said, its calls and
+                                 their results, then what it wrote, the checks that did not pass and the answer whole.
+                                 Long text is cut, and every cut says how much it leaves out; --step N prints one step
+                                 whole. A try is named by its id or the end of it. With no try and --only <part>, that
+                                 part of every try. --json: as read/1, the record whole and nothing cut
           check <exam> <check>   ask one check, as exam.json has it now, of the tries already made, and grade nothing: for
                                  trying a new or edited check before `grade`. A script that needs the workspace is not
                                  run for a try through Harbor; one that says "reads": "record" is. --json: as check/1
@@ -86,7 +91,9 @@ static class Program
         --by <text>           analysis --stamp: the harness and model that wrote this edition ("Claude Code, claude-fable-5-2")
         --with <name>         analysis --stamp: a person who changed what it says (repeatable); kept from the last stamp
                               when not given, and --with "" takes the names off
-        --json                tries: as tries/1; analysis: as analysis-check/1; list: as list/2, each exam's scenarios, configurations and labels; retire: as retire/1, what was done
+        --step <n>            read: only this step of the stage, by its id, whole
+        --only <part>         read: only this part of the page: steps, wrote, checks or answer
+        --json                tries: as tries/1; read: as read/1; analysis: as analysis-check/1; list: as list/2, each exam's scenarios, configurations and labels; retire: as retire/1, what was done
                               and what is retired now; publish: as publish/1; keep: as keep/1
         --dir <directory>     publish: where the published root is written; it may hold other published exams
         --version             print auspex's version (see CHANGELOG.md for what changed between versions)
@@ -114,6 +121,7 @@ static class Program
         var stamp = false;
         var (bringBack, anyway, uncommitted, practice, startOver) = (false, false, false, false, false);
         var json = false;
+        string? step = null, only = null;
         var jobs = 1;
         List<string>? labels = null, judges = null;
         var rejudge = false;
@@ -154,6 +162,8 @@ static class Program
                 case "--try" when i + 1 < args.Length: (tries ??= []).Add(args[++i]); break;
                 case "--linked": linked = true; break;
                 case "--json": json = true; break;
+                case "--step" when i + 1 < args.Length: step = args[++i]; break;
+                case "--only" when i + 1 < args.Length: only = args[++i]; break;
                 case "--stamp": stamp = true; break;
                 case "--by" when i + 1 < args.Length: by = args[++i]; break;
                 case "--with" when i + 1 < args.Length: (with ??= []).Add(args[++i]); break;
@@ -191,6 +201,8 @@ static class Program
                 ("predict", [var exam, var prediction]) => Verbs.Predict(root, exam, prediction),
                 ("grade", [var exam]) => Verbs.Grade(root, exam, judges, rejudge, configFile),
                 ("tries", [var exam]) => Verbs.Tries(root, exam, json),
+                ("read", [var exam]) => Verbs.Read(root, exam, null, step, only, json),
+                ("read", [var exam, var which]) => Verbs.Read(root, exam, which, step, only, json),
                 ("check", [var exam, var name]) => Verbs.Check(root, exam, name, tries, linked, rejudge, json, configFile),
                 ("friction", _) => Fail(NoFriction),
                 ("report", [var exam]) => Verbs.Report(root, exam),

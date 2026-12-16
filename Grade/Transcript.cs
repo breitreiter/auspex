@@ -157,7 +157,7 @@ sealed class Transcript
     }
 
     /// <summary>An ATIF message or result content: a string, or content parts whose text parts are joined.</summary>
-    static string AtifText(JsonNode? node) => node switch
+    internal static string AtifText(JsonNode? node) => node switch
     {
         JsonValue v when v.TryGetValue<string>(out var s) => s,
         JsonArray parts => string.Join("\n", parts.OfType<JsonObject>().Select(p => Str(p, "text") ?? "").Where(x => x.Length > 0)),

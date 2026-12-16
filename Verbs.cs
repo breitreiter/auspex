@@ -486,6 +486,43 @@ static class Verbs
         return 0;
     }
 
+    /// <summary>
+    /// A try's stages as pages a reader can take in (Report/Reading.cs): `<try>` or `<try>/<stage>`, a try by its id or by
+    /// the end of it when that names one. With no try, one part of every try, which --only names.
+    /// </summary>
+    public static int Read(string root, string examId, string? tryRef, string? step, string? only, bool json)
+    {
+        var exam = LoadExam(root, examId);
+        if (only is not null && !Reading.Parts.Contains(only)) throw new AuspexException($"--only {only}: one of {string.Join(", ", Reading.Parts)}");
+        if (step is not null && (only is not null || tryRef is null)) throw new AuspexException("--step prints one step of one stage whole: name the try, and leave --only out");
+        var keys = Narrowed(exam);
+        var bank = Bank.All(root, exam).Where(a => keys is null || keys.Contains(a.Configuration)).ToList();
+        List<BankAttempt> asked;
+        if (tryRef is null)
+        {
+            if (only is null && !json) throw new AuspexException($"name a try (`auspex tries {exam.Id}` lists them), or one part of every try: --only {string.Join("|", Reading.Parts)}");
+            asked = bank.Where(a => !a.Orphaned).ToList();
+        }
+        else
+        {
+            var (id, stage) = tryRef.Split('/', 2) is [var t, var s] ? (t, s) : (tryRef, null);
+            var ids = bank.Select(a => a.Try).Distinct().ToList();
+            var named = ids.Contains(id) ? [id] : ids.Where(i => i.EndsWith(id, StringComparison.Ordinal)).ToList();
+            if (named.Count != 1) throw new AuspexException(named.Count == 0 ? $"exam '{exam.Id}' has no try {id}{(keys is null ? "" : " among those selected")}; `auspex tries {exam.Id}` lists them" : $"{id} is the end of {named.Count} tries' ids: {string.Join(", ", named)}");
+            asked = bank.Where(a => a.Try == named[0]).ToList();
+            if (stage is not null && !asked.Any(a => a.Stage == stage)) throw new AuspexException($"try {named[0]} has no stage {stage}: its stages are {string.Join(", ", asked.Select(a => a.Stage))}");
+            if (stage is not null) asked = asked.Where(a => a.Stage == stage).ToList();
+            if (step is not null && asked.Count > 1) throw new AuspexException($"--step {step}: try {named[0]} has {asked.Count} stages, so say which: {string.Join(", ", asked.Select(a => $"{named[0]}/{a.Stage}"))}");
+        }
+        if (asked.Count == 0) throw new AuspexException($"exam '{exam.Id}' has no tries{(keys is null ? "" : " among those selected")}; `auspex run {exam.Id}` makes them");
+        var readings = asked.OrderBy(a => exam.Assistants.FindIndex(v => v.Id == a.Configuration)).ThenBy(a => a.TryNumber).ThenBy(a => a.Try, StringComparer.Ordinal).ThenBy(a => a.Entry.Stages!.IndexOf(a.Stage))
+            .Select(a => Reading.Of(root, exam, a)).ToList();
+        if (json) { Console.WriteLine(Scenarios.Json(new ReadAnswer(ReadAnswer.SchemaName, exam.Id, readings), AnswerJson)); return 0; }
+        var lines = TryList.Of(root, exam, asked.Select(a => a.Configuration).Distinct().ToList()).Tries.ToDictionary(t => t.Id);
+        foreach (var r in readings) Console.WriteLine(Reading.Markdown(exam, r, lines.GetValueOrDefault(r.Try), step, only));
+        return 0;
+    }
+
     public static int Check(string root, string examId, string check, List<string>? tries, bool linked, bool rejudge, bool json, string? configFile)
     {
         var exam = LoadExam(root, examId);

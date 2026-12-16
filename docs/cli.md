@@ -31,6 +31,9 @@ auspex grade <exam> --rejudge   # call the judges again instead of reusing the v
 auspex grade <exam> --judge glm=k2   # compare k2 against glm on the checks glm grades; checks.json is untouched
 auspex grade <exam> --configuration <name>   # only those tries (also --label); the rest keep their grades, so a paid judge pass can be staged
 auspex tries <exam>          # every try in the bank, one line each, with what became of it ("Reading the Tries", below); --json answers as tries/1
+auspex read <exam> <try>     # a try's stages as pages to read: steps, what it wrote, checks not passed, the answer ("Reading the Tries"); <try>/<stage> for one stage
+auspex read <exam> <try>/<stage> --step 7   # one step whole, nothing cut
+auspex read <exam> --only answer   # one part of every try: steps, wrote, checks or answer; --json answers as read/1, nothing cut
 auspex check <exam> <check>  # ask one check, as exam.json has it now, of the tries already made; nothing is graded ("Trying a Check", below); --json answers as check/1
 auspex check <exam> <check> --linked   # only the tries its why links to; --try <id> (repeatable) names them yourself
 auspex report <exam>         # reports/<exam>/explore/{results.jsonl,stats.json,summary.md}, stamped with what they were built from
@@ -434,6 +437,53 @@ not pass and every observation with its answer and reason, as
 `compare` gives them on a Try), `path` (the Try's directory) and
 `address` (its page in the viewer; a lost or Stale Try has none). It
 exits 0, or 1 when the Exam does not load or has no Try.
+
+### One Try
+
+`auspex read <exam> <try>` prints each Stage of a Try as a page, and
+`<try>/<stage>` prints one. A Try is named by its id or by the end of
+it (`9dg3`), when that names one. Any Try in the Bank can be read:
+counted, Practice, Stale, or lost, as far as it left a record.
+
+A page has, in order:
+
+1. the Try's line from `auspex tries`, then the Stage's own counts and
+   the directory its files are in;
+2. **Steps**: each step by its id, with what was said, each call and
+   its result;
+3. **Wrote**: the files of the Stage's diff with the lines each
+   gained and lost, a small new file whole;
+4. **Checks not passed**: each with its role, its reason and the steps
+   or files its evidence points at; observations answered no come last;
+5. **Answer**: the agent's last message, whole.
+
+Long text is cut so that a page can be read in one go, and **every cut
+says how much it leaves out**:
+
+| what | shown as |
+|---|---|
+| a message | its first 600 characters, then `…[+1,204 characters: --step 3]` |
+| a result | its first 8 and last 4 lines, with `…[61 lines cut: --step 7]…` between |
+| a result the agent marked an error | its first 28 and last 12 lines |
+| a file or skill read of more than 12 lines | its first 2 lines |
+| a heredoc in a shell command | `<<heredoc EOF: 147 lines, 7,708 bytes>>`, the commands around it kept |
+| a file written by a tool | its path, lines and bytes |
+| a directory of many written files | one line with the count |
+
+`--step N` prints one step whole: `auspex read <exam> <try>/<stage>
+--step 7`. `--only steps|wrote|checks|answer` prints one part, and with
+no Try named it prints that part of every Try, so `auspex read <exam>
+--only answer` is every answer, one after another.
+
+Two things an agent does to its own record are undone as it is read,
+and the files in the Bank stay as they were made: Claude Code's result,
+which repeats its output under `[stdout]`, is said once; Qwen Code's
+`tool_call` wrapper is the tool inside it.
+
+`--json` answers as `read/1`: the same Stages with every step, call and
+result whole, for a script. Before saying that a Try never did or said
+something, search the whole record, not a page. It exits 0, or 1 when
+the Exam, the Try, the Stage or the step is not there.
 
 ## Practice before measuring
 

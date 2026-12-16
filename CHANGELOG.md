@@ -89,6 +89,12 @@ formats or the vocabulary; a patch bump does not.
   kind, tokens and cost, and the Checks it did not pass. `--json`
   answers as `tries/1`. The first of the verbs for reading Tries
   (`project/plans/reading-tries.md`).
+- **`auspex read <exam> <try>[/<stage>]`** prints a Try's Stages as
+  pages to read: each step, what was written, the Checks that did not
+  pass and the answer whole. Long text is cut and every cut says how
+  much it leaves out; `--step N` prints a step whole, `--only <part>`
+  one part, of every Try when none is named. `--json` answers as
+  `read/1`, nothing cut. A lost Try is read as far as it left a record.
 - **Fixed: a `tool_args` Check's evidence is the calls that matched**
   (#27): the tool or kind, `args`, `pattern` and the call's own
   `result`, with `min` or `max` too. It was every call to the tool or
