@@ -43,6 +43,9 @@ static partial class Fold
     public static string Chars(string text, int most, string whole) =>
         text.Length <= most ? text : $"{text[..most]}…[+{text.Length - most:N0} characters: {whole}]";
 
+    /// <summary>"1 try", "3 tries".</summary>
+    public static string Tries(int n) => $"{n:N0} {(n == 1 ? "try" : "tries")}";
+
     static string Line(string line, int width) => line.Length <= width ? line : $"{line[..width]}…[+{line.Length - width:N0} characters]";
 
     public static string Count(int n, string one) => $"{n:N0} {one}{(n == 1 ? "" : "s")}";

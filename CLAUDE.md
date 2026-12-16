@@ -157,6 +157,7 @@ what each file holds in full, and each Exam and Fixture, is
 | `Report/Answers.cs` | `compare` and `coverage` (`answer/6`) |
 | `Report/TryList.cs` | `tries` (`tries/1`): every Try of the Bank in a line |
 | `Report/Reading.cs` | `read` (`read/1`): a Try's Stage as a page, and whole as JSON |
+| `Report/Grep.cs` | `grep` (`grep/1`): one regular expression held to every Try's record, whole |
 | `Report/Fold.cs` | how a long text is cut, each cut saying what it leaves out |
 | `exams/` | Auspex's own Exams, `runners/` among them |
 | `fixtures/` | the repositories Stages run in |

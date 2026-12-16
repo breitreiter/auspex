@@ -26,6 +26,10 @@ static class Program
                                  Long text is cut, and every cut says how much it leaves out; --step N prints one step
                                  whole. A try is named by its id or the end of it. With no try and --only <part>, that
                                  part of every try. --json: as read/1, the record whole and nothing cut
+          grep <exam> <regex>    hold a regular expression to every line of the record of the tries, whole: current,
+                                 practice and lost tries, or those --try names. One line a hit, with its try, stage and
+                                 step; then in how many tries of each configuration, and the tries with none. Nothing
+                                 is graded and exam.json is not edited. --in and --kind narrow it; --json: as grep/1
           check <exam> <check>   ask one check, as exam.json has it now, of the tries already made, and grade nothing: for
                                  trying a new or edited check before `grade`. A script that needs the workspace is not
                                  run for a try through Harbor; one that says "reads": "record" is. --json: as check/1
@@ -74,7 +78,7 @@ static class Program
         --as-of <time>        compare, coverage: the answer as it stood then (a date, or a UTC time as an answer gives it)
         --judge <a=b>         grade: compare judge b against judge a on the checks that name a; writes b's verdicts beside, never into checks.json (repeatable)
         --rejudge             grade, check: call the judges again instead of reusing the verdict files
-        --try <id>            check: only this try, by its id (repeatable)
+        --try <id>            check: only this try, by its id (repeatable); grep: the same, by its id or the end of it
         --linked              check: only the tries the check's why links to
         --reason <text>       retire: why, kept with the mark; keep: why it is the same thing, kept with the entry
         --part <part>         keep: the part that moved, as the stop names it (hook.try.setup, fixture.source, lays, ...)
@@ -91,9 +95,13 @@ static class Program
         --by <text>           analysis --stamp: the harness and model that wrote this edition ("Claude Code, claude-fable-5-2")
         --with <name>         analysis --stamp: a person who changed what it says (repeatable); kept from the last stamp
                               when not given, and --with "" takes the names off
+        --in <places>         grep: where to look, with commas between: command (a call's arguments), result, said (what
+                              the agent said, its answer included), answer, wrote (the lines its diff added).
+                              Default: command, result, said, wrote
+        --kind <kind>         grep: only calls of this kind (shell, read, edit, mcp, ...); alone, their commands and results
         --step <n>            read: only this step of the stage, by its id, whole
         --only <part>         read: only this part of the page: steps, wrote, checks or answer
-        --json                tries: as tries/1; read: as read/1; analysis: as analysis-check/1; list: as list/2, each exam's scenarios, configurations and labels; retire: as retire/1, what was done
+        --json                tries: as tries/1; read: as read/1; grep: as grep/1; analysis: as analysis-check/1; list: as list/2, each exam's scenarios, configurations and labels; retire: as retire/1, what was done
                               and what is retired now; publish: as publish/1; keep: as keep/1
         --dir <directory>     publish: where the published root is written; it may hold other published exams
         --version             print auspex's version (see CHANGELOG.md for what changed between versions)
@@ -121,7 +129,8 @@ static class Program
         var stamp = false;
         var (bringBack, anyway, uncommitted, practice, startOver) = (false, false, false, false, false);
         var json = false;
-        string? step = null, only = null;
+        string? step = null, only = null, kind = null;
+        List<string>? places = null;
         var jobs = 1;
         List<string>? labels = null, judges = null;
         var rejudge = false;
@@ -163,6 +172,8 @@ static class Program
                 case "--linked": linked = true; break;
                 case "--json": json = true; break;
                 case "--step" when i + 1 < args.Length: step = args[++i]; break;
+                case "--in" when i + 1 < args.Length: (places ??= []).AddRange(args[++i].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)); break;
+                case "--kind" when i + 1 < args.Length: kind = args[++i]; break;
                 case "--only" when i + 1 < args.Length: only = args[++i]; break;
                 case "--stamp": stamp = true; break;
                 case "--by" when i + 1 < args.Length: by = args[++i]; break;
@@ -203,6 +214,7 @@ static class Program
                 ("tries", [var exam]) => Verbs.Tries(root, exam, json),
                 ("read", [var exam]) => Verbs.Read(root, exam, null, step, only, json),
                 ("read", [var exam, var which]) => Verbs.Read(root, exam, which, step, only, json),
+                ("grep", [var exam, var pattern]) => Verbs.Grep(root, exam, pattern, places, kind, tries, json),
                 ("check", [var exam, var name]) => Verbs.Check(root, exam, name, tries, linked, rejudge, json, configFile),
                 ("friction", _) => Fail(NoFriction),
                 ("report", [var exam]) => Verbs.Report(root, exam),

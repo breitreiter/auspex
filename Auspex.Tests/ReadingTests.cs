@@ -91,6 +91,49 @@ public class ReadingTests
         Assert.Contains($"- {file.Path} (new, +{file.Added} lines)\n      {file.Lines[0]}", Reading.Markdown(exam, wrote, line).ReplaceLineEndings("\n"));
     }
 
+    // Cut 4: one question of every try, over the whole record, with the tries that had no hit.
+    [Fact]
+    public void ASearch_GivesEachHitsStep_AndSaysWhichTriesHadNone()
+    {
+        using var repo = Smoke();
+        var exam = repo.LoadExam("smoke");
+        Runner.Run(repo.Root, exam, Exam.LoadConfig(repo.Root, []), null, null, "test", TextWriter.Null, Verbs.ForRun(exam, TestRepo.A), null, practice: true);
+        var bank = Bank.All(repo.Root, exam);
+        var attempts = Grep.Default(exam, bank);
+        Assert.Equal(2, attempts.Select(a => a.Try).Distinct().Count());
+
+        var bash = Reading.Of(repo.Root, exam, bank.First(a => a.Stage == "uses-bash"));
+        var step = bash.Steps.First(s => s.Calls.Count > 0);
+        var command = step.Calls[0].Arguments!["command"]!.GetValue<string>();
+        var answer = Grep.Of(repo.Root, exam, attempts, System.Text.RegularExpressions.Regex.Escape(command), [Grep.Command], "shell");
+        Assert.Equal(GrepAnswer.SchemaName, answer.Schema);
+        Assert.All(answer.Hits, h => Assert.Equal((Grep.Command, "bash", "shell"), (h.In, h.Tool, h.Kind)));
+        Assert.Contains(answer.Hits, h => (h.Try, h.Stage, h.Step, h.Line) == (bash.Try, "uses-bash", step.Id, command));
+        Assert.Equal([TryList.Counted, TryList.Practice], answer.Searched.Select(t => t.State));
+        Assert.All(answer.Searched, t => Assert.True(t.Hits > 0));
+        var lines = Grep.Lines(answer).ToList();
+        Assert.Contains($"{bash.Try}  {TestRepo.A}  uses-bash step {step.Id}  command bash: {command}", lines);
+        Assert.Contains(lines, l => l.Contains("in 2 of 2 tries searched (command of shell calls)"));
+        Assert.Contains($"  {TestRepo.A}: 2 of 2 (counted 1 of 1, practice 1 of 1)", lines);
+
+        // Where nothing matches, every try is named as having none; the answer is among what was said, and a written file's line has its path.
+        var none = Grep.Lines(Grep.Of(repo.Root, exam, attempts, "no such text anywhere", null, null)).ToList();
+        Assert.StartsWith("0 lines matched /no such text anywhere/ in 0 of 2 tries searched (command, result, said, wrote)", none[0]);
+        Assert.Contains("none in", none[1]);
+        var said = Grep.Of(repo.Root, exam, attempts, System.Text.RegularExpressions.Regex.Escape(bash.Answer!.Split('\n')[0]), [Grep.Answer], null);
+        Assert.Contains(said.Hits, h => (h.Try, h.Step, h.In) == (bash.Try, bash.AnswerStep, Grep.Answer));
+        var wrote = Reading.Of(repo.Root, exam, bank.First(a => a.Stage == "writes-a-file")).Wrote!.Single();
+        Assert.Contains(Grep.Of(repo.Root, exam, attempts, System.Text.RegularExpressions.Regex.Escape(wrote.Lines[0]), [Grep.Wrote], null).Hits, h => h.File == wrote.Path && h.Step is null);
+
+        // A try with no trajectory is not searched, and is said so: no hit there says nothing.
+        File.Delete(Path.Combine(bank.First(a => a.Stage == "plain").Dir(repo.Root), Layout.TrajectoryFile));
+        Assert.Contains(Grep.Lines(Grep.Of(repo.Root, exam, attempts, "x", null, null)), l => l.StartsWith("  not searched, so nothing is known of it: "));
+
+        Assert.Contains("is not a regular expression", Assert.Throws<AuspexException>(() => Grep.Of(repo.Root, exam, attempts, "(", null, null)).Message);
+        Assert.Contains("--in nope", Assert.Throws<AuspexException>(() => Grep.Of(repo.Root, exam, attempts, "x", ["nope"], null)).Message);
+        Assert.Contains("--kind nope", Assert.Throws<AuspexException>(() => Grep.Of(repo.Root, exam, attempts, "x", null, "nope")).Message);
+    }
+
     [Fact]
     public void AStageWithNoTrajectory_SaysSo_AndTheVerbRefusesWhatItCannotName()
     {

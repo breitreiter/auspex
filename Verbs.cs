@@ -523,6 +523,22 @@ static class Verbs
         return 0;
     }
 
+    /// <summary>One regular expression held to every line of the record of the tries: current, practice and lost, or the ones --try names.</summary>
+    public static int Grep(string root, string examId, string pattern, List<string>? places, string? kind, List<string>? tries, bool json)
+    {
+        var exam = LoadExam(root, examId);
+        var keys = Narrowed(exam);
+        var bank = Bank.All(root, exam).Where(a => keys is null || keys.Contains(a.Configuration)).ToList();
+        var asked = tries is null ? Auspex.Grep.Default(exam, bank) : bank.Where(a => tries.Any(t => a.Try == t || a.Try.EndsWith(t, StringComparison.Ordinal))).ToList();
+        if (tries?.FirstOrDefault(t => !asked.Any(a => a.Try == t || a.Try.EndsWith(t, StringComparison.Ordinal))) is { } missing)
+            throw new AuspexException($"exam '{exam.Id}' has no try {missing}{(keys is null ? "" : " among those selected")}; `auspex tries {exam.Id}` lists them");
+        if (asked.Count == 0) throw new AuspexException($"exam '{exam.Id}' has no tries{(keys is null ? "" : " among those selected")} to search; `auspex run {exam.Id}` makes them");
+        var answer = Auspex.Grep.Of(root, exam, asked, pattern, places, kind);
+        if (json) Console.WriteLine(Scenarios.Json(answer, AnswerJson));
+        else foreach (var line in Auspex.Grep.Lines(answer)) Console.WriteLine(line);
+        return 0;
+    }
+
     public static int Check(string root, string examId, string check, List<string>? tries, bool linked, bool rejudge, bool json, string? configFile)
     {
         var exam = LoadExam(root, examId);

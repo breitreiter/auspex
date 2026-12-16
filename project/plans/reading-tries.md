@@ -92,3 +92,7 @@ list.
   `--part` is `keep`'s. A lost Try that left a trajectory reads like any other, which is cut 6's half for the
   command line. Not built: handing a record script the normalised form. On the eight counted Tries of the report,
   909 KB of trajectories read as 106 KB of pages.
+- **Cut 4** (2026-12-15): `auspex grep`, `grep/1` (`Report/Grep.cs`). Without `--try` it searches current,
+  Practice and lost Tries; a Stale Try when named. `said` includes the answer, so the default places hold no line
+  twice. Beside it, Codex's code mode (`exec`) is unwrapped in `Ingest.Called`, which had lost the report's
+  Codex Practice Tries.

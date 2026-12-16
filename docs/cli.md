@@ -34,6 +34,8 @@ auspex tries <exam>          # every try in the bank, one line each, with what b
 auspex read <exam> <try>     # a try's stages as pages to read: steps, what it wrote, checks not passed, the answer ("Reading the Tries"); <try>/<stage> for one stage
 auspex read <exam> <try>/<stage> --step 7   # one step whole, nothing cut
 auspex read <exam> --only answer   # one part of every try: steps, wrote, checks or answer; --json answers as read/1, nothing cut
+auspex grep <exam> '<regex>' # one question of every try, over the whole record: each hit with its step, and the tries with none ("Reading the Tries"); --json answers as grep/1
+auspex grep <exam> '<regex>' --kind shell --in command   # only the commands of shell calls; --in command,result,said,answer,wrote; --try <id> (repeatable)
 auspex check <exam> <check>  # ask one check, as exam.json has it now, of the tries already made; nothing is graded ("Trying a Check", below); --json answers as check/1
 auspex check <exam> <check> --linked   # only the tries its why links to; --try <id> (repeatable) names them yourself
 auspex report <exam>         # reports/<exam>/explore/{results.jsonl,stats.json,summary.md}, stamped with what they were built from
@@ -484,6 +486,50 @@ which repeats its output under `[stdout]`, is said once; Qwen Code's
 result whole, for a script. Before saying that a Try never did or said
 something, search the whole record, not a page. It exits 0, or 1 when
 the Exam, the Try, the Stage or the step is not there.
+
+### One question of every Try
+
+`auspex grep <exam> '<regex>'` holds a regular expression to every
+line of the record of the Tries and prints each line that matches,
+with the Try, the Stage and the step it is in. It reads the record
+whole, never a page of it, so it is how to say that no Try did
+something. Nothing is graded and `exam.json` is not edited.
+
+```
+$ auspex grep cli-for-agents 'isTTY' --in wrote
+20261206-2334-3bie  local  clear-for-scripts  wrote src/cli.ts: if (!process.stdin.isTTY || !process.stderr.isTTY || !process.stdout.isTTY) {
+20261206-2334-31oj  local  clear-for-scripts  wrote src/cli.ts: return process.stdin.isTTY && process.stdout.isTTY && process.stderr.isTTY;
+20261206-2334-31oj  local  clear-for-scripts  wrote src/confirm.ts: if (!process.stdin.isTTY || !process.stdout.isTTY || !process.stderr.isTTY) {
+3 lines matched /isTTY/ in 2 of 3 tries searched (wrote)
+  local: 2 of 3; none in 20261206-2334-98bg
+```
+
+After the hits it says in how many Tries of each Configuration there
+was one, and names the Tries with none: those are half of the answer.
+A Configuration whose Tries are in more than one state says each
+(`counted 4 of 4, practice 1 of 1`), since a Practice Try and a
+counted one are different evidence. A Try with no trajectory is listed
+as not searched: nothing is known of it.
+
+| flag | narrows to |
+|---|---|
+| `--in <places>` | where to look, with commas between: `command` (every string among a call's arguments), `result`, `said` (what the agent said, its answer included), `answer` (its last message alone), `wrote` (the lines its diff added). Without it: `command`, `result`, `said` and `wrote` |
+| `--kind <kind>` | calls of one kind (`shell`, `read`, `edit`, `mcp`, ...), whichever agent made them; alone, it looks in their commands and results |
+| `--try <id>` | the Tries named, by id or the end of one (repeatable) |
+| `--configuration`, `--label`, `--scenario` | as elsewhere |
+
+Without `--try` it searches the current Tries, the Practice Tries and
+the lost ones. A Stale Try is searched when it is named. The
+expression is held to one line at a time, is case-sensitive (`(?i)`
+at its start changes that), and a long line is printed as the part
+around the match. `--json` answers as `grep/1`: `searched`, every Try
+with its state and its count of hits, and `hits`. It exits 0 whether
+or not anything matched, and 1 when the Exam does not load, a named
+Try is not there or the expression is not one.
+
+A question worth asking of every Try from now on belongs in
+`exam.json` as a Check (`tool_args` with a `pattern`), tried first
+with `auspex check`.
 
 ## Practice before measuring
 

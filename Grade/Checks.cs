@@ -643,7 +643,7 @@ static class Checks
     private static string ToolSaid(JsonNode v) => v["kind"]?.GetValue<string>() is { } kind ? $"a {kind} tool" : v["name"]!.GetValue<string>();
 
     /// <summary>Every string among a call's arguments, at any depth: an agent names its arguments its own way, so a pattern is held to each.</summary>
-    private static IEnumerable<string> Strings(JsonNode? node) => node switch
+    internal static IEnumerable<string> Strings(JsonNode? node) => node switch
     {
         JsonValue value when value.TryGetValue<string>(out var text) => [text],
         JsonObject o => o.SelectMany(kv => Strings(kv.Value)),
