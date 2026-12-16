@@ -332,6 +332,14 @@ with the gateway unresolvable from the box (so: everything but the model).
 - **Codex tries a WebSocket first.** It opens `ws://<base>/responses`, and
   falls back to HTTPS after five failures. A gateway that does not proxy
   WebSockets costs a few seconds of retries per run, not the run.
+  That held for a 404. A gateway that answers the upgrade with 400 lost the
+  Try (Codex 0.163.0, 2026-12-16, a user's report): the turn ended after
+  58 ms with an empty error, and Auspex said "the agent took no turn
+  (agent_error)". The cure is in the machine's `exams/codex.toml`: a
+  provider of its own with `supports_websockets = false`,
+  `wire_api = "responses"` and `env_key = "OPENAI_API_KEY"`, named by a
+  top-level `model_provider`. A top-level key written after `[features]`
+  lands inside that table, so it goes above it.
 - **Qwen Code's API error is a Harbor exception** (`UnknownApiError`), so
   an unreachable endpoint fails the cell as infrastructure. Codex's goes on
   retrying until the agent timeout, which Harbor reports as a timeout with
