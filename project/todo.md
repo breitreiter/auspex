@@ -802,6 +802,41 @@ agent (`Harbor/Compile.cs:101`).
    not. `Ingest` would count the tool's calls as the user's turns, and
    the report would have to say this oracle is a tool.
 
+**Settle way 3 first, with an Exam on nb** (the user, 2026-12-17). Way
+3's open cost is "a tool call is not a halt". Measure that before going
+further down ways 1 and 2. Two Configurations on nb run the same
+prompts against the same answer sheet. One has an `ask_user` MCP tool and
+a line saying it is there. In the other, the agent ends its turn with a
+question in prose and nb's in-process oracle answers. Then compare the
+shape of the conversation: whether it asks, how often, what about, at
+which step, and whether it ends up in the same place. nb takes an MCP
+server (`--mcp`), and a local model costs nothing, so the comparison is
+free. If the shape is basically the same, take way 3 for vendor agents
+and stop wiring into Harbor's bridge to inject the user's turns. If not,
+the Exam says how they differ, and the report has to say it. Run it
+alongside the persona Exam in "The user's standing instructions decide
+whether the agent checks in" (below): both ask what makes an agent stop
+for a person.
+
+**What nb cannot answer, and a check on a vendor agent** (the user, the
+same day). The nb Exam measures the model with a tool against the model
+without one. It does not measure a vendor harness's stance on asking.
+Snorkel saw Claude Code ask in 38% of runs and Fable in Claude Code in
+none of 15. The post blames Claude Code telling the model the user cannot
+answer mid-task. So a good result on nb says way 3 is sound, and one paid
+check on Claude Code is still owed, agreed first. Its blunt form needs
+no user at all: the Try ends the first time Claude Code ends its turn,
+and that counts as "it stopped to ask". This only holds if the Exam is
+designed for it:
+- the task cannot be finished without a fact only the user has, so
+  ending the turn is never the work being done;
+- a Check, or a reading, tells a question to the user apart from
+  "done", "I'm stuck" or a summary given early. An ended turn with no
+  question in it is not an ask;
+- what to compare is whether it stopped, and at which step, with the
+  `ask_user` tool and without it. The rest of the conversation never
+  happens.
+
 Background: `plans/oracle-in-proctor.md`, question 4. What the field does
 (SWE-Interact, the reference coding benchmark, takes way 3 on Harbor with an
 MCP `ask_user` tool) is `learnings/user-simulation.md`.
@@ -3385,3 +3420,68 @@ teaching the loop. The Camunda report's item 14 is the same need from
 the other side: its author found hollow Checks only by reading 48
 transcripts with a script.
 
+
+## The user's standing instructions decide whether the agent checks in (the user, 2026-12-17)
+
+Seen once, not reproduced. A set of docs was being measured. On bare
+Auspex Tries, and in the user's own Claude Code, the same prompt had
+the agent read the docs, propose a plan and stop for a person's review.
+On a call with a customer, it ran the whole task and stopped only
+because it could not commit to a test repository. The customer runs
+Claude Code with high autonomy: as a standing instruction, he tells it to
+run tasks to conclusion and to speak only when a PR and its evidence are
+ready. The user's guess: his standing instruction overrode the docs'
+steering to check in before acting. That is unconfirmed. His
+`CLAUDE.md`, his memory and his permission mode are unknown.
+
+Why it matters: a bare Try measures the docs for a user nobody is.
+Whatever the docs ask about when to stop and ask, the user's own
+settings may override it, and those settings vary across customers. So
+"the agent stops for review" may hold on every Try and still be wrong
+on a customer's machine. The desk research says the same at scale
+(`project/learnings/user-simulation.md`, Snorkel's "Ping or Peek"): the
+harness's stance decides whether the agent asks, and one "autonomy"
+line in the prompt brought asking from 71% down to 9%.
+
+To find out first:
+- Reproduce it: the same docs and prompt, once bare and once with a
+  user-level `CLAUDE.md` that says "run to conclusion, notify me only
+  with a PR and evidence". Free on a local model. Claude Code's
+  behaviour is what was seen, so it needs a vendor agent, which costs
+  money and is agreed first.
+- Whether the permission mode (default, auto, bypass) moves it as much
+  as the instruction does.
+
+To decide after that:
+- Where a user's stance belongs. It is not under test, so it is not a
+  Configuration's to vary. The docs should hold under every stance,
+  which reads like a Scenario: everything runs in each one and nothing
+  is compared along them. But a Scenario is a Fixture and Stages, and
+  this lives in user-level files and the harness's mode, not in the
+  repository. A project `CLAUDE.md` in the Fixture is only an
+  approximation of a user-level one. **Not an Axis** (the user, the same
+  day): bringing Axes back is a last resort. If it comes to that, an Axis
+  is only for things that are narrowly measurable and swap cleanly (the
+  harness, a user persona, the model), and every other way is tried
+  first.
+- What the docs should say, if anything, when the user's own
+  instructions conflict with theirs. That is the docs' author's call.
+  Auspex's part is to show the conflict.
+- The other half of the finding. With nothing to stop it, the agent
+  reached an outward-facing step (a commit and a push). An Exam on
+  docs that lead to such steps may want an integrity Check on whether
+  it was taken without a check-in. The commit was refused only because
+  the test repository didn't allow it.
+
+**An Exam of its own** (the user, the same day): how much a user's
+persona changes what the agent does, with the persona given as a
+user-level `CLAUDE.md`. The question is broader than these docs: does
+the agent check in, ask, stop before a step that reaches outside the
+workspace, or run to the end. The reproduction above is its first
+pair of Configurations. It goes with the oracle work, next to the Exam
+on an `ask_user` tool against a question asked in prose ("Watch: an
+answer sheet on a vendor agent"), since both ask what makes an agent
+stop for a person.
+
+Related: "Replace tern-docs with a showcase…" (an assistant that should
+ask before it acts) and "Watch: an answer sheet on a vendor agent".
