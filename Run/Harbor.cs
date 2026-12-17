@@ -27,11 +27,16 @@ static class HarborRun
     /// </summary>
     const string Cooldown = "7 days";
 
+    // uv takes a pre-release of a dependency on its own (0.13.6 chose supabase 3.0.0a3 for Harbor 0.26.0's
+    // `supabase>=2.28.2`, whose postgrest 3 alpha has no APIError, and every trial failed to start on 2026-12-17):
+    // nothing Harbor runs on is an alpha.
+    static readonly string[] Releases = ["--prerelease", "disallow"];
+
     /// <summary>uv's arguments for `harbor run` on the job file in the working directory.</summary>
     public static string[] UvArgs(string version) => [.. Pinned(version), "run", "--config", Layout.HarborJobFile];
 
     /// <summary>uv's arguments up to Harbor itself, at its pin and under the cooldown; Harbor's own follow.</summary>
-    public static string[] Pinned(string version) => ["tool", "run", "--exclude-newer", Cooldown, $"harbor@{version}"];
+    public static string[] Pinned(string version) => ["tool", "run", "--exclude-newer", Cooldown, .. Releases, $"harbor@{version}"];
 
     /// <summary>
     /// nb's layer: the self-contained publish auspex.json harbor.nb names, as a local image holding only /opt/nb,

@@ -113,6 +113,11 @@ formats or the vocabulary; a patch bump does not.
   to read one Try and a set in, and the rules that keep a finding
   true to the record. `auspex-exam` and `auspex-analysis` point at it;
   copy it into your agent beside them.
+- **Fixed: every Try through Harbor failed to start** with `ImportError:
+  cannot import name 'APIError' from 'postgrest.exceptions'`. uv took a
+  pre-release of a dependency on its own (supabase 3.0.0a3, for Harbor
+  0.26.0's `supabase>=2.28.2`). Auspex now runs Harbor with
+  `--prerelease disallow` beside the 7-day cooldown.
 - **`auspex <verb> --help` is that verb's help**: its entry of the usage
   and the flags that name it, cut from `auspex --help`, which still lists
   everything.

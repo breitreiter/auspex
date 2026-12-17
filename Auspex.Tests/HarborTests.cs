@@ -445,7 +445,7 @@ public class HarborTests
         Assert.Equal(1, ReadJson(Path.Combine(attempt, "core.json"))["tool_calls"]!.GetValue<int>());
         Assert.Equal("{\"builds\": 1, \"tests-pass\": 0}", File.ReadAllText(Path.Combine(attempt, "reward.json")).Trim());
 
-        Assert.Equal("tool run --exclude-newer 7 days harbor@0.24.0 run --config job.json",File.ReadAllText(Path.Combine(scratch.Root, "uv.argv")).Trim());
+        Assert.Equal("tool run --exclude-newer 7 days --prerelease disallow harbor@0.24.0 run --config job.json",File.ReadAllText(Path.Combine(scratch.Root, "uv.argv")).Trim());
         Assert.Equal($"telemetry=off key=sk-test-{keyVar}", File.ReadAllText(Path.Combine(scratch.Root, "uv.env")).Trim());
         var job = ReadJson(Path.Combine(repo.TryDir("harbor-unit", K, 1), "harbor", "job.json"));
         Assert.Equal(TaskDir(entryDir), job["tasks"]![0]!["path"]!.GetValue<string>());
@@ -580,7 +580,7 @@ public class HarborTests
         Assert.True(result.Done, result.Why);
         // Harbor is asked at the exam's pin, on the machine's engine, over the try's own job, and handed today's task under the name the trial recorded.
         var argv = File.ReadAllText(Path.Combine(scratch.Root, "regrade.argv")).Trim();
-        Assert.StartsWith($"tool run --exclude-newer 7 days harbor@0.24.0 jobs regrade {Path.Combine(repo.TryDir("harbor-unit", K, 1), "harbor", "jobs", "job")} -p ", argv);
+        Assert.StartsWith($"tool run --exclude-newer 7 days --prerelease disallow harbor@0.24.0 jobs regrade {Path.Combine(repo.TryDir("harbor-unit", K, 1), "harbor", "jobs", "job")} -p ", argv);
         Assert.Contains(" --env podman ", argv);
         Assert.Equal("name = \"proctor/harbor-unit\"", File.ReadAllText(Path.Combine(scratch.Root, "regrade.name")).Trim());
 
@@ -1048,7 +1048,7 @@ public class HarborTests
     public void Job_NamesTheEngine_AndHarborAtItsPin()
     {
         Assert.Equal("""{"type":"podman"}""", HarborCompile.Job(ClaudeCode, "/t", "/j", new AgentRoute(PublicUrl, "sk"), engine: "podman")["environment"]!.ToJsonString());
-        Assert.Equal("tool run --exclude-newer 7 days harbor@0.24.0 run --config job.json", string.Join(" ", HarborRun.UvArgs("0.24.0")));
+        Assert.Equal("tool run --exclude-newer 7 days --prerelease disallow harbor@0.24.0 run --config job.json", string.Join(" ", HarborRun.UvArgs("0.24.0")));
     }
 
     // Codex and Qwen Code: Harbor's agents on an OpenAI-dialect route, Qwen Code's install replaced by auspex's pin check.
