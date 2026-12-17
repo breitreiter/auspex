@@ -43,13 +43,15 @@ static class TryStagePage
         (string, string?)[] crumbs = a.ById ? [("exams", "/"), (a.Exam, $"/{a.Exam}"), (name, $"/{a.Exam}/configuration/{P.Scenarios.FileName(a.Configuration)}"), (a.N, $"/{a.Exam}/try/{a.N}"), (a.Stage, null)]
             : a.Staged ? [("exams", "/"), (a.Exam, $"/{a.Exam}"), ($"{a.Configuration} · try {a.N}", $"/{a.Exam}/{a.Configuration}/{a.N}"), (a.Stage, null)]
             : [("exams", "/"), (a.Exam, $"/{a.Exam}"), ($"{a.Configuration} · {a.Stage} · try {a.N}", null)];
+        // A try no number counts says so where a reader arriving by a link sees it: a tag, and what it means on hover.
+        var standing = exam is not null && a.ById ? Measured.Standing(root, exam, a.N, a.Stage) : null;
         var page = Open($"{a.Stage} · {a.N}", crumbs, style: "one", share: exam is null ? null : ExamJson(a.Exam));
         var core = a.Core;
         var exit = ExitOf(a);
         var answers = steps.Count(s => Bank.Str(s["extra"]?["source"]) == "oracle");
         var about = exam?.Stages.FirstOrDefault(t => t.Id == a.Stage) is { } def ? P.Exam.Describe(def) : null;
         page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">{(stages.Count == 1 ? "the only stage · " : stages.Count > 0 ? $"stage {place} of {stages.Count} · " : "")}try {(a.ById ? "" : E(a.N) + " ")}of {E(name)}</span>")
-            .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(a.Stage)}</h1>{Light(Result(a.Stage), a.Status)}</div>")
+            .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(a.Stage)}</h1>{Light(Result(a.Stage), a.Status)}{Uncounted(standing)}</div>")
             .Append(about is null ? "" : $"<p class=\"desc\">{E(about)}</p>").Append("<dl class=\"facts\">")
             // Where it ran, and how many stages a try has there: a try is one scenario's stages, never the exam's.
             .Append(a.ById && P.Scenarios.Split(a.Configuration).Scenario is { } ran ? Fact("Scenario", $"{E(ran)} <span class=\"dim\">· {(stages.Count == 1 ? "one stage" : $"{stages.Count} stages")}</span>") : "")
@@ -102,6 +104,13 @@ static class TryStagePage
             .Append("</div></section></div>");
         return Close(page);
     }
+
+    static string Uncounted(Measured.Uncounted? standing) => standing switch
+    {
+        { Practice: true } => Tagged("tag tag-none", "practice", "A practice try: made to be read before the counted run, and in no number."),
+        { Stale: { } moved } => Tagged("tag tag-none", "stale", $"Made before the exam changed, so it is in no number: {moved}."),
+        _ => "",
+    };
 
     static string Light(string? result, string status) => result switch
     {

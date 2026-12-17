@@ -58,6 +58,16 @@ static class Measured
     public static (HashSet<string>? Ids, string? Problem) Practice(string root, P.Exam exam) =>
         Asked(() => P.Bank.Practice(root, exam).Select(a => a.Try).ToHashSet());
 
+    /// <summary>
+    /// What a try is that no number counts, for its Stage page to say: practice (`auspex run --practice`), and Stale with
+    /// what moved since it was made (`Bank.Stale`, as `auspex list` says it). Both are null for a counted try.
+    /// </summary>
+    public static Uncounted? Standing(string root, P.Exam exam, string tryId, string stage) =>
+        Asked(() => P.Bank.All(root, exam).FirstOrDefault(a => a.Try == tryId && a.Stage == stage) is { } a
+            ? new Uncounted(a.Practice, a.Practice || a.Orphaned ? null : P.Bank.Stale(exam, a)) : null).Answer;
+
+    public sealed record Uncounted(bool Practice, string? Stale);
+
     /// <summary>The exam's lost tries with why each was lost (`auspex tries` says the same): in no number, and readable as far as each left a record.</summary>
     public static (List<P.LostLine>? Lost, string? Problem) Lost(string root, P.Exam exam) => Asked(() => P.TryList.LostOf(root, exam));
 

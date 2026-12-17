@@ -383,7 +383,12 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         Assert.Contains($"/{Exam}/try/{bank.Practice}", practice);
         Assert.DoesNotContain(bank.Tries["shipped@billing"], practice);
         // Its stage opens like any try's, though no configuration counts it.
-        var stage = Text(await Get($"/{Exam}/try/{bank.Practice}"));
+        var html = await Get($"/{Exam}/try/{bank.Practice}");
+        var stage = Text(html);
         Assert.Contains("correctness", stage);
+        // It says it is practice where a reader arriving by a link sees it: a tag with what it means on hover. A counted try's does not.
+        Assert.Contains(">practice</wa-badge><wa-tooltip", html);
+        Assert.Contains("in no number", stage);
+        Assert.DoesNotContain(">practice</wa-badge>", await Get($"/{Exam}/try/{bank.Tries["shipped@billing"]}"));
     }
 }
