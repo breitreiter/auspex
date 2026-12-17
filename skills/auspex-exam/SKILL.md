@@ -392,7 +392,13 @@ no axes and no values, and nothing is live.
    a page with every cut marked, and `auspex grep <id> '<regex>'` asks
    one thing of all of them. The `auspex-reading` skill is how to read
    them without saying more than the record holds.
-5. Then the agreed run: `auspex run <id>`, then `auspex grade <id>` and
+5. **A Prediction for every Configuration in the counted run, before it**,
+   a first run included: ask the user what they expect each one to do
+   against the baseline, and never write the expectation for them. The
+   file and `auspex predict` are step 3 and 4 of "Trying a change"
+   (Part 3); without one the run's result is reported as found, not
+   predicted.
+6. Then the agreed run: `auspex run <id>`, then `auspex grade <id>` and
    `auspex report <id>` (they read every current try of the exam,
    whenever it was made). Walk the user through
    `reports/<id>/explore/summary.md`: each configuration against the
