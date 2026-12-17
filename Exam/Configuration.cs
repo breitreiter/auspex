@@ -151,7 +151,9 @@ sealed class ConfigurationSet
     public string Who(string name)
     {
         var a = AssistantOf(Wholes[name], name);
-        return a.IsVendor ? $"{a.Agent} {a.AgentVersion} on {a.Model}" : $"nb on {a.Provider}{(a.Model is null ? "" : $" {a.Model}")}{(a.IsAgent ? " through Harbor" : "")}";
+        // A model named as its provider is ("Mock", "mock") is said once.
+        var model = a.Model is null || string.Equals(a.Model, a.Provider, StringComparison.OrdinalIgnoreCase) ? "" : $" {a.Model}";
+        return a.IsVendor ? $"{a.Agent} {a.AgentVersion} on {a.Model}" : $"nb on {a.Provider}{model}{(a.IsAgent ? " through Harbor" : "")}";
     }
 
     /// <summary>

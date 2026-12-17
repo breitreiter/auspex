@@ -80,7 +80,7 @@ public class ConfigurationTests
         Assert.Null(set.Wholes["shipped"].Note);
 
         // What each says, in words derived from the definition.
-        Assert.Equal("nb on Mock mock; sets EXAMPLES, TONE; lays files over the checkout", set.Says("shipped"));
+        Assert.Equal("nb on Mock; sets EXAMPLES, TONE; lays files over the checkout", set.Says("shipped"));
         Assert.Equal("from shipped; sets EXAMPLES; takes back TONE; lays files over the checkout", set.Says("rewritten"));
         Assert.Equal("from rewritten, with nb on MockB mock", set.Says("rewritten-b"));
         // And what two say differently, each side by what it has.

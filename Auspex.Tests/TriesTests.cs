@@ -296,5 +296,9 @@ public class TriesTests
         Assert.Equal("configurations/7", stats["schema"]!.GetValue<string>());
         Assert.Equal(2, stats["configurations"]![0]!["tries"]!["rows"]![0]!["stages"]!.AsArray().Count);
         Assert.Equal(4, File.ReadAllLines(Path.Combine(dir, "results.jsonl")).Length);
+        // A heading has a blank line before it, whichever section came last; a model named as its provider is said once.
+        var summary = File.ReadAllText(Path.Combine(dir, "summary.md"));
+        Assert.Contains("\n\n## How this was counted", summary);
+        Assert.DoesNotContain("Mock mock", summary);
     }
 }

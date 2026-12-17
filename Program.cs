@@ -120,6 +120,43 @@ static class Program
 
     const string NoTo = "publish --to <viewer> is not built yet: `auspex publish <exam> --dir <directory>` writes the published root as files";
 
+    /// <summary>
+    /// `auspex &lt;verb&gt; --help`: the verb's own entry of the usage and the flags that name it, cut from <see cref="Usage"/>
+    /// so the two never disagree. Null for a word that is not a verb there.
+    /// </summary>
+    /// <summary>A line of a flag's entry without the flag itself: its first line starts with the flag, then two spaces or more.</summary>
+    static string Described(string line, bool first) =>
+        (first && line.TrimStart().IndexOf("  ", StringComparison.Ordinal) is var gap and >= 0 ? line.TrimStart()[gap..] : line).TrimStart();
+
+    /// <summary>The verbs a flag's description opens with: `run:`, `setup --check:`, `list, run, grade:`.</summary>
+    const string VerbsSaid = @"^((?:[a-z]+(?: --[\w-]+)?)(?:, [a-z]+(?: --[\w-]+)?)*):";
+
+    internal static string? HelpFor(string verb)
+    {
+        var lines = Usage.Split('\n');
+        // An entry is its first line and the lines indented under it.
+        static List<string> Entry(string[] lines, int at) =>
+            [lines[at], .. lines.Skip(at + 1).TakeWhile(l => l.Length > 2 && l.StartsWith("                      ", StringComparison.Ordinal))];
+        var start = Array.FindIndex(lines, l => System.Text.RegularExpressions.Regex.IsMatch(l, $@"^  {System.Text.RegularExpressions.Regex.Escape(verb)}(\s|$)"));
+        if (start < 0) return null;
+        var flags = lines.Select((l, i) => (l, i)).Where(x => x.l.StartsWith("--", StringComparison.Ordinal) || x.l.TrimStart().StartsWith("--", StringComparison.Ordinal) && x.l.Length - x.l.TrimStart().Length < 4)
+            .Select(x => Entry(lines, x.i)).ToList();
+        // A flag that names no verb before a colon is for the verbs its own words name (--configuration: "run makes every").
+        var general = flags.Where(e => !e.Any(l => l.Split("; ").Any(d => System.Text.RegularExpressions.Regex.IsMatch(Described(d, l == e[0]), VerbsSaid)))
+            && System.Text.RegularExpressions.Regex.IsMatch(string.Join(" ", e)[e[0].TrimStart().IndexOf(' ')..], $@"\b{System.Text.RegularExpressions.Regex.Escape(verb)}\b")).ToList();
+        flags = flags.Where(e => Says(e, verb)).ToList();
+        var help = new System.Text.StringBuilder($"usage: auspex {verb} [args] [--root <dir>]\n\n").AppendJoin('\n', Entry(lines, start)).Append('\n');
+        if (flags.Count > 0) help.Append("\nflags:\n").AppendJoin('\n', flags.SelectMany(e => e)).Append('\n');
+        if (general.Count > 0) help.Append("\nalso:\n").AppendJoin('\n', general.SelectMany(e => e)).Append('\n');
+        return help.Append("\nauspex --help lists every verb and flag.").ToString();
+
+        // A flag's entry is about a verb where one of its descriptions opens with the verb: after the flag, after "; ", or on a line of its own.
+        static bool Says(List<string> entry, string verb) =>
+            entry.Select((l, i) => Described(l, i == 0))
+                .SelectMany(l => l.Split("; ")).Any(d => System.Text.RegularExpressions.Regex.Match(d.TrimStart(), VerbsSaid) is { Success: true } m
+                    && m.Groups[1].Value.Split(", ").Any(v => v.Split(' ')[0] == verb));
+    }
+
     static int Main(string[] args)
     {
         var root = Directory.GetCurrentDirectory();
@@ -182,7 +219,7 @@ static class Program
                 case "--reader": return Fail(NoFriction);
                 case "--check": check = true; break;
                 case "--probe": probe = true; break;
-                case "-h" or "--help": Console.WriteLine(Usage); return 0;
+                case "-h" or "--help": Console.WriteLine(positional.Count > 0 && HelpFor(positional[0]) is { } own ? own : Usage); return 0;
                 case "--version": Console.WriteLine($"auspex {Runner.AuspexVersion}"); return 0;
                 case var flag when flag.StartsWith("--"): Console.Error.WriteLine($"unknown flag {flag}"); Console.Error.WriteLine(Usage); return 1;
                 default: positional.Add(args[i]); break;

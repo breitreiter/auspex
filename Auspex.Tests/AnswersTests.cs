@@ -94,7 +94,7 @@ public class AnswersTests
         // A configuration is addressed by its name with the scenario beside it, never by the unit's key.
         Assert.Equal($"/axes-answers/configuration/{cell.Configuration.Name}?scenario={cell.Scenario}", cell.Configuration.Address);
         Assert.Equal(("rewritten", "from shipped; lays files over the checkout"), (cell.Configuration.Name, cell.Configuration.Says));
-        Assert.Equal("nb on Mock mock; lays files over the checkout", cell.Against.Says);
+        Assert.Equal("nb on Mock; lays files over the checkout", cell.Against.Says);
         // Every scripted try makes one tool call: compared as the other measures are, and no different.
         Assert.Equal(("no_difference", 16), (cell.ToolCalls!.Direction, cell.ToolCalls.Pairings));
         Assert.All(cell.Configuration.Tries, t => Assert.Equal(1, t.ToolCalls));

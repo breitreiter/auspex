@@ -593,6 +593,8 @@ static class Configurations
             foreach (var j in judges) md.AppendLine($"- {j.Judge}: {j.Kind}{(j.Model is null ? "" : $" {j.Model}")} at `{j.Endpoint}`; graded {string.Join(", ", j.Checks)}");
             md.AppendLine();
         }
+        // The sections above open with a blank line rather than close with one, so the last may end on its list.
+        if (!md.ToString().EndsWith("\n\n", StringComparison.Ordinal)) md.AppendLine();
         md.AppendLine("## How this was counted").AppendLine().AppendLine(stats.Methods);
         return md.ToString();
 

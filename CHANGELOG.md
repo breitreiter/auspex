@@ -113,6 +113,14 @@ formats or the vocabulary; a patch bump does not.
   to read one Try and a set in, and the rules that keep a finding
   true to the record. `auspex-exam` and `auspex-analysis` point at it;
   copy it into your agent beside them.
+- **`auspex <verb> --help` is that verb's help**: its entry of the usage
+  and the flags that name it, cut from `auspex --help`, which still lists
+  everything.
+- **A practice or Stale Try's Stage page says so**, as a tag beside its
+  title; hover it for what it means (a Stale one, what moved).
+- **"nb on Mock mock" is "nb on Mock"**: a model named as its provider
+  is said once. `summary.md` keeps a blank line before "How this was
+  counted" whichever section comes last.
 - **A record script is handed the steps as `read --json` gives them**
   (#28): `AUSPEX_STEPS` names a file under the schema `steps/1`, each
   call unwrapped (Qwen Code's `tool_call`, Codex's `exec` script) with
