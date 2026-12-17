@@ -20,9 +20,10 @@ the second.
 - [x] the review of `auspex check`, record scripts and the compressed
   setup by a second reader, and its fixes (2026-12-12)
 - [x] issue 24 fixed and closed (2026-12-12)
-- [ ] the user types one key into `auspex setup` at a real terminal
-  (`auspex setup <NAME>`, Enter alone to skip): the hidden prompt has
-  only been driven through a pty
+- [x] the user types one key into `auspex setup` at a real terminal
+  (`auspex setup <NAME>`, Enter alone to skip): done by the user, and it
+  worked (2026-12-17). Its text has changed since; not every wording is
+  walked again
 - [x] friction retired into Checks, step 1
   (`plans/friction-to-checks.md`; this session's since 2026-12-12, the
   other having been cleared): the user chose the summed measure as well
@@ -47,8 +48,9 @@ the second.
   `auspex-view` for a source build; the functions do not outlast an
   agent's shell; "one job of N stages" in `run` and `list`. Left: `setup
   --help` prints the general usage; `summary.md` reads "nb on Mock mock"
-  and lacks a blank line before "How this was counted"; the installer
-  route and a real key were not exercised
+  and lacks a blank line before "How this was counted" (both fixed
+  2026-12-17: a verb's `--help` is its own, the model said once, the
+  blank line kept); the installer route and a real key were not exercised
 - [x] "A bare gateway hostname does not resolve for a musl agent"
   (2026-12-12): `run` warns when an agent's host is a name with no dot
   (`HarborRun.DotlessWarning`). Seen under Docker; not measured again on
@@ -450,16 +452,11 @@ belongs on the Configuration page's Checks counts. Unsettled: where the
 list sits (a fold-out under the row, a popover, or a page of its own),
 and whether a side that held it every time links anywhere.
 
-## A practice Try's Stage page does not say it is practice (the user, 2026-12-15)
+## A practice Try's Stage page does not say it is practice (the user, 2026-12-15; built 2026-12-17)
 
-A practice Try's Stages open on the same page as a counted Try's
-(`TryStagePage.cs`), and nothing on that page says it is practice. A
-reader who comes from the Exam page's practice list knows, but one who
-comes from a link, or who goes back to the page later, reads it as a
-counted Try. Say so in the header, as a fact the way a retired
-Configuration's page says it is retired (`Measured.Practice` has the
-ids). The same holds for a Stale Try, which is on no page now but
-still opens by its address.
+Built: a "practice" or "stale" tag beside the Stage's title, with what it
+means in its tooltip (a Stale one gives what moved), per the style guide's
+case 2 (`Measured.Standing`, `TryStagePage.Uncounted`).
 
 ## Reading cold, with constructive friction (the user, 2026-12-16)
 
@@ -537,6 +534,10 @@ stood between the Exam and the home page. The rule is the user's
 Tries), and `skills/auspex-exam/SKILL.md` says it, but only in Part 3,
 "Trying a change", step 3: an Exam's first run, comparing Configurations
 written from scratch, never reaches that part.
+
+**The skill's half is built** (2026-12-17): step 5 of "Prove it before
+anyone pays" asks for one before the counted run and has the agent ask
+the user. `run`'s reminder below is not built.
 
 For the skill: put the Prediction in the path of a first run too (Part 2,
 before the first `auspex run` that is not `--practice`), say it in one
