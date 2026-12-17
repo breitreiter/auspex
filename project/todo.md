@@ -38,7 +38,13 @@ the second.
   the two Exams' `surface` ported as observations
 - [x] step 4 of the friction plan (2026-12-13): friction removed
   (0.9.0), the viewer's Stage page, script and styles with it
-- [ ] the viewer redeployed (v11) without friction, on the user's go
+- [ ] the viewer redeployed (v11) without friction, on the user's go.
+  Trialled without `--push` on 2026-12-17, both Exams public under
+  `--sign-in`: it builds and both pages answer. Two things had to be
+  fixed first: an `agent-onboarding` Try whose agent printed its env, and
+  so the local gateway's address (moved to
+  `/srv/aiwork/proctor-private/bank-archive/`, replaced on imp), and
+  Harbor taking a supabase alpha (`--prerelease disallow`)
 - [x] `tern-docs`' Analysis rewritten (2026-12-14, under 0.10.0)
 - [x] steps 1 to 4 of `docs/agent.md` walked cold by an agent
   (2026-12-12, a clean clone built from source; the agent's half of
