@@ -705,6 +705,14 @@ drop the sibling-checkout build.
 All six are filed in nb's own tracker as of 2026-09-17, untracked there until
 reviewed. Each is additive; none changes behaviour for a program that does
 not name the new thing or for anyone building from source.
+## Re-ingest a kept Try: `auspex ingest <try>` (issue 28; deferred by the user, 2026-12-17)
+
+A Try lost at ingest (`adapter_unmapped`) keeps its trajectory, diff and
+evidence on disk, but nothing reads it again once the mapping is fixed:
+the `gpt-5.6-terra` Try of issue 28 would ingest cleanly now. Deferred:
+not worth the debt of a new verb now. Take it up when a lost Try is
+worth more than a new one.
+
 
 - `Feature_Injected_Reminders_Carry_A_Source_Tag.md`: loop and todo reminders
   carry `source` on their user event, so `loop_nudged` counts events.
@@ -765,6 +773,14 @@ answers the agent from the sheet, unstructured and multi-turn) runs on nb
 only: `Exam/Exam.cs:830` refuses it for a Configuration whose agent is
 Claude Code, Codex or Qwen Code. So Tries that want a multi-turn user on a
 vendor harness are being put through nb in shapes they would not
+**Halted until a spike** (the user, 2026-12-17). No work on the oracle,
+none of the ways below and not the nb Exam that settles way 3, until a
+spike of its own has explored the field: how others simulate a user,
+disclose what it knows and connect it to a vendor agent
+(`learnings/user-simulation.md` is the start). The spike decides which
+of the ways below, if any, is taken. A Harbor release is still read for
+target ATIF, as a note for the spike; nothing is built on it.
+
 otherwise take (the user, 2026-12-16). Not a "revisit if it costs us"
 entry any more: look again at every Harbor release, and at the latest
 on 2026-12-31 if none comes.
