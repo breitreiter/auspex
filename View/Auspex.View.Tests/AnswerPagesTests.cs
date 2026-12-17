@@ -388,7 +388,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         Assert.Contains("correctness", stage);
         // It says it is practice where a reader arriving by a link sees it: a tag with what it means on hover. A counted try's does not.
         Assert.Contains(">practice</wa-badge><wa-tooltip", html);
-        Assert.Contains("in no number", stage);
+        Assert.Contains("not counted in the exam's results", stage);
         Assert.DoesNotContain(">practice</wa-badge>", await Get($"/{Exam}/try/{bank.Tries["shipped@billing"]}"));
     }
 }

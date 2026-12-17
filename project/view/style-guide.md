@@ -117,3 +117,10 @@ The rest are not yet read:
 |---|---|---|
 | Index | Exams | a definition made of other terms, then a line narrating the order of the list |
 | Comparison | Scenarios | the example to avoid |
+
+## Words
+
+- **Not "in no number"** (the user, 2026-12-17). Say what is left out of
+  what: "not counted in the exam's results", "ignored when the counts are
+  worked out". The phrase is all over the code's comments and the CLI's
+  sentences; bring each over when its text is next edited.

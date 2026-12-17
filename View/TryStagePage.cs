@@ -107,8 +107,8 @@ static class TryStagePage
 
     static string Uncounted(Measured.Uncounted? standing) => standing switch
     {
-        { Practice: true } => Tagged("tag tag-none", "practice", "A practice try: made to be read before the counted run, and in no number."),
-        { Stale: { } moved } => Tagged("tag tag-none", "stale", $"Made before the exam changed, so it is in no number: {moved}."),
+        { Practice: true } => Tagged("tag tag-none", "practice", "A practice try: made to be read before the counted run, and not counted in the exam's results."),
+        { Stale: { } moved } => Tagged("tag tag-none", "stale", $"Made before the exam changed, so it is not counted in the exam's results: {moved}."),
         _ => "",
     };
 
