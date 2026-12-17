@@ -181,9 +181,9 @@ public class AtifTranscriptTests
         }),
     };
 
-    // Codex 0.163 in code mode: every call is `exec`, and the tool is in the script. A practice try was lost to it as adapter_unmapped.
+    // Codex 0.163 in code mode: every call is `exec`, and the tools are in the script. A practice try was lost to it as adapter_unmapped (#28).
     [Fact]
-    public void CodexsExecScript_OfOneCall_IsTheToolItCalls_AndAnyOtherScriptIsItself()
+    public void CodexsExecScript_IsEachToolItCalls_AndAScriptOfNoneIsItself()
     {
         static JsonObject Exec(string id, string script) => new() { ["tool_call_id"] = id, ["function_name"] = "exec", ["arguments"] = new JsonObject { ["input"] = script } };
         var trajectory = new JsonObject
@@ -195,18 +195,26 @@ public class AtifTranscriptTests
                 ["tool_calls"] = new JsonArray(
                     Exec("a", "const r = await tools.exec_command({\"cmd\":\"sleep 5 && ls\",\"workdir\":\"/app\",\"yield_time_ms\":10000});\ntext(r.output);\n"),
                     Exec("b", "const patch = \"*** Begin Patch\\n*** Add File: a.txt\\n+say \\\"hi\\\"\\n*** End Patch\\n\";\nconst r = await tools.apply_patch(patch);\ntext(r);\n"),
-                    Exec("c", "const a = await tools.exec_command({\"cmd\":\"ls\"});\nconst b = await tools.exec_command({\"cmd\":\"pwd\"});\ntext(a.output + b.output);\n"),
+                    Exec("c", "const a = await tools.exec_command({\"cmd\":\"grep -n \\\"x\\\" a.txt\"});\nconst patch = \"*** Begin Patch\\n*** End Patch\\n\";\nawait tools.apply_patch(patch);\nconst b = await tools.exec_command({\"cmd\":\"pwd\"});\ntext(a.output + b.output);\n"),
                     Exec("d", "text(String(1 + 1));\n")),
+                ["observation"] = new JsonObject { ["results"] = new JsonArray(new JsonObject { ["source_call_id"] = "c", ["content"] = "1:x\n/app" }) },
             }),
         };
         var (core, unmapped) = Ingest.Count(trajectory, "codex", "ok");
         Assert.Null(unmapped);
-        Assert.Equal(new Dictionary<string, int> { ["shell"] = 1, ["edit"] = 1, ["meta"] = 2 }, core!.Kinds);
+        Assert.Equal(6, core!.ToolCalls);
+        Assert.Equal(new Dictionary<string, int> { ["shell"] = 3, ["edit"] = 2, ["meta"] = 1 }, core.Kinds);
 
         var calls = Transcript.FromAtif(trajectory, null).ToolCalls;
-        Assert.Equal(["exec_command", "apply_patch", "exec", "exec"], calls.Select(c => c.Name));
+        Assert.Equal(["exec_command", "apply_patch", "exec_command", "apply_patch", "exec_command", "exec"], calls.Select(c => c.Name));
         Assert.Equal("sleep 5 && ls", calls[0].Arguments!["cmd"]!.GetValue<string>());
         Assert.Equal("*** Begin Patch\n*** Add File: a.txt\n+say \"hi\"\n*** End Patch\n", calls[1].Arguments!["input"]!.GetValue<string>());
+        // The inner arguments are read back as typed, so a pattern written for the shell matches them.
+        Assert.Equal("grep -n \"x\" a.txt", calls[2].Arguments!["cmd"]!.GetValue<string>());
+        Assert.Equal("*** Begin Patch\n*** End Patch\n", calls[3].Arguments!["input"]!.GetValue<string>());
+        Assert.Equal("pwd", calls[4].Arguments!["cmd"]!.GetValue<string>());
+        // One script, one id: its result is each of its tools'.
+        Assert.Equal(["c", "c", "c"], calls.Skip(2).Take(3).Select(c => c.Id));
         // The trajectory keeps what the agent wrote.
         Assert.Equal("exec", trajectory["steps"]![0]!["tool_calls"]![0]!["function_name"]!.GetValue<string>());
     }

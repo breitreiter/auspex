@@ -15,7 +15,8 @@ record OracleOutcome(string? Ending, int Answers, long? JudgeInputTokens, long? 
 
 /// <summary>
 /// core.json: auspex's own count of an attempt, by its own definitions, from the ATIF steps, never the agent's own count.
-/// A turn is one agent step (one model response); a tool call is one entry of a step's tool_calls, subagents' included;
+/// A turn is one agent step (one model response); a tool call is one entry of a step's tool_calls, subagents' included,
+/// or each tool a code-mode script in one calls (Calls);
 /// kinds tally the calls by auspex's normalised tool kind; the duration is the agent's phase alone.
 /// </summary>
 record CountedCore(string ExitReason, int Turns, int ToolCalls, int Denied, Dictionary<string, int> Kinds, long? InputTokens, long? CachedTokens, long? OutputTokens, double? CostUsd, long? DurationMs = null);
@@ -57,7 +58,7 @@ static class Ingest
             ["request_user_input"] = "ask",
             ["web_search_call"] = "web", ["web_search"] = "web",
             ["multi_agent_v1"] = "agent",
-            // Code mode's one tool, when its script is not one call to a tool (Called): what it did is then in the script alone.
+            // Code mode's one tool, when its script calls no tool (Calls): what it did is then in the script alone.
             ["exec"] = "meta",
         },
         [Assistant.QwenCode] = new()
@@ -324,23 +325,31 @@ static class Ingest
     /// <summary>The kind of a call to a tool the agent does not have, which the agent refused with an error result.</summary>
     public const string NoSuchTool = "none";
 
-    /// <summary>The one tool a code-mode script calls and its arguments; null when it calls none, several, or one in a way not read here.</summary>
-    static (string Name, JsonObject? Arguments)? Scripted(string js)
+    /// <summary>
+    /// The tools a code-mode script calls, in the order it writes them, each with the arguments it gives: an object written
+    /// out, or a string held in a variable (as apply_patch's patch is); null arguments when they cannot be read off the
+    /// script. Null when it calls none.
+    /// </summary>
+    static List<(string Name, JsonObject? Arguments)>? Scripted(string js)
     {
-        if (System.Text.RegularExpressions.Regex.Matches(js, @"\btools\.(\w+)\s*\(") is not [var call]) return null;
-        var given = js[(call.Index + call.Length)..].TrimStart();
-        if (given.StartsWith('{'))
+        var calls = System.Text.RegularExpressions.Regex.Matches(js, @"\btools\.(\w+)\s*\(");
+        return calls.Count == 0 ? null : [.. calls.Select(call => (call.Groups[1].Value, Given(js, js[(call.Index + call.Length)..].TrimStart())))];
+
+        static JsonObject? Given(string js, string given)
         {
-            // One JSON value, whatever the script goes on to do after it.
-            var reader = new System.Text.Json.Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(given));
-            try { return System.Text.Json.JsonDocument.TryParseValue(ref reader, out var value) ? (call.Groups[1].Value, JsonObject.Create(value.RootElement)) : null; }
+            if (given.StartsWith('{'))
+            {
+                // One JSON value, whatever the script goes on to do after it.
+                var reader = new System.Text.Json.Utf8JsonReader(System.Text.Encoding.UTF8.GetBytes(given));
+                try { return System.Text.Json.JsonDocument.TryParseValue(ref reader, out var value) ? JsonObject.Create(value.RootElement) : null; }
+                catch (System.Text.Json.JsonException) { return null; }
+            }
+            if (System.Text.RegularExpressions.Regex.Match(given, @"^(\w+)\s*\)") is not { Success: true } named) return null;
+            var held = System.Text.RegularExpressions.Regex.Match(js, $@"\b(?:const|let|var)\s+{named.Groups[1].Value}\s*=\s*(""(?:[^""\\]|\\.)*"")\s*;");
+            if (!held.Success) return null;
+            try { return new JsonObject { ["input"] = JsonNode.Parse(held.Groups[1].Value)!.GetValue<string>() }; }
             catch (System.Text.Json.JsonException) { return null; }
         }
-        if (System.Text.RegularExpressions.Regex.Match(given, @"^(\w+)\s*\)") is not { Success: true } named) return null;
-        var held = System.Text.RegularExpressions.Regex.Match(js, $@"\b(?:const|let|var)\s+{named.Groups[1].Value}\s*=\s*(""(?:[^""\\]|\\.)*"")\s*;");
-        if (!held.Success) return null;
-        try { return (call.Groups[1].Value, new JsonObject { ["input"] = JsonNode.Parse(held.Groups[1].Value)!.GetValue<string>() }); }
-        catch (System.Text.Json.JsonException) { return null; }
     }
 
     /// <summary>The ids of a step's calls whose results the agent marked as errors (Claude Code's is_error).</summary>
@@ -371,8 +380,8 @@ static class Ingest
                 turns++;
                 var refused = Refused(step!);
                 foreach (var call in (step!["tool_calls"]?.AsArray() ?? []).OfType<JsonObject>())
+                foreach (var (name, _) in Calls(call))
                 {
-                    var (name, _) = Called(call);
                     calls++;
                     if (call["extra"]?["approved"]?.GetValue<string>() == "deny") denied++;
                     if (KindIn(kinds, name) is { } kind) tally[kind] = tally.GetValueOrDefault(kind) + 1;
@@ -393,26 +402,26 @@ static class Ingest
     }
 
     /// <summary>
-    /// The tool an ATIF call ran and its arguments. Qwen Code calls a tool it loads on demand (web_fetch among them) through
-    /// its `tool_call` wrapper, `{name, arguments}`, so the wrapper is unwrapped to the tool inside; the trajectory keeps it.
-    /// A wrapper without that shape is itself, a meta call. Codex in code mode (0.163) calls one tool, `exec`, whose input is
-    /// a script that calls the others as `tools.&lt;name&gt;(...)`: a script of one such call is that tool, with the arguments
-    /// the script gives it (an object written out, or a string held in a variable, as apply_patch's patch is). A script of
-    /// several calls, or of one whose arguments cannot be read off it, is itself.
+    /// The tools an ATIF call ran and their arguments: one, except for a code-mode script. Qwen Code calls a tool it loads
+    /// on demand (web_fetch among them) through its `tool_call` wrapper, `{name, arguments}`, so the wrapper is unwrapped to
+    /// the tool inside; the trajectory keeps it. A wrapper without that shape is itself, a meta call. Codex in code mode
+    /// (0.163) calls one tool, `exec`, whose input is a script that calls the others as `tools.&lt;name&gt;(...)`: the call is
+    /// each tool the script calls, in its order, with the arguments the script gives it (issue 28). They share the call's
+    /// id, so the script's one result is each one's. A script that calls no tool is itself.
     /// </summary>
-    internal static (string Name, JsonObject? Arguments) Called(JsonObject call)
+    internal static List<(string Name, JsonObject? Arguments)> Calls(JsonObject call)
     {
         var name = call["function_name"]?.GetValue<string>() ?? "";
         var args = call["arguments"] as JsonObject;
         if (name == "tool_call" && args?["name"] is JsonValue inner && inner.TryGetValue<string>(out var innerName) && innerName.Length > 0)
-            return (innerName, args["arguments"] switch
+            return [(innerName, args["arguments"] switch
             {
                 JsonObject o => o,
                 JsonValue s when s.TryGetValue<string>(out var text) && TryObject(text) is { } parsed => parsed,
                 _ => null,
-            });
+            })];
         if (name == "exec" && args?["input"] is JsonValue script && script.TryGetValue<string>(out var js) && Scripted(js) is { } scripted) return scripted;
-        return (name, args);
+        return [(name, args)];
 
         static JsonObject? TryObject(string text) { try { return JsonNode.Parse(text) as JsonObject; } catch (System.Text.Json.JsonException) { return null; } }
     }

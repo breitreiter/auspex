@@ -126,8 +126,8 @@ sealed class Transcript
                     foreach (var call in (step["tool_calls"]?.AsArray() ?? []).OfType<JsonObject>())
                     {
                         var approval = call["extra"] as JsonObject ?? [];
-                        var (name, args) = Ingest.Called(call);
-                        t.ToolCalls.Add(new ToolCall(Str(call, "tool_call_id") ?? "", name, args?.DeepClone() as JsonObject, Str(approval, "approved"), Str(approval, "approval_reason")) { Step = stepId });
+                        foreach (var (name, args) in Ingest.Calls(call))
+                            t.ToolCalls.Add(new ToolCall(Str(call, "tool_call_id") ?? "", name, args?.DeepClone() as JsonObject, Str(approval, "approved"), Str(approval, "approval_reason")) { Step = stepId });
                     }
                     foreach (var result in (step["observation"]?["results"]?.AsArray() ?? []).OfType<JsonObject>())
                     {

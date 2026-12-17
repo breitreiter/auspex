@@ -115,10 +115,12 @@ formats or the vocabulary; a patch bump does not.
   copy it into your agent beside them.
 - **Codex in code mode is read.** Codex 0.163 calls one tool, `exec`,
   whose input is a script that calls the others; a Try made with it
-  was lost as `adapter_unmapped`. A script of one call is now the tool
-  it calls, with its arguments (`exec_command` is kind `shell`,
-  `apply_patch` is `edit`), so a Check by kind or pattern reads it as
-  it reads any agent's. Any other script is `exec`, kind `meta`.
+  was lost as `adapter_unmapped`. A script is now each tool it calls,
+  in its order, with the arguments it gives (`exec_command` is kind
+  `shell`, `apply_patch` is `edit`), and each is counted as a call, so
+  a Check by kind or pattern reads it as it reads any agent's (#28).
+  The script's one result is each tool's. A script that calls no tool
+  is `exec`, kind `meta`.
 - **Fixed: a `tool_args` Check's evidence is the calls that matched**
   (#27): the tool or kind, `args`, `pattern` and the call's own
   `result`, with `min` or `max` too. It was every call to the tool or

@@ -78,13 +78,15 @@ static class Reading
         {
             var id = step["step_id"]?.ToString() ?? "";
             var results = (step["observation"]?["results"] as JsonArray ?? []).OfType<JsonObject>().ToList();
-            var calls = (step["tool_calls"] as JsonArray ?? []).OfType<JsonObject>().Select(call =>
+            var calls = (step["tool_calls"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(call =>
             {
-                var (name, args) = Ingest.Called(call);
                 var callId = call["tool_call_id"]?.ToString() ?? "";
                 var result = results.FirstOrDefault(r => r["source_call_id"]?.ToString() == callId);
                 var text = result is null ? null : Transcript.AtifText(result["content"]);
-                return new ReadCall(name, Ingest.KindOf(name), args?.DeepClone() as JsonObject, text is null ? null : claude ? SaidOnce(text) : text, errors.Contains((id, callId)));
+                // A code-mode script's tools share its one result: it is said once, under the last of them.
+                var inner = Ingest.Calls(call);
+                return inner.Select((c, i) => new ReadCall(c.Name, Ingest.KindOf(c.Name), c.Arguments?.DeepClone() as JsonObject,
+                    i < inner.Count - 1 || text is null ? null : claude ? SaidOnce(text) : text, errors.Contains((id, callId))));
             }).ToList();
             var source = (step["extra"] as JsonObject)?["source"]?.ToString() is { Length: > 0 } other ? other : step["source"]?.ToString() ?? "";
             return new ReadStep(id, source, Transcript.AtifText(step["message"]), step["metrics"]?["prompt_tokens"] is JsonValue v && v.TryGetValue<long>(out var tokens) ? tokens : null, calls);
