@@ -819,11 +819,25 @@ Fixture's), with anything it reads beside it. Nothing under `record/`
 is compiled into a verifier, so adding, changing or deleting a file
 there outdates no verdict. It runs on your machine over the Attempt's
 files, for a Try through Harbor as for a bare one. It is given `AUSPEX_TRAJECTORY`,
-`AUSPEX_DIFF`, `AUSPEX_EXPECT` and `AUSPEX_EVIDENCE_<SERVICE>`, and no
+`AUSPEX_STEPS`, `AUSPEX_DIFF`, `AUSPEX_EXPECT` and `AUSPEX_EVIDENCE_<SERVICE>`, and no
 workspace: `AUSPEX_WORK` is empty, and so is `AUSPEX_TRANSCRIPT` where
 the Try has no log of nb's own. On a chained Exam `AUSPEX_DIFF` is the
 workspace's whole change so far, not that Stage's alone. It is never
 `outdated` and never needs Harbor.
+
+`AUSPEX_STEPS` saves a script from reading each agent's trajectory its
+own way. It names a JSON file, `{"schema": "steps/1", "steps": [...]}`,
+holding the Stage's steps exactly as `auspex read --json` gives them:
+each step's `id`, `source` and what it `said`, and its `calls`, each
+with the tool's `name`, its `kind`, its `arguments` and its own
+`result`, and whether that result is an `error`. Every agent's quirks
+are already undone there: Qwen Code's `tool_call` wrapper, Codex's
+code-mode `exec` script (each tool it calls is a call, with the
+arguments as typed and the script's result said once, under the last),
+and the header Codex puts on a result. A script that walks the
+trajectory itself has to undo each of these on its own. The file is
+taken away once the script exits, and the variable is empty where the
+Attempt has no trajectory.
 
 **The world** is the workspace itself, in the Fixture's image beside
 its services: a build, the acceptance tests, a call to a sandbox API. A

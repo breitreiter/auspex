@@ -197,7 +197,9 @@ public class AtifTranscriptTests
                     Exec("b", "const patch = \"*** Begin Patch\\n*** Add File: a.txt\\n+say \\\"hi\\\"\\n*** End Patch\\n\";\nconst r = await tools.apply_patch(patch);\ntext(r);\n"),
                     Exec("c", "const a = await tools.exec_command({\"cmd\":\"grep -n \\\"x\\\" a.txt\"});\nconst patch = \"*** Begin Patch\\n*** End Patch\\n\";\nawait tools.apply_patch(patch);\nconst b = await tools.exec_command({\"cmd\":\"pwd\"});\ntext(a.output + b.output);\n"),
                     Exec("d", "text(String(1 + 1));\n")),
-                ["observation"] = new JsonObject { ["results"] = new JsonArray(new JsonObject { ["source_call_id"] = "c", ["content"] = "1:x\n/app" }) },
+                ["observation"] = new JsonObject { ["results"] = new JsonArray(
+                    new JsonObject { ["source_call_id"] = "c", ["content"] = "Script completed\nWall time 0.1 seconds\nOutput:\n\n1:x\n/app" },
+                    new JsonObject { ["source_call_id"] = "b", ["content"] = "Script failed\nWall time 0.0 seconds\nOutput:\n\nScript error:\napply_patch verification failed" }) },
             }),
         };
         var (core, unmapped) = Ingest.Count(trajectory, "codex", "ok");
@@ -215,6 +217,13 @@ public class AtifTranscriptTests
         Assert.Equal("pwd", calls[4].Arguments!["cmd"]!.GetValue<string>());
         // One script, one id: its result is each of its tools'.
         Assert.Equal(["c", "c", "c"], calls.Skip(2).Take(3).Select(c => c.Id));
+        // Code mode's header is taken off a result; a failed script is an error, which Codex marks nowhere else.
+        var results = Transcript.FromAtif(trajectory, null).ToolResults;
+        Assert.Equal(("1:x\n/app", false), (results[0].Output, results[0].IsError));
+        Assert.Equal(("Script error:\napply_patch verification failed", true), (results[1].Output, results[1].IsError));
+        // `read` and a record script say the script's one result once, under the last tool it called.
+        var read = Reading.StepsOf(trajectory, Transcript.FromAtif(trajectory, null)).Single().Calls;
+        Assert.Equal([null, "Script error:\napply_patch verification failed", null, null, "1:x\n/app", null], read.Select(c => c.Result));
         // The trajectory keeps what the agent wrote.
         Assert.Equal("exec", trajectory["steps"]![0]!["tool_calls"]![0]!["function_name"]!.GetValue<string>());
     }

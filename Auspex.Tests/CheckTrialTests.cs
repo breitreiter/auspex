@@ -82,6 +82,7 @@ public class CheckTrialTests
             #!/bin/bash
             [ -z "$AUSPEX_WORK" ] || { echo "was told a workspace: $AUSPEX_WORK"; exit 3; }
             [ -s "$AUSPEX_TRAJECTORY" ] || { echo "no trajectory"; exit 3; }
+            grep -q '"schema": *"steps/1"' "$AUSPEX_STEPS" && grep -q '"calls"' "$AUSPEX_STEPS" || { echo "no steps handed over: $AUSPEX_STEPS"; exit 3; }
             grep -q made.txt "$AUSPEX_DIFF" && { echo "made.txt is in the diff"; exit 0; }
             echo "made.txt is not in the diff"; exit 1
             """);

@@ -72,25 +72,7 @@ static class Reading
         var trajectory = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
         var transcript = Transcript.Read(dir);
         var agent = trajectory["agent"] as JsonObject;
-        var claude = agent?["name"]?.ToString() == Assistant.ClaudeCode;
-        var errors = transcript.ToolResults.Where(r => r.IsError).Select(r => (r.Step, r.Id)).ToHashSet();
-        var steps = (trajectory["steps"] as JsonArray ?? []).OfType<JsonObject>().Select(step =>
-        {
-            var id = step["step_id"]?.ToString() ?? "";
-            var results = (step["observation"]?["results"] as JsonArray ?? []).OfType<JsonObject>().ToList();
-            var calls = (step["tool_calls"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(call =>
-            {
-                var callId = call["tool_call_id"]?.ToString() ?? "";
-                var result = results.FirstOrDefault(r => r["source_call_id"]?.ToString() == callId);
-                var text = result is null ? null : Transcript.AtifText(result["content"]);
-                // A code-mode script's tools share its one result: it is said once, under the last of them.
-                var inner = Ingest.Calls(call);
-                return inner.Select((c, i) => new ReadCall(c.Name, Ingest.KindOf(c.Name), c.Arguments?.DeepClone() as JsonObject,
-                    i < inner.Count - 1 || text is null ? null : claude ? SaidOnce(text) : text, errors.Contains((id, callId))));
-            }).ToList();
-            var source = (step["extra"] as JsonObject)?["source"]?.ToString() is { Length: > 0 } other ? other : step["source"]?.ToString() ?? "";
-            return new ReadStep(id, source, Transcript.AtifText(step["message"]), step["metrics"]?["prompt_tokens"] is JsonValue v && v.TryGetValue<long>(out var tokens) ? tokens : null, calls);
-        }).ToList();
+        var steps = StepsOf(trajectory, transcript);
 
         var stage = exam.Stages.FirstOrDefault(s => s.Id == a.Stage);
         var verdicts = stage is not null && a.Status == AttemptStatus.Completed ? Standard.Read(exam, stage, dir) : null;
@@ -103,6 +85,35 @@ static class Reading
                     v.Value.Evidence?.Select(e => e.Step).OfType<string>().ToList() is { Count: > 0 } at ? at : null,
                     v.Value.Evidence?.Select(e => e.File).OfType<string>().ToList() is { Count: > 0 } files ? files : null)).ToList(),
             transcript.Answer, transcript.AnswerStep, path);
+    }
+
+    /// <summary>
+    /// A trajectory's steps, normalised: each call the tool the agent ran (a wrapper or a code-mode script unwrapped,
+    /// Ingest.Calls), with its kind and its own result, the agent's header taken off a result (Ingest.Output) and a
+    /// result Claude Code repeats said once. What `read --json` gives, and what a record script is handed (AUSPEX_STEPS).
+    /// </summary>
+    internal static List<ReadStep> StepsOf(JsonObject trajectory, Transcript transcript)
+    {
+        var agentName = (trajectory["agent"] as JsonObject)?["name"]?.ToString();
+        var claude = agentName == Assistant.ClaudeCode;
+        var errors = transcript.ToolResults.Where(r => r.IsError).Select(r => (r.Step, r.Id)).ToHashSet();
+        return (trajectory["steps"] as JsonArray ?? []).OfType<JsonObject>().Select(step =>
+        {
+            var id = step["step_id"]?.ToString() ?? "";
+            var results = (step["observation"]?["results"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+            var calls = (step["tool_calls"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(call =>
+            {
+                var callId = call["tool_call_id"]?.ToString() ?? "";
+                var result = results.FirstOrDefault(r => r["source_call_id"]?.ToString() == callId);
+                var text = result is null ? null : Ingest.Output(agentName, Transcript.AtifText(result["content"])).Text;
+                // A code-mode script's tools share its one result: it is said once, under the last of them.
+                var inner = Ingest.Calls(call);
+                return inner.Select((c, i) => new ReadCall(c.Name, Ingest.KindOf(c.Name), c.Arguments?.DeepClone() as JsonObject,
+                    i < inner.Count - 1 || text is null ? null : claude ? SaidOnce(text) : text, errors.Contains((id, callId))));
+            }).ToList();
+            var source = (step["extra"] as JsonObject)?["source"]?.ToString() is { Length: > 0 } other ? other : step["source"]?.ToString() ?? "";
+            return new ReadStep(id, source, Transcript.AtifText(step["message"]), step["metrics"]?["prompt_tokens"] is JsonValue v && v.TryGetValue<long>(out var tokens) ? tokens : null, calls);
+        }).ToList();
     }
 
     /// <summary>

@@ -105,7 +105,8 @@ sealed class Transcript
     public static Transcript FromAtif(JsonObject trajectory, CountedCore? core, string? diff = null)
     {
         var t = new Transcript { Diff = diff };
-        var nb = Str(trajectory["agent"] as JsonObject ?? [], "name") == Assistant.Nb;
+        var agentName = Str(trajectory["agent"] as JsonObject ?? [], "name");
+        var nb = agentName == Assistant.Nb;
         foreach (var step in (trajectory["steps"]?.AsArray() ?? []).OfType<JsonObject>())
         {
             var text = AtifText(step["message"]);
@@ -132,8 +133,9 @@ sealed class Transcript
                     foreach (var result in (step["observation"]?["results"]?.AsArray() ?? []).OfType<JsonObject>())
                     {
                         var isError = result["extra"]?["tool_result_metadata"]?["raw_tool_result"]?["is_error"] is JsonValue e && e.TryGetValue<bool>(out var b) ? b : (bool?)null;
+                        var (output, failed) = Ingest.Output(agentName, AtifText(result["content"]));
                         // nb marks no result an error; its output says so, as on the bare path.
-                        t.ToolResults.Add(new ToolResult(Str(result, "source_call_id") ?? "", AtifText(result["content"]), result["extra"]?["result"]?.DeepClone() as JsonObject, isError ?? (nb ? null : false)) { Step = stepId });
+                        t.ToolResults.Add(new ToolResult(Str(result, "source_call_id") ?? "", output, result["extra"]?["result"]?.DeepClone() as JsonObject, failed ? true : isError ?? (nb ? null : false)) { Step = stepId });
                     }
                     break;
             }

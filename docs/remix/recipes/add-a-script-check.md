@@ -78,7 +78,7 @@ Each stage's `checks.json` now holds the verdict:
   added or changed afterwards is graded again there by the next `grade`,
   from what the Try kept, at about half a minute a Stage. A script that
   only reads what the Try kept says `"reads": "record"`, lives under
-  `record/`, and runs on your machine instead, with `AUSPEX_TRAJECTORY` and `AUSPEX_DIFF` and no
+  `record/`, and runs on your machine instead, with `AUSPEX_TRAJECTORY`, `AUSPEX_STEPS` and `AUSPEX_DIFF` and no
   workspace, whenever you `grade` or `auspex check`. This recipe was run
   on the built-in harness with no container, where `grade` runs every
   script on your machine.

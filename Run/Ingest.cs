@@ -426,6 +426,18 @@ static class Ingest
         static JsonObject? TryObject(string text) { try { return JsonNode.Parse(text) as JsonObject; } catch (System.Text.Json.JsonException) { return null; } }
     }
 
+    static readonly System.Text.RegularExpressions.Regex ScriptHeader = new(@"\AScript (completed|failed)\nWall time [0-9.]+ seconds\nOutput:\n\n?");
+
+    /// <summary>
+    /// A result as an agent's tool gave it, its own header taken off: Codex in code mode opens each `exec` result with
+    /// `Script completed` or `Script failed`, the wall time and `Output:` (issue 28), so a `result` pattern anchored at the
+    /// start would miss and a reader would read three lines of noise. A failed script is an error, which Codex marks
+    /// nowhere else; what failed is in the output (`Script error: …`).
+    /// </summary>
+    internal static (string Text, bool Failed) Output(string? agent, string text) =>
+        agent == Assistant.Codex && ScriptHeader.Match(text) is { Success: true } header
+            ? (text[header.Length..], header.Groups[1].Value == "failed") : (text, false);
+
     static long? Long(JsonNode? node) => node?.GetValue<long>();
 
     /// <summary>A Harbor phase's wall time: the agent's run alone, without the image build, the setup or the verifier.</summary>

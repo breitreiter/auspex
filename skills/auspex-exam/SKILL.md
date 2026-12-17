@@ -290,6 +290,8 @@ no axes and no values, and nothing is live.
   reads beside it; nothing there is compiled into a verifier.
   It then runs on the host over the Attempt's files, through Harbor too:
   `AUSPEX_TRAJECTORY` (the ATIF trajectory, whatever agent made it),
+  `AUSPEX_STEPS` (its steps as `auspex read --json` gives them, every
+  agent's wrappers undone: read this one, not the trajectory),
   `AUSPEX_DIFF`, `AUSPEX_EVIDENCE_<SERVICE>`, and no workspace. It can be
   written and changed after the Tries are made at no cost. A script with
   no `reads` needs the workspace, and through Harbor a change to it is

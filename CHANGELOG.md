@@ -113,6 +113,16 @@ formats or the vocabulary; a patch bump does not.
   to read one Try and a set in, and the rules that keep a finding
   true to the record. `auspex-exam` and `auspex-analysis` point at it;
   copy it into your agent beside them.
+- **A record script is handed the steps as `read --json` gives them**
+  (#28): `AUSPEX_STEPS` names a file under the schema `steps/1`, each
+  call unwrapped (Qwen Code's `tool_call`, Codex's `exec` script) with
+  its kind, its arguments as typed and its own result. A script need
+  not walk each agent's trajectory its own way any more.
+- **Codex's code-mode header is taken off a result** (#28): `Script
+  completed`, the wall time and `Output:` no longer open every result,
+  so a `result` pattern anchored at the start matches. A `Script
+  failed` result is now an error, which Codex marks nowhere else, so a
+  Check on errors can count it.
 - **Codex in code mode is read.** Codex 0.163 calls one tool, `exec`,
   whose input is a script that calls the others; a Try made with it
   was lost as `adapter_unmapped`. A script is now each tool it calls,

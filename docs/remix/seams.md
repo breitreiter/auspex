@@ -133,6 +133,7 @@ What it is handed, as environment variables:
 | `AUSPEX_ATTEMPT_DIR` | the attempt's directory |
 | `AUSPEX_WORK`, `AUSPEX_WORK_MOUNT` | the repository as the stage left it, and the path the model was told |
 | `AUSPEX_TRANSCRIPT`, `AUSPEX_TRAJECTORY`, `AUSPEX_DIFF` | nb's own log (a bare Try), the Attempt's ATIF trajectory, and the stage's diff |
+| `AUSPEX_STEPS` | a script that reads the record only: the trajectory's steps as `read --json` gives them (`steps/1`) |
 | `AUSPEX_EXPECT` | the stage's expected values, merged |
 | `AUSPEX_RUNNER`, `AUSPEX_NB`, `AUSPEX_NB_CONFIG`, `AUSPEX_CONTAINER` | for hooks and a runner |
 

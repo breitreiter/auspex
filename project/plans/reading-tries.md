@@ -72,7 +72,8 @@ says how many Tries had no hit. Nothing here may show part of something as if it
 ## Not now
 
 - An Exam-supplied summariser of a written file, until a second Exam wants one.
-- A helper module for record scripts; cut 3's normalised form is in its place.
+- A helper module for record scripts; cut 3's normalised form is in its place, handed over as `AUSPEX_STEPS`
+  (2026-12-17, issue 28).
 - `auspex ingest <try>`, after cut 6.
 - Asking a provider's limit before the image is built: a todo entry.
 
@@ -90,7 +91,8 @@ list.
   out; the JSON has them.
 - **Cut 3** (2026-12-15): `auspex read`, `read/1` (`Report/Reading.cs`). The section flag is `--only`, since
   `--part` is `keep`'s. A lost Try that left a trajectory reads like any other, which is cut 6's half for the
-  command line. Not built: handing a record script the normalised form. On the eight counted Tries of the report,
+  command line. Handing a record script the normalised form was built on 2026-12-17 (issue 28): `AUSPEX_STEPS`,
+  `steps/1`, from `Reading.StepsOf`. On the eight counted Tries of the report,
   909 KB of trajectories read as 106 KB of pages.
 - **Cut 4** (2026-12-15): `auspex grep`, `grep/1` (`Report/Grep.cs`). Without `--try` it searches current,
   Practice and lost Tries; a Stale Try when named. `said` includes the answer, so the default places hold no line

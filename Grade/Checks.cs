@@ -405,7 +405,7 @@ static class Checks
             if (name != "script" && ValidateSpec(name, value, scriptDir) is { } problem) return Verdict.Err($"{name}: expect.{name} {problem}");
         }
         var verdict = name == "script"
-            ? attempt.ScriptsInVerifier && !record ? VerifierScript(check, attempt) : RunScript(value!.GetValue<string>(), scriptDir, attempt, record)
+            ? attempt.ScriptsInVerifier && !record ? VerifierScript(check, attempt) : RunScript(value!.GetValue<string>(), scriptDir, attempt, t, record)
             : BuiltIn(name, value!, attempt, t);
         if (verdict.Result is not Verdict.Error && name != "script" && Found(name, value!, t) is { Count: > 0 } found) verdict = verdict with { Evidence = found };
         if (!negated || verdict.Result is Verdict.Error or Verdict.NeedsJudge) return verdict;
@@ -685,18 +685,33 @@ static class Checks
     /// The script contract: runs in the attempt, exit 0/1/2 = pass/fail/needs-judge, first stdout line is the reason.
     /// A script that reads the record is told no workspace, and where each service's evidence is among the attempt's files.
     /// </summary>
-    private static Verdict RunScript(string script, string scriptDir, AttemptContext attempt, bool record = false)
+    /// <summary>The schema of the file a record script is handed as AUSPEX_STEPS: `read --json`'s steps of the Stage.</summary>
+    public const string StepsSchema = "steps/1";
+
+    private static Verdict RunScript(string script, string scriptDir, AttemptContext attempt, Transcript t, bool record = false)
     {
         var path = Path.GetFullPath(Path.Combine(scriptDir, script));
         var env = attempt.Environment();
+        string? steps = null;
         if (record)
         {
             env["AUSPEX_WORK"] = env["AUSPEX_WORK_MOUNT"] = "";
             // nb's own log is a bare try's; where there is none the variable is empty, never a path to nothing.
             if (!File.Exists(env["AUSPEX_TRANSCRIPT"])) env["AUSPEX_TRANSCRIPT"] = "";
             foreach (var collect in attempt.Fixture?.Def.Image?.Collect ?? []) env[collect.Variable] = Ingest.EvidenceFile(attempt.AttemptDir, collect) ?? "";
+            // The steps as `read --json` gives them, so a script walks no agent's format of its own (issue 28). Written
+            // outside the Attempt, which is the record as it was made, and taken away after.
+            if (File.Exists(env["AUSPEX_TRAJECTORY"]))
+            {
+                steps = Path.Combine(Path.GetTempPath(), $"auspex-steps-{Guid.NewGuid():N}.json");
+                var trajectory = JsonNode.Parse(File.ReadAllText(env["AUSPEX_TRAJECTORY"]))!.AsObject();
+                File.WriteAllText(steps, System.Text.Json.JsonSerializer.Serialize(new { schema = StepsSchema, steps = Reading.StepsOf(trajectory, t) }, Verbs.AnswerJson));
+            }
         }
-        var result = Subprocess.Run(path, [], attempt.AttemptDir, env);
+        env["AUSPEX_STEPS"] = steps ?? "";
+        SubprocessResult result;
+        try { result = Subprocess.Run(path, [], attempt.AttemptDir, env); }
+        finally { if (steps is not null) File.Delete(steps); }
         if (!result.Started) return Verdict.Err($"could not run {script}: {result.Stderr}");
         var firstLine = result.Stdout.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0);
         return result.ExitCode switch

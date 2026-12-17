@@ -143,8 +143,11 @@ what applies everywhere.
 - **A Check reads the record or the world, and only the first is tuned after the Tries** (the user, 2026-12-12). The
   record is what a Try kept: the trajectory, each Stage's diff, a service's evidence. Every built-in and model Check
   reads it, and so does a script that says `"reads": "record"` (`Checks.OfRecord`): it runs on the host over the
-  Attempt's files for a Try through Harbor too (`AUSPEX_TRAJECTORY`, `AUSPEX_DIFF`, `AUSPEX_EVIDENCE_<SERVICE>`,
-  `AUSPEX_WORK` empty), is in no compiled `test.sh` and is never named by `HarborCompile.Outdated`. Such a script is kept under `record/`
+  Attempt's files for a Try through Harbor too (`AUSPEX_TRAJECTORY`, `AUSPEX_STEPS`, `AUSPEX_DIFF`, `AUSPEX_EVIDENCE_<SERVICE>`,
+  `AUSPEX_WORK` empty), is in no compiled `test.sh` and is never named by `HarborCompile.Outdated`. `AUSPEX_STEPS` is
+  `Reading.StepsOf`, the steps `read --json` gives, in a temporary file outside the Attempt: an agent's quirk is undone
+  once, in `Ingest.Calls` (a wrapper, a code-mode script) or `Ingest.Output` (a result's header), and the Checks, `read`
+  and a record script all see it undone. Such a script is kept under `record/`
   in the Exam's or the Fixture's directory, refused elsewhere (`Layout.RecordDir`, `HarborCompile.ForHost`): that
   directory is never compiled into a task and never read by `Outdated`, so a record script, or a file it reads, can
   be added, changed, renamed or deleted with no world Check outdated (the review of 2026-12-12 found a helper file
