@@ -585,6 +585,11 @@ To decide before building anything:
 "Held-out stages" was deleted from this file on 2026-12-11 as too much
 for the time; it is in git history. This is about Tries, not Stages.
 
+Taken up on 2026-12-16 by `project/plans/audit.md`, proposed and not
+agreed: an adversarial reading as a skill, which answers what a hold-out
+cannot (one side read harder than the other), with the hold-out left
+out and its cheaper form, Tries made after a Check, kept as a candidate.
+
 Seen on: `camunda-expense` (2026-12-16), where a quality Check was moved
 into correctness after twelve counted Tries were read, for a sound
 reason, and nothing but a note in the Exam's plan records it.
@@ -709,11 +714,6 @@ nb's `Feature_Release_Workflow_Publishes_To_Nuget.md`. Package id is
 so a consumer's CI can install both with two lines and auspex's own CI can
 drop the sibling-checkout build.
 
-## Candidates for nb, not auspex
-
-All six are filed in nb's own tracker as of 2026-09-17, untracked there until
-reviewed. Each is additive; none changes behaviour for a program that does
-not name the new thing or for anyone building from source.
 ## Re-ingest a kept Try: `auspex ingest <try>` (issue 28; deferred by the user, 2026-12-17)
 
 A Try lost at ingest (`adapter_unmapped`) keeps its trajectory, diff and
@@ -722,6 +722,11 @@ the `gpt-5.6-terra` Try of issue 28 would ingest cleanly now. Deferred:
 not worth the debt of a new verb now. Take it up when a lost Try is
 worth more than a new one.
 
+## Candidates for nb, not auspex
+
+All six are filed in nb's own tracker as of 2026-09-17, untracked there until
+reviewed. Each is additive; none changes behaviour for a program that does
+not name the new thing or for anyone building from source.
 
 - `Feature_Injected_Reminders_Carry_A_Source_Tag.md`: loop and todo reminders
   carry `source` on their user event, so `loop_nudged` counts events.
@@ -777,11 +782,6 @@ file have no `signal` rule; both files are world-readable.
 
 ## Watch: an answer sheet on a vendor agent (the user, 2026-12-16)
 
-**Open, and costing us now.** An answer sheet (a simulated user that
-answers the agent from the sheet, unstructured and multi-turn) runs on nb
-only: `Exam/Exam.cs:830` refuses it for a Configuration whose agent is
-Claude Code, Codex or Qwen Code. So Tries that want a multi-turn user on a
-vendor harness are being put through nb in shapes they would not
 **Halted until a spike** (the user, 2026-12-17). No work on the oracle,
 none of the ways below and not the nb Exam that settles way 3, until a
 spike of its own has explored the field: how others simulate a user,
@@ -790,6 +790,11 @@ disclose what it knows and connect it to a vendor agent
 of the ways below, if any, is taken. A Harbor release is still read for
 target ATIF, as a note for the spike; nothing is built on it.
 
+**Open, and costing us now.** An answer sheet (a simulated user that
+answers the agent from the sheet, unstructured and multi-turn) runs on nb
+only: `Exam/Exam.cs:830` refuses it for a Configuration whose agent is
+Claude Code, Codex or Qwen Code. So Tries that want a multi-turn user on a
+vendor harness are being put through nb in shapes they would not
 otherwise take (the user, 2026-12-16). Not a "revisit if it costs us"
 entry any more: look again at every Harbor release, and at the latest
 on 2026-12-31 if none comes.
