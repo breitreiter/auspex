@@ -389,6 +389,8 @@ mostly prose, cheap).
 - [ ] a follow-up turn for a vendor's agent (build-7), with "An oracle
   for vendor arms, the hokey way"
 - [ ] "A confirming run of agent-onboarding on Codex"
+- [ ] "Update and re-run agent-onboarding", likely as a piece with a new
+  exam-authoring Exam (the user, 2026-12-17)
 - [ ] `nb-changes`: its loose ends and a Sonnet run; "The viewer's pages
   are designed; two exams to follow the build"
 
@@ -1908,6 +1910,26 @@ on start (a conformance attempt with the egress sidecar logging, at $0),
 and whether a setting such as `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC`
 in the agent's environment stops it without changing what is under test.
 An issue only once it is seen.
+
+## Update and re-run agent-onboarding (the user, 2026-12-17)
+
+Bring `agent-onboarding` up to date with today's skills and tools and run
+it again, likely as a piece with a new exam-authoring Exam (the old one
+was retired on 2026-12-11; see "Grade the auspex-on-proctor exams with
+the auspex they were shown" below). Hill-climbing reps would add a
+Configuration and a Prediction each. Known on 2026-12-17:
+
+- Its five Predictions are one per Scenario, written before a Prediction
+  could be read across Scenarios; they fold to two, one per
+  Configuration (`qwen-revised` against `qwen`, `sonnet-revised` against
+  `sonnet`).
+- The Predictions list only grows: nothing ends a Prediction. Proposed,
+  not built: a retired Configuration's Predictions leave the Exam page,
+  and their files stay. Deleting one is harmless to the Exam (in no hash,
+  gates nothing); only an Analysis that links it notices, at
+  `auspex analysis`.
+- Its Sonnet Configurations have 4 of 8 current Tries; 24 Sonnet Tries
+  are Stale since `hook.configuration.setup` moved.
 
 ## Grade the auspex-on-proctor exams with the auspex they were shown
 
