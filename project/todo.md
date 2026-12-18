@@ -587,6 +587,9 @@ practice without asking for bookkeeping that buys nothing. That covers
 the skill's step 5 too, which asks for a Prediction for every
 Configuration before a counted run.
 
+Taken up on 2026-12-17 by `project/plans/staging-tries.md`, written up
+from a discussion and not agreed.
+
 ## Reconsider a hold-out set of Tries (the user, 2026-12-16)
 
 The report's warning about a standard changed after its Tries was

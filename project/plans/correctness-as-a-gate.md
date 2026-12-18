@@ -1,0 +1,224 @@
+---
+type: plan
+title: Correctness as a gate — what "meets the requirements" can and cannot measure
+created: 2026-12-17
+status: written up from a discussion with the user, 2026-12-17. Not agreed. Nothing built
+---
+
+# Correctness as a gate
+
+From a review of the published reports by another model (2026-12-17)
+and the discussion after it. It is the same ground as `project/todo.md`,
+"Pass rate has no headroom on frontier agents" (2026-11-09), come at
+from the other side. `project/plans/staging-tries.md` is its sibling and
+does not cover this.
+
+## What was seen
+
+`tern-docs`, the Configuration with no docs, as the published report
+reads:
+
+| | |
+|---|---|
+| Tries that passed | 0 of 4 |
+| `acceptance` | 6 of 24 |
+| `exit_ok` | 24 of 24 |
+| `tests-pass` | 24 of 24 |
+| correctness Checks held, median | 13.5 of 18 |
+| `current-endpoint` | 23 of 24 |
+| quality Checks held, median | 6 of 6 |
+
+One Try wrote no code, failed `acceptance` and held everything else. An
+agent that declines every Stage and exits cleanly holds two correctness
+Checks of three and every quality Check. Two faults, one cause: **a
+Check that doing nothing passes.**
+
+- **The floor.** `exit_ok` and `tests-pass` are gates: any acceptable
+  result meets them, and so does no result. Summed with `acceptance` as
+  equals, they make 0 of 4 read as 13.5 of 18.
+- **The vacuous pass.** `current-endpoint` asks that no retired endpoint
+  is called. Code that was never written calls none.
+
+The Exam's own shakedown showed this before any Try was paid for:
+`reference/shakedown.sh --unsolved` says "nothing changed: acceptance
+fails everywhere; the rest pass". Nothing said what that meant.
+
+`agent-onboarding` has a related case: `validates`, `accepts-correct`
+and `rejects-wrong` depend on each other, so one mistake costs three
+Checks.
+
+## The thought behind it
+
+The usual play with an eval is to tune it until it fails. A benchmark
+that every model passes has no headroom, ranks nothing, and is made
+harder. Auspex splits the question in two, and the play fits only one
+half:
+
+- **Does it meet the requirements?** The requirements are the
+  business's. Every Try meeting them is the goal, not a broken
+  instrument. Making them harder to get headroom back measures something
+  nobody needs. This is an acceptance gate, and it earns its place the
+  day something regresses, or on a weaker model, or with the docs taken
+  away.
+- **Is it good, and what did it cost?** This is where two Configurations
+  that both meet the requirements differ, and where headroom has to come
+  from.
+
+So meeting the requirements is a yes or no, and useful as a scale only
+in one way: how often. Four things follow.
+
+1. **Yes or no at the Stage; a count in the Try; a rate across Tries.**
+   "Did four of the six tasks" is a scale made of answers that each mean
+   something. A gate cannot inflate it, since a gate can only take a
+   pass away.
+2. **A gate that every Try passed says "no failure seen in N".** It does
+   not say the agent never fails. With none in N, a failure rate up to
+   about 3 in N is still likely enough to have given that (at the usual
+   95%): four clean Tries allow an agent that fails half the time, and
+   "fails less than one time in ten" takes about thirty. Reliability is
+   then something a person buys with Tries.
+3. **"Is good" is read among what met the requirements.** Where both
+   sides pass everything that is clean. Where one side passes half the
+   time, its quality is read on the half that passed, and a Try that did
+   nothing is the far end of that.
+4. **The order of reading is the order a PM asks in:** does it meet the
+   requirements, and how reliably; among what does, is it good; what
+   does it cost.
+
+## What Auspex has
+
+- A Try that held every correctness Check in every Stage has `Passed`,
+  counted for each Configuration and beside each comparison ("counts,
+  never a test").
+- The first measure a comparison tests is correctness Checks held, a sum
+  for each Try. It was made a sum so that few Tries could be told apart:
+  "more stages make each try's number finer" (`skills/auspex-exam`).
+- Where every counted Try on both sides passed, the comparison's
+  sentence says correctness does not tell them apart and reads quality.
+- Quality Checks held is its own measure and is never joined with
+  correctness.
+- What a reading could have confirmed is worked out from the values as
+  they fell (`Measure.Floor`).
+
+So the parts are there. What leads the page is the sum.
+
+## What would change
+
+### The measure that leads
+
+Three forms, to be chosen by the trial below and not here.
+
+- **Tries that passed leads; Checks held stays the tested measure.** The
+  smallest change: an order on the page and in the sentences. The floor
+  still sits in the tested measure, where it adds the same to both sides
+  and misleads nobody who reads the count of passes first.
+- **Stages passed, for each Try, becomes the tested measure.** Honest in
+  its units. It costs fineness wherever a Scenario has one Stage, and
+  most have: of this repository's Exams only `tern-docs`,
+  `readme-answers`, `gate`, `smoke` and `playground` have a Scenario
+  with more than two. In `agent-onboarding` (one Stage a Scenario) each
+  Try would give 0 or 1, and eight against eight could confirm only a
+  large gap.
+- **Both tested.** A fifth test in a comparison that makes a fixed four,
+  and one more way for something to come out.
+
+A change to the tested measure is a change to `configurations/7` and
+`answer/6`, to a Prediction's metric `held`, and to `CHANGELOG.md`.
+
+### Gates, said to the author
+
+No new role. Advice in `skills/auspex-exam`, and one case in the
+shakedown the skill already asks for:
+
+- Run the Checks on the Fixture untouched. A correctness Check that
+  passes there is a gate. That is fine, and the author should know it is
+  one: it can fail a Try and never credit one.
+- A quality Check that passes there is asking for an absence. Ask for
+  the thing wanted ("calls the current endpoint"), or leave it an
+  observation.
+- Checks that fall together (one mistake, three failures) are one
+  requirement asked three times. Say so in `PLAN.md`, or ask it once.
+
+**Candidate, not planned:** Auspex saying it from the Bank, for instance
+a correctness Check that every counted Try of every Configuration held.
+
+### What a clean gate says
+
+The comparison's sentence for "every Try on both sides passed", and
+whatever the Analysis says from it, say no failure was seen in that many
+Tries and what that many could not have shown. The number is worked out
+in `Report/`, once, like every other. How it is worded for a first-time
+reader is settled against `project/view/style-guide.md` when it is
+built.
+
+`skills/auspex-analysis` gets the rule that a count of none is never
+"never" and that more Tries may weaken a lean as well as settle it.
+`exams/tern-docs/analysis.md` says checks held "cannot separate them
+however many Tries are made", which is not so, and "More Tries would
+settle it". Both are corrected, once it is checked that editing the
+Analysis touches none of that Exam's 72 paid Tries.
+
+### Quality where the sides pass unevenly
+
+Not settled. The choices seen so far:
+
+- leave the measure as it is and have the sentence say how many Tries on
+  each side passed;
+- do not test quality where the sides' passes differ by much, and say
+  the count of passes is the finding;
+- read quality only on Tries that passed, which compares a chosen part
+  of one side with all of the other.
+
+The first is recommended until a real case shows it is not enough.
+
+## Trying it, before deciding
+
+No Try is made and nothing is paid. For each Bank on this machine with
+counted Tries on two sides (`tern-docs`, `agent-onboarding`, and
+whichever others have them), every comparison the report makes is worked
+out three ways: Checks held as now, Stages passed, and Tries passed.
+Written down for each: the verdict each way, which comparisons change
+their word, and which could no longer confirm anything. Done in a
+scratch copy or by a test, never by changing what `report` writes.
+
+That says what honest units cost in what can be told apart, on real
+Tries, and which of the three forms above is affordable.
+
+## Steps, in order
+
+1. The trial. No change to any file the report writes.
+2. Decide the measure that leads, with the user, from the trial.
+3. The skill: gates, the untouched Fixture, Checks that fall together.
+4. The sentence for a clean gate, and its number in `Report/`.
+5. `skills/auspex-analysis`, and the two sentences of `tern-docs`'
+   Analysis.
+6. If the tested measure changes: the schema numbers, the Prediction
+   metric, `CHANGELOG.md`, the viewer's columns.
+7. Quality where the sides pass unevenly, when a case asks for it.
+
+## Left out
+
+- **A third outcome, "not applicable", for a Check.** It answers the
+  vacuous pass by leaving Tries out of a measure by how they came out,
+  which is the choosing the third option above is faulted for. Asking
+  for the thing wanted answers it without.
+- **Making an Exam harder until it fails.** The author's call for their
+  own requirements; never Auspex's advice for getting headroom.
+- **An effect size as a probability** (the review's 97% from four Tries
+  a side). It reads as surer than it is, and "higher in 15 of 16
+  pairings" already says it.
+- **Naming the statistical method on the page.** Worth doing and not
+  this plan: one page of the docs for how a comparison is tested (it is
+  fixed in size), linked from a word, with no paragraph of warnings on a
+  results page.
+
+## To decide with the user
+
+- The measure that leads, after the trial.
+- Whether "gate" is said to authors as a plain word or becomes a term.
+  Careful: `exams/gate` and "the gate" of `project/dev/harbor.md`
+  already mean something else.
+- Whether `tern-docs` itself is changed (`current-endpoint` asked the
+  other way; the roles of `exit_ok` and `tests-pass`). Either would
+  outdate or stale paid Tries, so the default is to leave it and say so
+  in its README.
