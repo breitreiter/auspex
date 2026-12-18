@@ -458,11 +458,11 @@ static class Verbs
         foreach (var line in Auspex.Analysis.WhyLinks(root, exam)) Console.WriteLine($"a link leads nowhere: {line}");
         foreach (var move in Standard.Moves(root, exam, selection.Current)) Console.WriteLine($"  the standard moved: {move.Sentence}");
         foreach (var spread in Starts.Spread(root, exam, selection.Current.Where(a => a.Counts))) Console.WriteLine($"  {spread.Sentence}");
-        if (PracticeSaid(exam, selection.Practice) is { } practised) Console.WriteLine($"  {practised}, graded with the rest and in no number");
+        if (PracticeSaid(exam, selection.Practice) is { } practised) Console.WriteLine($"  {practised}, graded with the rest and not counted in the results");
         if (untouched == 0 && Configurations.NotGraded(root, exam, Bank.Select(root, exam).Current) is { Count: > 0 } left)
             Console.WriteLine($"  {left.Count} {(left.Count == 1 ? "try" : "tries")} not yet graded under the checks as they are now");
         else if (untouched > 0 && Configurations.NotGraded(root, exam, Bank.Select(root, exam).Current) is { Count: > 0 } rest)
-            Console.WriteLine($"  {rest.Count} {(rest.Count == 1 ? "try" : "tries")} elsewhere not yet graded under the checks as they are now: in no number until graded");
+            Console.WriteLine($"  {rest.Count} {(rest.Count == 1 ? "try" : "tries")} elsewhere not yet graded under the checks as they are now: not counted until graded");
         foreach (var line in Bank.Describe(selection.Stale, "not graded")) Console.WriteLine(line);
         if (Bank.DescribeOrphaned(selection.Orphaned) is { } orphaned) Console.WriteLine(orphaned);
         foreach (var (judge, reasons) in judges?.Errors ?? [])
@@ -742,7 +742,7 @@ static class Verbs
         var notRun = stats.Configurations.Where(c => c.State == "not_run").ToList();
         var notGraded = stats.Configurations.Sum(c => c.NotGraded);
         Console.WriteLine($"  {stats.Configurations.Count(c => c.State is "made" or "partial")} of {stats.Configurations.Count} configurations have graded tries{(notRun.Count > 0 ? $"; not run: {string.Join(", ", notRun.Select(c => Scenarios.Said(c.Key)))}" : "")}"
-            + (notGraded > 0 ? $"; {notGraded} {(notGraded == 1 ? "try is" : "tries are")} not yet graded under the checks as they are now and in no number: `auspex grade {exam.Id}`" : ""));
+            + (notGraded > 0 ? $"; {notGraded} {(notGraded == 1 ? "try is" : "tries are")} not yet graded under the checks as they are now and not counted: `auspex grade {exam.Id}`" : ""));
         foreach (var c in stats.Comparisons) Console.WriteLine($"  {c.Sentence}");
         foreach (var c in stats.Predictions ?? [])
         {

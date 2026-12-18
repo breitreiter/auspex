@@ -5,7 +5,7 @@ namespace Auspex.Tests;
 
 /// <summary>
 /// `run --practice` (slice 2 of project/plans/whole-configurations-build.md): one try of each configuration asked for, made
-/// to be read. Nothing stops it; it is graded, listed, and in no number, gap or comparison.
+/// to be read. Nothing stops it; it is graded, listed, and not counted in any number, gap or comparison.
 /// </summary>
 public class PracticeTests
 {

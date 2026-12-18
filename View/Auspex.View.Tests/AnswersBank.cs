@@ -45,7 +45,7 @@ public sealed class AnswersBank : IDisposable
                 Cli("run", Exam, "--configuration", name, "--scenario", scenario);
                 Tries[$"{name}@{scenario}"] = Made().Except(before).Single();
             }
-        // A practice try of one of them: made to be read, in no number.
+        // A practice try of one of them: made to be read, not counted.
         var made = Made();
         Cli("run", Exam, "--configuration", "shipped", "--scenario", "billing", "--practice");
         Practice = Made().Except(made).Single();

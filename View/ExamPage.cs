@@ -137,7 +137,7 @@ static class ExamPage
             var from = FromOf(stats, c);
             var isBaseline = c.Name == stats.Baseline;
             var (_, _, cell, against) = Standing(root, exam, stats, c);
-            // Tries made against tries wanted, then what else the row's tries are: lost, not yet graded, the baseline. Stale Tries are in no number and on no page: `auspex list` says them.
+            // Tries made against tries wanted, then what else the row's tries are: lost, not yet graded, the baseline. Stale Tries are not counted and are on no page: `auspex list` says them.
             var runs = string.Join(" · ", new[]
             {
                 c.Made == 0 ? "not run yet" : c.Made < c.Wanted ? $"{c.Made} of {c.Wanted} tries" : $"{c.Made} {(c.Made == 1 ? "try" : "tries")}",
@@ -210,7 +210,7 @@ static class ExamPage
     static string EarlierLink(Exam e)
     {
         var tries = e.Earlier.Select(a => (a.Configuration, a.Staged ? "" : a.Stage, a.N)).Distinct().Count();
-        return tries == 0 ? "" : $"<a id=\"earlier\" href=\"{U($"/{e.Id}/earlier")}\">{tries} earlier {(tries == 1 ? "attempt" : "attempts")}</a> <span class=\"dim\">made by an earlier version. In the bank, and in no number here.</span>";
+        return tries == 0 ? "" : $"<a id=\"earlier\" href=\"{U($"/{e.Id}/earlier")}\">{tries} earlier {(tries == 1 ? "attempt" : "attempts")}</a> <span class=\"dim\">made by an earlier version. In the bank, and not counted in the exam's results.</span>";
     }
 
     /// <summary>

@@ -888,7 +888,7 @@ side only. A Prediction of such a Check is refused.
 verdicts of the last grade) and keeps each grade under the checks it was
 made with (`grades/`); the report and the viewer read the one kept under
 the checks as they are now. A try with no grade under the checks as they are
-now is not yet graded: it is in no number until `grade` reads it, and a
+now is not yet graded: it is not counted until `grade` reads it, and a
 comparison that would read it is refused, so both sides are always under
 one standard. When a check is narrowed, added or removed after tries
 were graded, `grade` and the report say so ("the standard moved"),

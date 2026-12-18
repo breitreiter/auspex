@@ -545,16 +545,27 @@ written from scratch, never reaches that part.
 
 **The skill's half is built** (2026-12-17): step 5 of "Prove it before
 anyone pays" asks for one before the counted run and has the agent ask
-the user. `run`'s reminder below is not built.
+the user. `run`'s reminder is deferred (below).
 
 For the skill: put the Prediction in the path of a first run too (Part 2,
 before the first `auspex run` that is not `--practice`), say it in one
 line where the skill lists what to do before running, and have the agent
-ask the user for the expectation rather than write one for them. Worth
-weighing beside it, not instead: `run` saying, once, which Configurations
-it is about to make counted Tries of with no Prediction naming them
-(`predict` already knows the pins), so the reminder does not depend on
-anyone reading the skill.
+ask the user for the expectation rather than write one for them. Weighed
+beside it: `run` saying, once, which Configurations it is about to make
+counted Tries of with no Prediction naming them (`predict` already knows
+the pins).
+
+**Deferred, behind a deeper question** (the user, 2026-12-17). A reminder
+like that would breed Predictions nobody needed: the list already only
+grows (see "Update and re-run agent-onboarding"). Not every run tests a
+change. Running a spread of Configurations as a baseline is reasonable,
+and so is building and running an ad hoc Configuration to answer one
+question. The question to think through first is how Auspex should
+encourage people and agents to stage their Tries (practice, a baseline
+spread, a question, a change with a Prediction): steering toward good
+practice without asking for bookkeeping that buys nothing. That covers
+the skill's step 5 too, which asks for a Prediction for every
+Configuration before a counted run.
 
 ## Reconsider a hold-out set of Tries (the user, 2026-12-16)
 

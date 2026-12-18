@@ -126,7 +126,7 @@ public class StagesTests
         Assert.Contains($"  {A}  0 of 1 try   making 1\n", log);
         selection = Selection(repo);
         Assert.Equal([$"{A}/2/another", $"{A}/2/loops", $"{A}/2/plain", $"{A}/2/uses-bash", $"{A}/2/writes-a-file"], selection.Current.Select(a => a.Label).Order(StringComparer.Ordinal));
-        // The earlier try is kept, still stale, and in no number: nothing fills it.
+        // The earlier try is kept, still stale, and not counted: nothing fills it.
         Assert.Equal(4, selection.Stale.Count);
         Assert.Equal(0, Verbs.Grade(repo.Root, "smoke"));
         Assert.Equal(2, TheTry(repo).N);

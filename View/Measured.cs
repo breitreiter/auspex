@@ -68,7 +68,7 @@ static class Measured
 
     public sealed record Uncounted(bool Practice, string? Stale);
 
-    /// <summary>The exam's lost tries with why each was lost (`auspex tries` says the same): in no number, and readable as far as each left a record.</summary>
+    /// <summary>The exam's lost tries with why each was lost (`auspex tries` says the same): not counted, and readable as far as each left a record.</summary>
     public static (List<P.LostLine>? Lost, string? Problem) Lost(string root, P.Exam exam) => Asked(() => P.TryList.LostOf(root, exam));
 
     public sealed record Reported(P.ConfigurationsFile Stats, Dictionary<(string Configuration, int Try), string> TryIds);

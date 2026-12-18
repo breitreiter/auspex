@@ -66,7 +66,7 @@ public class StandardTests
         exam = repo.LoadExam("axes-answers");
         Assert.NotEqual(first.Standard, Standard.Hash(exam, exam.Stages[0]));
 
-        // Until graded again the try is not yet graded: it is in no number, and a comparison of it is refused.
+        // Until graded again the try is not yet graded: it is not counted, and a comparison of it is refused.
         Assert.False(Standard.Current(exam, exam.Stages[0], stage));
         var (stats, _) = Report(repo);
         Assert.All(stats.Configurations.Where(c => c.Name is "shipped" or "rewritten"), c => Assert.Equal(("not_graded", 1), (c.State, c.NotGraded)));

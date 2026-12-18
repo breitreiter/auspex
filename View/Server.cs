@@ -157,7 +157,7 @@ public static class Server
         // What was made before the exam was stages and configurations: still in the bank, read by nothing but this page and the stage page.
         app.MapGet("/{exam}/earlier", (string exam, HttpRequest request) =>
             Bank.FindExam(root, exam) is { Earlier.Count: > 0 } e ? AsJson(request) ? NoJson(exam) : Page(exam, Pages.Held(e, earlier: true)) : Results.NotFound());
-        // The practice tries (`auspex run --practice`): tries made to be read, in no number, each opening its stages like any try.
+        // The practice tries (`auspex run --practice`): tries made to be read and not counted in the exam's results, each opening its stages like any try.
         app.MapGet("/{exam}/practice", (string exam, HttpRequest request) =>
             Bank.FindExam(root, exam) is { Readable: true } e && Measured.Load(root, e.Id).Exam is { } x && Measured.Practice(root, x).Ids is { Count: > 0 } ids
                 ? AsJson(request) ? NoJson(exam) : Page(exam, Pages.Held(e, earlier: false, practice: [.. e.Attempts.Where(a => a.ById && ids.Contains(a.N))]))

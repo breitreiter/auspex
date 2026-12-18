@@ -168,7 +168,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         Assert.Contains("Configurations 5", page);
         Assert.Contains("not run yet", page);
         Assert.Matches(@"\d+ (try|tries) · baseline", page);
-        // Stale tries are in no number and on no page (the user, 2026-12-14): `auspex list` says them.
+        // Stale tries are not counted and are on no page (the user, 2026-12-14): `auspex list` says them.
         Assert.DoesNotContain("Stale tries", page);
         await Get($"/{Exam}/stale", HttpStatusCode.NotFound);
     }

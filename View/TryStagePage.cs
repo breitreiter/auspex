@@ -78,7 +78,7 @@ static class TryStagePage
             page.Append($"<a class=\"tab stab{(s.Stage == a.Stage ? " tab-on" : "")}\" role=\"tab\" aria-selected=\"{(s.Stage == a.Stage ? "true" : "false")}\" href=\"{U(s.Path)}\"><span class=\"dim num\">{s.Place}</span><span>{E(s.Stage)}</span>{tag}</a>");
         }
         page.Append($"{(stages.Count > 0 ? "</div>" : "")}<div class=\"cols\"><aside style=\"display:flex;flex-direction:column;gap:32px\">");
-        if (orphaned) page.Append("<div class=\"said soft\">The exam no longer asks this stage in this configuration. The attempt is kept and is in no number; it counts again if the stage comes back as it was.</div>");
+        if (orphaned) page.Append("<div class=\"said soft\">The exam no longer asks this stage in this configuration. The attempt is kept and is not counted in the exam's results; it counts again if the stage comes back as it was.</div>");
         Checks(page, a.Exam, checks, ids, a.Status == "completed", orphaned);
         page.Append("</aside>");
 

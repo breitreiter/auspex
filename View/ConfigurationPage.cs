@@ -55,7 +55,7 @@ static class ConfigurationPage
         // alike, so a move leaves nothing mixed, and changing the Checks after Tries is how an Exam is improved. Tries not yet
         // graded under them are the one thing mixed, and the note below says so.
         if (rows.Any(r => r.Row.NotGraded > 0))
-            page.Append("<div class=\"said soft\">Some of its tries are not yet graded under the checks as they are now, and are in no number here. Grading the exam brings them in; nothing has to be run again.</div>");
+            page.Append("<div class=\"said soft\">Some of its tries are not yet graded under the checks as they are now, and are ignored when calculating counts here. Grading the exam brings them in; nothing has to be run again.</div>");
 
         var ran = rows.Where(r => r.Row.Tries is { Tries: > 0 }).ToList();
         Results(page, e, name, rows);
