@@ -167,8 +167,11 @@ wa-button.chip[aria-pressed="true"]::part(base){color:var(--text);border-color:v
 .axis{grid-template-columns:170px minmax(0,1fr)}
 .val{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 16px;padding:5px 0;align-items:baseline}
 .stages{grid-template-columns:28px 210px minmax(0,1fr) 90px;align-items:baseline;padding:8px 0}
-.checks{grid-template-columns:238px 110px minmax(0,1fr) 110px;align-items:baseline;padding:8px 0}
 .r{text-align:right}
+/* a table of checks grouped by role: the kind hangs on its group's first row, and only a group has a rule above it */
+.kinds>.row{align-items:baseline;border-top:none;padding:3px 0}
+.kinds>.row.lead{border-top:1px solid var(--hair);padding-top:11px}
+.kinds>.row-head{padding:0 0 8px}
 .said{font:var(--t-lead);max-width:760px}
 .first{border-top:none;padding-top:0}
 
