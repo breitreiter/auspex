@@ -427,6 +427,26 @@ name, the kind and the question apart, by the type roles in
 `project/view/style-guide.md` and `one.css`, not a one-off size. (The
 section note that named a Check's "role" was replaced on 2026-12-13.)
 
+**Done 2026-12-17** (`3736e0b`), by the canvas's A2: a Kind column hangs
+each role beside its Checks, on the Exam's page and a Configuration's.
+
+## A Check list for two readers (the user, 2026-12-17)
+
+The Checks list serves two kinds of reader:
+
+- **Less technical readers, such as PMs**, want to know that the Checks
+  are robust and well thought out. The present table (role, name, what
+  it asks) works well for them.
+- **Technical readers, such as tool builders**, want to know exactly what
+  each Check does, down to the narrow details. In time they will want to
+  see the Check itself, as code or as its JSON (the spec in
+  `exam.json` or a Fixture, a script Check's script, a model Check's
+  question and window). The present table does not serve them.
+
+Not designed yet: how the second reader gets to the detail without the
+first reader's table filling up with it (a Check's own page, a fold, a
+tooltip are all open).
+
 ## The Configuration page's Results must read without a note (the user, 2026-12-13)
 
 The Results note used to say how to read the row ("its typical try, then
