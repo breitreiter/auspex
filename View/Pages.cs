@@ -193,6 +193,18 @@ public static class Pages
         return $"<span class=\"tip{(classes is null ? "" : " " + classes)}\" id=\"{id}\" tabindex=\"0\">{html}</span><wa-tooltip for=\"{id}\">{E(says)}</wa-tooltip>";
     }
 
+    /// <summary>
+    /// The tries a configuration has, and, when that is fewer than the exam asks for, what it plans (the walk of 2026-12-17,
+    /// finding 8: "4 of 8 tries" read as half of them not counted). Linked is the count's own markup, a link or plain text.
+    /// </summary>
+    internal static string TriesMade(int made, int wanted, Func<string, string>? linked = null)
+    {
+        if (made == 0) return "not run yet";
+        var count = (linked ?? (t => t))($"{made} {(made == 1 ? "try" : "tries")}");
+        return made >= wanted ? count
+            : $"{count} · {Tipped($"{wanted} planned", $"The exam plans {wanted} tries of each configuration. What is shown here rests on the {made} made so far.")}";
+    }
+
     internal static string ConfigurationAt(string exam, string key) =>
         Auspex.Scenarios.Split(key) is var (name, scenario) ? AnswerPages.Q($"/{exam}/configuration/{name}", ("scenario", scenario)) : U($"/{exam}/configuration/{key}");
 

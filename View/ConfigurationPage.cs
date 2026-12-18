@@ -85,7 +85,7 @@ static class ConfigurationPage
             string Typical(Column column) => Sorted(counted, column) is { } sorted ? $"<span class=\"met\"><span class=\"typical\">{E(column.Said(Middle(sorted)))}{OutOf(column, counted)}</span></span>" : "<span class=\"met\"><span>–</span></span>";
             string Spread(Column column) => Sorted(counted, column) is { } sorted
                 ? $"<span class=\"met\"><span>{(sorted[0] == sorted[^1] ? $"{E(column.Said(sorted[0]))}{OutOf(column, counted)}" : $"{E(column.Said(sorted[0]))}{OutOf(column, counted)} to {E(column.Said(sorted[^1]))}{OutOf(column, counted)}")}</span></span>" : "<span class=\"met\"><span></span></span>";
-            var tries = row.Made == 0 ? "not run yet" : $"<a href=\"#tries-{E(unit.Scenario ?? "")}\">{(row.Made < row.Wanted ? $"{row.Made} of {row.Wanted} tries" : $"{row.Made} {(row.Made == 1 ? "try" : "tries")}")}</a>";
+            var tries = TriesMade(row.Made, row.Wanted, t => $"<a href=\"#tries-{E(unit.Scenario ?? "")}\">{t}</a>");
             page.Append($"<div class=\"row cfg{(i == 0 ? " first" : "")}\"><div class=\"sub ra\"><span class=\"strong\">{Place(unit, "Every try")}</span>{string.Concat(columns.Select(Typical))}</div>")
                 .Append($"<div class=\"sub ra\"><span class=\"small dim\">{tries}</span>{string.Concat(columns.Select(Spread))}</div></div>");
         }

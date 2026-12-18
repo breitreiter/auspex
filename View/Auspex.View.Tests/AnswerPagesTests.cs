@@ -392,3 +392,19 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         Assert.DoesNotContain(">practice</wa-badge>", await Get($"/{Exam}/try/{bank.Tries["shipped@billing"]}"));
     }
 }
+
+/// <summary>A configuration's tries, said as a count with what the exam plans beside it, never "4 of 8" (the walk of 2026-12-17, finding 8).</summary>
+public class TriesMadeTests
+{
+    [Fact]
+    public void FewerThanPlanned_IsTheCount_ThenThePlanTipped()
+    {
+        var short_ = Pages.TriesMade(4, 8, t => $"<a>{t}</a>");
+        Assert.StartsWith("<a>4 tries</a> · <span class=\"tip\"", short_);
+        Assert.Contains(">8 planned</span>", short_);
+        Assert.Contains("rests on the 4 made so far", short_);
+        Assert.DoesNotContain("of 8", short_);
+        Assert.Equal("1 try", Pages.TriesMade(1, 1));
+        Assert.Equal("not run yet", Pages.TriesMade(0, 4));
+    }
+}

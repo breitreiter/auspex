@@ -137,10 +137,10 @@ static class ExamPage
             var from = FromOf(stats, c);
             var isBaseline = c.Name == stats.Baseline;
             var (_, _, cell, against) = Standing(root, exam, stats, c);
-            // Tries made against tries wanted, then what else the row's tries are: lost, not yet graded, the baseline. Stale Tries are not counted and are on no page: `auspex list` says them.
+            // Tries made, and planned when short, then what else the row's tries are: lost, not yet graded, the baseline. Stale Tries are not counted and are on no page: `auspex list` says them.
             var runs = string.Join(" · ", new[]
             {
-                c.Made == 0 ? "not run yet" : c.Made < c.Wanted ? $"{c.Made} of {c.Wanted} tries" : $"{c.Made} {(c.Made == 1 ? "try" : "tries")}",
+                TriesMade(c.Made, c.Wanted),
                 c.Lost > 0 ? $"{c.Lost} lost" : null, c.NotGraded > 0 ? $"{c.NotGraded} not yet graded" : null,
                 isBaseline ? "baseline" : null,
             }.Where(x => x is not null));
