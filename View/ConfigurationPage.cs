@@ -124,23 +124,21 @@ static class ConfigurationPage
     /// <summary>Each check under its role, a column a scenario: the times it passed of the times it was asked. A failed correctness or integrity check is in the bad outcome's colour; an observation never is.</summary>
     static void Checks(StringBuilder page, P.Exam exam, List<(P.Configuration Unit, P.ConfigurationRow Row)> ran)
     {
-        var columns = $"grid-template-columns:238px repeat({ran.Count},96px) minmax(0,1fr);align-items:baseline;padding:8px 0";
+        var columns = $"grid-template-columns:{KindColumns} repeat({ran.Count},96px) minmax(0,1fr)";
         Section(page, "Checks", "How this configuration manages the exam's checks.");
-        page.Append($"<div style=\"min-width:760px\"><div class=\"row row-head\" style=\"{columns}\"><span>Check</span>{string.Concat(ran.Select(r => $"<span>{Place(r.Unit, "Passed")}</span>"))}<span>What it asks</span></div>");
+        page.Append($"<div class=\"kinds\" style=\"min-width:760px\"><div class=\"row row-head\" style=\"{columns}\"><span>Kind</span><span>Check</span>{string.Concat(ran.Select(r => $"<span>{Place(r.Unit, "Passed")}</span>"))}<span>What it asks</span></div>");
         var checks = ran.SelectMany(r => r.Row.Tries!.Checks ?? []).GroupBy(k => k.Check).Select(g => (Check: g.Key, g.First().Role)).ToList();
-        var first = true;
         foreach (var role in RoleOrder.Where(r => checks.Any(k => k.Role == r)))
         {
-            var (heading, decides) = RoleHeading[role];
-            page.Append($"<div class=\"row stage-in{(first ? " first" : "")}\"><span style=\"grid-column:1/-1\"><span class=\"strong\" title=\"{Decided(role)}\">{heading}</span></span></div>");
-            first = false;
+            var lead = true;
             foreach (var k in checks.Where(k => k.Role == role))
             {
                 var spec = exam.Stages.Select(s => exam.ChecksFor(s).GetValueOrDefault(k.Check)).FirstOrDefault(s => s is not null);
-                page.Append($"<div class=\"row\" style=\"{columns}\"><span>{E(k.Check)}</span>")
+                page.Append($"<div class=\"row{(lead ? " lead" : "")}\" style=\"{columns}\">{Kind(role, lead)}{CheckNamed(role, k.Check)}")
                     .Append(string.Concat(ran.Select(r => r.Row.Tries!.Checks?.FirstOrDefault(o => o.Check == k.Check) is { } rate
-                        ? $"<span class=\"num{(role is P.Roles.Correctness or P.Roles.Integrity && rate.Held < rate.Asked ? " wrong" : "")}\">{rate.Held}/{rate.Asked}</span>" : "<span class=\"dim\">–</span>")))
-                    .Append($"<span class=\"small dim\">{E(spec is null ? "" : P.Checks.Describe(spec.Spec) ?? "")}</span></div>");
+                        ? $"<span class=\"num{(role is P.Roles.Correctness or P.Roles.Integrity && rate.Held < rate.Asked ? " wrong strong" : "")}\">{rate.Held}/{rate.Asked}</span>" : "<span class=\"dim\">–</span>")))
+                    .Append($"<span class=\"soft\">{E(spec is null ? "" : P.Checks.Describe(spec.Spec) ?? "")}</span></div>");
+                lead = false;
             }
         }
         page.Append("</div></div></section>");

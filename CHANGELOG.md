@@ -123,6 +123,11 @@ formats or the vocabulary; a patch bump does not.
   everything.
 - **A practice or Stale Try's Stage page says so**, as a tag beside its
   title; hover it for what it means (a Stale one, what moved).
+- **The viewer's Checks tables hang each role beside its Checks**, on the
+  Exam's page and a Configuration's: a Kind column names the role on its
+  first row, a rule runs above each role's group only, and Correctness and
+  Integrity read louder than Quality and Observations. The Exam's page
+  says which Stages a Check is asked of only where that differs.
 - **"nb on Mock mock" is "nb on Mock"**: a model named as its provider
   is said once. `summary.md` keeps a blank line before "How this was
   counted" whichever section comes last.

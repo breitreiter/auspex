@@ -388,27 +388,45 @@ static class ExamPage
 
     static void Checks(StringBuilder page, P.Exam exam, P.ConfigurationsFile stats)
     {
-        const string columns = "grid-template-columns:238px minmax(0,1fr) 110px";
         Section(page, "Checks", "Checks grade the agent's work during a run; they're the cornerstone of Auspex. We recommend you start with a few, then add more after reviewing transcripts.");
-        page.Append($"<div style=\"min-width:760px\"><div class=\"row row-head checks\" style=\"{columns}\"><span>Check</span><span>What it asks</span><span class=\"r\">Asked of</span></div>");
         var checks = stats.Stages.SelectMany(s => (s.Checks ?? []).Select(k => (Name: k.Key, Role: k.Value, Stage: s.Id))).GroupBy(k => k.Name)
             .Select(g => (Name: g.Key, g.First().Role, Stages: g.Count())).ToList();
-        var first = true;
+        // Where every Check is asked of every Stage, a column saying so on each row says nothing.
+        var asked = checks.Any(k => k.Stages != stats.Stages.Count);
+        var columns = $"grid-template-columns:{KindColumns} minmax(0,1fr){(asked ? " 110px" : "")}";
+        page.Append($"<div class=\"kinds\" style=\"min-width:760px\"><div class=\"row row-head\" style=\"{columns}\"><span>Kind</span><span>Check</span><span>What it asks</span>{(asked ? "<span class=\"r\">Asked of</span>" : "")}</div>");
         foreach (var role in RoleOrder.Where(r => checks.Any(k => k.Role == r)))
         {
-            var (heading, decides) = RoleHeading[role];
-            page.Append($"<div class=\"row stage-in{(first ? " first" : "")}\"><span style=\"grid-column:1/-1\"><span class=\"strong\" title=\"{Decided(role)}\">{heading}</span></span></div>");
-            first = false;
+            var lead = true;
             foreach (var k in checks.Where(k => k.Role == role))
             {
                 var spec = exam.Stages.Select(s => exam.ChecksFor(s).GetValueOrDefault(k.Name)).FirstOrDefault(c => c is not null);
-                page.Append($"<div class=\"row checks\" style=\"{columns}\"><span>{E(k.Name)}</span>")
+                page.Append($"<div class=\"row{(lead ? " lead" : "")}\" style=\"{columns}\">{Kind(role, lead)}{CheckNamed(role, k.Name)}")
                     .Append($"<span class=\"soft\">{E(spec is null ? "" : P.Checks.Describe(spec.Spec) ?? "")}</span>")
-                    .Append($"<span class=\"small dim r\">{(k.Stages == stats.Stages.Count ? "every stage" : $"{k.Stages} of {stats.Stages.Count} stages")}</span></div>");
+                    .Append(asked ? $"<span class=\"small dim r\">{(k.Stages == stats.Stages.Count ? "every stage" : $"{k.Stages} of {stats.Stages.Count} stages")}</span>" : "")
+                    .Append("</div>");
+                lead = false;
             }
         }
         page.Append("</div></div></section>");
     }
+
+    /// <summary>The kind and check columns of a table of checks grouped by role (the canvas's "A2", 2026-12-17).</summary>
+    internal const string KindColumns = "120px 180px";
+
+    /// <summary>A role's name, on the first row of its checks only, so the kind hangs beside them; correctness and integrity carry the weight, quality and observations step down.</summary>
+    internal static string Kind(string role, bool lead) =>
+        lead ? $"<span class=\"role {Weight(role)}\" title=\"{Decided(role)}\">{RoleHeading[role].Heading}</span>" : "<span></span>";
+
+    /// <summary>A check's name, as loud as its role.</summary>
+    internal static string CheckNamed(string role, string check) => $"<span class=\"{(role is P.Roles.Correctness or P.Roles.Integrity ? "" : "soft")}\">{E(check)}</span>";
+
+    static string Weight(string role) => role switch
+    {
+        P.Roles.Correctness or P.Roles.Integrity => "strong",
+        P.Roles.Quality => "soft",
+        _ => "dim",
+    };
 
     internal static void Section(StringBuilder page, string heading, string note, string? bodyStyle = null, string? id = null) =>
         page.Append($"<section class=\"sec\"{(id is null ? "" : $" id=\"{id}\"")} aria-label=\"{E(heading)}\"><div class=\"sec-head\"><h2>{E(heading)}</h2><span class=\"note\">{E(note)}</span></div><div class=\"sec-body\"{(bodyStyle is null ? "" : $" style=\"{bodyStyle}\"")}>");
