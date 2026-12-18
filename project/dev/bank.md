@@ -113,6 +113,13 @@ what applies everywhere.
   current try, never a rerun, except a script check through Harbor, whose
   verdicts are graded again in Harbor's verifier by the next `grade` (`Run/Regrade.cs`), and are `outdated` only
   where that cannot be done.
+- **A Try is taken out of the Bank by hand, and leaves a mark** (2026-12-18; the walk of 2026-12-17, finding 1).
+  When a Try must leave (its agent printed a secret, say), its directory is moved out whole and an empty one put back
+  holding `withdrawn.json` (`withdrawn/1`: `reason`, `since`). Its Log Entry still names it, so without the mark the Bank
+  would read it as lost, count it and link a page that is not there. `Bank.All` leaves a withdrawn Try out, so nothing
+  that reads the Bank sees it; `Bank.Withdrawn` lists them for `list` and for `run`, which numbers new Tries after them so
+  that a number names one Try if one is brought back. There is no verb: delete the mark and move the Try back to
+  restore it. This machine's archive is `/srv/aiwork/proctor-private/bank-archive/`.
 - **What a try meets is kept, and marked when it was not committed** (the user, 2026-12-03; the snapshot, slice 1b of
   `whole-configurations-build.md`, 2026-12-05). `Runner.Start` takes `Snapshot.Take` before anything is made and
   the log entry records it (`snapshot`); a root that is no repository (the tests' temp roots) gets none and no word. A snapshot

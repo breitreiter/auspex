@@ -38,7 +38,7 @@ the second.
   the two Exams' `surface` ported as observations
 - [x] step 4 of the friction plan (2026-12-13): friction removed
   (0.9.0), the viewer's Stage page, script and styles with it
-- [ ] the viewer redeployed (v11) without friction, on the user's go.
+- [x] the viewer redeployed (v11) without friction, on the user's go (live by the walk of 2026-12-17).
   Trialled without `--push` on 2026-12-17, both Exams public under
   `--sign-in`: it builds and both pages answer. Two things had to be
   fixed first: an `agent-onboarding` Try whose agent printed its env, and

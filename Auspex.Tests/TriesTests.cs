@@ -285,6 +285,29 @@ public class TriesTests
     }
 
     [Fact]
+    public void AWithdrawnTry_IsNeitherCountedNorLost_AndRunNumbersAfterIt()
+    {
+        using var repo = new TestRepo();
+        var exam = Made(repo, attempts: 2);
+        // b's second try is moved out of the bank by hand, and its log entry still names it; the mark is all that is left.
+        var gone = TriesOf(repo, exam, B)[1];
+        Directory.Delete(gone, recursive: true);
+        Directory.CreateDirectory(gone);
+        File.WriteAllText(Path.Combine(gone, "withdrawn.json"), """{"schema":"withdrawn/1","reason":"its agent printed a secret","since":"2026-12-17"}""");
+
+        var stats = Report(repo, exam);
+        var b = stats.Configurations[1];
+        Assert.Equal((1, 0), (b.Made, b.Lost));
+        Assert.Empty(stats.Lost);
+        var withdrawn = Assert.Single(Bank.Withdrawn(repo.Root, exam));
+        Assert.Equal((B, 2, "its agent printed a secret"), (withdrawn.Of.Configuration, withdrawn.Of.TryNumber, withdrawn.Mark!.Reason));
+        // One try of b is wanted again, and it is numbered after the withdrawn one, so a number still names one try.
+        var missing = Bank.Missing(exam, Bank.All(repo.Root, exam), withdrawn: Bank.Withdrawn(repo.Root, exam));
+        Assert.All(missing, m => Assert.Equal((B, 3), (m.Assistant.Id, m.TryNumber)));
+        Assert.NotEmpty(missing);
+    }
+
+    [Fact]
     public void TheReportVerb_WritesTheNumbers_AndNoFrictionFile()
     {
         using var repo = new TestRepo();

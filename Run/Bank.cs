@@ -36,6 +36,15 @@ record BankAttempt(LogEntry Entry, string Configuration, string Stage, int TryNu
     public bool Orphaned { get; init; }
 }
 
+/// <summary>withdrawn.json (withdrawn/1): why a try was taken out of the bank, in its author's words, and since when.</summary>
+record WithdrawnMark(string Schema, string Reason, string Since)
+{
+    public const string SchemaName = "withdrawn/1";
+}
+
+/// <summary>A try taken out of the bank: one of its stages, which names it, and the mark left in its place.</summary>
+record WithdrawnTry(BankAttempt Of, WithdrawnMark? Mark);
+
 /// <summary>An attempt left out because a part of what its try met has moved: which, and how. Try is the try's id, by which lines count tries.</summary>
 /// <summary>
 /// Lacks is the stages its try has no attempt of as they are now, when that is all that moved: what a later back-fill
@@ -116,10 +125,21 @@ static class Bank
     /// <summary>Every stage of every try the exam's runs set out to make, practice tries and orphaned attempts included, each marked lost when its try was.</summary>
     public static List<BankAttempt> All(string root, Exam exam)
     {
-        var all = Read(root, exam);
+        var all = Read(root, exam).Where(a => !IsWithdrawn(root, a)).ToList();
         var lost = all.Where(a => a.Unfinished).Select(a => (a.Configuration, a.TryNumber)).ToHashSet();
         return all.Select(a => (lost.Contains((a.Configuration, a.TryNumber)) ? a with { Lost = true } : a) with { Orphaned = IsOrphaned(exam, a) }).ToList();
     }
+
+    /// <summary>
+    /// The tries taken out of the bank: each one's directory holds only withdrawn.json, the rest of it moved elsewhere by
+    /// hand (an agent printed a secret, say). Its log entry still names it, so without the mark the bank would read it as lost.
+    /// Read by nothing that counts; `run` numbers after them, so a number names one try even if one is brought back.
+    /// </summary>
+    public static List<WithdrawnTry> Withdrawn(string root, Exam exam) =>
+        Read(root, exam).Where(a => IsWithdrawn(root, a)).GroupBy(a => a.Try).Select(g => new WithdrawnTry(g.First(),
+            Runner.ReadJson<WithdrawnMark>(Path.Combine(Layout.Try(root, exam.Id, g.Key), Layout.WithdrawnFile)))).ToList();
+
+    static bool IsWithdrawn(string root, BankAttempt a) => File.Exists(Path.Combine(Layout.Try(root, a.Entry.Exam, a.Try), Layout.WithdrawnFile));
 
     /// <summary>Its try's record matches today's, and today's has no such stage as the one this attempt is of.</summary>
     static bool IsOrphaned(Exam exam, BankAttempt a)
@@ -202,7 +222,7 @@ static class Bank
     /// of its configuration already in the bank, stale and lost ones included, so a configuration's nth try names one
     /// try for good. In the order they are made: each configuration's tries in order, each try's stages in theirs.
     /// </summary>
-    public static List<(Assistant Assistant, StageDef Stage, int TryNumber)> Missing(Exam exam, List<BankAttempt> bank, IReadOnlyCollection<string>? keys = null, bool practice = false)
+    public static List<(Assistant Assistant, StageDef Stage, int TryNumber)> Missing(Exam exam, List<BankAttempt> bank, IReadOnlyCollection<string>? keys = null, bool practice = false, IEnumerable<WithdrawnTry>? withdrawn = null)
     {
         // A practice try fills no gap, and is numbered among the tries like any other, so a number names one try.
         var gaps = Gaps(exam, bank.Where(a => !a.Practice && !a.Orphaned).ToList());
@@ -211,7 +231,8 @@ static class Bank
         {
             // Whole tries: as many as the stage with the widest gap lacks, each with every stage, numbered after every try of the configuration.
             var stages = exam.StagesOf(assistant.Id!);
-            var next = bank.Where(a => a.Configuration == assistant.Id).Select(a => a.TryNumber).DefaultIfEmpty(0).Max() + 1;
+            var next = bank.Select(a => (a.Configuration, a.TryNumber)).Concat((withdrawn ?? []).Select(w => (w.Of.Configuration, w.Of.TryNumber)))
+                .Where(a => a.Configuration == assistant.Id).Select(a => a.TryNumber).DefaultIfEmpty(0).Max() + 1;
             var lacking = practice ? 1 : stages.Select(s => gaps[(assistant.Id!, s.Id!)]).DefaultIfEmpty(0).Max();
             for (var i = 0; i < lacking; i++)
                 foreach (var stage in stages) missing.Add((assistant, stage, next + i));

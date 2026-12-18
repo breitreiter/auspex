@@ -702,6 +702,8 @@ static class Verbs
         foreach (var k in Kept.Of(exam, bank.Where(a => a.Counts && Bank.Stale(exam, a) is null))) Console.WriteLine($"  {k.Sentence}");
         foreach (var k in Kept.Idle(exam)) Console.WriteLine($"  {Layout.KeptFile}: an entry no longer applies, since the exam has moved on: {Kept.Said(k)}");
         if (Bank.DescribeOrphaned(Bank.Select(root, exam).Orphaned) is { } orphaned) Console.WriteLine(orphaned);
+        foreach (var w in Bank.Withdrawn(root, exam))
+            Console.WriteLine($"  {Scenarios.Said(w.Of.Configuration)}, try {w.Of.TryNumber} ({w.Of.Try}): taken out of the bank{(w.Mark is { } m ? $" on {m.Since}: {m.Reason}" : "")}; not counted");
     }
 
     static string Count(int n, string one) => $"{n} {one}{(n == 1 ? "" : "s")}";

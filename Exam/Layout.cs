@@ -50,6 +50,8 @@ static class Layout
     public const string ManifestFile = "manifest.json";
     /// <summary>A try's record of parts (met/1), in the try's directory beside its stages.</summary>
     public const string MetFile = "met.json";
+    /// <summary>Left in a try's directory when the try is taken out of the bank (withdrawn/1): the bank reads it as gone, never lost.</summary>
+    public const string WithdrawnFile = "withdrawn.json";
     /// <summary>Beside an exam's tries: the files of each workspace a try started from, kept once (start/1).</summary>
     public const string StartsDir = "starts";
     /// <summary>bank/&lt;exam&gt;/tries/: the tries, each under its id, beside starts/ (the user, 2026-12-06).</summary>

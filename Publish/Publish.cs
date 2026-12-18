@@ -111,6 +111,9 @@ static partial class Publish
                 foreach (var name in new[] { Layout.LogEntryFile, Layout.StatusCountsFile })
                     if (File.Exists(Path.Combine(Layout.LogEntry(root, entry), name)))
                         Copy(Path.Combine(Layout.LogEntry(root, entry), name), Path.Combine(Layout.LogEntry(staging, entry), name));
+            // A log entry names every try of its run: one taken out of the bank goes as its mark, or the copy would read it as lost.
+            foreach (var w in Bank.Withdrawn(root, exam).Where(w => entries.Contains(w.Of.Entry.Id)))
+                Copy(Path.Combine(Layout.Try(root, exam.Id, w.Of.Try), Layout.WithdrawnFile), Path.Combine(Layout.Try(staging, exam.Id, w.Of.Try), Layout.WithdrawnFile));
 
             Scrub(staging, config, machine);
             var files = Tree.Files(staging, new HashSet<string>()).ToList();

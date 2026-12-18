@@ -144,10 +144,10 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         {
             var asked = exam.Assistants.Where(v => keys is null || keys.Contains(v.Id!)).ToList();
             log.WriteLine($"{exam.Id}: practice, one try of {(asked.Count == 1 ? exam.Configurations.Of(asked[0].Id!) is { } c ? c.Said : asked[0].Id : $"each of {asked.Count} configurations")}, to be read and never counted");
-            return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, Bank.Missing(exam, all, keys, practice: true), uncommitted, practice: true, jobs: jobs);
+            return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, Bank.Missing(exam, all, keys, practice: true, withdrawn: Bank.Withdrawn(root, exam)), uncommitted, practice: true, jobs: jobs);
         }
         Standing(exam, all.Where(a => !a.Practice).ToList(), log, keys);
-        var missing = Bank.Missing(exam, all, keys);
+        var missing = Bank.Missing(exam, all, keys, withdrawn: Bank.Withdrawn(root, exam));
         if (missing.Count > 0) return Start(root, exam, config, nbOverride, runnerOverride, commandLine, log, missing, uncommitted, jobs: jobs);
         log.WriteLine("nothing to make");
         return null;

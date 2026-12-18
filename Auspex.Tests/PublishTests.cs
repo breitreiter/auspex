@@ -141,6 +141,29 @@ public class PublishTests
     }
 
     [Fact]
+    public void ATryTakenOutOfTheBank_GoesAsItsMark_SoThePublishedRootLosesNothing()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        repo.OneConfiguration();
+        repo.EditJson("smoke/exam.json", e => e["tries"] = 2);
+        repo.Run("smoke");
+        var exam = repo.LoadExam("smoke");
+        Grade.Attempts(repo.Root, exam, Bank.Select(repo.Root, exam).Current, TextWriter.Null);
+        // The second try leaves the bank by hand; the one log entry of the run still names both.
+        var gone = Layout.Try(repo.Root, "smoke", Bank.Of(repo.Root, exam).First(a => a.TryNumber == 2).Try);
+        Directory.Delete(gone, recursive: true);
+        Directory.CreateDirectory(gone);
+        File.WriteAllText(Path.Combine(gone, Layout.WithdrawnFile), """{"schema":"withdrawn/1","reason":"printed a secret","since":"2026-12-17"}""");
+
+        var (answer, _, dest) = Publish(repo);
+        Assert.Equal(("published", 1), (answer.Did, answer.Tries));
+        var there = Exam.Load(dest, "smoke", [])!;
+        Assert.DoesNotContain(Bank.Of(dest, there), a => a.Lost);
+        Assert.Equal(2, Assert.Single(Bank.Withdrawn(dest, there)).Of.TryNumber);
+    }
+
+    [Fact]
     public void ATryNotYetGraded_IsPublished_AndCounted()
     {
         using var repo = Made();
