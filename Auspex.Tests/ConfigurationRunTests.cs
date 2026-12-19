@@ -112,7 +112,7 @@ public class ConfigurationRunTests
         Assert.All(stats.Configurations, c => Assert.Equal("made", c.State));
         Assert.Equal([2, 2, 2, 2], stats.Configurations.Select(c => c.CorrectnessChecks));
         Assert.Equal([null, "shipped", "shipped", "rewritten"], stats.Configurations.Select(c => c.From));
-        Assert.Equal("from rewritten; sets TONE", stats.Configurations[3].Says);
+        Assert.Equal("nb on Mock; sets TONE; lays files over the checkout", stats.Configurations[3].Says);
         // Labels are inherited key by key along the chain, and counted by value.
         Assert.Equal(["rewritten"], stats.Configurations[3].Labels["docs"]);
         Assert.Equal(2, stats.Labels["tone"]["terse"]);
@@ -181,7 +181,7 @@ public class ConfigurationRunTests
         var listed = Verbs.Listed(repo.Root, repo.LoadExam("smoke"));
         Assert.Equal(["shipped", "shipped-terse", "rewritten", "rewritten-terse"], listed.Configurations.Select(c => c.Name));
         var terse = listed.Configurations[3];
-        Assert.Equal(("rewritten", "from rewritten; sets TONE", "tersely"), (terse.From, terse.Says, terse.Note));
+        Assert.Equal(("rewritten", "nb on Mock; sets TONE; lays files over the checkout", "tersely"), (terse.From, terse.Says, terse.Note));
         Assert.Equal("docs=rewritten tone=terse", Labels.Format(terse.Labels));
         var tries = Assert.Single(terse.Tries);
         Assert.Equal((null, 2, 2, 0), (tries.Scenario, tries.Made, tries.Wanted, tries.Stale));

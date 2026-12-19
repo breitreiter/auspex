@@ -93,7 +93,7 @@ public class AnswersTests
         Assert.Contains(answer.Cells.SelectMany(c => c.Configuration.Tries), t => t.Checks!.Count > 0);
         // A configuration is addressed by its name with the scenario beside it, never by the unit's key.
         Assert.Equal($"/axes-answers/configuration/{cell.Configuration.Name}?scenario={cell.Scenario}", cell.Configuration.Address);
-        Assert.Equal(("rewritten", "from shipped; lays files over the checkout"), (cell.Configuration.Name, cell.Configuration.Says));
+        Assert.Equal(("rewritten", "nb on Mock; lays files over the checkout"), (cell.Configuration.Name, cell.Configuration.Says));
         Assert.Equal("nb on Mock; lays files over the checkout", cell.Against.Says);
         // Every scripted try makes one tool call: compared as the other measures are, and no different.
         Assert.Equal(("no_difference", 16), (cell.ToolCalls!.Direction, cell.ToolCalls.Pairings));
@@ -178,7 +178,7 @@ public class AnswersTests
         Assert.Equal(["long", "rewritten-long"], coverage.Configurations.Where(c => c.Tries == 0).Select(c => Scenarios.Split(c.Configuration).Configuration).Distinct().Order());
         var terse = coverage.Configurations.Single(c => c.Configuration == Scenarios.Unit("terse-two", "returns"));
         Assert.Equal((4, 4, "shipped", "returns"), (terse.Tries, terse.Wanted, terse.From, terse.Scenario));
-        Assert.Equal("from shipped; sets TONE, EXAMPLES", terse.Says);
+        Assert.Equal("nb on Mock; sets EXAMPLES, TONE; lays files over the checkout", terse.Says);
         Assert.Equal(0, terse.DaysSinceLast);
         // A label is counted by the configurations carrying it, inherited ones too: a mistyped one would show as a value of one.
         Assert.Equal(new Dictionary<string, int> { ["rewritten"] = 2, ["shipped"] = 3 }, coverage.Labels["guide"]);

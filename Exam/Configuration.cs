@@ -157,25 +157,16 @@ sealed class ConfigurationSet
     }
 
     /// <summary>
-    /// What a configuration says, in words derived from its definition and never typed: who does the work, what it sets
-    /// and where it lays files, and what it was made from. For wherever a configuration is named, so it is never opaque.
+    /// What a configuration says, in words derived from what it resolves to and never typed: who does the work, what it
+    /// sets and where it lays files. Never what it was made from: `from` is how it is written, and on a page "from" reads
+    /// as a lineage (the walk of 2026-12-17, finding 10). For wherever a configuration is named, so it is never opaque.
     /// </summary>
     public string Says(string name)
     {
         var w = Wholes[name];
-        var who = Who(name);
-        var own = Def[name];
-        var parts = new List<string>();
-        if (w.From is null) parts.Add(who);
-        else
-        {
-            var changed = own.Who().Where(f => f.Value is not null).Select(f => f.Key).ToList();
-            parts.Add($"from {w.From}" + (changed.Count > 0 ? $", with {who}" : ""));
-        }
-        var (set, files) = w.From is null ? (w.Set.Keys.ToList(), w.Files.Select(f => f.Files).ToList()) : ((own.Set ?? []).Where(k => k.Value is not null).Select(k => k.Key).ToList(), own.Files is null ? [] : [own.Files]);
-        if (set.Count > 0) parts.Add($"sets {string.Join(", ", set)}");
-        if ((own.Set ?? []).Where(k => k.Value is null).Select(k => k.Key).ToList() is { Count: > 0 } back) parts.Add($"takes back {string.Join(", ", back)}");
-        foreach (var f in files) parts.Add($"lays files {(f.To is null ? "over the checkout" : $"under {f.To.Trim('/')}/")}");
+        var parts = new List<string> { Who(name) };
+        if (w.Set.Count > 0) parts.Add($"sets {string.Join(", ", w.Set.Keys)}");
+        parts.AddRange(w.Files.Select(f => $"lays files {(f.Files.To is null ? "over the checkout" : $"under {f.Files.To.Trim('/')}/")}").Distinct());
         return string.Join("; ", parts);
     }
 

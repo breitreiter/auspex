@@ -79,10 +79,10 @@ public class ConfigurationTests
         // A note is its own, never inherited.
         Assert.Null(set.Wholes["shipped"].Note);
 
-        // What each says, in words derived from the definition.
+        // What each says, in words derived from what it resolves to, never from what it was made from.
         Assert.Equal("nb on Mock; sets EXAMPLES, TONE; lays files over the checkout", set.Says("shipped"));
-        Assert.Equal("from shipped; sets EXAMPLES; takes back TONE; lays files over the checkout", set.Says("rewritten"));
-        Assert.Equal("from rewritten, with nb on MockB mock", set.Says("rewritten-b"));
+        Assert.Equal("nb on Mock; sets EXAMPLES; lays files over the checkout", set.Says("rewritten"));
+        Assert.Equal("nb on MockB mock; sets EXAMPLES; lays files over the checkout", set.Says("rewritten-b"));
         // And what two say differently, each side by what it has.
         Assert.Equal(["provider: MockB against Mock", "EXAMPLES: four against two", "TONE: not set against terse", "lays 2 trees of files against 1 tree of files"], set.Differs("rewritten-b", "shipped"));
     }

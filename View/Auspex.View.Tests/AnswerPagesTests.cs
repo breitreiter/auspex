@@ -138,7 +138,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         // A row is its name and its numbers: what it was made from and its labels are not on it; what it says in words is the name's title. Nothing is live.
         Assert.DoesNotContain("from shipped</span>", html);
         Assert.DoesNotContain("guide=rewritten</wa-badge>", html);
-        Assert.Contains("title=\"from shipped; lays files over the checkout\"", html);
+        Assert.Contains("title=\"nb on Mock; lays files over the checkout\"", html);
         Assert.DoesNotContain("light-live", html);
         // No verdict badge beside a name (the user, 2026-11-30): not on the index, not on the exam page, not on a configuration's page.
         Assert.DoesNotContain("appearance=\"accent\"", await Get("/"));
