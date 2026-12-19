@@ -2,7 +2,7 @@
 type: plan
 title: Correctness as a gate — what "meets the requirements" can and cannot measure
 created: 2026-12-17
-status: written up from a discussion with the user, 2026-12-17. Not agreed. Nothing built
+status: written up from a discussion with the user, 2026-12-17. Not agreed. Step 1, the trial, done 2026-12-19 (below); nothing else built
 ---
 
 # Correctness as a gate
@@ -183,6 +183,49 @@ scratch copy or by a test, never by changing what `report` writes.
 
 That says what honest units cost in what can be told apart, on real
 Tries, and which of the three forms above is affordable.
+
+### The trial, 2026-12-19
+
+Done in a scratch worktree: one switch on the value a comparison tests
+for each Try (`Configurations.Compare`'s `Held`), and `auspex compare`,
+which writes nothing, run against this machine's Bank. Two Banks have
+counted Tries on two sides, `tern-docs` and `agent-onboarding`. Nine
+comparisons: the five the report makes, and the four other pairs.
+
+| comparison | Checks held | Stages passed | Tries passed | passed, by Scenario |
+|---|---|---|---|---|
+| `tern-docs` no-docs v as-shipped | worse, p 0.029 | worse, 0.029 | worse, 0.029 | 0/4 v 4/4 |
+| `tern-docs` restructure v as-shipped | too few (all tied) | too few | too few | 4/4 v 4/4 |
+| `tern-docs` restructure v no-docs | better, 0.029 | better, 0.029 | better, 0.029 | 4/4 v 0/4 |
+| `agent-onboarding` qwen-revised v qwen | **unclear**, 28 higher, 41 lower | **too few** (all tied) | **too few** | 0/8 v 0/8, each |
+| `agent-onboarding` sonnet v qwen | better, 5e-6 | better, 1e-5 | better, 1e-5 | 2/4, 4/4, 2/4 v 0/8 |
+| `agent-onboarding` sonnet-revised v qwen | better, 2e-7 | better, 1e-6 | better, 1e-6 | 1/4, 4/4, 4/4 v 0/8 |
+| `agent-onboarding` sonnet-revised v sonnet | unclear, 10 higher, 6 lower | unclear, same | unclear, same | 1/4 v 2/4, 4/4 v 4/4, 4/4 v 2/4 |
+| `agent-onboarding` qwen-revised v sonnet | worse, 9e-6 | worse, 1e-5 | worse, 1e-5 | 0/8 v 2/4, 4/4, 2/4 |
+| `agent-onboarding` sonnet-revised v qwen-revised | better, 1e-7 | better, 1e-6 | better, 1e-6 | 1/4, 4/4, 4/4 v 0/8 |
+
+What it shows:
+
+- **No verdict changes its direction.** Eight of nine give the same
+  word all three ways. Every `tern-docs` comparison sits at an extreme
+  (0 of 4 or 4 of 4), where the three forms cannot differ.
+- **The one that changes is the floor at work.** qwen-revised against
+  qwen: no Try on either side passed anything, so Stages and Tries
+  passed are all tied and say too few. Checks held says unclear, from
+  differences in the Checks that doing little still holds (qwen's
+  median is 1 Check in every Scenario).
+- **Stages passed and Tries passed are the same number** wherever a
+  Scenario has one Stage, which is all of `agent-onboarding`. The
+  middle form adds nothing there.
+- **The fineness lost shows in the cells, not the verdicts.**
+  sonnet-revised against qwen in `toolshed` is 32 of 32 pairings higher
+  by Checks held and 8 higher with 24 tied by Tries passed (one Try of
+  four passed). Read across Scenarios the verdict holds either way. In
+  a close comparison with few Tries, the coarser form could fail to
+  confirm what the sum confirms; no comparison on this machine is one.
+- **What it cannot show:** a close comparison. The evidence is two
+  Exams, each far apart or level, so it says the honest units cost no
+  verdict here, not that they never would.
 
 ## Steps, in order
 
