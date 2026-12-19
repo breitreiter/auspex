@@ -2,7 +2,7 @@
 type: plan
 title: Correctness as a gate — what "meets the requirements" can and cannot measure
 created: 2026-12-17
-status: written up from a discussion with the user, 2026-12-17. Not agreed. Step 1, the trial, done 2026-12-19 (below); nothing else built
+status: written up from a discussion with the user, 2026-12-17. The trial done and step 2 decided, 2026-12-19 (below); nothing else built
 ---
 
 # Correctness as a gate
@@ -235,8 +235,8 @@ What it shows:
 4. The sentence for a clean gate, and its number in `Report/`.
 5. `skills/auspex-analysis`, and the two sentences of `tern-docs`'
    Analysis.
-6. If the tested measure changes: the schema numbers, the Prediction
-   metric, `CHANGELOG.md`, the viewer's columns.
+6. ~~If the tested measure changes~~: it does not (decided 2026-12-19).
+   In its place, Tries that passed leads the page and the sentences.
 7. Quality where the sides pass unevenly, when a case asks for it.
 
 ## Left out
@@ -255,13 +255,17 @@ What it shows:
   fixed in size), linked from a word, with no paragraph of warnings on a
   results page.
 
-## To decide with the user
+## Decided with the user, 2026-12-19
 
-- The measure that leads, after the trial.
-- Whether "gate" is said to authors as a plain word or becomes a term.
-  Careful: `exams/gate` and "the gate" of `project/dev/harbor.md`
-  already mean something else.
-- Whether `tern-docs` itself is changed (`current-endpoint` asked the
-  other way; the roles of `exit_ok` and `tests-pass`). Either would
-  outdate or stale paid Tries, so the default is to leave it and say so
-  in its README.
+- **The measure that leads: Tries that passed.** It leads on the page and
+  in the sentences; Checks held stays the tested measure. The trial
+  shows the sum changes no verdict on this machine's Tries, so the
+  schema, the Prediction metric and `CHANGELOG.md` are not touched, and
+  step 6 falls away.
+- **"gate" is a plain word**, lowercase, said where the skill uses it
+  and never a term of art, so that it does not meet `exams/gate` or the
+  gate of `project/dev/harbor.md`.
+- **`tern-docs` is changed**: `current-endpoint` asked for the thing
+  wanted, and the roles of `exit_ok` and `tests-pass` looked at again.
+  What exactly, and what it does to the 72 paid Tries, is agreed before
+  it is done.
