@@ -14,6 +14,12 @@ record Caution(string Kind, string Fact, string Sentence)
     [System.Text.Json.Serialization.JsonIgnore] public int? Tries { get; init; }
     [System.Text.Json.Serialization.JsonIgnore] public List<string> Units { get; init; } = [];
     [System.Text.Json.Serialization.JsonIgnore] public string? Check { get; init; }
+    /// <summary>
+    /// For merging, where a kind has a reason the same for each unit: what this one is about, short (Each), and that reason (Why).
+    /// Cautions of a kind that all share one Why are merged into one sentence that says it once (the walk of 2026-12-17, finding 9).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore] public string? Each { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore] public string? Why { get; init; }
 
     public const string CheckErrored = "check_errored", AgentError = "agent_error", FailedIntegrity = "failed_integrity", StandardMoved = "standard_moved",
         Uncommitted = "uncommitted", Kept = "kept", OtherRunner = "other_runner", StartSpread = "start_spread",
@@ -34,7 +40,11 @@ static class Cautions
         new(Caution.CheckErrored, $"{e.Check} · {Tries(e.Tries)} out", "A check errored: " + e.Sentence) { Address = TryAt(exam, e.Try), Tries = e.Tries, Units = e.Configurations, Check = e.Check };
 
     public static Caution Of(Exam exam, AgentErrorTries a) =>
-        new(Caution.AgentError, $"{Tries(a.Tries)} · {Scenarios.Said(a.Configuration)}", a.Sentence) { Address = a.Ids.Count == 1 ? TryAt(exam, a.Ids[0]) : TriesOf(exam, a.Configuration), Tries = a.Tries, Units = [a.Configuration] };
+        new(Caution.AgentError, $"{Tries(a.Tries)} · {Scenarios.Said(a.Configuration)}", a.Sentence)
+        {
+            Address = a.Ids.Count == 1 ? TryAt(exam, a.Ids[0]) : TriesOf(exam, a.Configuration), Tries = a.Tries, Units = [a.Configuration],
+            Each = $"{Scenarios.Said(a.Configuration)} ({string.Join(", ", a.Ids)})", Why = AgentErrorTries.Why,
+        };
 
     public static Caution Of(StandardMove m) =>
         new(Caution.StandardMoved, $"{m.Check} {Moved(m.Kind)}", "The standard moved: " + m.Sentence) { Check = m.Kind };
@@ -45,7 +55,12 @@ static class Cautions
         new(Caution.Uncommitted, $"{Tries(u.Tries.Count)} · {Scenarios.Said(u.Configuration)}", u.Sentence) { Address = TriesOf(exam, u.Configuration), Tries = u.Tries.Count, Units = [u.Configuration] };
 
     public static Caution Of(Exam exam, KeptTries k) =>
-        new(Caution.Kept, $"{Tries(k.Tries.Count)} · {Scenarios.Said(k.Configuration)}", k.Sentence) { Address = TriesOf(exam, k.Configuration), Tries = k.Tries.Count, Units = [k.Configuration] };
+        new(Caution.Kept, $"{Tries(k.Tries.Count)} · {Scenarios.Said(k.Configuration)}", k.Sentence)
+        {
+            Address = TriesOf(exam, k.Configuration), Tries = k.Tries.Count, Units = [k.Configuration],
+            Each = $"{(k.Tries.Count == 1 ? "try" : "tries")} {string.Join(", ", k.Tries)} of {Scenarios.Said(k.Configuration)}",
+            Why = string.Join("; ", k.Entries.Select(e => Auspex.Kept.Said(e, ofConfiguration: false)).Distinct()),
+        };
 
     public static Caution Of(Exam exam, OtherRunnerTries o) =>
         new(Caution.OtherRunner, $"{Tries(o.Tries.Count)} · {Scenarios.Said(o.Configuration)}", o.Sentence) { Address = TriesOf(exam, o.Configuration), Tries = o.Tries.Count, Units = [o.Configuration] };
@@ -62,12 +77,20 @@ static class Cautions
     static Caution Merge(Exam exam, List<Caution> all)
     {
         var kind = all[0].Kind;
-        var sentence = string.Join(" ", all.Select(c => c.Sentence.TrimEnd() is var t && (t.EndsWith('.') || t.EndsWith(')')) ? t : t + "."));
         var units = all.SelectMany(c => c.Units).Distinct().ToList();
         var names = units.Select(u => Scenarios.Split(u).Configuration).Distinct().ToList();
         var places = units.Select(u => Scenarios.Split(u).Scenario).OfType<string>().Distinct().ToList();
         var who = (names.Count == 1 ? names[0] : $"{names.Count} configurations") + (places.Count switch { 0 => "", 1 => $" in {places[0]}", var n => $" in {n} scenarios" });
         var tries = all.Sum(c => c.Tries ?? 0);
+        // A reason the same for every unit is said once, after what each is about; otherwise each sentence whole, one after another.
+        var each = string.Join("; ", all.Select(c => c.Each));
+        var sentence = all.All(c => c.Each is not null) && all.Select(c => c.Why).Distinct().ToList() is [{ } why] ? kind switch
+        {
+            Caution.AgentError => $"In {Tries(tries)} the agent exited on an error of its own: {each}. {why}",
+            Caution.Kept => $"These were made before a part of what they met changed, and are counted as the same thing: {each}. The part: {why}{(why.EndsWith('.') || why.EndsWith(".\"") ? "" : ".")}",
+            _ => null,
+        } : null;
+        sentence ??= string.Join(" ", all.Select(c => c.Sentence.TrimEnd() is var t && (t.EndsWith('.') || t.EndsWith(')')) ? t : t + "."));
         var fact = kind switch
         {
             Caution.StandardMoved => all.Select(c => c.Check).Distinct().ToList() is [var one] ? $"{all.Count} checks {Moved(one!)}" : $"{all.Count} checks",

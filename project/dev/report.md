@@ -61,7 +61,9 @@ what applies everywhere.
   **A caution is a fact and a sentence** (`Report/Cautions.cs`, rule 5): `Caution` has a kind, a short `Fact` for a
   page's header, the whole `Sentence` and an `Address`; `Cautions.Merged` makes one a kind, its fact holding at any
   count ("24 tries · 2 configurations in 3 scenarios", "5 checks added"). A comparison's `cautions` and the report's
-  (`ConfigurationsFile.Cautions`) are these; the viewer shows the fact and never the sentence.
+  (`ConfigurationsFile.Cautions`) are these; the viewer shows the fact and never the sentence. A kind whose reason is the same for every unit
+  (an agent error's explanation, a kept entry's quote) gives each caution `Each` and `Why`, and the merged sentence lists
+  what each is about and says the reason once (the walk of 2026-12-17, finding 9); any other kind joins its sentences.
   `stats.json` sums each
   Configuration by name over its Scenarios (`totals`) and counts the Bank's Stale Tries (`stale_tries`): counts the
   agreed pages show, computed here so the viewer computes none.

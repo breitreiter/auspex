@@ -100,9 +100,11 @@ public class StopTests
         Assert.Contains($"hook.try.setup, on the author's word, {entry.Date}: \"a comment, nothing run\"", stats.Kept![0].Sentence);
         Assert.Contains("## Kept as the same thing", Configurations.Markdown(stats));
         var compared = Answers.Compare(repo.Root, exam, "b", "a", null, null);
-        // One caution a kind: both sides' kept tries in one fact, each sentence in it.
+        // One caution a kind: both sides' kept tries in one fact, and the reason they share said once, after both.
         var kept = Assert.Single(compared.Cautions, c => c.Kind == Caution.Kept);
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(kept.Sentence, "counted as the same thing: hook.try.setup, on the author's word").Count);
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(kept.Sentence, "on the author's word").Count);
+        Assert.Matches(@"thing: tr(y|ies) [\d, ]+ of [ab]; tr(y|ies) [\d, ]+ of [ab]\. The part", kept.Sentence);
+        Assert.EndsWith($"The part: hook.try.setup, on the author's word, {entry.Date}: \"a comment, nothing run\".", kept.Sentence);
         Assert.Matches(@"^\d+ tries · 2 configurations$", kept.Fact);
 
         // kept.json is the exam's own file: in no hash, and not asked to be committed before a run.

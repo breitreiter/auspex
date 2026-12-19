@@ -285,6 +285,17 @@ public class TriesTests
     }
 
     [Fact]
+    public void AgentErrors_InSeveralConfigurations_SayWhyOnce()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        var exam = repo.LoadExam("smoke");
+        var merged = Assert.Single(Cautions.Merged(exam, [Cautions.Of(exam, new AgentErrorTries("a", 1, ["t1"])), Cautions.Of(exam, new AgentErrorTries("b", 2, ["t2", "t3"]))]));
+        Assert.Equal("3 tries · 2 configurations", merged.Fact);
+        Assert.Equal($"In 3 tries the agent exited on an error of its own: a (t1); b (t2, t3). {AgentErrorTries.Why}", merged.Sentence);
+    }
+
+    [Fact]
     public void AWithdrawnTry_IsNeitherCountedNorLost_AndRunNumbersAfterIt()
     {
         using var repo = new TestRepo();

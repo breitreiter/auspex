@@ -9,9 +9,11 @@ record AgentErrorTries(string Configuration, int Tries, List<string> Ids)
 {
     public const string ExitReason = "agent_error";
 
+    /// <summary>Why it is said, the same for every configuration: what merging several says once.</summary>
+    public const string Why = "That can be its model's endpoint failing in the middle of the work, which is not the agent's doing; the tries are graded and counted like any other, so open them before reading a difference.";
+
     public string Sentence =>
-        $"{Scenarios.Said(Configuration)}: in {Tries} {(Tries == 1 ? "try" : "tries")} the agent exited on an error of its own ({string.Join(", ", Ids)}). "
-        + "That can be its model's endpoint failing in the middle of the work, which is not the agent's doing; the tries are graded and counted like any other, so open them before reading a difference.";
+        $"{Scenarios.Said(Configuration)}: in {Tries} {(Tries == 1 ? "try" : "tries")} the agent exited on an error of its own ({string.Join(", ", Ids)}). " + Why;
 
     public static List<AgentErrorTries> Of(IEnumerable<ResultRow> rows, IEnumerable<BankAttempt> current)
     {

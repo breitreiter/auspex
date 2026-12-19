@@ -105,8 +105,9 @@ static class Kept
                 : Through(x.Kept, k.Part, null, k.Now, x.Now.Parts.GetValueOrDefault(k.Part)) is not null)).ToList();
 
     /// <summary>An entry as a line says it: the part (and the stage), who said so, when and why.</summary>
-    public static string Said(KeptEntry k) =>
-        $"{k.Part}{(k.Stage is null ? "" : $" ({k.Stage})")}{(k.Configuration is null ? "" : $" of {Scenarios.Said(k.Configuration)}")}, {(k.By == Word ? $"on the author's word, {k.Date}: \"{k.Reason}\"" : $"by measurement, {k.Date}: {k.Reason}")}";
+    /// <summary>An entry as a clause; without the configuration it is about where the sentence has named it already.</summary>
+    public static string Said(KeptEntry k, bool ofConfiguration = true) =>
+        $"{k.Part}{(k.Stage is null ? "" : $" ({k.Stage})")}{(k.Configuration is null || !ofConfiguration ? "" : $" of {Scenarios.Said(k.Configuration)}")}, {(k.By == Word ? $"on the author's word, {k.Date}: \"{k.Reason}\"" : $"by measurement, {k.Date}: {k.Reason}")}";
 
     /// <summary>The current tries that match only through kept entries, by configuration, in the exam's order.</summary>
     public static List<KeptTries> Of(Exam exam, IEnumerable<BankAttempt> current) =>
@@ -119,6 +120,6 @@ static class Kept
                 var name = exam.Configurations.Of(g.Key) is { } c ? c.Said : g.Key;
                 return new KeptTries(g.Key, tries, entries,
                     $"{(tries.Count == 1 ? "Try" : "Tries")} {string.Join(", ", tries)} of {name} {(tries.Count == 1 ? "was" : "were")} made before a part of what {(tries.Count == 1 ? "it" : "they")} met changed, "
-                    + $"and {(tries.Count == 1 ? "is" : "are")} counted as the same thing: {string.Join("; ", entries.Select(Said))}.");
+                    + $"and {(tries.Count == 1 ? "is" : "are")} counted as the same thing: {string.Join("; ", entries.Select(e => Said(e)))}.");
             }).ToList();
 }
