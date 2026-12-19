@@ -65,7 +65,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
             bank.Cli("analysis", Exam, "--stamp", "--by", "Test Harness, test-model", "--with", "Ada");
             var html = await Get($"/{Exam}");
             var page = Text(html);
-            Assert.Matches(@"Co-written by Test Harness, test-model and Ada on \d{4}-\d{2}-\d{2}", page);
+            Assert.Matches(@"Co-written by Test Harness, test-model and Ada on \d{1,2} [A-Z][a-z]{2} \d{4}\.", page);
             Assert.DoesNotContain("Auspex checked that every link", page);
             // Each citation is marked as one and leads where the address says; raw HTML is text, a table is a table.
             Assert.Contains($"<a href=\"/{Exam}/compare?configuration=rewritten\" class=\"cite\" title=\"Cites a comparison of two configurations\">", html);
@@ -406,5 +406,18 @@ public class TriesMadeTests
         Assert.DoesNotContain("of 8", short_);
         Assert.Equal("1 try", Pages.TriesMade(1, 1));
         Assert.Equal("not run yet", Pages.TriesMade(0, 4));
+    }
+}
+
+public class DatesTests
+{
+    [Fact]
+    public void EveryDate_IsInOneForm_ADay_OrADayAndItsTime()
+    {
+        // The walk of 2026-12-17, finding 13: a Prediction's raw time, the header's and the rows' without a year.
+        Assert.Equal("25 Nov 2026, 16:24 UTC", Pages.When("2026-11-25T16:24Z"));
+        Assert.Equal("17 Dec 2026", Pages.Day("2026-12-17"));
+        Assert.Equal("17 Dec 2026", Pages.Day("2026-12-17T22:14:03Z"));
+        Assert.Equal("yesterday", Pages.When("yesterday"));
     }
 }

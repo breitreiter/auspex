@@ -50,7 +50,7 @@ static class ConfigurationPage
             .Append(made.Count == 0 ? "" : Fact("Made", E(made.Count == 1 ? made[0] : $"{made[0]} to {made[^1]}")))
             .Append("</dl></header>");
         if (rows[0].Row.Retired is { } retired)
-            page.Append($"<div class=\"said\"><b>Retired {E(retired.Since)}.</b> <span class=\"soft\">{E(retired.Reason)} Its tries, predictions and comparisons are kept, and auspex makes no new tries of it until it is brought back.</span></div>");
+            page.Append($"<div class=\"said\"><b>Retired {E(Day(retired.Since))}.</b> <span class=\"soft\">{E(retired.Reason)} Its tries, predictions and comparisons are kept, and auspex makes no new tries of it until it is brought back.</span></div>");
         // No word of the standard's moves (the user, 2026-12-15): every number reads the Checks as they are now, both sides
         // alike, so a move leaves nothing mixed, and changing the Checks after Tries is how an Exam is improved. Tries not yet
         // graded under them are the one thing mixed, and the note below says so.
@@ -170,7 +170,7 @@ static class ConfigurationPage
                     .Append($"<span class=\"r num\">{(t.ToolCalls is { } calls ? calls.ToString() : "–")}</span><span class=\"r num\">{(t.TokensIn is { } tokens ? E(Tokens(tokens)) : "–")}</span><span class=\"r num\">{(t.DurationMs is { } ms ? E(Time(ms)) : "–")}</span></div>");
             }
             foreach (var l in stats.Lost.Where(l => l.Configuration == unit.Key))
-                page.Append($"<div class=\"row small dim\" style=\"display:block\">Try {l.N} is lost and counted nowhere, at {E(l.At)}: {E(l.Why)}</div>");
+                page.Append($"<div class=\"row small dim\" style=\"display:block\">Try {l.N} is lost and counted nowhere, at {E(When(l.At))}: {E(l.Why)}</div>");
         }
         page.Append("</div></div></section>");
     }
@@ -182,7 +182,4 @@ static class ConfigurationPage
     static string Short(JsonNode? value) =>
         value is JsonObject tree && (tree["path"] ?? tree["git"]) is { } source ? source.ToString()
         : Whole(value) is var text && text.Length > 24 && !text.Contains(' ') ? text[..7] : Whole(value);
-
-    static string Day(string? made) =>
-        made is not null && DateTime.TryParse(made, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at) ? at.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : made ?? "";
 }

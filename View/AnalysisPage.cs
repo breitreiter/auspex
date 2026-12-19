@@ -44,5 +44,5 @@ static class AnalysisPage
 
     static string WrittenBy(P.AnalysisStamp stamp) =>
         (stamp.With is { Count: > 0 } with ? $"Co-written by {string.Join(" and ", [stamp.WrittenBy, .. with])}" : $"Written by {stamp.WrittenBy}")
-        + $" on {stamp.Stamped.Split('T')[0]}";
+        + $" on {Day(stamp.Stamped)}";
 }

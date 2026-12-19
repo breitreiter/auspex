@@ -57,7 +57,7 @@ static class ExamPage
             return Close(page);
         }
         var named = stats.Configurations;
-        var asOf = DateTime.UtcNow.ToString("d MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture);
+        var asOf = When(DateTime.UtcNow);
         var (tries, lost) = (named.Sum(c => c.Tries?.Tries ?? 0), stats.Lost.Count);
 
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">exam</span>")
@@ -160,7 +160,7 @@ static class ExamPage
                 .Append("<div class=\"note\" style=\"padding:10px 0 4px\">A retired configuration keeps its tries, its predictions and its comparisons. Auspex makes no new tries of it until it is brought back.</div>");
             foreach (var c in retired)
                 page.Append($"<div style=\"display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;padding:6px 0\"><a class=\"name\" href=\"{ConfigurationAt(e.Id, c.Key)}\">{E(c.Name)}</a>")
-                    .Append($"<span class=\"small dim\">retired {E(c.Retired!.Since)}{(everyScenario ? "" : $" · {c.Made} {(c.Made == 1 ? "try" : "tries")}{(scenario is null ? "" : $" in {E(scenario)}")}")}</span><span class=\"soft\">{E(c.Retired.Reason)}</span></div>");
+                    .Append($"<span class=\"small dim\">retired {E(Day(c.Retired!.Since))}{(everyScenario ? "" : $" · {c.Made} {(c.Made == 1 ? "try" : "tries")}{(scenario is null ? "" : $" in {E(scenario)}")}")}</span><span class=\"soft\">{E(c.Retired.Reason)}</span></div>");
             page.Append("</wa-details></div>");
         }
         if (stats.Practice is { } practice)
@@ -325,7 +325,7 @@ static class ExamPage
                 .Append($"<span class=\"soft\">{supported} of {p.Changes.Count} predicted {(p.Changes.Count == 1 ? "change" : "changes")} confirmed</span>")
                 .Append(p.PostHoc ? $"<wa-badge class=\"tag\" appearance=\"outlined\" title=\"{E(string.Join(" ", p.Labels.Where(l => l.StartsWith("Post hoc"))))}\">post hoc</wa-badge>" : "")
                 .Append(p.StandardChanged ? $"<wa-badge class=\"tag\" appearance=\"outlined\" title=\"{E(p.Labels.FirstOrDefault(l => l.StartsWith("The standard")) ?? "")}\">standard changed</wa-badge>" : "")
-                .Append($"<span class=\"dim\">written {E(p.Written)}</span></span></div>")
+                .Append($"<span class=\"dim\">written {E(When(p.Written))}</span></span></div>")
                 .Append("<div class=\"row row-head pred\"><span>Change predicted</span><span>Outcome</span><span>The author's reason</span></div>");
             foreach (var c in p.Changes)
             {

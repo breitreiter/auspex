@@ -26,7 +26,7 @@ static class IndexPage
 
         page.Append("<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">bank</span><h1 class=\"title\">Exams</h1><dl class=\"facts\">")
             .Append(Fact("Exams", exams.Count.ToString())).Append(Fact("Tries", rows.Sum(r => r.Tries).ToString()))
-            .Append(Fact("As of", DateTime.UtcNow.ToString("d MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture))).Append("</dl>");
+            .Append(Fact("As of", When(DateTime.UtcNow))).Append("</dl>");
         if (!string.IsNullOrEmpty(signedIn)) page.Append($"<p class=\"small soft\">Signed in as <b>{E(signedIn)}</b> · <a href=\"/sign-out\">Sign out</a></p>");
         page.Append("</header>");
         if (exams.Count == 0 && shown is not null && string.IsNullOrEmpty(signedIn))
@@ -89,7 +89,4 @@ static class IndexPage
     }
 
     static string Counted(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
-
-    static string When(string made) =>
-        DateTime.TryParse(made, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at) ? at.ToString("d MMM, HH:mm 'UTC'", CultureInfo.InvariantCulture) : made;
 }

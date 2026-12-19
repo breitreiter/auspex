@@ -186,6 +186,20 @@ public static class Pages
     }
 
     /// <summary>The address of a configuration's page by its unit's key: the name in the path and, in an exam with scenarios, the scenario beside it.</summary>
+    /// <summary>
+    /// A day Auspex gave (2026-12-17, or a time on it), in the one form every page uses: 17 Dec 2026. What does not read
+    /// as a time is shown as it is. The walk of 2026-12-17, finding 13: three forms on the pages before.
+    /// </summary>
+    internal static string Day(string? iso) => At(iso) is { } at ? at.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : iso ?? "";
+
+    /// <summary>A time Auspex gave (2026-12-17T22:14Z), in the one form every page uses: 17 Dec 2026, 22:14 UTC.</summary>
+    internal static string When(string? iso) => At(iso) is { } at ? When(at) : iso ?? "";
+
+    internal static string When(DateTime utc) => utc.ToString("d MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture);
+
+    static DateTime? At(string? iso) =>
+        iso is not null && DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at) ? at : null;
+
     /// <summary>Words with what they rest on one hover or one tab away: Web Awesome's tooltip pointed at them. For an assessment, never for a link.</summary>
     internal static string Tipped(string html, string says, string? classes = null)
     {

@@ -231,9 +231,6 @@ static class TryStagePage
             ? (args["command"] is JsonValue c ? c.ToString() : first)
             : Command(call);
 
-    static string When(string made) =>
-        DateTime.TryParse(made, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var at) ? at.ToString("d MMM yyyy, HH:mm 'UTC'", CultureInfo.InvariantCulture) : made;
-
     /// <summary>A verdict from checks.json, as auspex wrote it.</summary>
     sealed record Check(string Name, JsonObject V)
     {

@@ -209,8 +209,4 @@ static class ComparePage
         var given = ways.Take(2).Where(w => w.N > 0).OrderByDescending(w => w.N).Concat(ways.Skip(2).Where(w => w.N > 0)).ToList();
         return given.Count == 1 ? $"{given[0].Word} in {of} of {of}" : string.Join(", ", given.Select(w => $"{w.Word} in {w.N}"));
     }
-
-    /// <summary>A time auspex gave (2026-12-08T04:15Z) as its day, in words.</summary>
-    static string Day(string iso) =>
-        DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var at) ? at.ToString("d MMM yyyy", CultureInfo.InvariantCulture) : iso;
 }
