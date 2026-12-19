@@ -164,7 +164,7 @@ holding `bank/` and `exams/`.
   open the same page), as agreed on the canvas (2026-12-09): a report on
   how this one did, and no comparison. The top says what it is (its
   author's sentence, who does the work, what it sets and lays, its
-  labels as plain words, its Tries and how many got it right, from the
+  labels as plain words, its Tries and how many passed, from the
   report's `totals`). Then Results, a row a Scenario (the typical Try,
   then the lowest and highest); Stages (what went wrong, once for each
   reason, with the Checks that failed for it); the Predictions that

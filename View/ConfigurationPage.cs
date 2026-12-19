@@ -46,7 +46,7 @@ static class ConfigurationPage
             .Append(whole.Files.Count == 0 ? "" : Fact("Lays files", string.Join(" · ", whole.Files.Select(f => E(f.Files.Path ?? $"{f.Files.Git} at {f.Files.Rev?[..Math.Min(7, f.Files.Rev.Length)]}")))))
             .Append(labels.Length == 0 ? "" : Fact("Labels", labels))
             .Append(Fact("Tries", (total?.Tries ?? 0).ToString()))
-            .Append(total is { Tries: > 0 } ? Fact("Tries that got it right", $"{total.Passed} of {total.Tries}") : "")
+            .Append(total is { Tries: > 0 } ? Fact("Tries that passed", $"{total.Passed} of {total.Tries}") : "")
             .Append(made.Count == 0 ? "" : Fact("Made", E(made.Count == 1 ? made[0] : $"{made[0]} to {made[^1]}")))
             .Append("</dl></header>");
         if (rows[0].Row.Retired is { } retired)

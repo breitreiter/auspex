@@ -317,7 +317,7 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         Assert.Contains("values/prompt/rewritten", page);
         Assert.Contains("Labels guide rewritten", page);
         Assert.DoesNotContain("guide=rewritten</wa-badge>", html);
-        Assert.Matches(@"Tries that got it right \d+ of \d+", page);
+        Assert.Matches(@"Tries that passed \d+ of \d+", page);
         // A report on this one, and no comparison: the sections the canvas drew, a row a scenario, and nothing measured against another.
         foreach (var heading in new[] { "Results", "Stages", "Predictions", "Checks", "Tries" }) Assert.Contains(heading, page);
         Assert.DoesNotContain("Made of", page);
