@@ -125,6 +125,23 @@ can write before any Try. List them and propose one each, as an
 observation or in `grading.quality`, until the user says one decides
 right or wrong.
 
+**What doing nothing holds.** Ask of every Check what a Try that changed
+nothing would get from it, and say the answer in `PLAN.md`:
+
+- A correctness Check that doing nothing passes is a gate: the agent
+  finished (`exit_reason`), the project's own tests still pass. Gates
+  are fine, and often required; they can fail a Try and never credit
+  one. Say which Checks are gates, and keep at least one correctness
+  Check in each Stage that only the work can pass. Otherwise a Try that
+  declined the Stage holds most of its Checks and reads as nearly right.
+- A quality Check that doing nothing passes is asking for an absence
+  ("calls no retired endpoint"): code never written calls none. Ask for
+  the thing wanted ("calls the current endpoint and no retired one"), or
+  leave it an observation.
+- Checks that always fall together (one mistake, three failures) are one
+  requirement asked three times, and weigh three times in what a Try
+  holds. Ask it once, or say in `PLAN.md` that they fall together.
+
 Write the plan as a short `exams/<id>/PLAN.md`: the question in one
 sentence, the stages with their checks, the configurations to run and what each is made from, the number of tries and the cost,
 and what result would change the user's mind. Get approval before Part 2.
@@ -371,6 +388,9 @@ no axes and no values, and nothing is live.
    for the failing side). Or nb's Mock provider gives a scripted answer:
    a prompt of `MOCK:response=<text>` makes Mock reply `<text>`
    (`exams/readme-answers/reference/shakedown.sh`, with `--wrong`).
+   Run them once more on the Fixture untouched, with nothing changed:
+   what passes there is a gate or asks for an absence (Part 1, "What
+   doing nothing holds"), and the plan should already have said so.
    Prove it through `auspex run`, `grade` and `report`, never by running
    a hook or a check by hand: only a real run shows that the program
    compiles, the hooks run where auspex runs them, and no try is lost.

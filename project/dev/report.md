@@ -10,7 +10,11 @@ what applies everywhere.
   as `Quality` on a cell and on `Pooled`, more being better. It makes no verdict, and nothing may join it with
   correctness into one number. An `error`, `needs-judge` or `outdated` quality Check is one fewer asked and never
   takes a Try out. Where every counted Try on both sides passed, the comparison's sentence says correctness does not
-  tell them apart and reads quality. A Prediction's metric `quality_held`. The viewer shows it only where a quality Check is asked (`ExamPage.ColumnsFor`).
+  tell them apart, says how many Tries saw no failure and what so few still allow (`Configurations.NoFailureSeen`:
+  1 − 0.05^(1/n) of the side with fewer, as "about 1 time in k"; none seen is never "never"), and reads quality.
+  **Tries that passed leads** (`project/plans/correctness-as-a-gate.md`, the user, 2026-12-19): every other comparison
+  sentence opens with each side's Tries that passed (`Passing`), before the tested measure, which is still
+  correctness Checks held; the viewer's Exam page has the column in one Scenario as across them. A Prediction's metric `quality_held`. The viewer shows it only where a quality Check is asked (`ExamPage.ColumnsFor`).
 - **A comparison is two Configurations, read Scenario by Scenario.**
   Nothing is Live and there is no mark, file or verb for it. `Configurations.Compare` is the one place a Configuration is
   compared with another, by name: try against try by Mann–Whitney on the correctness

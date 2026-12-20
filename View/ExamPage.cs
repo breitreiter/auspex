@@ -107,7 +107,7 @@ static class ExamPage
         var shown = named.Where(c => c.Retired is null).ToList();
         Section(page, "Configurations", "The variations you're trying to test. This can include things you control (docs, tools) and things you don't (model, harness).", id: "configurations");
         var columns = ColumnsFor(stats.Configurations);
-        page.Append(Wide(columns, everyScenario ? 1 : 0));
+        page.Append(Wide(columns, 1));
 
         // One bar: find by name, pick the scenario, narrow by label, and compare the two ticked (page.js). Compare is never disabled: pressed with fewer than two ticked, it says to tick two.
         page.Append("<div class=\"bar\" id=\"bar\" role=\"toolbar\" aria-label=\"Find and compare configurations\">")
@@ -125,7 +125,8 @@ static class ExamPage
         page.Append($"<span class=\"bar-end\"><span id=\"compare-hint\" class=\"small dim\" aria-live=\"polite\" data-count=\"{shown.Count}\">{shown.Count} {(shown.Count == 1 ? "configuration" : "configurations")}, none selected</span>")
             .Append($"<wa-button id=\"compare\" size=\"small\" appearance=\"outlined\" data-to=\"{U($"/{e.Id}/compare")}\">Compare</wa-button></span></div>");
 
-        page.Append("<div class=\"row row-head ra\"><span>Configuration</span>").Append(everyScenario ? "<span>Tries that passed</span>" : "").Append(string.Concat(columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
+        // Tries that passed leads, in one scenario as across them (project/plans/correctness-as-a-gate.md, the user, 2026-12-19; the walk of 2026-12-17, finding 2).
+        page.Append("<div class=\"row row-head ra\"><span>Configuration</span><span>Tries that passed</span>").Append(string.Concat(columns.Select(c => $"<span>{E(c.Name)}</span>"))).Append("</div>");
         foreach (var (c, i) in shown.Select((c, i) => (c, i)))
         {
             if (everyScenario)
@@ -148,8 +149,9 @@ static class ExamPage
                 // Ticked, a configuration is one side of a comparison of the reader's choosing (page.js); one with no counted try has nothing to compare, and its box says so.
                 .Append($"<div class=\"sub ra\"><span class=\"pick\"><wa-checkbox size=\"small\" {(counted.Count > 0 ? $"data-pick=\"{E(c.Name)}\"{(AgainstOf(stats, c) is { } parent ? $" data-from=\"{E(parent)}\"" : "")} aria-label=\"Compare {E(c.Name)}\"" : $"disabled aria-label=\"{E(c.Name)} has no tries to compare\"")}></wa-checkbox>")
                 .Append($"<a class=\"name\" href=\"{ConfigurationAt(e.Id, c.Key)}\" title=\"{E(c.Says)}\">{Breakable(c.Name)}</a></span>")
+                .Append($"<span class=\"num strong\">{(c.Tries is { Tries: > 0 } t ? $"{t.Passed} of {t.Tries}" : "<span class=\"dim regular\">–</span>")}</span>")
                 .Append(string.Concat(columns.Select(column => Strip(column, counted, from)))).Append("</div>")
-                .Append($"<div class=\"sub ra\"><span class=\"runs small dim num\">{runs}</span>")
+                .Append($"<div class=\"sub ra\"><span class=\"runs small dim num\">{runs}</span><span></span>")
                 .Append(string.Concat(columns.Select(column => Met(column, counted, isBaseline ? "baseline" : cell is not null && column.In(cell) is { } m ? Assessed(m, c.Name, against, column.Cost) : ""))))
                 .Append("</div></div>");
         }

@@ -68,7 +68,7 @@ public class AnswersTests
         // Each scenario's typical try, as lowest to highest, read across.
         Assert.Equal(answer.Cells.Min(c => c.Held!.Median), answer.ReadAsOne.Held.Medians!.Min);
         Assert.Null(answer.Scenario);
-        Assert.Contains("over 2 of 2 scenarios (better in 1, worse in 1): read as one, ", answer.Sentence);
+        Assert.Matches(@"over 2 of 2 scenarios: \d+ of \d+ tries passed, against \d+ of \d+; read as one, .*; by scenario, better in 1, worse in 1\.", answer.Sentence);
         Assert.Equal(["billing", "returns"], answer.Cells.Select(c => c.Scenario));
         Assert.Equal(["better", "worse"], answer.Cells.Select(c => c.Held!.Direction));
         Assert.Equal([["billing-question"], ["returns-question"]], answer.Cells.Select(c => c.Stages));

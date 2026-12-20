@@ -175,7 +175,9 @@ public class TriesTests
         Assert.Equal((4, 4), (same.Configurations[0].Tries!.Rows[0].QualityHeld, same.Configurations[0].Tries!.Rows[0].QualityAsked));
         var cell = same.Comparisons[0].Cells[0];
         Assert.Equal((Measure.NoDifference, 16), (cell.Quality!.Direction, cell.Quality.Pairings));
-        Assert.StartsWith("b against a: every try on both sides held every correctness check, so correctness does not tell them apart. No difference seen on quality checks held", same.Comparisons[0].Sentence);
+        // A clean gate says how many tries saw no failure, and what so few would still allow (project/plans/correctness-as-a-gate.md).
+        Assert.StartsWith("b against a: every try on both sides held every correctness check, so correctness does not tell them apart. "
+            + "No try failed, in 4 a side, and that many would still allow either to fail as often as about 1 time in 2. No difference seen on quality checks held", same.Comparisons[0].Sentence);
         // A cost that leans and is not confirmed is named there, since nothing else tells the two apart; one that does not lean is not.
         foreach (var (name, cost) in new[] { ("tool calls", cell.ToolCalls), ("tokens", cell.Tokens) })
             Assert.Equal(cost?.Assessment is "leans_worse" or "leans_better", Regex.IsMatch(same.Comparisons[0].Sentence, $@"Leaning (worse|better), not confirmed: [a-z, ]*\b{name}\b"));
@@ -194,7 +196,7 @@ public class TriesTests
         Assert.Equal(("worse", 0, 16, true), (quality.Direction, quality.Higher, quality.Lower, quality.Confirmed));
         // Correctness alone makes the verdict; quality is said, counted among the confirmed differences and a finding.
         Assert.Equal(Measure.NoDifference, compared.Verdict);
-        Assert.Contains("so correctness does not tell them apart. Worse on quality checks held, confirmed (p = 0.029).", compared.Sentence);
+        Assert.Matches(@"so correctness does not tell them apart\. No try failed, in [^.]*\. Worse on quality checks held, confirmed \(p = 0\.029\)\.", compared.Sentence);
         Assert.Contains(compared.Findings!, f => f is { Measure: "quality checks held", Assessment: "worse" });
         Assert.Contains("| Quality checks held |", Configurations.Markdown(worse));
 
@@ -334,5 +336,16 @@ public class TriesTests
         var summary = File.ReadAllText(Path.Combine(dir, "summary.md"));
         Assert.Contains("\n\n## How this was counted", summary);
         Assert.DoesNotContain("Mock mock", summary);
+    }
+
+    [Fact]
+    public void ACleanGate_SaysNoFailureInSoMany_AndWhatSoFewStillAllow()
+    {
+        Assert.Equal("No try failed, in 4 a side, and that many would still allow either to fail as often as about 1 time in 2.", Configurations.NoFailureSeen(4, 4));
+        // The side with fewer bounds it.
+        Assert.Equal("No try failed, in 8 and 4, and that many would still allow either to fail as often as about 1 time in 2.", Configurations.NoFailureSeen(8, 4));
+        Assert.EndsWith("about 1 time in 3.", Configurations.NoFailureSeen(8, 8));
+        Assert.EndsWith("about 1 time in 11.", Configurations.NoFailureSeen(30, 30));
+        Assert.EndsWith("fail nearly every time.", Configurations.NoFailureSeen(1, 5));
     }
 }

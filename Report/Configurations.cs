@@ -350,6 +350,19 @@ static class Configurations
     static string Place(string? scenario) => scenario ?? "the one scenario";
 
     /// <summary>The comparison in a sentence that says its scope: what was found, in which scenarios, and which were not run.</summary>
+    /// <summary>
+    /// What a clean gate says (project/plans/correctness-as-a-gate.md): none failed in so many tries, which is not never. The
+    /// side with fewer tries bounds it: the failure rate that would still give no failure in n tries one time in twenty, 1 − 0.05^(1/n)
+    /// (about 3/n), said as one time in so many. Four tries allow a side that fails about half the time; about thirty, one in ten.
+    /// </summary>
+    internal static string NoFailureSeen(int tries, int otherTries)
+    {
+        var n = Math.Min(tries, otherTries);
+        var times = (int)Math.Round(1 / (1 - Math.Pow(Alpha, 1.0 / n)));
+        return $"No try failed, in {(tries == otherTries ? $"{tries} a side" : $"{tries} and {otherTries}")}, and that many would still allow either to fail "
+            + (times <= 1 ? "nearly every time." : $"as often as about 1 time in {times}.");
+    }
+
     static string Sentence(string name, List<ComparedCell> cells, List<ComparedCell> compared, Pooled? pooled, List<string> notRun, bool tooFew, bool reverses = false, bool saturated = false)
     {
         var gaps = notRun.Count == 0 ? "" : $" Not run: {string.Join("; ", notRun)}.";
@@ -365,23 +378,27 @@ static class Configurations
             string Leaning(string assessment, string word) => costs.Where(c => c.Of?.Assessment == assessment).Select(c => c.Name).ToList() is { Count: > 0 } names ? $" Leaning {word}, not confirmed: {string.Join(", ", names)}." : "";
             var said = quality is null ? null : Said(quality, QualityName, quality.Floor < Alpha, tooFew);
             return $"{name}{where}: every try on both sides held every correctness check, so correctness does not tell them apart. "
+                + NoFailureSeen(compared.Sum(c => c.Tries), compared.Sum(c => c.OtherTries)) + " "
                 + (said is null ? "No quality check was asked of both." : char.ToUpperInvariant(said[0]) + said[1..] + ".")
                 + Leaning("leans_worse", "worse") + Leaning("leans_better", "better") + gaps;
         }
         if (pooled is null)
         {
             var only = compared[0];
-            return $"{name}{(only.Scenario is not null ? $", in {only.Scenario}" : "")}: {Said(only.Held!, "correctness checks held", only.Held!.Floor < Alpha, tooFew)}.{gaps}";
+            return $"{name}{(only.Scenario is not null ? $", in {only.Scenario}" : "")}: {Passing(only.Passed)}{Said(only.Held!, "correctness checks held", only.Held!.Floor < Alpha, tooFew)}.{gaps}";
         }
         var asOne = $"read as one, {Said(pooled.Held, "correctness checks held", pooled.CanConfirm, tooFew)}";
         if (reverses)
         {
             string Confirmed(string direction) => string.Join(", ", compared.Where(c => c.Held!.Confirmed && c.Held.Direction == direction).Select(c => $"{Place(c.Scenario)} (p = {P(c.Held!.P)})"));
-            return $"{name}, over {compared.Count} of {cells.Count} scenarios: reverses on correctness checks held, confirmed better in {Confirmed("better")} and confirmed worse in {Confirmed("worse")}. "
+            return $"{name}, over {compared.Count} of {cells.Count} scenarios: {Passing(pooled.Passed)}reverses on correctness checks held, confirmed better in {Confirmed("better")} and confirmed worse in {Confirmed("worse")}. "
                 + $"Opposite differences cancel when {char.ToLowerInvariant(asOne[0])}{asOne[1..]}.{gaps}";
         }
-        return $"{name}, over {compared.Count} of {cells.Count} scenarios ({Points(pooled.Held.Pointing!)}): {asOne}.{gaps}";
+        return $"{name}, over {compared.Count} of {cells.Count} scenarios: {Passing(pooled.Passed)}{asOne}; by scenario, {Points(pooled.Held.Pointing!)}.{gaps}";
     }
+
+    /// <summary>Tries that passed on each side, which a sentence leads with (project/plans/correctness-as-a-gate.md, the user, 2026-12-19): a yes or no a try at a time, before the sum the test reads.</summary>
+    static string Passing(PassedTries? p) => p is null ? "" : $"{p.Passed} of {p.Tries} tries passed, against {p.OtherPassed} of {p.OtherTries}; ";
 
     /// <summary>How the scenarios point, the most first: "better in 2, worse in 1".</summary>
     static string Points(Pointing p) => string.Join(", ", new[] { ("better", p.Better), ("worse", p.Worse), (Measure.NoDifference, p.NoDifference) }

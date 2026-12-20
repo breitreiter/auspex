@@ -84,7 +84,8 @@ public class ConfigurationsTests
         Assert.NotNull(c.Pooled);
         Assert.Equal((Measure.NoDifference, 16, 16, 0), (c.Pooled.Held.Direction, c.Pooled.Held.Higher, c.Pooled.Held.Lower, c.Pooled.Held.Tied));
         Assert.Equal(new Pointing(1, 1, 0), c.Pooled.Held.Pointing);
-        Assert.StartsWith("rewritten against shipped, over 2 of 2 scenarios: reverses on correctness checks held, confirmed better in billing (p = 0.029) and confirmed worse in returns (p = 0.029). Opposite differences cancel when read as one, no difference seen on correctness checks held.", c.Sentence);
+        Assert.Matches(@"^rewritten against shipped, over 2 of 2 scenarios: \d+ of \d+ tries passed, against \d+ of \d+; ", c.Sentence);
+        Assert.Contains("reverses on correctness checks held, confirmed better in billing (p = 0.029) and confirmed worse in returns (p = 0.029). Opposite differences cancel when read as one, no difference seen on correctness checks held.", c.Sentence);
     }
 
     [Fact]
@@ -98,7 +99,7 @@ public class ConfigurationsTests
         Assert.Equal(c.Pooled.Held.Direction, c.Verdict);
         Assert.Equal(new Pointing(1, 1, 0), c.Pooled.Held.Pointing);
         Assert.Equal(c.Cells.Sum(k => k.Held!.Higher), c.Pooled.Held.Higher);
-        Assert.Contains("over 2 of 2 scenarios (better in 1, worse in 1): read as one, ", c.Sentence);
+        Assert.Matches(@"over 2 of 2 scenarios: \d+ of \d+ tries passed, against \d+ of \d+; read as one, .*; by scenario, better in 1, worse in 1\.", c.Sentence);
         // Every measure of the whole try is read as one, and points.
         Assert.Equal(new Pointing(0, 0, 2), c.Pooled.ToolCalls!.Pointing);
         Assert.Null(c.Cells[0].Held!.Pointing);

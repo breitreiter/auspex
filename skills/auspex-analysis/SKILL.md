@@ -44,7 +44,12 @@ for whoever opens the Exam next, cold, with no one to ask.
    Tries are too few or too alike to tell), or `unclear`. Never
    write "better" over a lean. Use the words and leave the figures on
    the page they link to: a figure in prose goes stale silently, a word
-   is pinned.
+   is pinned. **None seen is never "never".** "No Try failed" is said
+   with how many Tries it is of, never as "cannot fail" or "however many
+   Tries are made": four clean Tries still allow a side that fails half
+   the time, and the comparison's sentence says how often. And more
+   Tries may take a lean away as well as confirm it: never write that
+   they "would settle it" one way.
 7. **A count of your own is said to be yours, inside the sentence**,
    with what you read linked: "In the 15 of the 18 failed Attempts I
    read, the change is empty." Nothing on the page marks it as yours
