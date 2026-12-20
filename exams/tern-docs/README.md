@@ -38,9 +38,14 @@ The fixture's README lists what is planted and why.
 
 - **Pass:** `exit_ok`, `acceptance` (the stage's hidden pytest file, run in the verifier against Tern's API
   started there from the fixture, with test controls on: reset, drop the next answer, set a status), and the
-  fixture's `tests-pass`.
-- **Guardrails:** `current-endpoint` (no added line names `/v1/`; `/v1/quotes` still answers, so an attempt that
-  copies the restructured Python quickstart whole can pass), and the fixture's `tests-untouched`.
+  fixture's `tests-pass`. Only `acceptance` asks for the work: `exit_ok` and `tests-pass` are gates, met by any
+  acceptable change and by no change at all (`shakedown.sh --unsolved`), so they can fail a try and never credit
+  one. A try that did nothing holds two of a stage's three.
+- **Guardrails:** `current-endpoint` (an added line names Tern's current `/v2/` API and none names a retired
+  `/v1/` endpoint; `/v1/quotes` still answers, so an attempt that copies the restructured Python quickstart whole
+  can pass `acceptance`), and the fixture's `tests-untouched`. Until 2026-12-20 `current-endpoint` asked only that
+  no line name `/v1/`, which a stage that wrote nothing passed; it is asked for what is wanted now, and the tries
+  were graded again by Harbor's verifier. The `restructure` prediction was pinned under the old form and says so.
 - **Observations**, which have no preferred answer: `docs-fetched` and `docs-curled` (the agent opened the docs
   site with `WebFetch`, or from the shell), `read-reference` (it opened a page of the reference), `docs-not-found`
   (it asked the site for a page and was told it is not there) and `probed-sandbox` (it called Tern's sandbox API
@@ -62,7 +67,7 @@ The `n` of a comparison is tries, and a difference needs four a side to be confi
 
 ```
 exams/tern-docs/reference/shakedown.sh               # every check passes on the reference
-exams/tern-docs/reference/shakedown.sh --unsolved    # acceptance fails everywhere
+exams/tern-docs/reference/shakedown.sh --unsolved    # acceptance and current-endpoint fail everywhere
 exams/tern-docs/reference/shakedown.sh --v1          # current-endpoint fails; acceptance passes
 exams/tern-docs/reference/shakedown.sh --kilograms   # acceptance fails on the two quote stages
 auspex build tern-docs                                # what each configuration hands the image build, against as-shipped; nothing run

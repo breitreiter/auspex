@@ -1,8 +1,8 @@
 {
   "schema": "analysis/2",
   "written_by": "Claude Code, claude-opus-5-5",
-  "stamped": "2026-12-14T02:54Z",
-  "markdown": "sha256:6d17b4d1378620305f4d8e80c331452a71ffb82d4b5c3e72e36a0149dcceecc6",
+  "stamped": "2026-12-20T12:59Z",
+  "markdown": "sha256:308c3378dd9f1d83be772b49bedd51f30462029fb77f48bc3db2ebc79e8d5f4f",
   "comparisons": [
     {
       "address": "/tern-docs/compare?configuration=restructure&against=as-shipped",
@@ -31,7 +31,7 @@
           "state": "compared",
           "measures": {
             "held": "worse",
-            "quality_held": "too_few",
+            "quality_held": "worse",
             "tool_calls": "worse",
             "tokens": "worse"
           }

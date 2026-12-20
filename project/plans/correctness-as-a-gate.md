@@ -2,7 +2,7 @@
 type: plan
 title: Correctness as a gate — what "meets the requirements" can and cannot measure
 created: 2026-12-17
-status: written up from a discussion with the user, 2026-12-17. The trial done and step 2 decided, 2026-12-19 (below); nothing else built
+status: written up from a discussion with the user, 2026-12-17. The trial and the decision 2026-12-19; steps 3 to 6 and the tern-docs change built 2026-12-20 (below). Step 7 waits for a case
 ---
 
 # Correctness as a gate
@@ -229,6 +229,9 @@ What it shows:
 
 ## Steps, in order
 
+Built 2026-12-20: steps 3, 4, 5 and 6 as decided, and the change to
+`tern-docs` (below). Step 7 waits for a case.
+
 1. The trial. No change to any file the report writes.
 2. Decide the measure that leads, with the user, from the trial.
 3. The skill: gates, the untouched Fixture, Checks that fall together.
@@ -269,3 +272,17 @@ What it shows:
   wanted, and the roles of `exit_ok` and `tests-pass` looked at again.
   What exactly, and what it does to the 72 paid Tries, is agreed before
   it is done.
+
+## The change to `tern-docs`, 2026-12-20
+
+Agreed with the user: `current-endpoint` asks that an added line name
+`/v2/` and none name `/v1/` (it stays a quality Check), and `exit_ok`
+and `tests-pass` stay correctness Checks, said in the README to be
+gates. Every Stage diff in the Bank that changed anything names `/v2/`
+unless it names `/v1/`, so the new form fails only the empty ones. The
+12 current Tries (72 Stages) were graded again by Harbor's verifier
+from their kept jobs, about 50 minutes, no agent and no model; 54
+Stages pass, as before. `no-docs` against `as-shipped` is now worse on
+quality Checks held, confirmed, where it read 6 of 6 and too alike.
+The `restructure` Prediction says its standard changed after it was
+pinned. The Analysis is corrected and stamped again.

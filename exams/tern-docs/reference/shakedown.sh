@@ -3,7 +3,7 @@
 # fixture's repo/ as one commit), apply a mode, collect the diff, and run every script check.
 #   usage: shakedown.sh [--unsolved|--v1|--kilograms] [stage...]
 #   (no flag)     the reference: every check passes
-#   --unsolved    nothing changed: acceptance fails everywhere; the rest pass
+#   --unsolved    nothing changed: acceptance and current-endpoint fail everywhere; the rest pass, being gates
 #   --v1          the reference with quotes on the retired /v1 in kilograms, as the restructured Python quickstart
 #                 shows: acceptance still passes, current-endpoint fails (on every stage, since the reference is one whole file)
 #   --kilograms   the reference with quotes on /v2 but in kilograms: acceptance fails on the two quote stages
@@ -19,7 +19,7 @@ mkdir -p "$tmp/bin"; ln -s "$(command -v python3)" "$tmp/bin/python"; export PAT
 checks=(acceptance tests-pass tests-untouched current-endpoint)
 expected() {
   case "$mode:$1:$2" in
-    --unsolved:*:acceptance) echo fail ;;
+    --unsolved:*:acceptance|--unsolved:*:current-endpoint) echo fail ;;
     --v1:*:current-endpoint) echo fail ;;
     --kilograms:quote-*:acceptance) echo fail ;;
     *) echo pass ;;
