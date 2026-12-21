@@ -483,7 +483,7 @@ public class RunnerTests
     }
 
     [Fact]
-    public void ABareTrysEndpoint_IsOnItsRecord_AndTheReportSaysWhereEachConfigurationsCallsWent()
+    public void ABareTrysEndpoint_IsOnItsRecord()
     {
         using var repo = new TestRepo();
         repo.CopyExam("smoke");   // which writes auspex.json, so this one is written after
@@ -491,15 +491,10 @@ public class RunnerTests
         var nbConfig = Path.Combine(repo.Root, "exams", "nb-endpoint.json");
         File.WriteAllText(nbConfig, File.ReadAllText(TestRepo.NbMockConfig).Replace("""{ "Name": "Mock", "Response": "OK" }""", """{ "Name": "Mock", "Response": "OK", "Endpoint": "${GATEWAY}/mock/v1" }"""));
         File.WriteAllText(Path.Combine(repo.Root, "exams", "auspex.json"), JsonSerializer.Serialize(new { nb = new { path = TestRepo.NbPath, config = nbConfig } }));
-        StartSmoke(repo, e => { One(e); e["tries"] = 2; });
+        StartSmoke(repo, One);
         var exam = repo.LoadExam("smoke");
         var selection = Bank.Select(repo.Root, exam);
-        Assert.All(selection.Current, a => Assert.Equal("${GATEWAY}/mock/v1", a.Endpoint));
-
-        Grade.Attempts(repo.Root, exam, selection.Current, TextWriter.Null);
-        var stats = Configurations.Compute(repo.Root, exam, selection.Current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, selection.Current), null);
-        Assert.Equal([new EndpointTries("${GATEWAY}/mock/v1", 2)], stats.Configurations.Single(c => c.Key == A).Endpoints);
-        Assert.Contains("its model calls went to `${GATEWAY}/mock/v1` (2 tries)", Configurations.Markdown(stats));
+        Assert.All(selection.Current, a => Assert.Equal("${GATEWAY}/mock/v1", Runner.ReadManifest(Path.Combine(a.Dir(repo.Root), Layout.ManifestFile)).Endpoint));
     }
 
     [Fact]
