@@ -73,6 +73,12 @@ record Manifest
     public string? Harness { get; init; }
     public string? Provider { get; init; }
     public string? Model { get; init; }
+    /// <summary>
+    /// Where the agent's model calls went, as auspex.json's agents block or nb's config writes it, ${VAR}s unresolved, so
+    /// no host or key a variable holds is written down (issue 9). It is no part of what a try met: a changed endpoint
+    /// stales nothing. Null when the provider has none (Mock), and on a try made before it was recorded (2026-12-21).
+    /// </summary>
+    public string? Endpoint { get; init; }
     public FixtureRef? Fixture { get; init; }
     /// <summary>How nb was run for this attempt: the host binary, its config and the runner script, if any.</summary>
     public ResolvedNb? Nb { get; init; }
@@ -491,7 +497,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             var attemptDir = AttemptDir(assistant, stage, n);
             Directory.CreateDirectory(attemptDir);
             var program = assistant.IsVendor ? null : ResolveProgram(exam.ProgramTemplate, assistant, stage, n, HarborCompile.Workdir, Context(root, entry, exam, assistant, stage, n));
-            var manifest = NewManifest(assistant, stage, n, fixture, Sha256(program ?? stage.Prompt!)) with { Runner = null, Nb = null, Transcript = new TranscriptRef(Layout.TrajectoryFile, "atif"), StartTree = startTree };
+            var manifest = NewManifest(assistant, stage, n, fixture, Sha256(program ?? stage.Prompt!)) with { Runner = null, Nb = null, Transcript = new TranscriptRef(Layout.TrajectoryFile, "atif"), StartTree = startTree, Endpoint = route.Written };
             manifest.Agent = new AgentTrial(assistant.Agent!, null, assistant.Model ?? "", HarborCompile.AgentKwargs(assistant, route, assistant.IsVendor ? null : new NbAttempt(programs, entry.Nb.Config)), HarborCompile.AgentEnv(assistant, route), entry.Harbor!.Version, null);
             manifest.Tries++;
             manifest.Started = Now();
@@ -584,6 +590,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         Runner = assistant.Runner, Harness = assistant.Harness, Provider = assistant.Provider, Model = assistant.Model,
         Fixture = fixture is null ? null : new FixtureRef(fixture.Id, fixture.Hash),
         Nb = entry.Nb,
+        Endpoint = assistant.IsAgent ? null : BareEndpoint(entry.Nb, assistant.Provider),
         Host = entry.Host, Versions = entry.Versions, ProgramHash = programHash,
         Try = entry.IdOf(assistant.Id!, n),
     };
@@ -612,7 +619,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var fixture = exam.FixtureOf(task)!;
         // nb's program is compiled on the host as on the bare path, with the checkout where the image has it.
         var program = assistant.IsVendor ? null : ResolveProgram(exam.ProgramTemplate, assistant, task, n, HarborCompile.Workdir, Context(root, entry, exam, assistant, task, n));
-        var manifest = NewManifest(assistant, task, n, fixture, Sha256(program ?? File.ReadAllText(Path.Combine(taskDir, "instruction.md")))) with { Runner = null, Nb = null, Transcript = new TranscriptRef(Layout.TrajectoryFile, "atif"), StartTree = startTree };
+        var manifest = NewManifest(assistant, task, n, fixture, Sha256(program ?? File.ReadAllText(Path.Combine(taskDir, "instruction.md")))) with { Runner = null, Nb = null, Transcript = new TranscriptRef(Layout.TrajectoryFile, "atif"), StartTree = startTree, Endpoint = route.Written };
         var nb = program is null ? null : new NbAttempt(Path.Combine(attemptDir, Layout.CompiledProgramFile), entry.Nb.Config);
         var oracle = OracleAttemptOf(assistant, task);
         manifest.Agent = new AgentTrial(assistant.Agent!, null, assistant.Model ?? "", HarborCompile.AgentKwargs(assistant, route, nb), HarborCompile.AgentEnv(assistant, route), entry.Harbor!.Version, null);
@@ -662,7 +669,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     /// process by value and whose key goes by name, as on the bare path, where nb resolves them itself. A provider
     /// with no endpoint (Mock) reaches nothing.
     /// </summary>
-    static AgentRoute Route(string root, AuspexConfig config, ResolvedNb nb, Assistant assistant)
+    internal static AgentRoute Route(string root, AuspexConfig config, ResolvedNb nb, Assistant assistant)
     {
         if (!assistant.IsVendor) return NbRoute(nb, assistant);
         var endpoint = config.Agents?.GetValueOrDefault(assistant.Agent!)
@@ -671,7 +678,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out _)) throw new AuspexException($"{config.Source} agents.{assistant.Agent}.base_url: '{baseUrl}' is not a URL");
         var agentConfig = endpoint.Config is null ? null : Path.GetFullPath(Path.Combine(Layout.Exams(root), endpoint.Config));
         if (agentConfig is not null && !File.Exists(agentConfig)) throw new AuspexException($"{config.Source} agents.{assistant.Agent}.config: {agentConfig} not found");
-        return new AgentRoute(baseUrl, endpoint.ApiKey is null ? null : ResolveEnv(endpoint.ApiKey, $"{config.Source} agents.{assistant.Agent}.api_key"), HarborCompile.KeyEnv(assistant.Agent!), Config: agentConfig);
+        return new AgentRoute(baseUrl, endpoint.ApiKey is null ? null : ResolveEnv(endpoint.ApiKey, $"{config.Source} agents.{assistant.Agent}.api_key"), HarborCompile.KeyEnv(assistant.Agent!), Config: agentConfig, Written: endpoint.BaseUrl);
     }
 
     /// <summary>
@@ -710,8 +717,14 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var baseUrl = EnvRef.Replace(endpoint, m => env[m.Groups[1].Value]);
         if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out _)) throw new AuspexException($"{where} {assistant.Provider}.Endpoint: '{baseUrl}' is not a URL");
         var key = entry["ApiKey"]?.GetValue<string>() is { } k && EnvRef.Match(k) is { Success: true } m ? m.Groups[1].Value : null;
-        return new AgentRoute(baseUrl, key is null ? null : ResolveEnv($"${{{key}}}", $"{where} {assistant.Provider}.ApiKey"), key, env);
+        return new AgentRoute(baseUrl, key is null ? null : ResolveEnv($"${{{key}}}", $"{where} {assistant.Provider}.ApiKey"), key, env, Written: endpoint);
     }
+
+    /// <summary>Where nb run bare sends its model calls, as its config's provider entry writes it; nb resolves it itself. Null when the config names no endpoint for the provider.</summary>
+    static string? BareEndpoint(ResolvedNb nb, string? provider) =>
+        nb.Config is null || provider is null || !File.Exists(nb.Config) ? null
+            : (JsonNode.Parse(File.ReadAllText(nb.Config), documentOptions: new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })?["ChatProviders"] as JsonArray)?
+                .OfType<JsonObject>().FirstOrDefault(p => p["Name"]?.GetValue<string>() == provider)?["Endpoint"]?.GetValue<string>();
 
     /// <summary>
     /// The start a try of this configuration would have through Harbor now: its task compiled as `run` compiles it (the

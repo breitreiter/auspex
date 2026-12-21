@@ -13,9 +13,14 @@ namespace Auspex;
 /// says in words, derived) and Note are the configuration's; Built is what `auspex build` measured it to change against
 /// what it was made from, null when not built since either last changed. NotGraded counts its tries without a grade
 /// under the current standard: they are in no number until `grade` reads them. Tries holds its tries; null when none were read.
+/// Endpoints is where its current tries' model calls went, as written, with how many tries each (issue 9): a try that
+/// recorded none (Mock, or made before 2026-12-21) is in no entry; none when no try recorded one.
 /// </summary>
 record ConfigurationRow(string Key, string Name, string? From, Dictionary<string, List<string>> Labels, string Says, string? Note, string State, int Wanted, int Made, int Lost, int Stale,
-    List<string> Stages, int CorrectnessChecks, ConfigurationTries? Tries, BuiltEntry? Built = null, int NotGraded = 0, RetiredMark? Retired = null);
+    List<string> Stages, int CorrectnessChecks, ConfigurationTries? Tries, BuiltEntry? Built = null, int NotGraded = 0, RetiredMark? Retired = null, List<EndpointTries>? Endpoints = null);
+
+/// <summary>An endpoint a configuration's model calls went to, as written, and how many of its current tries reached it.</summary>
+record EndpointTries(string Endpoint, int Tries);
 
 /// <summary>
 /// One configuration against another in one scenario: one cell of a comparison. State is compared, or which side has no
@@ -110,6 +115,11 @@ static class Configurations
         exam.Configurations.Wholes.Values.SelectMany(w => w.Labels.SelectMany(l => l.Value.Select(v => (l.Key, Value: v)))).GroupBy(l => l.Key).OrderBy(g => g.Key, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.GroupBy(l => l.Value).OrderBy(v => v.Key, StringComparer.Ordinal).ToDictionary(v => v.Key, v => v.Count()));
 
+    static List<EndpointTries>? EndpointsOf(List<BankAttempt> current, string key) =>
+        current.Where(a => a.Configuration == key && a.Endpoint is not null).Select(a => (a.TryNumber, a.Endpoint!)).Distinct()
+            .GroupBy(t => t.Item2).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => new EndpointTries(g.Key, g.Count())).ToList() is { Count: > 0 } said ? said : null;
+
     public static ConfigurationsFile Compute(string root, Exam exam, List<BankAttempt> current, List<BankAttempt> bank, List<ResultRow> rows, BuiltFrom? built, List<Prediction>? predictions = null)
     {
         var set = exam.Configurations;
@@ -140,7 +150,8 @@ static class Configurations
                 bank.Where(a => a.Lost && a.Configuration == c.Key && Bank.Stale(exam, a) is null).Select(a => a.TryNumber).Distinct().Count(),
                 bank.Where(a => a.Configuration == c.Key && Bank.Stale(exam, a) is not null).Select(a => a.TryNumber).Distinct().Count(),
                 stages.Select(s => s.Id!).ToList(), stages.Sum(s => Standard.PassIn(exam, s, c.Key).Count), t,
-                standing.GetValueOrDefault(c.Key), ungraded.Count(u => u.Configuration == c.Key), retired.GetValueOrDefault(c.Name));
+                standing.GetValueOrDefault(c.Key), ungraded.Count(u => u.Configuration == c.Key), retired.GetValueOrDefault(c.Name),
+                EndpointsOf(current, c.Key));
         }).ToList();
 
         // Each configuration against the exam's baseline, whatever the two differ in; none when the exam names no baseline.
@@ -523,7 +534,13 @@ static class Configurations
         }
         md.AppendLine().AppendLine("What each configuration says:").AppendLine();
         foreach (var c in stats.Configurations.DistinctBy(c => c.Name))
-            md.AppendLine($"- **{c.Name}**: {c.Says}{(c.Note is null ? "" : $". {c.Note}")}");
+        {
+            // A configuration's endpoints over every scenario, as written: where its model calls went, beside the model it names.
+            var reached = stats.Configurations.Where(o => o.Name == c.Name).SelectMany(o => o.Endpoints ?? []).GroupBy(e => e.Endpoint)
+                .Select(g => (Endpoint: g.Key, Tries: g.Sum(e => e.Tries))).OrderByDescending(e => e.Tries).ThenBy(e => e.Endpoint, StringComparer.Ordinal).ToList();
+            var went = reached.Count == 0 ? "" : $"; its model calls went to {string.Join(", ", reached.Select(e => $"`{e.Endpoint}` ({e.Tries} {(e.Tries == 1 ? "try" : "tries")})"))}";
+            md.AppendLine($"- **{c.Name}**: {c.Says}{went}{(c.Note is null ? "" : $". {c.Note}")}");
+        }
         if (stats.Configurations.Any(c => c.NotGraded > 0))
             md.AppendLine().AppendLine($"A try is not yet graded when it holds no grade under the checks as they are now. It is in no number here; `auspex grade {stats.Exam}` reads it.");
         if (stats.StandardMoved is { Count: > 0 } moved)

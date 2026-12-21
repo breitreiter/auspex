@@ -72,6 +72,13 @@ formats or the vocabulary; a patch bump does not.
   agent, since no table can list a Configuration's servers; it is now
   counted as kind `mcp`, and `tool_args` takes `"kind": "mcp"`. Qwen
   Code's `task_stop` is kind `shell`, as Claude Code's `TaskStop` is.
+- **Where an agent's model calls went is recorded** (issue 9). Each
+  stage's manifest has `endpoint`, the agent's `base_url` or nb's
+  provider `Endpoint` as written, `${VAR}`s unresolved; a
+  Configuration in `stats.json` has `endpoints`, each with the Tries
+  that reached it, and `summary.md` says them beside what it says. It
+  is no part of a Try's record, so a changed endpoint stales nothing.
+  A Try made before records none.
 - **Fixed: a directory a service handed over is kept.** `image.collect`
   takes a file or a directory as its `path`, and the verifier got
   either; the Attempt kept only a file, so a record Check of a

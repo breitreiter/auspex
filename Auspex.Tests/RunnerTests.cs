@@ -465,6 +465,44 @@ public class RunnerTests
     }
 
     [Fact]
+    public void AnAgentsEndpoint_IsRecordedAsWritten_AndHandedToTheAgentResolved()
+    {
+        using var repo = new TestRepo();
+        Environment.SetEnvironmentVariable("AUSPEX_TEST_ENDPOINT_GATEWAY", "http://gateway.invalid:8086");
+        Environment.SetEnvironmentVariable("AUSPEX_TEST_ENDPOINT_KEY", "k");
+        var config = new AuspexConfig(null, Agents: new() { ["codex"] = new AgentEndpoint("${AUSPEX_TEST_ENDPOINT_GATEWAY}/x/imp-qcoder/v1", "${AUSPEX_TEST_ENDPOINT_KEY}") });
+        var codex = new Assistant("codex-mini", null, null, null, "gpt-5-mini", Agent: Assistant.Codex, AgentVersion: "0.1.0");
+        var vendor = Runner.Route(repo.Root, config, new ResolvedNb("nb", null), codex);
+        Assert.Equal(("http://gateway.invalid:8086/x/imp-qcoder/v1", "${AUSPEX_TEST_ENDPOINT_GATEWAY}/x/imp-qcoder/v1"), (vendor.BaseUrl, vendor.Written));
+
+        var nbConfig = Path.Combine(repo.Root, "nb-endpoint.json");
+        File.WriteAllText(nbConfig, """{ "ChatProviders": [ { "Name": "gw", "Endpoint": "${AUSPEX_TEST_ENDPOINT_GATEWAY}/qcoder/v1" }, { "Name": "Mock" } ] }""");
+        var nb = Runner.Route(repo.Root, config, new ResolvedNb("nb", nbConfig), new Assistant("nb-harbor", null, "nb", "gw", "qcoder", Agent: "nb"));
+        Assert.Equal(("http://gateway.invalid:8086/qcoder/v1", "${AUSPEX_TEST_ENDPOINT_GATEWAY}/qcoder/v1"), (nb.BaseUrl, nb.Written));
+        Assert.Null(Runner.Route(repo.Root, config, new ResolvedNb("nb", nbConfig), new Assistant("nb-mock", null, "nb", "Mock", "mock", Agent: "nb")).Written);
+    }
+
+    [Fact]
+    public void ABareTrysEndpoint_IsOnItsRecord_AndTheReportSaysWhereEachConfigurationsCallsWent()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");   // which writes auspex.json, so this one is written after
+        // Mock reaches nothing, whatever its entry says; the endpoint is only written down, as nb's config writes it.
+        var nbConfig = Path.Combine(repo.Root, "exams", "nb-endpoint.json");
+        File.WriteAllText(nbConfig, File.ReadAllText(TestRepo.NbMockConfig).Replace("""{ "Name": "Mock", "Response": "OK" }""", """{ "Name": "Mock", "Response": "OK", "Endpoint": "${GATEWAY}/mock/v1" }"""));
+        File.WriteAllText(Path.Combine(repo.Root, "exams", "auspex.json"), JsonSerializer.Serialize(new { nb = new { path = TestRepo.NbPath, config = nbConfig } }));
+        StartSmoke(repo, e => { One(e); e["tries"] = 2; });
+        var exam = repo.LoadExam("smoke");
+        var selection = Bank.Select(repo.Root, exam);
+        Assert.All(selection.Current, a => Assert.Equal("${GATEWAY}/mock/v1", a.Endpoint));
+
+        Grade.Attempts(repo.Root, exam, selection.Current, TextWriter.Null);
+        var stats = Configurations.Compute(repo.Root, exam, selection.Current, Bank.Of(repo.Root, exam), Results.Collect(repo.Root, exam, selection.Current), null);
+        Assert.Equal([new EndpointTries("${GATEWAY}/mock/v1", 2)], stats.Configurations.Single(c => c.Key == A).Endpoints);
+        Assert.Contains("its model calls went to `${GATEWAY}/mock/v1` (2 tries)", Configurations.Markdown(stats));
+    }
+
+    [Fact]
     public void Checkout_OfAGitFixture_HasTheFilesAtTheRevision_AndNothingOfTheUpstream()
     {
         using var repo = new TestRepo();

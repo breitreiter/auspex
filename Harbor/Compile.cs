@@ -16,8 +16,9 @@ namespace Auspex;
 /// travels in (Harbor's process environment only). The host is the one name the agent may reach; with no base URL (nb's
 /// Mock) the agent reaches nothing. Env is what the agent's process needs beside the key: nb's config names its
 /// endpoint as ${VAR}s, which it resolves inside the container. Config is a vendor agent's native config file on the host.
+/// Written is the endpoint as its file writes it, ${VAR}s unresolved: what a try's record keeps (issue 9).
 /// </summary>
-record AgentRoute(string? BaseUrl, string? ApiKey, string? KeyEnv = null, Dictionary<string, string>? Env = null, string? Config = null)
+record AgentRoute(string? BaseUrl, string? ApiKey, string? KeyEnv = null, Dictionary<string, string>? Env = null, string? Config = null, string? Written = null)
 {
     public string? Host => BaseUrl is null ? null : new Uri(BaseUrl).Host;
 }

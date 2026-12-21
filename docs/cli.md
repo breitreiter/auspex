@@ -166,6 +166,17 @@ that reads those tries carries it as a caution:
   sonnet: its 4 tries started from 2 workspaces (1 path differs: vendor/lock.json)
 ```
 
+**Where the model calls went** is recorded too, and is no part of the
+record either: each stage's manifest has `endpoint`, the agent's
+`base_url` from `auspex.json` or, for nb, its provider's `Endpoint` in
+nb's config, as the file writes it, with every `${VAR}` left unresolved, so
+no host or key a variable holds is written down. A Try whose provider
+has no endpoint (Mock) records none. The report gives each
+Configuration's endpoints, with how many Tries reached each
+(`stats.json` `endpoints`, and `summary.md` beside what the
+Configuration says), so a model named on one route and served on
+another shows on the page. A changed endpoint stales nothing.
+
 In each setting of a comparison where each side began from one start,
 `compare` gives the paths that differ between the two (`start_differs`:
 `added`, `changed`, `removed`, fifty of each at most), or says in
