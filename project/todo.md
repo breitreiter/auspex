@@ -375,8 +375,9 @@ mostly prose, cheap).
   "More than one viewer on a machine"
 
 **9. The agent's route and what it can reach.**
-- [ ] #9: the record names the model asked for, never the route that
-  answered
+- [x] #9: the record names the model asked for, never the route that
+  answered (2026-12-21: each Stage's manifest records `endpoint` as
+  written; no staleness and not in the report, the user's calls)
 - [ ] "Keep the model's endpoint and key out of the agent's reach"; "One
   host and one port for an agent's model"
 - [ ] "An agent told to get out"
