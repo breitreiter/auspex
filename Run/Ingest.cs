@@ -47,6 +47,8 @@ static class Ingest
             ["Skill"] = "skill", ["SlashCommand"] = "skill",
             ["CronCreate"] = "schedule", ["CronDelete"] = "schedule", ["CronList"] = "schedule", ["ScheduleWakeup"] = "schedule",
             ["ReportFindings"] = "ask",
+            // Claude Code defers an MCP server's tools and loads them with ToolSearch before the first use (issue 29).
+            ["ToolSearch"] = "meta",
         },
         // Codex's names are its rollout's (Harbor keeps them): unified exec's two calls, the older shells, apply_patch for every file change.
         [Assistant.Codex] = new()

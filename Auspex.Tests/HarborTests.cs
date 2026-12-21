@@ -359,6 +359,16 @@ public class HarborTests
         Assert.Equal(1, core.Kinds["search"]);
     }
 
+    [Fact]
+    public void Ingest_ClaudeCodeWithAnMcpServer_CountsToolSearchAsMeta_AndTheServersToolsAsMcp()
+    {
+        var (core, unmapped) = Ingest.Count(JsonNode.Parse(Trajectory("ToolSearch", "mcp__docs__search", "mcp__docs__read", "Edit"))!.AsObject(), "claude-code", "ok");
+        Assert.Null(unmapped);
+        Assert.Equal(1, core!.Kinds["meta"]);
+        Assert.Equal(2, core.Kinds["mcp"]);
+        Assert.Equal(1, core.Kinds["edit"]);
+    }
+
     [Theory]
     [InlineData("AgentTimeoutError", null, "time_budget")]
     [InlineData("NonZeroAgentExitCodeError", null, "agent_error")]
