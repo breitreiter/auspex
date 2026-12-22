@@ -1,0 +1,13 @@
+{
+  "configuration": "skill-0-10",
+  "scenario": "toolshed",
+  "note": "told to break each part of a right answer alone and to try it in two wordings, more agents write a tool library exam that fails every wrong figure and passes every right one.",
+  "changes": [
+    {
+      "metric": "held",
+      "direction": "more",
+      "because": "with earlier skills 5 of 8 Sonnet 5.5 Tries wrote checks that let a wrong unit through or failed a right answer, and each agent had called its checks proven"
+    }
+  ],
+  "written": "2026-12-22T20:55Z"
+}

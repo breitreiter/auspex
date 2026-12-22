@@ -1,5 +1,5 @@
-# prompt-revision: the `prompt` axis sets the system prompt under test, the only thing the two configurations
-# change; the handbook is the same for both and read from the project itself. The question goes in as people typed it.
+# prompt-revision: PROMPT sets the system prompt under test, the only thing the two configurations
+# differ in; the handbook is the same for both and read from the project itself. The question goes in as people typed it.
 # model before provider: nb builds the provider's client as soon as it reads `provider`.
 model {{model}}
 provider {{provider}}

@@ -9,49 +9,26 @@
       "about": "the directory holding the system prompt under test, as system.md"
     }
   },
-  "axes": {
-    "prompt": {
-      "about": "the bot's system prompt",
-      "live": "shipped",
-      "values": {
-        "shipped": {
-          "note": "the system prompt that runs today (a copy of bot/system.md)",
-          "set": {
-            "PROMPT": {
-              "path": "values/prompt/shipped"
-            }
-          }
-        },
-        "draft": {
-          "note": "the rewrite, shorter and friendlier (a copy of bot/system-draft.md)",
-          "why": "it is to replace the shipped prompt if the bot answers as well under it",
-          "set": {
-            "PROMPT": {
-              "path": "values/prompt/draft"
-            }
-          }
-        }
-      }
-    },
-    "assistant": {
-      "about": "the model the bot runs on",
-      "values": {
-        "local": {
-          "note": "qwen3-coder-next behind the local llama-server, as the bot runs",
-          "provider": "local",
-          "model": "qwen3-coder-next"
-        }
-      }
-    }
-  },
+  "baseline": "shipped",
   "configurations": {
     "shipped": {
-      "prompt": "shipped",
-      "assistant": "local"
+      "provider": "local",
+      "model": "qwen3-coder-next",
+      "set": {
+        "PROMPT": {
+          "path": "values/prompt/shipped"
+        }
+      },
+      "note": "the system prompt that runs today (a copy of bot/system.md)"
     },
     "draft": {
-      "prompt": "draft",
-      "assistant": "local"
+      "from": "shipped",
+      "set": {
+        "PROMPT": {
+          "path": "values/prompt/draft"
+        }
+      },
+      "note": "the rewrite, shorter and friendlier (a copy of bot/system-draft.md)"
     }
   },
   "stages": [

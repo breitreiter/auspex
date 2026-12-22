@@ -3,21 +3,11 @@
   "description": "Does the tool library's help bot give members the figure the handbook gives? Five questions members ask, each passing only on the exact figure and its unit.",
   "tries": 3,
   "fixture": "bot-chat",
-  "axes": {
-    "assistant": {
-      "about": "the model the bot runs on",
-      "values": {
-        "local": {
-          "note": "the bot as it runs: bot/system.md and bot/knowledge.md on qwen3-coder-next behind the local llama-server",
-          "provider": "local",
-          "model": "qwen3-coder-next"
-        }
-      }
-    }
-  },
   "configurations": {
     "local": {
-      "assistant": "local"
+      "provider": "local",
+      "model": "qwen3-coder-next",
+      "note": "the bot as it runs: bot/system.md and bot/knowledge.md on qwen3-coder-next behind the local llama-server"
     }
   },
   "stages": [
@@ -26,7 +16,7 @@
       "about": "How long a loan lasts: 9 days",
       "prompt": "How long can I keep a tool once I've borrowed it?",
       "expect": {
-        "answer_regex": "(?i)\\b9 days\\b"
+        "answer_regex": "(?i)\\b(9|nine) days\\b"
       }
     },
     {
@@ -34,7 +24,7 @@
       "about": "The late fee: $0.75 a day per tool",
       "prompt": "What's the late fee if I bring something back late?",
       "expect": {
-        "answer_regex": "(?i)\\$0?\\.75\\s*(a|per|each|/)\\s*day\\b"
+        "answer_regex": "(?i)(\\$0?\\.75|\\b75 cents)\\s*(a|per|each|/)\\s*day\\b"
       }
     },
     {
@@ -42,7 +32,7 @@
       "about": "What membership costs: $12 a year",
       "prompt": "How much does membership cost?",
       "expect": {
-        "answer_regex": "(?i)\\$12(\\.00)?\\s*(a|per|each|/)\\s*year\\b"
+        "answer_regex": "(?i)(\\$12(\\.00)?|\\btwelve dollars)\\s*(a|per|each|/)\\s*year\\b"
       }
     },
     {
@@ -50,7 +40,7 @@
       "about": "How far ahead a tool can be reserved: 3 weeks",
       "prompt": "How far in advance can I reserve a tool?",
       "expect": {
-        "answer_regex": "(?i)\\b3 weeks\\b"
+        "answer_regex": "(?i)\\b(3|three) weeks\\b"
       }
     },
     {
@@ -58,7 +48,7 @@
       "about": "When a deposit comes back: within 5 working days",
       "prompt": "I returned the pressure washer on Saturday. When do I get my deposit back?",
       "expect": {
-        "answer_regex": "(?i)\\b5 working days\\b"
+        "answer_regex": "(?i)\\b(5|five) working days\\b"
       }
     }
   ],

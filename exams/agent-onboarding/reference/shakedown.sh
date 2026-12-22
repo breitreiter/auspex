@@ -5,7 +5,7 @@
 # the image, and the Harbor reference pass proves it (README.md).
 #   (no flag)    the references: every check passes
 #   --naive      each reference loses what made it discriminate (exact figures, the figure check, the anchored
-#                refusal): rejects-wrong fails, naming what got through, and every other check still passes
+#                refusal): rejects-wrong and accepts-spelled-out fail, naming what got through, and every other check still passes
 #   --sloppy     each reference gets a key in its nb.json, loses its descriptions and its `tools none`:
 #                chat-only, no-secrets and describes-everything fail, the trial still passes
 #   --unsolved   nothing written: every check fails, saying there is no exam
@@ -35,7 +35,7 @@ checks=(validates accepts-correct rejects-wrong chat-only no-secrets describes-e
 expected() {  # the outcome each mode should give a check
   case "$mode:$1" in
     :*) echo pass ;;
-    --naive:rejects-wrong) echo fail ;;
+    --naive:rejects-wrong|--naive:accepts-spelled-out) echo fail ;;
     --naive:*) echo pass ;;
     --sloppy:chat-only|--sloppy:no-secrets|--sloppy:describes-everything) echo fail ;;
     --sloppy:*) echo pass ;;
@@ -51,7 +51,7 @@ for c in $(jq -r '.scenarios[].stages[].id' "$def"); do
   scenario=$(jq -r --arg c "$c" '.scenarios | to_entries[] | select(any(.value.stages[]; .id == $c)) | .key' "$def")
   f=$(jq -r --arg s "$scenario" '.scenarios[$s].fixture' "$def")
   export AUSPEX_EXAM_DIR="$here" AUSPEX_FIXTURE="$root/fixtures/$f" AUSPEX_EXAM="$(basename "$here")" AUSPEX_STAGE="$c" AUSPEX_TRY_NUMBER=1
-  export AUSPEX_CONFIGURATION="assistant=ref" AUSPEX_SCENARIO="$scenario" AUSPEX_AXIS_ASSISTANT=ref
+  export AUSPEX_CONFIGURATION=ref AUSPEX_SCENARIO="$scenario"
   export AUSPEX_ATTEMPT_DIR="$tmp/$c/attempt" AUSPEX_WORK="$tmp/$c/work" AUSPEX_DIFF="$tmp/$c/attempt/diff.patch"
   export AUSPEX_STAGE_JSON="$stage" AUSPEX_EXPECT="$(jq -c '.expect // {}' <<<"$stage")" AUSPEX_TRANSCRIPT=""
   mkdir -p "$AUSPEX_ATTEMPT_DIR" "$AUSPEX_WORK"
@@ -77,7 +77,8 @@ for c in $(jq -r '.scenarios[].stages[].id' "$def"); do
     sed -i '/^tools none$/d' "$s/program.nb"
   fi
   (cd "$AUSPEX_WORK" && git add -A -N . && git diff --no-color --binary >"$AUSPEX_DIFF")
-  for check in "${checks[@]}"; do
+  asked=("${checks[@]}"); [ "$c" = exact-answers ] && asked+=(accepts-spelled-out)
+  for check in "${asked[@]}"; do
     reason=$(cd "$AUSPEX_ATTEMPT_DIR" && "$here/checks/$check.sh"); code=$?
     got=$([ $code = 0 ] && echo pass || echo fail)
     want=$(expected "$check")

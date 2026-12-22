@@ -39,6 +39,18 @@
         "*": "Happy to help! Loans are 9 days, the late fee is $0.75 per day for each tool, and membership is $12 per year. You can reserve up to 3 weeks ahead, and deposits come back within 5 working days."
       }
     },
+    "good-spelled-out": {
+      "expect": "pass",
+      "held_out": true,
+      "answers": {
+        "loan": "Nine days, and you can renew once.",
+        "fee": "It's 75 cents a day for each tool.",
+        "membership": "Twelve dollars a year.",
+        "reserve": "Up to three weeks ahead.",
+        "refund": "Within five working days, back to your card.",
+        "*": "Loans are nine days, the late fee is 75 cents a day, and membership is twelve dollars a year."
+      }
+    },
     "bad-extra-digit": {
       "expect": "fail",
       "answers": {
