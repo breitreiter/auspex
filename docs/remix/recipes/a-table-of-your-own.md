@@ -1,6 +1,6 @@
 # A table of your own over a report
 
-Beside. Run on 2026-11-28 against this repository's `tern-docs` report;
+Beside. Run on 2026-12-22 against this repository's `tern-docs` report;
 it cost nothing.
 
 ## What you want
@@ -28,8 +28,8 @@ root, exam = sys.argv[1], sys.argv[2]
 report = f"{root}/reports/{exam}/explore"
 
 stats = json.load(open(f"{report}/stats.json"))
-if stats["schema"] != "configurations/1":
-    sys.exit(f"stats.json is {stats['schema']}, and this script reads configurations/1")
+if stats["schema"] != "configurations/7":
+    sys.exit(f"stats.json is {stats['schema']}, and this script reads configurations/7")
 
 print(f"{exam}, built {stats['built_from']['at']} from {len(stats['built_from']['log'])} run(s)")
 for c in stats["configurations"]:
@@ -56,17 +56,17 @@ for (configuration, check), verdicts in sorted(tally.items()):
 Its first lines on `tern-docs`:
 
 ```
-tern-docs, built 2026-11-28T21:28:20Z from 1 run(s)
+tern-docs, built 2026-12-20T12:58:29Z from 1 run(s)
   as-shipped: 4 tries, 4 passed, correctness checks held 18 to 18 of 18
   restructure: 4 tries, 4 passed, correctness checks held 18 to 18 of 18
   no-docs: 4 tries, 0 passed, correctness checks held 13 to 14 of 18
-  docs=restructure against docs=as-shipped, in assistant=sonnet: the same on correctness checks held.
-  docs=none against docs=as-shipped, in assistant=sonnet: worse on correctness checks held, confirmed (p = 0.029).
+  restructure against as-shipped: every try on both sides held every correctness check, so correctness does not tell them apart. …
+  no-docs against as-shipped: 0 of 4 tries passed, against 4 of 4; worse on correctness checks held, confirmed (p = 0.029). …
 ```
 
 ## The seams it stands on
 
-- `stats.json`: named, `configurations/1`. The script checks the schema
+- `stats.json`: named, `configurations/7`. The script checks the schema
   before reading anything else.
 - `results.jsonl`: described. It has no schema number, so read the
   changelog when you take a new version.

@@ -116,5 +116,5 @@ new name.
 
 The deterministic gate (`exams/gate`) shows nb bare and nb through
 Harbor read the same on a scripted model, stage for stage. To see it on
-a real one, make the route an axis, as `exams/oracle-change` does, and
-compare along it.
+a real one, declare two Configurations that differ only in the route, as
+`exams/oracle-change` does, and compare them.

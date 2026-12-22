@@ -11,7 +11,7 @@ To set Auspex up with a person, read the first document and follow it. Never han
 ## Guides
 
 - [The CLI](https://auspex.bot/cli.md): every verb and flag, what a try is, the report files
-- [Configuration](https://auspex.bot/configuration.md): the reference for exam, stage, axis, value, fixture, check and auspex.json
+- [Configuration](https://auspex.bot/configuration.md): the reference for exam, stage, scenario, configuration, fixture, check and auspex.json
 - [Podman](https://auspex.bot/podman.md): what a machine needs for the sandbox coding agents run in
 - [Network](https://auspex.bot/network.md): what an agent's container can reach
 - [Fixtures with services](https://auspex.bot/service-fixtures.md)

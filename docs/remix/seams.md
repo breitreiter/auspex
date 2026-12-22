@@ -60,7 +60,7 @@ built.
 
 | file | holds | level |
 |---|---|---|
-| `stats.json` | every number of the report: `axes`, `stages` (each check's role), `configurations` (per configuration its tries, what each held, per-stage tallies), `comparisons` (each value against its axis's live value, with a `sentence`), `predictions`, `lost`, `excluded`, and `built_from`, the stamp of what it was built from | **named**, `configurations/1` |
+| `stats.json` | every number of the report: `scenarios`, `baseline`, `stages` (each check's role), `configurations` (per configuration its tries, what each held, per-stage tallies), `comparisons` (each configuration against the baseline, with a `sentence`), `predictions`, `lost`, `excluded`, and `built_from`, the stamp of what it was built from | **named**, `configurations/7` |
 | `results.jsonl` | one row per stage of every current try: `configuration`, `stage`, `try_number`, `status`, `exit_reason`, `usage`, `tool_calls`, `denied_calls`, `duration_ms`, `checks` (name to verdict), `pass`, `reasons`, `labels` | described |
 | `summary.md` | the same numbers for a person | internal layout |
 
@@ -74,7 +74,7 @@ report will one day disagree.
 `exams/<exam>/exam.json`, `fixtures/<id>/fixture.json` and the machine's
 `exams/auspex.json`, all in [configuration.md](../configuration.md).
 Described. Two files beside an exam are named: `retired.json` is
-`retired/1`. `predictions/<name>.json` and `combinations.json` are
+`retired/1`. `predictions/<name>.json` and `built.json` are
 described.
 
 ## The commands
@@ -83,8 +83,8 @@ All in [cli.md](../cli.md). Which of them a program can read:
 
 | verb | answers a program with | level |
 |---|---|---|
-| `compare <exam> <axis=value>` | JSON on standard output: one value against its axis's live value (or `--against`), every other axis held. `verdict`, `confirmed`, `sentence`, the tries on each side with their paths, `not_run`, `power`, `cautions` | **named**, `answer/1` |
-| `coverage <exam>` | JSON on standard output: where the exam has tries and where it has none | **named**, `answer/1` |
+| `compare <exam> <configuration> [<other>]` | JSON on standard output: one configuration against the exam's baseline (or `<other>`), scenario by scenario and read as one. `verdict`, `confirmed`, `sentence`, `differs`, the tries on each side with their paths, `not_run`, `power`, `cautions` | **named**, `answer/6` |
+| `coverage <exam>` | JSON on standard output: where the exam has tries and where it has none | **named**, `answer/6` |
 | `retire <exam> … --json` | JSON on standard output: what it did and what is retired now | **named**, `retire/1` |
 | `publish <exam> --dir <dir> --json` | a published root in `<dir>`, and JSON on standard output: what was published, which files still name this machine, or which refused it | **named**, `publish/1` |
 | `report <exam>` | the files above | as above |
@@ -126,8 +126,8 @@ What it is handed, as environment variables:
 |---|---|
 | `AUSPEX_EXAM`, `AUSPEX_EXAM_DIR` | the exam's id and directory |
 | `AUSPEX_FIXTURE` | the fixture's directory |
-| `AUSPEX_CONFIGURATION` | the configuration's key, `axis=value,…` |
-| `AUSPEX_AXIS_<NAME>`, `AUSPEX_PARAM_<NAME>` | each axis's value and each parameter |
+| `AUSPEX_CONFIGURATION` | the configuration's name; in an exam with several scenarios, `scenario=<id>,<name>` |
+| `AUSPEX_PARAM_<NAME>` | each parameter the configuration sets |
 | `AUSPEX_STAGE`, `AUSPEX_STAGE_JSON` | the stage's id and its definition |
 | `AUSPEX_TRY_NUMBER` | the try's number among its configuration's |
 | `AUSPEX_ATTEMPT_DIR` | the attempt's directory |
