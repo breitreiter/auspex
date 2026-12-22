@@ -273,7 +273,7 @@ static class Ingest
     {
         var logs = Path.Combine(trialDir, "agent");
         if (int.TryParse(ReadOr(Path.Combine(logs, "nb.exit")).Trim(), out var exit)) manifest.NbExitCode = exit;
-        var stderr = FirstLine(ReadOr(Path.Combine(logs, "nb.stderr.log")));
+        var stderr = Runner.NbError(ReadOr(Path.Combine(logs, "nb.stderr.log")));
         if (!bridged && !File.Exists(Path.Combine(logs, Layout.NbLogFile))) return $"nb did not run in the trial (no agent/{Layout.NbLogFile}){(exceptionType is null ? "" : $": {exceptionType}")}";
         var trajectory = ReadOr(Path.Combine(logs, Layout.TrajectoryFile)) is { Length: > 0 } text ? JsonNode.Parse(text)!.AsObject() : null;
         if (trajectory is null && exceptionType != "AgentTimeoutError")
@@ -446,8 +446,6 @@ static class Ingest
     static long? Elapsed(JsonNode? timing) =>
         DateTimeOffset.TryParse(timing?["started_at"]?.GetValue<string>(), out var start) && DateTimeOffset.TryParse(timing?["finished_at"]?.GetValue<string>(), out var end)
             ? (long)(end - start).TotalMilliseconds : null;
-
-    static string FirstLine(string? text) => (text ?? "").Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? "";
 
     /// <summary>
     /// What Harbor's exception says, in a line. When an image could not be built its first line is the compose command and

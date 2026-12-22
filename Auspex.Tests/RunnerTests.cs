@@ -291,6 +291,12 @@ public class RunnerTests
         }
     }
 
+    [Theory]
+    [InlineData("Entry 'llama' is missing configuration required by 'LocalLlm':\n  - Endpoint\n  - Model\nError: no client\n", "Entry 'llama' is missing configuration required by 'LocalLlm': Endpoint, Model")]
+    [InlineData("\nError: one\n- two\n", "Error: one")]
+    [InlineData("", "")]
+    public void NbError_IsItsFirstLine_WithTheItemsItIntroduces(string stderr, string said) => Assert.Equal(said, Runner.NbError(stderr));
+
     [Fact]
     public void NbStartupError_IsFailed_NotCompleted()
     {

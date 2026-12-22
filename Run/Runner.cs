@@ -819,10 +819,18 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var trailer = Transcript.Read(attemptDir).Trailer;
         if (trailer is null)
         {
-            var stderr = File.ReadAllLines(Path.Combine(attemptDir, Layout.StderrFile)).Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0);
-            return $"nb exited {result.ExitCode} without a result trailer: {stderr}";
+            return $"nb exited {result.ExitCode} without a result trailer: {NbError(File.ReadAllText(Path.Combine(attemptDir, Layout.StderrFile)))}";
         }
         return null;
+    }
+
+    /// <summary>nb's own error in a line: its first, and where that ends in a colon the `- item` lines it introduces, such as the fields an entry lacks.</summary>
+    internal static string NbError(string? stderr)
+    {
+        var lines = (stderr ?? "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+        if (lines.Count == 0) return "";
+        var items = lines[0].EndsWith(':') ? lines.Skip(1).TakeWhile(l => l.StartsWith("- ")).Select(l => l[2..]).ToList() : [];
+        return items.Count == 0 ? lines[0] : $"{lines[0]} {string.Join(", ", items)}";
     }
 
     /// <summary>Run a hook script if one is declared. Null on success, else a one-line reason. Output goes to the log file.</summary>

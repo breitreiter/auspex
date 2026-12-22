@@ -31,6 +31,30 @@ public static class JsonShape
         return $"expected {expected}{(found is null ? "" : $", found {found}")}; see docs/configuration.md";
     }
 
+    /// <summary>
+    /// Every field of an object that its record does not declare, by path. The deserializer drops them silently, so an
+    /// invented or misspelt field would look accepted. A free-form object (a Check's spec, an `expect`) is not looked
+    /// into, and a key starting `//` is a comment.
+    /// </summary>
+    public static IEnumerable<string> Unknown<T>(string json) =>
+        Unknown(JsonNode.Parse(json, documentOptions: new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }), typeof(T), "");
+
+    static IEnumerable<string> Unknown(JsonNode? node, Type type, string at)
+    {
+        type = Nullable.GetUnderlyingType(type) ?? type;
+        if (typeof(JsonNode).IsAssignableFrom(type)) return [];
+        if (node is JsonArray list && ItemOf(type) is { } item) return list.SelectMany((n, i) => Unknown(n, item, $"{at}[{i}]"));
+        if (node is not JsonObject fields) return [];
+        var values = DictionaryValueOf(type);
+        return fields.SelectMany(f =>
+        {
+            var path = at.Length == 0 ? f.Key : $"{at}.{f.Key}";
+            if (values is not null) return Unknown(f.Value, values, path);
+            if (f.Key.StartsWith("//")) return [];
+            return PropertyOf(type, f.Key) is { } p && p.GetCustomAttribute<JsonIgnoreAttribute>() is null ? Unknown(f.Value, p.PropertyType, path) : [path];
+        });
+    }
+
     static readonly Regex Segment = new(@"\.([^.\[]+)|\['((?:[^']|'')*)'\]|\[(\d+)\]");
 
     // A segment is a field name, or an index when the int is set.

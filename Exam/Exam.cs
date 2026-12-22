@@ -417,6 +417,8 @@ sealed class Exam
             return null;
         }
         if (problems.Count > before) return null;
+        foreach (var field in JsonShape.Unknown<ExamDef>(File.ReadAllText(examFile)))
+            problems.Add(new Problem(rel(examFile), field, "not a field auspex reads, so it would do nothing; docs/configuration.md has the fields an exam takes"));
         var tasks = LoadStages(def, dir, rel(examFile), problems);
         var assistants = new List<Assistant>();
         var fixtures = new Dictionary<string, Fixture>();

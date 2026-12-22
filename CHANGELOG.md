@@ -22,6 +22,13 @@ formats or the vocabulary; a patch bump does not.
   or failed a right answer. It also says to ask a chatbot what its people
   ask, with no reply format added.
 
+- **A field `exam.json` does not have is a problem now**, wherever it
+  is: `auspex list` and `run` name it. Until now an invented or misspelt
+  field was dropped without a word. A key starting `//` is a comment.
+- **When nb refuses a provider entry, the reason names the field it
+  lacks.** It stopped at the colon before the list. The docs say which
+  entry needs a `Model`: the one `ActiveProvider` names.
+
 - **An export no longer refuses over a Try that was not published.**
   `publish` leaves out Tries made from uncommitted files, and
   `auspex-view --export` then stopped at any link to one. The words stay,

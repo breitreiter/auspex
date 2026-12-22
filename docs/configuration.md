@@ -584,9 +584,12 @@ harness {{harness}}
 Then the value's `model` is the model nb asks for, and what the report
 records is what ran. Without the line, nb uses the `Model` in the
 provider's nb.json entry and the value's `model` is only a label.
-`auspex setup` writes entries with no `Model`, so they need the line.
+An entry may leave `Model` out when the template has the line.
 The order matters, because nb builds a provider's client as soon as it
-reads `provider`. `auspex setup --check` lists the ids each key can
+reads `provider`. The entry `ActiveProvider` names is the exception: nb
+builds it as it starts, before it reads the template, so that entry needs
+a `Model` of its own. `auspex setup` makes `Mock` the active one, which
+needs none; leave it so, in a scratch `nb.json` for a test too. `auspex setup --check` lists the ids each key can
 reach.
 
 ## Fixtures

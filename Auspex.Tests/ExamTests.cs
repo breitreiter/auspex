@@ -36,6 +36,23 @@ public class ExamTests
     }
 
     [Fact]
+    public void AFieldAuspexDoesNotRead_IsAProblem_WhereverItIs()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("smoke");
+        repo.EditJson("smoke/exam.json", e =>
+        {
+            e["servers"] = new JsonObject();
+            e["// note"] = "a comment";
+            e["configurations"]!.AsObject().First().Value!["system"] = "You are a bot";
+        });
+        repo.EditStage("smoke", "plain", c => { c["scenario"] = "here"; c["expect"] = new JsonObject { ["anything"] = 1 }; });
+        var name = JsonNode.Parse(File.ReadAllText(Path.Combine(repo.Root, "exams", "smoke", "exam.json")))!["configurations"]!.AsObject().First().Key;
+        var unread = repo.Problems("smoke").Where(p => p.Message.StartsWith("not a field auspex reads")).Select(p => p.Field);
+        Assert.Equal(["configurations." + name + ".system", "servers", "stages[0].scenario"], unread.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void FixtureScriptCheck_NeedsADescription()
     {
         using var repo = new TestRepo();
