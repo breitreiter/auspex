@@ -319,7 +319,9 @@ report and publishing need this one job of setup done by the person.
   If such a reader turns up, the key in a link can be added without undoing
   anything here.
 - One report sent to someone outside the domain is an export, sent as a
-  folder (stage 1's answer): a copy, which does not expire.
+  folder (stage 1's answer): a copy, which does not expire. Since 2026-12-22
+  the plan is a list of addresses and domains on the Exam, proved by an
+  emailed code (`publish-as-me.md`, "Shared with a list").
 
 Later, if renewing every 30 days annoys people: the loopback hand-back
 `gh` and `gcloud` use, where setup listens on a local port and the browser

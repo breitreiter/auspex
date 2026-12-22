@@ -2,7 +2,7 @@
 type: plan
 title: Publish as me — the CLI publishes an Exam to the hosted viewer, signed in with Google
 created: 2026-12-11
-status: proposed (the user's answers of 2026-12-11 below); not started
+status: proposed (the user's answers of 2026-12-11 and 2026-12-22 below); not started
 ---
 
 # Publish as me
@@ -38,6 +38,15 @@ or by the CLI's login), and from then on `auspex publish` puts an Exam on
    with someone, for them to run or build on, goes by git; the site is for
    reading results and is never a source of anything the CLI takes in.
 
+5. **People who read are not people who publish** (the user, 2026-12-22, after
+   sharing a first report with another organisation). Publishing stays behind
+   Google sign-in. A reader outside may have no Google account, or not want to
+   use a personal one, so a restricted Exam is shared with a list of
+   addresses and domains, and a reader proves an address with an emailed
+   code (below, "Shared with a list").
+6. **The site sends no notifications** (the user, 2026-12-22). The publisher
+   sends the link by hand. The code is the only mail the site ever sends.
+
 ## What the user does
 
 ```
@@ -55,7 +64,8 @@ https://app.auspex.bot/tern-docs?key=…
   machine taken out of the records, a key's shape refused), into a staging
   directory, then uploads it. Without `--to` nothing changes.
 - **An Exam is unlisted the first time it is published**, and a later publish
-  keeps whatever it is now. `--public`, `--unlisted` and `--sign-in` set it.
+  keeps whatever it is now. `--public`, `--unlisted` and `--share-with <address or
+  @domain>` (repeatable) set it; `--unshare <address or @domain>` takes one off.
 - `auspex publish <exam> --to <site> --remove` takes it down.
 - The link is printed whenever the Exam is unlisted, so it can be pasted again.
 - A key made on the site's `/keys` page is used with `auspex login <site> --key`,
@@ -67,12 +77,12 @@ https://app.auspex.bot/tern-docs?key=…
 |---|---|---|
 | public | to everyone | nothing |
 | unlisted | to the publisher only | `?key=<token>`, or a sign-in as the publisher |
-| sign-in | to the domain | a sign-in of the domain |
+| shared | to the publisher only | an emailed code, to an address on the Exam's list; or a sign-in as the publisher |
 
 - **An unlisted token is one per Exam**, random, made at first publish and kept
   on the server. It lasts until it is changed (`--new-link`), which kills every
   old link at once. It is not a share-link key (`share-link.md`, step 3), which is
-  signed, expires in five days and opens a sign-in Exam for an agent. The two
+  signed, expires in five days and opens a restricted Exam for an agent. The two
   can share the store later; that is not in this plan.
 - **`?key=` is traded for a cookie** for that one Exam, then the request is
   redirected to the same address without it, so the key does not sit in the
@@ -82,6 +92,52 @@ https://app.auspex.bot/tern-docs?key=…
   and `Cache-Control: private`. `robots.txt` disallows everything but `/`.
 - An address that names no Exam the visitor may open answers exactly as now,
   whether or not the Exam exists, so nothing can be found by guessing.
+
+## Shared with a list
+
+An unlisted link is for what is not sensitive: whoever it is forwarded to
+reads the Exam. Where who reads it matters, the Exam carries a list of
+addresses (`ann@example.com`) and domains (`@example.com`).
+
+- **The reader** opens the link, types their address, is mailed a code, types
+  it and reads that Exam. No account, and any mail provider will do. A domain
+  matches the whole of what follows the `@`, never a suffix of it.
+- **The page answers the same whether or not the address is on the list** ("if
+  this address may read it, a code is on its way"), so the list cannot be
+  read by guessing. Mail goes only to an address that is on it. The page
+  does not name the Exam.
+- **A code, not a link to click.** Mail gateways open links to scan them, which
+  would spend a link that works once.
+- A code is six digits, lasts ten minutes, works once, only in the browser that
+  asked for it, and is refused after five wrong tries. It is stored hashed.
+  Requests are limited by address, by caller and for the whole site, since a
+  form that sends mail is otherwise a way to bother someone else.
+- **The cookie holds the proved address, and the list is read on every
+  request**, so taking someone off works at once. It lasts 7 days, so a person
+  who has left an organisation is out within that.
+- **An agent cannot do this.** One reads such an Exam with a key
+  (`share-link.md`, step 3), or from the publisher's own Bank.
+
+**The mail goes through Azure Communication Services Email** (proposed
+2026-12-22). The candidates were those the user already has an account with:
+
+| | for | against |
+|---|---|---|
+| **Azure** | the app already runs there and can send as its managed identity, with no key to hold; a custom domain is verified by DNS records at any DNS host; $0.00025 a message | a new sending domain has no reputation, and a custom domain starts at 30 messages a minute and 100 an hour, ample for codes |
+| Cloudflare | REST, SMTP or a Worker; 3,000 a month included | Email Sending is in beta; mail to anyone needs the paid Workers plan; the domain has to be on Cloudflare, and the site's is not |
+| easyDNS | holds the domain's DNS | no transactional mail service of theirs was found; a mailbox's SMTP is not made for this |
+| Google Workspace | the best reputation of the four | it is the owner's own mail: a suspension for automated sending would take that with it, and it needs a credential on the site |
+
+- It sends from a subdomain used for nothing else, with SPF, DKIM and DMARC, so
+  its reputation and the main domain's do not touch.
+- Sending is one function, so the provider can be changed in one place.
+- Before it is relied on: a code sent to a Microsoft 365, a Google and a
+  filtered corporate mailbox, timed, and looked for in quarantine.
+
+**Until it is built**, a restricted report is a static export behind a host's
+own login by emailed code (`docs/team-viewer.md`, "Behind a login by email").
+Build this when doing that by hand is a nuisance, or when someone other than
+the user needs to share.
 
 ## The CLI trusts nothing from the site
 
@@ -186,7 +242,7 @@ that a machine holding sensitive data reads results from its own Bank.
 1. **The share.** Mount it, serve one Exam per root from it (`current`), cookie
    keys on it. `deploy.sh` learns a mode with no Exams. Agreed with the user
    before anything is created in Azure. Half a day.
-2. **Visibility on the server**: public, unlisted, sign-in; the token traded
+2. **Visibility on the server**: public, unlisted, shared; the token traded
    for a cookie; the headers; the index. Tests for a missing, wrong and
    other Exam's token, and for the index under each. Half a day.
 3. **Keys and `/keys`**: made, listed, revoked; the publisher's email. Half a day.
@@ -195,7 +251,7 @@ that a machine holding sensitive data reads results from its own Bank.
    of the root, a link, a key in the evidence, a size over the cap, an older
    Auspex, no key, a revoked key. A day.
 5. **The CLI**, all of it in `Publish/Site.cs` and held to the section above by a
-   hostile site in the tests: `publish --to`, `--public`, `--unlisted`, `--sign-in`,
+   hostile site in the tests: `publish --to`, `--public`, `--unlisted`, `--share-with`,
    `--new-link`, `--remove`, `login --key`. Half a day.
 6. **Device login**: `/device`, the poll, `auspex login <site>`. Half a day.
 7. **Docs and the changelog**: `docs/cli.md`, a page for publishing to a site,
@@ -213,7 +269,8 @@ could not be:
   the account reachable only from the Container App;
 - the cookie's keys protected with a Key Vault key, not only stored;
 - keys that expire, and a key for one Exam;
-- an unlisted token that also expires, or none: a sensitive Exam is sign-in;
+- an unlisted token that also expires, or none: a sensitive Exam is shared
+  with a list;
 - the log of publishes kept somewhere the app cannot rewrite;
 - a review of the upload path, and of `Publish/Site.cs`, by someone who did not
   write them.

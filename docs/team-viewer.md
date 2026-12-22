@@ -191,9 +191,9 @@ your own build of the root, your own registry, your own host. What lives in
 the image's code, and would be a fork today: the sign-in provider (Google
 only), the rule that admits a person (one domain), and the pages.
 
-What is planned next, and not built: a link that opens one report for a
-few days for someone outside the domain, and a list of people finer than a
-domain. Both wait until someone needs them.
+What is planned, and not built: sharing one report with a list of addresses
+and domains, whose readers sign in with a code sent by email. Until then, see
+[behind a login by email](#behind-a-login-by-email).
 
 ## A report as a folder of files
 
@@ -231,4 +231,50 @@ page as `index.html`, every page under it in a directory of its own, and
   scripts from a file, so nothing folds, filters or compares.
 - What is left out is what needs a server: the list of exams, sign-in,
   and comparing as of an arbitrary time.
+- **A link to a try that was not published is left as text.** `publish`
+  leaves out tries made from uncommitted files, and an Analysis or a check
+  may cite one. The export names them.
+
+### Behind a login by email
+
+To let everyone at another organisation read a report, and nobody else,
+put the folder behind a login that sends a code by email. Readers need no
+account and no particular mail provider. This is how with Cloudflare, on
+the free plan; you need Node and a Cloudflare account.
+
+1. In an empty directory, make `blank/index.html` with nothing of the report
+   in it, and `wrangler.jsonc`:
+
+   ```json
+   {
+     "name": "a-neutral-name",
+     "compatibility_date": "2026-11-23",
+     "workers_dev": true,
+     "preview_urls": false,
+     "assets": { "directory": "./blank" }
+   }
+   ```
+
+   The name is in the address, so it should not say whose report it is.
+   Run `npx wrangler login`, then `npx wrangler deploy`. **The page is public
+   at this point**, which is why it is blank.
+2. In the Cloudflare dashboard, under **Zero Trust → Integrations → Identity
+   providers**, add **One-time PIN**.
+3. Under **Workers & Pages**, open the Worker, then **Access → Protect this
+   Worker behind Access**. Choose **All traffic**, not "Previews only", with
+   a policy that allows **Emails ending in** `@example.com`. Several domains
+   or addresses all go under **Include**; under **Require**, a reader would
+   have to match every one.
+4. Under **Zero Trust → Access controls → Applications**, leave One-time PIN as
+   the application's only login method.
+5. **Check it signed out**: `curl -sI https://<the address>/` must answer `302`
+   to `cloudflareaccess.com`. If it answers `200`, it is not locked.
+6. Only then set `directory` to the exported folder, run `npx wrangler deploy`
+   again, and repeat the check, on `/index.json` too.
+7. Sign in with an address that is allowed, and try one that is not. Then send
+   the link. A mail filter may hold the code: it comes from
+   `noreply@notify.cloudflare.com`.
+
+An agent cannot sign in this way. To take the report down, delete the
+Worker.
 
