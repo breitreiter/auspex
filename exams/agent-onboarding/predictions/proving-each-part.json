@@ -9,5 +9,8 @@
       "because": "with earlier skills 5 of 8 Sonnet 5.5 Tries wrote checks that let a wrong unit through or failed a right answer, and each agent had called its checks proven"
     }
   ],
-  "written": "2026-12-22T20:55Z"
+  "written": "2026-12-22T20:55Z",
+  "standard": {
+    "exact-answers": "sha256:0b2839a2255d8a9799d645df3a02eed28b9aa8f4df7932920e13584ef209681a"
+  }
 }
