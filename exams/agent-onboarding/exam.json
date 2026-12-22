@@ -54,7 +54,7 @@
       "set": {
         "SKILL_REV": "5541de627763cf4846ff60035f4f901cdba57585"
       },
-      "note": "Claude Code on Sonnet: hosted, its spend agreed first; the skill with three additions: copy what is under test into the exam, an empty fixture's repo holds a file, and build on without approval when nobody is there",
+      "note": "the skill with three additions: copy what is under test into the exam, an empty fixture's repo holds a file, and build on without approval when nobody is there",
       "labels": {
         "assistant": "sonnet",
         "skill": "revised"
@@ -70,7 +70,7 @@
       "set": {
         "SKILL_REV": "5541de627763cf4846ff60035f4f901cdba57585"
       },
-      "note": "Qwen Code on the local model: the free shakedown; the skill with three additions: copy what is under test into the exam, an empty fixture's repo holds a file, and build on without approval when nobody is there",
+      "note": "the skill with three additions: copy what is under test into the exam, an empty fixture's repo holds a file, and build on without approval when nobody is there",
       "labels": {
         "assistant": "qwen",
         "skill": "revised"
