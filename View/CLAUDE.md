@@ -79,7 +79,9 @@ holding `bank/` and `exams/`.
   about files, with two hooks in `page.js`: the Share button's
   `data-file` (its `data-url` is then a file's address) and the Compare
   button's `data-pairs` (pair to file). A link out of the exam other than
-  to `/` stops the export. `one.css` names its fonts relatively for the
+  to `/` stops the export, and so does one that is not answered, except a
+  link to a Try the root does not hold (`publish` leaves some out): its
+  words stay as text and `Exported.Absent` names it. `one.css` names its fonts relatively for the
   same reason.
 - `SignIn.cs`: the sign-in mode's settings from the environment
   (`AUSPEX_VIEW_GOOGLE_CLIENT_ID`, `AUSPEX_VIEW_GOOGLE_CLIENT_SECRET`,

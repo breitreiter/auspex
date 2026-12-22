@@ -29,6 +29,7 @@ if (export is not null)
     {
         var made = await Export.Run(root, exam, export);
         Console.WriteLine($"{exam}: {made.Pages} pages, {made.Json} JSON answers and {made.Assets} assets in {made.Dir}");
+        if (made.Absent.Count > 0) Console.WriteLine($"{exam}: its text links to {(made.Absent.Count == 1 ? "a try" : $"{made.Absent.Count} tries")} this root does not hold ({string.Join(", ", made.Absent)}); the words are there, without the link");
         Console.WriteLine("Put the folder on any server of static files, under any path. To look at it here: python3 -m http.server -d <the folder>");
         return 0;
     }

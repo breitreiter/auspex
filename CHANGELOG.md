@@ -8,6 +8,11 @@ formats or the vocabulary; a patch bump does not.
 
 ## 0.10.0 (unreleased)
 
+- **An export no longer refuses over a Try that was not published.**
+  `publish` leaves out Tries made from uncommitted files, and
+  `auspex-view --export` then stopped at any link to one. The words stay,
+  the link goes, and the output names the Tries. Any other dead link
+  still stops it.
 - **Breaking: a comparison is read across its Scenarios, by a fixed four
   tests** (`project/plans/reading-across-scenarios.md`). Every Try is
   read as it was; what changes is how a comparison reads them.

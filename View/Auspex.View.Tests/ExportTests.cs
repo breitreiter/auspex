@@ -65,6 +65,35 @@ public class ExportTests(AnswersBank bank) : IClassFixture<AnswersBank>
         finally { Directory.Delete(dir, true); }
     }
 
+    /// <summary>`publish` leaves a Try made from uncommitted files out, and an author may have cited it.</summary>
+    [Fact]
+    public async Task ALinkToATryTheRootDoesNotHold_IsLeftAsText_AndAnyOtherDeadLinkStopsTheExport()
+    {
+        var temp = Directory.CreateTempSubdirectory("auspex-export-").FullName;
+        try
+        {
+            var root = Path.Combine(temp, "root");
+            foreach (var file in Directory.EnumerateFiles(bank.Root, "*", SearchOption.AllDirectories).Where(f => !Path.GetRelativePath(bank.Root, f).StartsWith(".git", StringComparison.Ordinal)))
+            {
+                var to = Path.Combine(root, Path.GetRelativePath(bank.Root, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(to)!);
+                File.Copy(file, to);
+            }
+            void Analysis(string text) => File.WriteAllText(Path.Combine(root, "exams", Exam, "analysis.md"), text);
+
+            Analysis($"Seen in [a try left at home](/{Exam}/try/20260101-0000-gone/note#s3).");
+            var made = await Export.Run(root, Exam, Path.Combine(temp, "one"));
+            Assert.Equal(["20260101-0000-gone"], made.Absent);
+            var pages = Directory.GetFiles(Path.Combine(temp, "one"), "index.html", SearchOption.AllDirectories).Select(File.ReadAllText).ToList();
+            Assert.Contains(pages, html => html.Contains("a try left at home</span>"));
+            Assert.All(pages, html => Assert.DoesNotContain("20260101-0000-gone", html));
+
+            Analysis($"Seen in [a page there is none of](/{Exam}/nowhere).");
+            Assert.Contains("lead nowhere", (await Assert.ThrowsAsync<InvalidOperationException>(() => Export.Run(root, Exam, Path.Combine(temp, "two")))).Message);
+        }
+        finally { Directory.Delete(temp, true); }
+    }
+
     [Fact]
     public async Task AFolderThatHoldsSomething_OrAnExamTheRootLacks_IsRefused()
     {

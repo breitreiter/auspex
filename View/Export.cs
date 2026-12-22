@@ -6,8 +6,9 @@ using System.Text.RegularExpressions;
 
 namespace Auspex.View;
 
-/// <summary>What an export wrote: the folder, and how many pages, JSON answers and assets are in it.</summary>
-public sealed record Exported(string Dir, int Pages, int Json, int Assets);
+/// <summary>What an export wrote: the folder, how many pages, JSON answers and assets are in it, and the Tries its text
+/// links to that the root does not hold, whose links are left as text.</summary>
+public sealed record Exported(string Dir, int Pages, int Json, int Assets, IReadOnlyList<string> Absent);
 
 /// <summary>
 /// <c>auspex-view &lt;root&gt; --export &lt;dir&gt; &lt;exam&gt;</c>: one exam's pages as a folder of files, for a server
@@ -25,6 +26,9 @@ public static partial class Export
     /// <summary>A link to the list of exams, which an export of one exam has none of: its text stays.</summary>
     [GeneratedRegex("<a href=\"/\">([^<]*)</a>")]
     private static partial Regex ToIndex();
+
+    [GeneratedRegex("<a\\b[^>]*?\\bhref=\"([^\"]*)\"[^>]*>(.*?)</a>", RegexOptions.Singleline)]
+    private static partial Regex Anchor();
 
     [GeneratedRegex("data-pick=\"([^\"]*)\"")]
     private static partial Regex Pick();
@@ -49,6 +53,7 @@ public static partial class Export
             var pages = new Dictionary<string, string>();       // address -> html
             var moved = new Dictionary<string, string>();       // address -> the address it redirects to
             var broken = new List<string>();
+            var absent = new Dictionary<string, string>();      // address -> the Try it names, which the root does not hold
             var queue = new Queue<(string Address, string From)>([(home, "")]);
 
             async Task Crawl()
@@ -56,7 +61,7 @@ public static partial class Export
                 while (queue.TryDequeue(out var next))
                 {
                     var (address, from) = next;
-                    if (pages.ContainsKey(address) || moved.ContainsKey(address)) continue;
+                    if (pages.ContainsKey(address) || moved.ContainsKey(address) || absent.ContainsKey(address)) continue;
                     using var response = await client.GetAsync(address);
                     if (response.StatusCode is HttpStatusCode.Redirect or HttpStatusCode.MovedPermanently && response.Headers.Location is { } to)
                     {
@@ -64,6 +69,8 @@ public static partial class Export
                         queue.Enqueue((moved[address], from));
                         continue;
                     }
+                    // An author may cite a Try that `publish` leaves out (one made from uncommitted files): the words stay, the link goes.
+                    if (response.StatusCode == HttpStatusCode.NotFound && TryOf(address, home) is { } id && Bank.FindTryById(root, exam, id).Count == 0) { absent[address] = id; continue; }
                     if (response.StatusCode != HttpStatusCode.OK) { broken.Add($"{address} answered {(int)response.StatusCode}, linked from {from}"); continue; }
                     var html = pages[address] = await response.Content.ReadAsStringAsync();
                     foreach (Match m in Link().Matches(html))
@@ -93,6 +100,8 @@ public static partial class Export
                 var file = FileOf(address, home);
                 string To(string target) => Relative(file, target);
                 var text = ToIndex().Replace(html, "<span>$1</span>");
+                text = Anchor().Replace(text, m => Inside(address, WebUtility.HtmlDecode(m.Groups[1].Value), home, client.BaseAddress!) is { Asset: false } link && absent.ContainsKey(link.Page)
+                    ? $"<span title=\"This try is not in this copy\">{m.Groups[2].Value}</span>" : m.Value);
                 text = Link().Replace(text, m =>
                 {
                     var value = WebUtility.HtmlDecode(m.Groups[2].Value);
@@ -114,10 +123,14 @@ public static partial class Export
                 stream.CopyTo(bytes);
                 Write(Path.Combine(dir, asset), bytes.ToArray());
             }
-            return new Exported(dir, pages.Count, json.Count, Server.Assets.Count);
+            return new Exported(dir, pages.Count, json.Count, Server.Assets.Count, [.. absent.Values.Distinct().Order(StringComparer.Ordinal)]);
         }
         finally { await app.StopAsync(); }
     }
+
+    /// <summary>The Try an address is a page of, or null when it is another kind of page.</summary>
+    static string? TryOf(string address, string home) =>
+        address.StartsWith(home + "/try/", StringComparison.Ordinal) ? Uri.UnescapeDataString(address[(home.Length + 5)..].Split('/', '?')[0]) : null;
 
     static void Write(string file, byte[] bytes)
     {
