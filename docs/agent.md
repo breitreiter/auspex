@@ -55,8 +55,8 @@ Follow these rules through every step of this page.
   this clone: `exams/<id>/` and `fixtures/<id>/` at that repository's
   root, with Auspex run from there. The clone holds the examples.
 - **Don't edit the example exams.** If one needs a change this page does
-  not cover, copy it under a new id in `exams/`, so that `git pull` keeps
-  working.
+  not cover, copy it under a new id in `exams/`, so that moving
+  the clone to a newer release keeps working.
 - **Leave the machine's files out of git.** `exams/auspex.json` and
   `exams/nb.json` are this machine's; setup writes a first copy of each
   where there is none, lists them in `exams/.gitignore` unless git
@@ -79,7 +79,7 @@ Node 22, for the repository it grades; Auspex itself does not.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/breitreiter/auspex/master/install.sh | sh
-git clone https://github.com/breitreiter/auspex && cd auspex
+git clone --branch "v$(auspex --version | cut -d' ' -f2)" https://github.com/breitreiter/auspex && cd auspex
 ```
 
 The installer puts `auspex`, the viewer `auspex-view` and the built-in
@@ -88,6 +88,17 @@ release's checksums. Each release bundles the nb it was made with. It
 also prints a path for `harbor.nb`: that is for an Exam that runs nb
 itself in a container, which none of the steps here does
 (`docs/porting-to-agent-neutral.md`).
+
+The clone is taken at the tag of the release you installed, and git says
+it is on a "detached HEAD", which is meant: the examples, docs and skills
+on `master` may be written for an Auspex that is not released yet. If
+`auspex` is not found, the installer has said which directory to add to
+`PATH`. To move to a newer release, run the installer again and then, in
+the clone:
+
+```bash
+git fetch --tags && git checkout "v$(auspex --version | cut -d' ' -f2)"
+```
 
 macOS and Windows are not supported. To try Auspex there anyway, build it
 from source with the .NET 10 SDK:

@@ -5,8 +5,9 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 root="$(cd "$here/../.." && pwd)"
-nb="${NB_PATH:-$root/../nb/bin/Debug/net10.0/nb}"
-auspex=(dotnet "$root/bin/Debug/net10.0/auspex.dll")
+# A source build beside this checkout when there is one, else the installed commands.
+nb="${NB_PATH:-$root/../nb/bin/Debug/net10.0/nb}"; [ -x "$nb" ] || nb="$(command -v nb)"
+auspex=(dotnet "$root/bin/Debug/net10.0/auspex.dll"); [ -f "${auspex[1]}" ] || auspex=(auspex)
 mode=right; [ "${1:-}" = "--wrong" ] && mode=wrong
 
 declare -A right=([add-a-task]='jot add "buy milk"' [not-found-exit]=1 [store-location]=JOT_FILE [clear-exit-code]=0 [piped-yes]=No [clear-wait]=30)

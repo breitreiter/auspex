@@ -46,6 +46,7 @@ ln -sf "$dest/auspex-view" "$prefix/bin/auspex-view"
 ln -sf "$dest/nb/nb" "$prefix/bin/nb"
 
 echo "installed in $dest, linked from $prefix/bin: auspex, auspex-view, nb"
+echo "the docs, skills and example exams of this release: git clone --branch v$version https://github.com/$repo"
 echo "for nb through Harbor, exams/auspex.json harbor.nb is $dest/nb"
 case ":$PATH:" in *":$prefix/bin:"*) ;; *) echo "$prefix/bin is not on PATH: add it" ;; esac
 command -v git >/dev/null || echo "auspex needs git, which is not installed"

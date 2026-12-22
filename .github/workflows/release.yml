@@ -12,7 +12,7 @@ on:
 env:
   # nb at the revision this release was made with. Move it knowingly: auspex refuses a Harbor nb whose
   # --version is not the host's, and the two drift.
-  NB_REF: 40095b20b06a08dd7a5581886a3ddeffda92171e
+  NB_REF: bb7d6b71712840e482ceb1277ba682f680a22209
   DOTNET_NOLOGO: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 
@@ -74,7 +74,7 @@ jobs:
           auspex run playground
           auspex grade playground
           auspex report playground
-          grep -q '| assistant=mock | 2 of 2 | 2 |' reports/playground/explore/summary.md
+          grep -q '| mock | 2 of 2 | 2 |' reports/playground/explore/summary.md
 
       - name: On a machine with no .NET
         env:
@@ -111,5 +111,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat *.sha256 > SHA256SUMS
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --prerelease \
             --notes "See CHANGELOG.md. nb ${NB_REF:0:7} is bundled." *.tar.gz SHA256SUMS
+
+  # The guide's own steps (docs/agent.md, 0 and 1) on a machine that has nothing, from the release as published. Until
+  # they work the release is a pre-release, which install.sh does not take as the latest.
+  new-user:
+    needs: release
+    runs-on: ubuntu-24.04
+    container: node:22-bookworm-slim
+    steps:
+      - name: Install, clone and run the playground as the guide says
+        run: |
+          apt-get update -qq && apt-get install -y -qq curl git ca-certificates libssl3 >/dev/null
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME/install.sh" | AUSPEX_VERSION="${GITHUB_REF_NAME#v}" sh
+          export PATH="$HOME/.local/bin:$PATH"
+          git clone -q --branch "v$(auspex --version | cut -d' ' -f2)" "https://github.com/$GITHUB_REPOSITORY" clone && cd clone
+          auspex setup
+          auspex run playground
+          auspex grade playground
+          auspex report playground
+          grep -q '| mock | 2 of 2 | 2 |' reports/playground/explore/summary.md
+          auspex list >/dev/null
+
+  latest:
+    needs: new-user
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest

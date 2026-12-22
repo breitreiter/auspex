@@ -6,7 +6,21 @@ The project was called proctor until 2026-11-28, and entries from before then sa
 Before 1.0 a minor bump means a breaking change to the layout, the file
 formats or the vocabulary; a patch bump does not.
 
-## 0.10.0 (unreleased)
+## 0.10.0 — 2026-12-22
+
+- **Fixed: a new install could not read the example Exams.** The
+  installer gives the latest release and the guide cloned `master`, whose
+  Exams had been written for a later Auspex since 0.5.0: `auspex run
+  playground`, the first command, ended in a JSON error. The guide clones
+  the release's own tag now, the installer prints that line, and a
+  release is offered as the latest only after the guide's own steps have
+  worked on it in a clean container.
+- **The exam skill says how to prove a Check**: break each part of the
+  right answer alone, and try the right answer in more than one wording.
+  In 5 of 8 Tries of `agent-onboarding`'s `toolshed`, an agent that had
+  called its Checks proven had written ones that let a wrong unit through
+  or failed a right answer. It also says to ask a chatbot what its people
+  ask, with no reply format added.
 
 - **An export no longer refuses over a Try that was not published.**
   `publish` leaves out Tries made from uncommitted files, and
@@ -170,7 +184,7 @@ formats or the vocabulary; a patch bump does not.
   lines after the first of a command, a result or a message, and the
   calls after the first, as `+212 lines, +2 calls`.
 
-## 0.9.0 (unreleased)
+## 0.9.0 (first released in 0.10.0)
 
 - **Breaking: friction is removed, whole.** Where an agent struggled is
   asked by Checks you write from what the Tries showed
@@ -200,7 +214,7 @@ formats or the vocabulary; a patch bump does not.
     the Stage page among them: an Attempt's `friction.json` from
     before is left in the Bank and read by nothing.
 
-## 0.8.0 (unreleased)
+## 0.8.0 (first released in 0.10.0)
 
 - **Suggested Checks** for where an agent struggled, in
   `docs/configuration.md`: ran its help, searched its docs, read its

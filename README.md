@@ -82,12 +82,13 @@ On Linux (x64 or arm64), with git and OpenSSL 3, and no .NET:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/breitreiter/auspex/master/install.sh | sh
-git clone https://github.com/breitreiter/auspex && cd auspex
+git clone --branch "v$(auspex --version | cut -d' ' -f2)" https://github.com/breitreiter/auspex && cd auspex
 auspex setup
 ```
 
 The installer puts `auspex`, the viewer `auspex-view` and its bundled
-harness `nb` in `~/.local/bin`; the clone holds the example exams. Running
+harness `nb` in `~/.local/bin`; the clone, at the release you installed,
+holds the docs, the skills and the example exams. Running
 coding agents also needs rootless podman (the only engine; Docker was
 taken out on 2026-12-01) and uv. macOS and Windows are not supported; to try them, build
 from source with the .NET 10 SDK, as

@@ -205,6 +205,12 @@ no axes and no values, and nothing is live.
   starts a new conversation, so it cannot say yes. If the exam is about
   what the agent does once allowed, give the permission in the prompt.
   An answer sheet (`oracle`) answers a question mid-stage on nb only.
+- **Ask what the user's people ask, in their words.** Adding a reply
+  format to a prompt ("answer with ANSWER: …") makes a Check easy to
+  write and measures something nobody uses. `exams/readme-answers` does
+  it because its reader is a script. When a chatbot or an assistant is
+  under test, leave its question alone and write the Check for the
+  sentences it really says.
 - **Through Harbor the checkout is at `/app`.** A prompt that names a
   path names it there, or relative to the checkout; bare, the work
   directory is wherever auspex made it.
@@ -388,6 +394,16 @@ no axes and no values, and nothing is live.
    for the failing side). Or nb's Mock provider gives a scripted answer:
    a prompt of `MOCK:response=<text>` makes Mock reply `<text>`
    (`exams/readme-answers/reference/shakedown.sh`, with `--wrong`).
+   **One wrong result proves little.** A right answer has parts, and a
+   Check can hold one and never look at the rest. Break each part alone,
+   everything else left right, and see each fail: the figure, what the
+   figure is of, the name, the condition, and the whole right answer with
+   something false added. Two parts wrong at once show nothing about
+   either. Then write the right answer as the model under test would say
+   it, in at least two wordings, one of them longer, and see each pass:
+   the words the Check was written from always pass it. Tell the user
+   which wrong and right answers were tried, not that the Checks are
+   proven.
    Run them once more on the Fixture untouched, with nothing changed:
    what passes there is a gate or asks for an absence (Part 1, "What
    doing nothing holds"), and the plan should already have said so.
