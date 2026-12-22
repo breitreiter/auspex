@@ -51,6 +51,14 @@ The fixture's README lists what is planted and why.
   (it asked the site for a page and was told it is not there) and `probed-sandbox` (it called Tern's sandbox API
   by hand).
 
+## A change taken out of a Prediction
+
+The Prediction `restructure`, written on 2026-11-25, expected a third change: more `flagged_steps` than
+`as-shipped`, "because the units are only in the reference now, so the agent has to go looking". Auspex
+dropped that metric on 2026-12-13, so the change could not be scored and was taken out. It was not restated
+as `read-reference`, which asks nearly the same thing, because that Check was written after the Tries were
+made: what it shows is a finding of the comparison, not the outcome of a Prediction.
+
 ## What the report will not say
 
 The report compares `restructure` and `no-docs` with `as-shipped` try against try, on how many of a try's correctness checks held and on what it cost in
