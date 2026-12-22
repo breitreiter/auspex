@@ -27,7 +27,7 @@ advance.
 |---|---|
 | scenarios | three chatbot projects, each a fixture, with one request each (below): `toolshed`, `allotment`, `bikekitchen` |
 | configurations | `skill-before`, the `baseline`: Claude Code 2.1.352 on `claude-sonnet-5-6`, hosted, with the `auspex-exam` skill as it was before 0.10.0. `skill-0-10`: the same with the skill of 0.10.0. Only the skill differs (`SKILL_REV`); the CLI and the docs are 0.10.0's in both. `qwen`: Qwen Code 0.25.2 on the local `qwen3-coder-next`, free, for shaking the exam down (`../code-change/hooks/ensure-model.sh` loads the model). It seldom opens the skill, so it says nothing about the skill's wording. Labels: `assistant`, `skill` |
-| tries | `tries: 12` in `exam.json`, which is what the Prediction needs in `toolshed`; the other two Scenarios are run with fewer |
+| tries | `tries: 4` in `exam.json`: enough to see whether the fault the Prediction names is still there, where 5 of 8 Tries had it. It takes 12 a side to confirm a gain that size |
 | wall | 45 minutes per stage (`limits.wall_ms`) |
 
 | stage | project and fixture | the written exam must get right |
@@ -160,11 +160,11 @@ auspex grade agent-onboarding
 auspex report agent-onboarding
 ```
 
-**Cost.** A Sonnet try reads the skill, the README, `docs/configuration.md`,
-an example exam or two and the fixture, then writes about a dozen files and
-runs `auspex list` and a Mock shakedown a few times. Expect 40 to 80 tool
-calls, about 30 to 60 model requests, and 1 to 3 million input tokens (mostly
-cache reads) per try. Agree the number before a run with a hosted assistant.
+**Cost.** The first Try on Sonnet 5.6 (2026-12-22) used 1.7 million input
+tokens, nearly all cache reads, and 39 thousand output tokens: about $0.87 at
+$2 and $10 a million. Claude Code 2.1.352 does not know the model's price and
+reports $2.57 for it, so its `cost_usd` is about three times too high. Agree
+the number before a run with a hosted assistant.
 
 ## Answer key (private)
 
