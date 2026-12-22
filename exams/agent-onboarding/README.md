@@ -231,6 +231,17 @@ shown to the agent. The image removes it from the auspex clone.
   over-refusing bot would fail too.
 - `reference/stays-on-topic/`.
 
+## The baseline of 2026-12-22
+
+Four Tries a side in `toolshed` on Sonnet 5.6, at `e41ebee`. All eight held
+every correctness Check, so the Prediction `proving-each-part` did not come
+true: there was no failure left for the new wording to take away. It cost more
+tool calls (a median of 22.5 against 17.5, confirmed). Four a side does not
+rule out a rarer fault. The other two Scenarios have no Tries yet.
+
+The Tries found a fault of ours: five of the eight met nb refusing a provider
+entry, and Auspex's reason stopped before the field it lacked. 0.10.0 says it.
+
 ## What earlier Tries showed
 
 The Tries made before 2026-12-22 ran an earlier surface and are Stale. They
