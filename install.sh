@@ -50,4 +50,5 @@ echo "the docs, skills and example exams of this release: git clone --branch v$v
 echo "for nb through Harbor, exams/auspex.json harbor.nb is $dest/nb"
 case ":$PATH:" in *":$prefix/bin:"*) ;; *) echo "$prefix/bin is not on PATH: add it" ;; esac
 command -v git >/dev/null || echo "auspex needs git, which is not installed"
-{ ldconfig -p 2>/dev/null || true; } | grep -q "libssl\.so\.3" || echo "auspex needs OpenSSL 3 (libssl3 or openssl-libs), which was not found"
+# ldconfig is in sbin, which a user's PATH may lack (Debian)
+{ PATH="$PATH:/usr/sbin:/sbin" ldconfig -p 2>/dev/null || true; } | grep -q "libssl\.so\.3" || echo "auspex needs OpenSSL 3 (libssl3 or openssl-libs), which was not found"
