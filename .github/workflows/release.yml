@@ -7,17 +7,24 @@ name: release
 on:
   push:
     tags: ["v*"]
+  # By hand: builds only; or, given a published tag, checks that release as a new user and offers it as the latest.
   workflow_dispatch:
+    inputs:
+      check:
+        description: "A published tag to check and offer as the latest (vX.Y.Z); empty to build only"
+        default: ""
 
 env:
   # nb at the revision this release was made with. Move it knowingly: auspex refuses a Harbor nb whose
   # --version is not the host's, and the two drift.
   NB_REF: bb7d6b71712840e482ceb1277ba682f680a22209
+  TAG: ${{ inputs.check || github.ref_name }}
   DOTNET_NOLOGO: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
 
 jobs:
   build:
+    if: ${{ !inputs.check }}
     strategy:
       matrix:
         include:
@@ -118,13 +125,14 @@ jobs:
   # they work the release is a pre-release, which install.sh does not take as the latest.
   new-user:
     needs: release
+    if: ${{ !cancelled() && (needs.release.result == 'success' || inputs.check) }}
     runs-on: ubuntu-24.04
     container: node:22-bookworm-slim
     steps:
       - name: Install, clone and run the playground as the guide says
         run: |
           apt-get update -qq && apt-get install -y -qq curl git ca-certificates libssl3 >/dev/null
-          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_REF_NAME/install.sh" | AUSPEX_VERSION="${GITHUB_REF_NAME#v}" sh
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$TAG/install.sh" | AUSPEX_VERSION="${TAG#v}" sh
           export PATH="$HOME/.local/bin:$PATH"
           git clone -q --branch "v$(auspex --version | cut -d' ' -f2)" "https://github.com/$GITHUB_REPOSITORY" clone && cd clone
           auspex setup
@@ -132,13 +140,18 @@ jobs:
           auspex grade playground
           auspex report playground
           grep -q '| mock | 2 of 2 | 2 |' reports/playground/explore/summary.md
-          auspex list >/dev/null
+          auspex list playground >/dev/null
+          auspex list readme-answers >/dev/null
+          # every Exam is in the release's own form; a judge nobody has configured yet is the one thing a new machine lacks
+          auspex list >/dev/null 2>problems || true
+          if grep -v 'in exams/auspex.json judges$' problems; then exit 1; fi
 
   latest:
     needs: new-user
+    if: ${{ !cancelled() && needs.new-user.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions: { contents: write }
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest
