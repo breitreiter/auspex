@@ -128,7 +128,7 @@ public class AtifTranscriptTests
     [Fact]
     public void Windows_AreTheMainConversation()
     {
-        var t = Transcript.FromAtif(Captured, null);
+        var t = AtifJson.Transcript(Captured, null);
         Assert.StartsWith("Fixed. `Parse_LineWithoutMemo_HasNullMemo` now passes", t.Answer);
         Assert.Equal(["Bash", "Bash", "Read", "Edit", "Bash"], t.ToolCalls.Select(c => c.Name));
         Assert.Equal("/app/Ledger/Statement.cs", t.ToolCalls[2].Arguments!["file_path"]!.GetValue<string>());
@@ -146,7 +146,7 @@ public class AtifTranscriptTests
     {
         var (core, unmapped) = Ingest.Count(Captured, "claude-code", "ok");
         Assert.Null(unmapped);
-        var t = Transcript.FromAtif(Captured, core! with { DurationMs = 41_000 });
+        var t = AtifJson.Transcript(Captured, core! with { DurationMs = 41_000 });
         var trailer = t.Trailer!;
         Assert.Equal("ok", trailer.ExitReason);
         Assert.Equal(4, trailer.Turns);
@@ -162,7 +162,7 @@ public class AtifTranscriptTests
     {
         var copy = Captured.DeepClone().AsObject();
         copy["steps"]![1]!["observation"]!["results"]![0]!["extra"]!["tool_result_metadata"]!["raw_tool_result"]!["is_error"] = true;
-        var t = Transcript.FromAtif(copy, null);
+        var t = AtifJson.Transcript(copy, null);
         Assert.True(t.ToolResults[0].IsError);
         Assert.Equal(1, t.ToolResults.Count(r => r.IsError));
     }
@@ -170,7 +170,8 @@ public class AtifTranscriptTests
     /// <summary>Qwen Code 0.25's wrapper for a tool it loads on demand, as issue #10 quoted it, beside a tool search and a direct call.</summary>
     static JsonObject QwenWrapped(JsonNode innerArguments) => new()
     {
-        ["agent"] = new JsonObject { ["name"] = "qwen-code" },
+        ["schema_version"] = "ATIF-v1.7",
+            ["agent"] = new JsonObject { ["name"] = "qwen-code", ["version"] = "0" },
         ["steps"] = new JsonArray(new JsonObject
         {
             ["step_id"] = 1, ["source"] = "agent", ["message"] = "",
@@ -188,7 +189,8 @@ public class AtifTranscriptTests
         static JsonObject Exec(string id, string script) => new() { ["tool_call_id"] = id, ["function_name"] = "exec", ["arguments"] = new JsonObject { ["input"] = script } };
         var trajectory = new JsonObject
         {
-            ["agent"] = new JsonObject { ["name"] = "codex" },
+            ["schema_version"] = "ATIF-v1.7",
+            ["agent"] = new JsonObject { ["name"] = "codex", ["version"] = "0" },
             ["steps"] = new JsonArray(new JsonObject
             {
                 ["step_id"] = 1, ["source"] = "agent", ["message"] = "",
@@ -207,7 +209,7 @@ public class AtifTranscriptTests
         Assert.Equal(6, core!.ToolCalls);
         Assert.Equal(new Dictionary<string, int> { ["shell"] = 3, ["edit"] = 2, ["meta"] = 1 }, core.Kinds);
 
-        var calls = Transcript.FromAtif(trajectory, null).ToolCalls;
+        var calls = AtifJson.Transcript(trajectory, null).ToolCalls;
         Assert.Equal(["exec_command", "apply_patch", "exec_command", "apply_patch", "exec_command", "exec"], calls.Select(c => c.Name));
         Assert.Equal("sleep 5 && ls", calls[0].Arguments!["cmd"]!.GetValue<string>());
         Assert.Equal("*** Begin Patch\n*** Add File: a.txt\n+say \"hi\"\n*** End Patch\n", calls[1].Arguments!["input"]!.GetValue<string>());
@@ -218,11 +220,13 @@ public class AtifTranscriptTests
         // One script, one id: its result is each of its tools'.
         Assert.Equal(["c", "c", "c"], calls.Skip(2).Take(3).Select(c => c.Id));
         // Code mode's header is taken off a result; a failed script is an error, which Codex marks nowhere else.
-        var results = Transcript.FromAtif(trajectory, null).ToolResults;
-        Assert.Equal(("1:x\n/app", false), (results[0].Output, results[0].IsError));
-        Assert.Equal(("Script error:\napply_patch verification failed", true), (results[1].Output, results[1].IsError));
+        var results = AtifJson.Transcript(trajectory, null).ToolResults;
+        // Results come in the order of their calls, not the order the observation listed them: in ATIF v2 a result is part of its call's action.
+        Assert.Equal(["b", "c"], results.Select(r => r.Id));
+        Assert.Equal(("Script error:\napply_patch verification failed", true), (results[0].Output, results[0].IsError));
+        Assert.Equal(("1:x\n/app", false), (results[1].Output, results[1].IsError));
         // `read` and a record script say the script's one result once, under the last tool it called.
-        var read = Reading.StepsOf(trajectory, Transcript.FromAtif(trajectory, null)).Single().Calls;
+        var read = AtifJson.Steps(trajectory, AtifJson.Transcript(trajectory, null)).Single().Calls;
         Assert.Equal([null, "Script error:\napply_patch verification failed", null, null, "1:x\n/app", null], read.Select(c => c.Result));
         // The trajectory keeps what the agent wrote.
         Assert.Equal("exec", trajectory["steps"]![0]!["tool_calls"]![0]!["function_name"]!.GetValue<string>());
@@ -236,6 +240,8 @@ public class AtifTranscriptTests
     {
         var trajectory = new JsonObject
         {
+            ["schema_version"] = "ATIF-v1.7",
+            ["agent"] = new JsonObject { ["name"] = "an-agent", ["version"] = "0" },
             ["steps"] = new JsonArray(new JsonObject
             {
                 ["step_id"] = 1, ["source"] = "agent", ["message"] = "",
@@ -254,6 +260,8 @@ public class AtifTranscriptTests
     {
         var trajectory = new JsonObject
         {
+            ["schema_version"] = "ATIF-v1.7",
+            ["agent"] = new JsonObject { ["name"] = "an-agent", ["version"] = "0" },
             ["steps"] = new JsonArray(new JsonObject
             {
                 ["step_id"] = 1, ["source"] = "agent", ["message"] = "",
@@ -277,7 +285,7 @@ public class AtifTranscriptTests
         var (core, unmapped) = Ingest.Count(trajectory, "qwen-code", "ok");
         Assert.Null(unmapped);
         Assert.Equal(new Dictionary<string, int> { ["meta"] = 1, ["web"] = 1, ["read"] = 1 }, core!.Kinds);
-        var t = Transcript.FromAtif(trajectory, core);
+        var t = AtifJson.Transcript(trajectory, core);
         Assert.Equal(["tool_search", "web_fetch", "read_file"], t.ToolCalls.Select(c => c.Name));
         Assert.Equal("http://host.containers.internal:4194/data.json", t.ToolCalls[1].Arguments!["url"]!.GetValue<string>());
         Assert.Equal("tool_call", trajectory["steps"]![0]!["tool_calls"]![1]!["function_name"]!.GetValue<string>());

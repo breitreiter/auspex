@@ -125,9 +125,6 @@ public static class Bank
         catch (AtifFormatException) { return null; }
     }
 
-    /// <summary>What an ATIF v1 file kept in an <c>extra</c>, which the upgrade to v2 carries under its own extension.</summary>
-    internal static JsonObject? Extra(AtifExtensible? of) => of?.Extensions?["com.harborframework.v1"]?["extra"] as JsonObject;
-
     internal static string? Read(string file) => File.Exists(file) ? File.ReadAllText(file) : null;
 
     // A name from a URL becomes a path segment, so it may not climb or nest.

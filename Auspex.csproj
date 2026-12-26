@@ -37,4 +37,8 @@
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.5.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\atif-dotnet\Atif.Net.csproj" />
+  </ItemGroup>
+
 </Project>

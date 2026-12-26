@@ -33,7 +33,7 @@ public class StagedHarborTests
             step() {   # name, exception type or "", reward json
               local s="$t/steps/$1"
               mkdir -p "$s/agent" "$s/artifacts/logs/artifacts" "$s/verifier"
-              echo "{\"steps\": [{\"step_id\": 1, \"source\": \"agent\", \"message\": \"did $1\", \"tool_calls\": [{\"tool_call_id\": \"a\", \"function_name\": \"Edit\", \"arguments\": {}}]}]}" > "$s/agent/trajectory.json"
+              echo "{\"schema_version\": \"ATIF-v1.7\", \"session_id\": \"s\", \"agent\": {\"name\": \"claude-code\", \"version\": \"0\"}, \"steps\": [{\"step_id\": 1, \"source\": \"agent\", \"message\": \"did $1\", \"tool_calls\": [{\"tool_call_id\": \"a\", \"function_name\": \"Edit\", \"arguments\": {}}]}]}" > "$s/agent/trajectory.json"
               echo "diff --git a/Ledger/$1 b/Ledger/$1" > "$s/artifacts/logs/artifacts/diff.patch"
               echo "$3" > "$s/verifier/reward.json"
             }

@@ -418,7 +418,7 @@ public class HarborTests
 
     const string GoodTrial = """
         echo '{"agent_info": {"name": "claude-code", "version": "2.1.301"}, "exception_info": null, "step_results": [{"step_name": "fix-null-deref", "agent_result": {"n_input_tokens": 10, "n_output_tokens": 5, "cost_usd": 0.001}, "agent_execution": {"started_at": "2026-11-23T10:00:00Z", "finished_at": "2026-11-23T10:00:02Z"}, "exception_info": null}]}' > "$t/result.json"
-        echo '{"steps": [{"step_id": 1, "source": "agent", "message": "done", "tool_calls": [{"tool_call_id": "a", "function_name": "Edit", "arguments": {}}]}]}' > "$s/agent/trajectory.json"
+        echo '{"schema_version": "ATIF-v1.7", "session_id": "s", "agent": {"name": "claude-code", "version": "0"}, "steps": [{"step_id": 1, "source": "agent", "message": "done", "tool_calls": [{"tool_call_id": "a", "function_name": "Edit", "arguments": {}}]}]}' > "$s/agent/trajectory.json"
         echo 'diff --git a/x b/x' > "$s/artifacts/logs/artifacts/diff.patch"
         echo '{"builds": 1, "tests-pass": 0}' > "$s/verifier/reward.json"
         echo 'dotnet build: 0 errors' > "$s/verifier/builds.out"; echo 0 > "$s/verifier/builds.exit"

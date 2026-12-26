@@ -411,10 +411,11 @@ static class Ingest
     /// each tool the script calls, in its order, with the arguments the script gives it (issue 28). They share the call's
     /// id, so the script's one result is each one's. A script that calls no tool is itself.
     /// </summary>
-    internal static List<(string Name, JsonObject? Arguments)> Calls(JsonObject call)
+    internal static List<(string Name, JsonObject? Arguments)> Calls(JsonObject call) =>
+        Calls(call["function_name"]?.GetValue<string>() ?? "", call["arguments"] as JsonObject);
+
+    internal static List<(string Name, JsonObject? Arguments)> Calls(string name, JsonObject? args)
     {
-        var name = call["function_name"]?.GetValue<string>() ?? "";
-        var args = call["arguments"] as JsonObject;
         if (name == "tool_call" && args?["name"] is JsonValue inner && inner.TryGetValue<string>(out var innerName) && innerName.Length > 0)
             return [(innerName, args["arguments"] switch
             {

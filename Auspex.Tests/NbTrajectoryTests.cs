@@ -22,7 +22,7 @@ public class NbTrajectoryTests
         var exit = trajectory["extra"]?["result"]?["exit_reason"]?.GetValue<string>() ?? "ok";
         var (core, unmapped) = Ingest.Count(trajectory, Assistant.Nb, exit);
         Assert.Null(unmapped);
-        return Transcript.FromAtif(trajectory, core, "");
+        return AtifJson.Transcript(trajectory, core, "");
     }
 
     [Theory]

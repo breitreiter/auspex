@@ -1,6 +1,8 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Atif.Net;
 
 namespace Auspex;
 
@@ -83,13 +85,14 @@ sealed class Transcript
         var jsonl = Path.Combine(attemptDir, Layout.TranscriptFile);
         if (File.Exists(trajectory))
         {
-            JsonObject? parsed = null;
-            try { parsed = JsonNode.Parse(File.ReadAllText(trajectory)) as JsonObject; }
-            catch (JsonException) when (File.Exists(jsonl)) { }
-            if (parsed is not null)
+            // ATIF v2, whichever version the file is in: Atif.Net upgrades v1 as it reads. The root trajectory.
+            TrajectoryWithSteps? read = null;
+            try { read = AtifTrajectoriesDocument.Load(trajectory).Trajectories.FirstOrDefault(); }
+            catch (AtifFormatException) when (File.Exists(jsonl)) { }
+            if (read is not null)
             {
                 var core = Path.Combine(attemptDir, Layout.CoreFile);
-                return FromAtif(parsed, File.Exists(core) ? Runner.ReadJson<CountedCore>(core) : null, diff);
+                return FromAtif(read, File.Exists(core) ? Runner.ReadJson<CountedCore>(core) : null, diff);
             }
         }
         return Parse(File.ReadAllText(jsonl), diff);
@@ -100,19 +103,21 @@ sealed class Transcript
     /// listed), and the core as the trailer, so a check reads auspex's count and never the agent's. The answer is the
     /// last agent step with text; a tool result is an error when the agent marked it so (Claude Code's is_error). What
     /// nb's conversion keeps under extra (a turn's source, a call's approval, a result's structured result, the parsed
-    /// answer, nb's own trailer) is read back, so an nb attempt reads the same through Harbor as bare.
+    /// answer, nb's own trailer) is read back, so an nb attempt reads the same through Harbor as bare. The trajectory is
+    /// ATIF v2 as Atif.Net read it: a v1 call and its result are one action, and what v1 kept in an extra is where the
+    /// upgrade put it (V1Extra, V1CallExtra, V1ResultExtra).
     /// </summary>
-    public static Transcript FromAtif(JsonObject trajectory, CountedCore? core, string? diff = null)
+    public static Transcript FromAtif(TrajectoryWithSteps trajectory, CountedCore? core, string? diff = null)
     {
         var t = new Transcript { Diff = diff };
-        var agentName = Str(trajectory["agent"] as JsonObject ?? [], "name");
+        var agentName = trajectory.Trajectory.Agent?.Name;
         var nb = agentName == Assistant.Nb;
-        foreach (var step in (trajectory["steps"]?.AsArray() ?? []).OfType<JsonObject>())
+        foreach (var step in trajectory.Steps)
         {
-            var text = AtifText(step["message"]);
-            var extra = step["extra"] as JsonObject;
-            var stepId = step["step_id"]?.ToString();
-            switch (Str(step, "source"))
+            var text = AtifText(step.Content);
+            var extra = step.V1Extra();
+            var stepId = step.StepId?.ToString(CultureInfo.InvariantCulture);
+            switch (step.Source)
             {
                 case "user":
                     t.UserTurns.Add(new UserTurn(text, extra is null ? null : Str(extra, "source"), Keys(extra?["keys"])));
@@ -124,47 +129,40 @@ sealed class Transcript
                         t.AnswerStep = stepId;
                         t.AnswerJson = extra?["assistant_json"]?.DeepClone() ?? LastJsonFence(text);
                     }
-                    foreach (var call in (step["tool_calls"]?.AsArray() ?? []).OfType<JsonObject>())
+                    foreach (var action in (step.Actions ?? []).Where(a => !a.IsV1UnaskedResult()))
                     {
-                        var approval = call["extra"] as JsonObject ?? [];
-                        foreach (var (name, args) in Ingest.Calls(call))
-                            t.ToolCalls.Add(new ToolCall(Str(call, "tool_call_id") ?? "", name, args?.DeepClone() as JsonObject, Str(approval, "approved"), Str(approval, "approval_reason")) { Step = stepId });
+                        var approval = action.V1CallExtra() ?? [];
+                        foreach (var (name, args) in Ingest.Calls(action.Name ?? "", action.Arguments))
+                            t.ToolCalls.Add(new ToolCall(action.V1CallId() ?? "", name, args?.DeepClone() as JsonObject, Str(approval, "approved"), Str(approval, "approval_reason")) { Step = stepId });
                     }
-                    foreach (var result in (step["observation"]?["results"]?.AsArray() ?? []).OfType<JsonObject>())
+                    foreach (var action in (step.Actions ?? []).Where(a => a.HadV1Result()))
                     {
-                        var isError = result["extra"]?["tool_result_metadata"]?["raw_tool_result"]?["is_error"] is JsonValue e && e.TryGetValue<bool>(out var b) ? b : (bool?)null;
-                        var (output, failed) = Ingest.Output(agentName, AtifText(result["content"]));
-                        // nb marks no result an error; its output says so, as on the bare path.
-                        t.ToolResults.Add(new ToolResult(Str(result, "source_call_id") ?? "", output, result["extra"]?["result"]?.DeepClone() as JsonObject, failed ? true : isError ?? (nb ? null : false)) { Step = stepId });
+                        var kept = action.V1ResultExtra();
+                        var isError = kept?["tool_result_metadata"]?["raw_tool_result"]?["is_error"] is JsonValue e && e.TryGetValue<bool>(out var b) ? b : (bool?)null;
+                        var (output, failed) = Ingest.Output(agentName, AtifText(action.Output));
+                        t.ToolResults.Add(new ToolResult(action.V1CallId() ?? "", output, kept?["result"]?.DeepClone() as JsonObject, failed ? true : isError ?? (nb ? null : false)) { Step = stepId });
                     }
                     break;
             }
         }
-        // A bare nb attempt has no counted core: its trailer is nb's own, kept under extra.result exactly as its JSONL has it.
-        if (core is null && nb && trajectory["extra"]?["result"] is JsonObject nbResult)
-            t.Trailer = NbTrailer(nbResult);
+        var own = trajectory.Trajectory.V1Extra()?["result"] as JsonObject;
+        if (core is null && nb && own is not null) t.Trailer = NbTrailer(own);
         if (core is not null)
         {
-            var own = trajectory["extra"]?["result"] as JsonObject;
             var usage = own?["usage"] as JsonObject;
             t.Trailer = new Trailer(core.ExitReason, core.InputTokens, core.OutputTokens,
                 Num(usage, "total") ?? (core.InputTokens is { } i && core.OutputTokens is { } o ? i + o : null),
                 Estimated: usage?["estimated"] is JsonValue est && est.TryGetValue<bool>(out var estimated) && estimated,
                 core.Turns, core.ToolCalls, core.DurationMs,
                 Provider: own is null ? null : Str(own, "provider"),
-                Harness: nb ? (own is null ? null : Str(own, "harness")) ?? Assistant.Nb : Str(trajectory["agent"] as JsonObject ?? [], "name"),
+                Harness: nb ? (own is null ? null : Str(own, "harness")) ?? Assistant.Nb : agentName,
                 core.Denied, OracleTurns: (int?)Num(own, "oracle_turns") ?? 0, CostUsd: core.CostUsd);
         }
         return t;
     }
 
-    /// <summary>An ATIF message or result content: a string, or content parts whose text parts are joined.</summary>
-    internal static string AtifText(JsonNode? node) => node switch
-    {
-        JsonValue v when v.TryGetValue<string>(out var s) => s,
-        JsonArray parts => string.Join("\n", parts.OfType<JsonObject>().Select(p => Str(p, "text") ?? "").Where(x => x.Length > 0)),
-        _ => "",
-    };
+    /// <summary>Content parts as the text a check reads: the text parts, a line each.</summary>
+    internal static string AtifText(List<ContentPart>? parts) => string.Join("\n", (parts ?? []).Select(p => p.Text ?? "").Where(x => x.Length > 0));
 
     public static Transcript Parse(string jsonl, string? diff = null)
     {

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
+using Atif.Net;
 
 namespace Auspex;
 
@@ -69,15 +70,16 @@ static class Reading
             };
         }
 
-        var trajectory = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+        // ATIF v2, whichever version the file is in: Atif.Net upgrades v1 as it reads.
+        var trajectory = AtifTrajectoriesDocument.Load(file).Trajectories[0];
         var transcript = Transcript.Read(dir);
-        var agent = trajectory["agent"] as JsonObject;
+        var agent = trajectory.Trajectory.Agent;
         var steps = StepsOf(trajectory, transcript);
 
         var stage = exam.Stages.FirstOrDefault(s => s.Id == a.Stage);
         var verdicts = stage is not null && a.Status == AttemptStatus.Completed ? Standard.Read(exam, stage, dir) : null;
         var trailer = transcript.Trailer;
-        return new StageReading(a.Try, a.Configuration, a.Stage, a.Status, agent is null ? null : $"{agent["name"]} {agent["version"]}".Trim(), agent?["model_name"]?.ToString(), trailer?.ExitReason,
+        return new StageReading(a.Try, a.Configuration, a.Stage, a.Status, agent is null ? null : $"{agent.Name} {agent.Version}".Trim(), agent?.Model?.Name, trailer?.ExitReason,
             trailer?.Turns, trailer?.ToolCalls, trailer?.Input, trailer?.Output, trailer?.CostUsd, manifest?.DurationMs ?? trailer?.DurationMs,
             steps, WroteOf(System.IO.Path.Combine(dir, Layout.DiffFile)),
             verdicts?.Where(v => v.Value.Result is not (Verdict.Pass or Verdict.NotApplicable)).OrderBy(v => exam.RoleOf(v.Key) == Roles.Observation).ThenBy(v => v.Key, StringComparer.Ordinal)
@@ -92,27 +94,25 @@ static class Reading
     /// Ingest.Calls), with its kind and its own result, the agent's header taken off a result (Ingest.Output) and a
     /// result Claude Code repeats said once. What `read --json` gives, and what a record script is handed (AUSPEX_STEPS).
     /// </summary>
-    internal static List<ReadStep> StepsOf(JsonObject trajectory, Transcript transcript)
+    internal static List<ReadStep> StepsOf(TrajectoryWithSteps trajectory, Transcript transcript)
     {
-        var agentName = (trajectory["agent"] as JsonObject)?["name"]?.ToString();
+        var agentName = trajectory.Trajectory.Agent?.Name;
         var claude = agentName == Assistant.ClaudeCode;
         var errors = transcript.ToolResults.Where(r => r.IsError).Select(r => (r.Step, r.Id)).ToHashSet();
-        return (trajectory["steps"] as JsonArray ?? []).OfType<JsonObject>().Select(step =>
+        return trajectory.Steps.Select(step =>
         {
-            var id = step["step_id"]?.ToString() ?? "";
-            var results = (step["observation"]?["results"] as JsonArray ?? []).OfType<JsonObject>().ToList();
-            var calls = (step["tool_calls"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(call =>
+            var id = step.StepId?.ToString(CultureInfo.InvariantCulture) ?? "";
+            var calls = (step.Actions ?? []).Where(a => !a.IsV1UnaskedResult()).SelectMany(action =>
             {
-                var callId = call["tool_call_id"]?.ToString() ?? "";
-                var result = results.FirstOrDefault(r => r["source_call_id"]?.ToString() == callId);
-                var text = result is null ? null : Ingest.Output(agentName, Transcript.AtifText(result["content"])).Text;
+                var callId = action.V1CallId() ?? "";
+                var text = action.HadV1Result() ? Ingest.Output(agentName, Transcript.AtifText(action.Output)).Text : null;
                 // A code-mode script's tools share its one result: it is said once, under the last of them.
-                var inner = Ingest.Calls(call);
+                var inner = Ingest.Calls(action.Name ?? "", action.Arguments);
                 return inner.Select((c, i) => new ReadCall(c.Name, Ingest.KindOf(c.Name), c.Arguments?.DeepClone() as JsonObject,
                     i < inner.Count - 1 || text is null ? null : claude ? SaidOnce(text) : text, errors.Contains((id, callId))));
             }).ToList();
-            var source = (step["extra"] as JsonObject)?["source"]?.ToString() is { Length: > 0 } other ? other : step["source"]?.ToString() ?? "";
-            return new ReadStep(id, source, Transcript.AtifText(step["message"]), step["metrics"]?["prompt_tokens"] is JsonValue v && v.TryGetValue<long>(out var tokens) ? tokens : null, calls);
+            var source = step.V1Extra()?["source"]?.ToString() is { Length: > 0 } other ? other : step.Source ?? "";
+            return new ReadStep(id, source, Transcript.AtifText(step.Content), step.Metrics?.InputTokens, calls);
         }).ToList();
     }
 

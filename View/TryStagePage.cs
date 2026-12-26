@@ -50,7 +50,7 @@ static class TryStagePage
         var page = Open($"{a.Stage} · {a.N}", crumbs, style: "one", share: exam is null ? null : ExamJson(a.Exam));
         var core = a.Core;
         var exit = ExitOf(a, trajectory);
-        var answers = steps.Count(s => Bank.Str(Bank.Extra(s)?["source"]) == "oracle");
+        var answers = steps.Count(s => Bank.Str(s.V1Extra()?["source"]) == "oracle");
         var about = exam?.Stages.FirstOrDefault(t => t.Id == a.Stage) is { } def ? P.Exam.Describe(def) : null;
         page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">{(stages.Count == 1 ? "the only stage · " : stages.Count > 0 ? $"stage {place} of {stages.Count} · " : "")}try {(a.ById ? "" : E(a.N) + " ")}of {E(name)}</span>")
             .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(a.Stage)}</h1>{Light(Result(a.Stage), a.Status)}{Uncounted(standing)}</div>")
@@ -189,15 +189,15 @@ static class TryStagePage
         foreach (var step in steps)
         {
             var id = Id(step);
-            // In v2 a call and what came back are one action. One the harness made up to hold a result nobody asked for is not a call.
-            var calls = (step.Actions ?? []).Where(c => c.Type != "internal").ToList();
+            // In v2 a call and what came back are one action. One the upgrade made to hold a result nobody asked for is not a call.
+            var calls = (step.Actions ?? []).Where(c => !c.IsV1UnaskedResult()).ToList();
             var message = step.MessageText;
             // A user turn the program did not write says who did: an oracle's answer is the oracle's, with the sheet entries it answered from.
-            var extra = Bank.Extra(step);
+            var extra = step.V1Extra();
             var wrote = Bank.Str(extra?["source"]) is { Length: > 0 } other ? other : step.Source ?? "";
             var keys = (extra?["keys"] as JsonArray ?? []).Select(Bank.Str).Where(k => k.Length > 0).ToList();
             var who = wrote + (calls.Count > 0 ? $" · {string.Join(", ", calls.Select(c => c.Name ?? "").Distinct())}" : "") + (keys.Count > 0 ? $" · answered from {string.Join(", ", keys)}" : "");
-            static string ResultOf(Atif.Net.Action call) => call.OutputText;
+            static string ResultOf(AtifAction call) => call.OutputText;
 
             // Folded, a step is who spoke and its first line or command with the first line of what came back; open, the whole of each.
             page.Append($"<wa-details class=\"step\" id=\"s{E(id)}\" appearance=\"plain\"><div slot=\"summary\" class=\"step-sum\"><a class=\"mono\" href=\"#s{U(id)}\" title=\"Link to step {E(id)}: opens this page on it\">{E(id)}</a>")
@@ -221,7 +221,7 @@ static class TryStagePage
     }
 
     static string ExitOf(Attempt a, TrajectoryWithSteps? trajectory) =>
-        Bank.Str(a.Core?["exit_reason"]) is { Length: > 0 } counted ? counted : Bank.Str(Bank.Extra(trajectory?.Trajectory)?["result"]?["exit_reason"]);
+        Bank.Str(a.Core?["exit_reason"]) is { Length: > 0 } counted ? counted : Bank.Str(trajectory?.Trajectory.V1Extra()?["result"]?["exit_reason"]);
 
     /// <summary>A step's folded line with what it leaves out: the lines after the first, and the calls after the first.</summary>
     static string Folded(string kind, string text, int moreCalls = 0)
@@ -231,7 +231,7 @@ static class TryStagePage
         return $"<div class=\"fold\"><div class=\"{kind}\">{E(FirstLine(text))}</div>{(more.Length > 0 ? $"<span class=\"more\">{more}</span>" : "")}</div>";
     }
 
-    static string Gist(Atif.Net.Action call) =>
+    static string Gist(AtifAction call) =>
         call.Arguments is { } args && args.Select(kv => kv.Value).OfType<JsonValue>().Select(v => v.ToString()).FirstOrDefault(v => v.Length > 0) is { } first
             ? (args["command"] is JsonValue c ? c.ToString() : first)
             : Command(call.Arguments);

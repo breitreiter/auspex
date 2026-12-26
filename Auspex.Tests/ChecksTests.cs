@@ -131,7 +131,7 @@ public class ChecksTests
     public void ResultMatches_ReadsAnAgentAttemptsToolResults()
     {
         var trajectory = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "atif-claude-code.json")))!.AsObject();
-        var t = Transcript.FromAtif(trajectory, null);
+        var t = AtifJson.Transcript(trajectory, null);
 
         var shown = Exam("{\"result_matches\": \"has been updated\\\\s+successfully\"}", t);
         var never = Exam("{\"not_result_matches\": \"ask the user to run\"}", t);
@@ -169,7 +169,7 @@ public class ChecksTests
     }
 
     static Transcript Trajectory(string name, string? diff = null) =>
-        Transcript.FromAtif(JsonNode.Parse(File.ReadAllText(Path.Combine(TestRepo.SourceRoot, "Auspex.Tests", "fixtures", "nb-run", name + ".trajectory.json")))!.AsObject(), null, diff);
+        AtifJson.Transcript(JsonNode.Parse(File.ReadAllText(Path.Combine(TestRepo.SourceRoot, "Auspex.Tests", "fixtures", "nb-run", name + ".trajectory.json")))!.AsObject(), null, diff);
 
     static List<string?> Steps(Verdict v) => [.. (v.Evidence ?? []).Select(e => e.Step)];
 
@@ -199,7 +199,7 @@ public class ChecksTests
         JsonObject Step(string id) => steps.First(s => s!["step_id"]!.ToString() == id)!.AsObject();
         Step("3")["tool_calls"]![0]!["arguments"]!["command"] = "sleep 5";
         Step("4")["observation"]!["results"]![0]!["content"] = "refused";
-        var t = Transcript.FromAtif(json, null);
+        var t = AtifJson.Transcript(json, null);
 
         var over = Exam("{\"tool_args\": {\"kind\": \"shell\", \"pattern\": \"^sleep \", \"max\": 0}}", t);
         Assert.Equal("fail", over.Result);

@@ -704,7 +704,7 @@ static class Checks
             if (File.Exists(env["AUSPEX_TRAJECTORY"]))
             {
                 steps = Path.Combine(Path.GetTempPath(), $"auspex-steps-{Guid.NewGuid():N}.json");
-                var trajectory = JsonNode.Parse(File.ReadAllText(env["AUSPEX_TRAJECTORY"]))!.AsObject();
+                var trajectory = Atif.Net.AtifTrajectoriesDocument.Load(env["AUSPEX_TRAJECTORY"]).Trajectories[0];
                 File.WriteAllText(steps, System.Text.Json.JsonSerializer.Serialize(new { schema = StepsSchema, steps = Reading.StepsOf(trajectory, t) }, Verbs.AnswerJson));
             }
         }

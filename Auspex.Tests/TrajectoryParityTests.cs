@@ -25,7 +25,7 @@ public class TrajectoryParityTests
     public void TheTrajectoryReadsTheSameAsTheJsonl(string name)
     {
         var jsonl = Transcript.Parse(File.ReadAllText(Path.Combine(Dir, name + ".jsonl")));
-        var atif = Transcript.FromAtif(JsonNode.Parse(File.ReadAllText(Path.Combine(Dir, name + ".trajectory.json")))!.AsObject(), core: null);
+        var atif = AtifJson.Transcript(JsonNode.Parse(File.ReadAllText(Path.Combine(Dir, name + ".trajectory.json")))!.AsObject(), core: null);
 
         Assert.Equal(jsonl.Trailer, atif.Trailer);
         Assert.Equal(jsonl.Answer, atif.Answer);
@@ -49,7 +49,7 @@ public class TrajectoryParityTests
             if (!File.Exists(trajectoryFile)) continue;
             n++;
             var jsonl = Transcript.Parse(File.ReadAllText(jsonlFile));
-            var atif = Transcript.FromAtif(JsonNode.Parse(File.ReadAllText(trajectoryFile))!.AsObject(), core: null);
+            var atif = AtifJson.Transcript(JsonNode.Parse(File.ReadAllText(trajectoryFile))!.AsObject(), core: null);
             var what = new List<string>();
             if (!Equals(jsonl.Trailer, atif.Trailer)) what.Add($"trailer {jsonl.Trailer} vs {atif.Trailer}");
             if (jsonl.Answer != atif.Answer) what.Add("answer");
