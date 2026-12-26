@@ -183,6 +183,25 @@ public class AtifTranscriptTests
     };
 
     // Codex 0.163 in code mode: every call is `exec`, and the tools are in the script. A practice try was lost to it as adapter_unmapped (#28).
+    // A result that answers no call is a result, though it holds nothing or names a call that is not there.
+    [Theory]
+    [InlineData("{}", "")]
+    [InlineData("{\"source_call_id\":\"gone\"}", "gone")]
+    [InlineData("{\"content\":\"\"}", "")]
+    public void AResultNobodyAskedFor_IsOneResult_AndNoCall(string result, string id)
+    {
+        var trajectory = JsonNode.Parse("""
+            {"schema_version":"ATIF-v1.7","session_id":"s","agent":{"name":"a","version":"1"},"steps":[
+            {"step_id":1,"source":"user","message":"go"},
+            {"step_id":2,"source":"agent","message":"","observation":{"results":[]}}]}
+            """)!.AsObject();
+        trajectory["steps"]![1]!["observation"]!["results"]!.AsArray().Add(JsonNode.Parse(result));
+
+        var t = AtifJson.Transcript(trajectory, null);
+        Assert.Empty(t.ToolCalls);
+        Assert.Equal(id, Assert.Single(t.ToolResults).Id);
+    }
+
     [Fact]
     public void CodexsExecScript_IsEachToolItCalls_AndAScriptOfNoneIsItself()
     {
