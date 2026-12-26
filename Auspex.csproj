@@ -32,13 +32,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Atif.Net" Version="0.1.0-alpha.2" />
     <PackageReference Include="Markdig" Version="1.6.0" />
     <PackageReference Include="Microsoft.Extensions.AI" Version="10.5.0" />
     <PackageReference Include="Microsoft.Extensions.AI.OpenAI" Version="10.5.0" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\..\atif-dotnet\Atif.Net.csproj" />
   </ItemGroup>
 
 </Project>

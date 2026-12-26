@@ -21,7 +21,6 @@
   <!-- Auspex's own code, for what only it may work out: a comparison, coverage, which configurations an exam carries. -->
   <ItemGroup>
     <ProjectReference Include="..\Auspex.csproj" />
-    <ProjectReference Include="..\..\..\..\..\atif-dotnet\Atif.Net.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.15" />
