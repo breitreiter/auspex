@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Atif.Net;
 
 namespace Auspex;
 
@@ -205,8 +206,9 @@ static class Ingest
         var exception = result["exception_info"];
         var exceptionType = exception?["exception_type"]?.GetValue<string>();
         var exceptionLine = $"{exceptionType}: {Said(exception?["exception_message"]?.GetValue<string>())}";
-        var trajectoryFile = Path.Combine(trialDir, "agent", Layout.TrajectoryFile);
-        var hasTrajectory = File.Exists(trajectoryFile);
+        var trialTrajectory = Path.Combine(trialDir, "agent", Layout.TrajectoryFile);
+        var trajectoryFile = Path.Combine(attemptDir, Layout.TrajectoryFile);
+        var hasTrajectory = File.Exists(trialTrajectory);
 
         if (exception is not null && exceptionType is not ("AgentTimeoutError" or "NonZeroAgentExitCodeError"))
             return $"harbor: {exceptionLine}";
@@ -220,21 +222,20 @@ static class Ingest
         {
             if (Nb(trialDir, attemptDir, exceptionType, manifest, bridged) is { } nbFailure) return nbFailure;
             hasTrajectory = true;
-            trajectoryFile = Path.Combine(attemptDir, Layout.TrajectoryFile);
         }
         if (!hasTrajectory)
             return "adapter_unmapped: the trial has no agent/trajectory.json";
         if (!File.Exists(diff))
             return $"the trial collected no diff (artifacts/logs/artifacts/{Layout.DiffFile}); the verifier's collect step did not run";
 
-        if (assistant.IsVendor) File.Copy(trajectoryFile, Path.Combine(attemptDir, Layout.TrajectoryFile), overwrite: true);
-        var trajectory = JsonNode.Parse(File.ReadAllText(trajectoryFile))!.AsObject();
+        if (assistant.IsVendor) File.Copy(trialTrajectory, trajectoryFile, overwrite: true);
         string? ending = null;
-        if (bridged)
-        {
-            if (Oracle(trialDir, trajectory, manifest, out ending) is { } oracleFailure) return oracleFailure;
-            Runner.WriteJson(trajectoryFile, trajectory);
-        }
+        if (bridged && Oracle(trialDir, trajectoryFile, manifest, out ending) is { } oracleFailure) return oracleFailure;
+        // ATIF v2, whichever version the agent wrote: Atif.Net upgrades v1 as it reads. The attempt's copy, which is what
+        // grading reads, so the count and the checks are of one document.
+        AtifTrajectoriesDocument trajectory;
+        try { trajectory = AtifTrajectoriesDocument.Load(trajectoryFile); }
+        catch (AtifFormatException e) { return $"adapter_unmapped: agent/{Layout.TrajectoryFile} is not ATIF: {e.Message}"; }
         var exitReason = exceptionType switch
         {
             "AgentTimeoutError" => "time_budget",
@@ -242,7 +243,7 @@ static class Ingest
             // The simulated user's ending, which nb's prompt never saw, as nb names it on the bare path.
             _ when ending is "oracle_miss" or "oracle_budget" => ending,
             // nb names its own ending, as on the bare path.
-            _ => trajectory["extra"]?["result"]?["exit_reason"]?.GetValue<string>() ?? "ok",
+            _ => trajectory.Trajectories.FirstOrDefault()?.Trajectory.V1Extra()?["result"]?["exit_reason"]?.GetValue<string>() ?? "ok",
         };
         var (core, unmapped) = Count(trajectory, assistant.Agent!, exitReason);
         if (unmapped is not null) return $"adapter_unmapped: {unmapped}";
@@ -275,18 +276,15 @@ static class Ingest
         if (int.TryParse(ReadOr(Path.Combine(logs, "nb.exit")).Trim(), out var exit)) manifest.NbExitCode = exit;
         var stderr = Runner.NbError(ReadOr(Path.Combine(logs, "nb.stderr.log")));
         if (!bridged && !File.Exists(Path.Combine(logs, Layout.NbLogFile))) return $"nb did not run in the trial (no agent/{Layout.NbLogFile}){(exceptionType is null ? "" : $": {exceptionType}")}";
-        var trajectory = ReadOr(Path.Combine(logs, Layout.TrajectoryFile)) is { Length: > 0 } text ? JsonNode.Parse(text)!.AsObject() : null;
-        if (trajectory is null && exceptionType != "AgentTimeoutError")
+        var trajectory = ReadOr(Path.Combine(logs, Layout.TrajectoryFile));
+        if (trajectory.Length == 0 && exceptionType != "AgentTimeoutError")
             return bridged
                 ? $"nb answered no prompt over the bridge (no agent/{Layout.TrajectoryFile}){(exceptionType is null ? "" : $": {exceptionType}")}"
                 : $"nb exited {manifest.NbExitCode?.ToString() ?? "?"} without a trajectory: {stderr}";
-        trajectory ??= new JsonObject
-        {
-            ["schema_version"] = "ATIF-v1.7",
-            ["agent"] = new JsonObject { ["name"] = Assistant.Nb, ["version"] = manifest.Agent!.Version },
-            ["steps"] = new JsonArray(),
-        };
-        Runner.WriteJson(Path.Combine(attemptDir, Layout.TrajectoryFile), trajectory);
+        var file = Path.Combine(attemptDir, Layout.TrajectoryFile);
+        // As nb wrote it. Out of time it wrote nothing: a trajectory with no steps stands for it, in the version nb writes.
+        if (trajectory.Length > 0) File.WriteAllText(file, trajectory);
+        else new V1Trajectory { SchemaVersion = "ATIF-v1.7", Agent = new() { Name = Assistant.Nb, Version = manifest.Agent!.Version }, Steps = [] }.Save(file);
         return null;
     }
 
@@ -296,8 +294,10 @@ static class Ingest
     /// (acpx trims a prompt's); the answers among them are marked as the bare path's are, extra {source: oracle, keys}.
     /// Strict: any other shape is adapter_unmapped. A judge that failed fails the attempt, since the attempt then measures the
     /// judge, not the agent. Null when it lines up, with the ending out and the manifest's <see cref="OracleOutcome"/> filled.
+    /// The marks are a v1 step's extra, so the trajectory is read and written back as ATIF v1 (Atif.Net's v1 model), which
+    /// is what nb writes; where they go in a v2 file waits on nb writing one.
     /// </summary>
-    static string? Oracle(string trialDir, JsonObject trajectory, Manifest manifest, out string? ending)
+    static string? Oracle(string trialDir, string trajectoryFile, Manifest manifest, out string? ending)
     {
         ending = null;
         var file = Path.Combine(trialDir, Layout.UserAgentLogsDir, Layout.OracleUserFile);
@@ -310,8 +310,11 @@ static class Ingest
         manifest.Oracle = new OracleOutcome(ending, prompts.Count(p => p["keys"] is not null), Judge("input"), Judge("output"));
         if (ending == "judge_error") return $"judge_error: {record["error"]?.GetValue<string>()}";
 
-        var users = (trajectory["steps"]?.AsArray() ?? []).OfType<JsonObject>().Where(s => s["source"]?.GetValue<string>() == "user").ToList();
-        bool Sent(int n) => users.Count >= n && Enumerable.Range(0, n).All(i => Trimmed(users[users.Count - n + i]["message"]) == Trimmed(prompts[i]["text"]));
+        V1Trajectory trajectory;
+        try { trajectory = V1Trajectory.Load(trajectoryFile); }
+        catch (AtifFormatException e) { return $"adapter_unmapped: an oracle attempt's answers are marked in ATIF v1, and agent/{Layout.TrajectoryFile} is not that: {e.Message}"; }
+        var users = (trajectory.Steps ?? []).Where(s => s.Source == "user").ToList();
+        bool Sent(int n) => users.Count >= n && Enumerable.Range(0, n).All(i => (users[users.Count - n + i].Message?.ToString() ?? "").TrimEnd() == Trimmed(prompts[i]["text"]));
         var sent = prompts.Count;
         if (!Sent(sent))
         {
@@ -320,7 +323,8 @@ static class Ingest
             else return $"adapter_unmapped: the trajectory's last user steps are not the {sent} prompts the simulated user sent ({Layout.UserAgentLogsDir}/{Layout.OracleUserFile})";
         }
         for (var i = 1; i < sent; i++)
-            users[users.Count - sent + i]["extra"] = new JsonObject { ["source"] = "oracle", ["keys"] = prompts[i]["keys"]?.DeepClone() };
+            users[users.Count - sent + i].Extra = new JsonObject { ["source"] = "oracle", ["keys"] = prompts[i]["keys"]?.DeepClone() };
+        trajectory.Save(trajectoryFile);
         return null;
     }
 
@@ -354,54 +358,50 @@ static class Ingest
         }
     }
 
-    /// <summary>The ids of a step's calls whose results the agent marked as errors (Claude Code's is_error).</summary>
-    static HashSet<string> Refused(JsonNode step) =>
-        (step["observation"]?["results"]?.AsArray() ?? []).OfType<JsonObject>()
-            .Where(r => r["extra"]?["tool_result_metadata"]?["is_error"] is JsonValue v && v.TryGetValue<bool>(out var e) && e)
-            .Select(r => r["source_call_id"]?.GetValue<string>() ?? "").Where(id => id.Length > 0).ToHashSet();
-
     static string Trimmed(JsonNode? text) => (text?.GetValue<string>() ?? "").TrimEnd();
 
     static string ReadOr(string file) => File.Exists(file) ? File.ReadAllText(file) : "";
 
-    /// <summary>The counted core of an ATIF trajectory. Denied is the calls the agent refused: nb marks them; the vendor agents run with approvals bypassed (Claude Code's bypassPermissions, Codex's and Qwen Code's only mode in Harbor), so refuse none, and their denial mapping comes with approval.</summary>
-    public static (CountedCore? Core, string? Unmapped) Count(JsonObject trajectory, string agent, string exitReason)
+    /// <summary>
+    /// The counted core of a trajectories document, as Atif.Net read it (ATIF v2, a v1 file upgraded on the way in): every
+    /// trajectory in it, so a subagent's turns and calls count with the main agent's. A call is an action, less one the
+    /// upgrade made to hold a v1 result nobody asked for. The totals are the root trajectory's own. Denied is the calls
+    /// the agent refused: nb marks them; the vendor agents run with approvals bypassed (Claude Code's bypassPermissions,
+    /// Codex's and Qwen Code's only mode in Harbor), so refuse none, and their denial mapping comes with approval.
+    /// </summary>
+    public static (CountedCore? Core, string? Unmapped) Count(AtifTrajectoriesDocument document, string agent, string exitReason)
     {
         var kinds = Kinds[agent];
         int turns = 0, calls = 0, denied = 0;
         var tally = new Dictionary<string, int>();
         string? unmapped = null;
 
-        void Walk(JsonObject t)
+        foreach (var step in document.Trajectories.SelectMany(t => t.Steps))
         {
-            foreach (var step in t["steps"]?.AsArray() ?? [])
+            if (step.Source is not ("system" or "user" or "agent")) { unmapped ??= $"step {step.StepId} has source '{step.Source}'"; continue; }
+            if (step.Source != "agent") continue;
+            turns++;
+            foreach (var action in (step.Actions ?? []).Where(a => !a.IsV1UnaskedResult()))
+            foreach (var (name, _) in Calls(action.Name ?? "", action.Arguments))
             {
-                var source = step?["source"]?.GetValue<string>();
-                if (source is not ("system" or "user" or "agent")) { unmapped ??= $"step {step?["step_id"]} has source '{source}'"; continue; }
-                if (source != "agent") continue;
-                turns++;
-                var refused = Refused(step!);
-                foreach (var call in (step!["tool_calls"]?.AsArray() ?? []).OfType<JsonObject>())
-                foreach (var (name, _) in Calls(call))
-                {
-                    calls++;
-                    if (call["extra"]?["approved"]?.GetValue<string>() == "deny") denied++;
-                    if (KindIn(kinds, name) is { } kind) tally[kind] = tally.GetValueOrDefault(kind) + 1;
-                    // A name the model made up, which the agent answered with an error: the model's slip, not a format change.
-                    else if (refused.Contains(call["tool_call_id"]?.GetValue<string>() ?? "")) tally[NoSuchTool] = tally.GetValueOrDefault(NoSuchTool) + 1;
-                    else unmapped ??= $"tool '{name}' has no kind for {agent}";
-                }
+                calls++;
+                if (action.V1CallExtra()?["approved"] is JsonValue approved && approved.TryGetValue<string>(out var verdict) && verdict == "deny") denied++;
+                if (KindIn(kinds, name) is { } kind) tally[kind] = tally.GetValueOrDefault(kind) + 1;
+                // A name the model made up, which the agent answered with an error: the model's slip, not a format change.
+                else if (Refused(action)) tally[NoSuchTool] = tally.GetValueOrDefault(NoSuchTool) + 1;
+                else unmapped ??= $"tool '{name}' has no kind for {agent}";
             }
-            foreach (var sub in t["subagent_trajectories"]?.AsArray() ?? []) if (sub is JsonObject s) Walk(s);
         }
-        Walk(trajectory);
         if (unmapped is not null) return (null, unmapped);
 
-        var metrics = trajectory["final_metrics"];
+        var metrics = document.Trajectories.FirstOrDefault()?.Trajectory.FinalMetrics;
         return (new CountedCore(exitReason, turns, calls, denied, tally,
-            Long(metrics?["total_prompt_tokens"]), Long(metrics?["total_cached_tokens"]), Long(metrics?["total_completion_tokens"]),
-            metrics?["total_cost_usd"]?.GetValue<double>()), null);
+            metrics?.TotalInputTokens, metrics?.TotalCacheReadTokens, metrics?.TotalOutputTokens, metrics?.TotalCostUsd), null);
     }
+
+    /// <summary>Whether the agent marked this call's result as an error (Claude Code's is_error).</summary>
+    static bool Refused(AtifAction action) =>
+        action.V1ResultExtra()?["tool_result_metadata"]?["is_error"] is JsonValue v && v.TryGetValue<bool>(out var e) && e;
 
     /// <summary>
     /// The tools an ATIF call ran and their arguments: one, except for a code-mode script. Qwen Code calls a tool it loads
@@ -411,9 +411,6 @@ static class Ingest
     /// each tool the script calls, in its order, with the arguments the script gives it (issue 28). They share the call's
     /// id, so the script's one result is each one's. A script that calls no tool is itself.
     /// </summary>
-    internal static List<(string Name, JsonObject? Arguments)> Calls(JsonObject call) =>
-        Calls(call["function_name"]?.GetValue<string>() ?? "", call["arguments"] as JsonObject);
-
     internal static List<(string Name, JsonObject? Arguments)> Calls(string name, JsonObject? args)
     {
         if (name == "tool_call" && args?["name"] is JsonValue inner && inner.TryGetValue<string>(out var innerName) && innerName.Length > 0)

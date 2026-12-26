@@ -226,6 +226,11 @@ public class OracleHarborTests
             r["judgements"] = new JsonArray();
         }, exception: "AgentTimeoutError", trajectory: false);
         Assert.Null(Ingest.Trial(timedOut, attempt, NbThroughHarbor, NbManifest(), "0.9.0", bridged: true));
-        Assert.Equal("time_budget", ReadJson(Path.Combine(attempt, "core.json"))["exit_reason"]!.GetValue<string>());
+        var core = ReadJson(Path.Combine(attempt, "core.json"));
+        Assert.Equal("time_budget", core["exit_reason"]!.GetValue<string>());
+        // The trajectory that stands for the run has no steps, and claims no tokens: none is not zero.
+        Assert.Equal(0, core["turns"]!.GetValue<int>());
+        Assert.Null(core["input_tokens"]);
+        Assert.Equal("ATIF-v1.7", ReadJson(Path.Combine(attempt, "trajectory.json"))["schema_version"]!.GetValue<string>());
     }
 }

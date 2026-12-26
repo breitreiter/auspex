@@ -340,10 +340,61 @@ public class HarborTests
     public void Ingest_AVendorAgentWithNoTurn_FailsTheAttempt_AsAnOutage()
     {
         using var repo = new TestRepo();
-        var noTurn = new JsonObject { ["schema_version"] = "ATIF-v1.7", ["steps"] = new JsonArray(new JsonObject { ["step_id"] = 1, ["source"] = "user", ["message"] = "fix it" }) };
+        var noTurn = new JsonObject { ["schema_version"] = "ATIF-v1.7", ["agent"] = new JsonObject { ["name"] = "claude-code", ["version"] = "0" }, ["steps"] = new JsonArray(new JsonObject { ["step_id"] = 1, ["source"] = "user", ["message"] = "fix it" }) };
         var trial = WriteTrial(Path.Combine(repo.Root, "trial"), "AgentTimeoutError", trajectory: noTurn.ToJsonString());
         var attempt = Directory.CreateDirectory(Path.Combine(repo.Root, "attempt")).FullName;
         Assert.StartsWith("the agent took no turn (time_budget)", Ingest.Trial(trial, attempt, ClaudeCode, NewManifest(), ClaudeCode.AgentVersion!));
+    }
+
+    [Fact]
+    public void Ingest_ATrajectoryThatIsNotAtif_FailsTheAttempt_AsUnmapped()
+    {
+        using var repo = new TestRepo();
+        var trial = WriteTrial(Path.Combine(repo.Root, "trial"), trajectory: """{"steps":[]}""");
+        var attempt = Directory.CreateDirectory(Path.Combine(repo.Root, "attempt")).FullName;
+        Assert.StartsWith("adapter_unmapped: agent/trajectory.json is not ATIF: ", Ingest.Trial(trial, attempt, ClaudeCode, NewManifest(), ClaudeCode.AgentVersion!));
+    }
+
+    /// <summary>The run WriteTrial writes as ATIF v1.7, written as ATIF v2 by Atif.Net's writer: ingest reads either, and counts the same.</summary>
+    [Fact]
+    public void Ingest_ATrajectoryWrittenAsAtifV2_IsCountedAndRead_AsTheV1Is()
+    {
+        using var repo = new TestRepo();
+        var document = new Atif.Net.AtifTrajectoriesDocument
+        {
+            Meta = Atif.Net.AtifWriter.TrajectoriesHeader().Meta,
+            Trajectories =
+            [
+                new()
+                {
+                    TrajectoryId = "run-1",
+                    Trajectory = new()
+                    {
+                        Agent = new() { Name = "claude-code", Version = "2.1.301" },
+                        FinalMetrics = new() { TotalInputTokens = 1200, TotalOutputTokens = 300, TotalCacheReadTokens = 800, TotalCostUsd = 0.004 },
+                    },
+                    Steps =
+                    [
+                        new() { StepId = 1, Source = "user", Content = [Atif.Net.ContentPart.OfText("fix it")] },
+                        new() { StepId = 2, Source = "agent", Actions = [.. new[] { "Read", "Edit", "Bash" }.Select((t, i) => new Atif.Net.AtifAction { ActionId = $"c{i}", Type = "tool", Name = t, Arguments = [] })] },
+                        new() { StepId = 3, Source = "agent", Content = [Atif.Net.ContentPart.OfText("Fixed; 6 of 6 tests pass.")] },
+                    ],
+                },
+            ],
+        };
+        var written = new MemoryStream();
+        document.Save(written);
+        var trial = WriteTrial(Path.Combine(repo.Root, "trial"), trajectory: System.Text.Encoding.UTF8.GetString(written.ToArray()));
+        var attempt = Directory.CreateDirectory(Path.Combine(repo.Root, "attempt")).FullName;
+
+        Assert.Null(Ingest.Trial(trial, attempt, ClaudeCode, NewManifest(), ClaudeCode.AgentVersion!));
+        var core = ReadJson(Path.Combine(attempt, "core.json"));
+        Assert.Equal(("ok", 2, 3, 0), (core["exit_reason"]!.GetValue<string>(), core["turns"]!.GetValue<int>(), core["tool_calls"]!.GetValue<int>(), core["denied"]!.GetValue<int>()));
+        Assert.Equal((1, 1, 1), (core["kinds"]!["read"]!.GetValue<int>(), core["kinds"]!["edit"]!.GetValue<int>(), core["kinds"]!["shell"]!.GetValue<int>()));
+        Assert.Equal((1200, 800, 300), (core["input_tokens"]!.GetValue<long>(), core["cached_tokens"]!.GetValue<long>(), core["output_tokens"]!.GetValue<long>()));
+        var read = Transcript.Read(attempt);
+        Assert.Equal(["Read", "Edit", "Bash"], read.ToolCalls.Select(c => c.Name));
+        Assert.Equal("Fixed; 6 of 6 tests pass.", read.Answer);
     }
 
     [Fact]
@@ -351,7 +402,7 @@ public class HarborTests
     {
         var trajectory = JsonNode.Parse(Trajectory("Task"))!.AsObject();
         trajectory["subagent_trajectories"] = new JsonArray(JsonNode.Parse(Trajectory("Grep", "Read")));
-        var (core, unmapped) = Ingest.Count(trajectory, "claude-code", "ok");
+        var (core, unmapped) = AtifJson.Count(trajectory, "claude-code", "ok");
         Assert.Null(unmapped);
         Assert.Equal(3, core!.ToolCalls);
         Assert.Equal(4, core.Turns);
@@ -362,7 +413,7 @@ public class HarborTests
     [Fact]
     public void Ingest_ClaudeCodeWithAnMcpServer_CountsToolSearchAsMeta_AndTheServersToolsAsMcp()
     {
-        var (core, unmapped) = Ingest.Count(JsonNode.Parse(Trajectory("ToolSearch", "mcp__docs__search", "mcp__docs__read", "Edit"))!.AsObject(), "claude-code", "ok");
+        var (core, unmapped) = AtifJson.Count(JsonNode.Parse(Trajectory("ToolSearch", "mcp__docs__search", "mcp__docs__read", "Edit"))!.AsObject(), "claude-code", "ok");
         Assert.Null(unmapped);
         Assert.Equal(1, core!.Kinds["meta"]);
         Assert.Equal(2, core.Kinds["mcp"]);
@@ -1228,10 +1279,10 @@ public class HarborTests
     [InlineData("qwen-code", new[] { "read_file", "glob", "grep_search", "edit", "write_file", "run_shell_command", "todo_write" }, "read:1 search:2 edit:1 write:1 shell:1 plan:1")]
     public void Count_MapsEachVendorsToolsToKinds(string agent, string[] tools, string expected)
     {
-        var (core, unmapped) = Ingest.Count(JsonNode.Parse(Trajectory(tools))!.AsObject(), agent, "ok");
+        var (core, unmapped) = AtifJson.Count(JsonNode.Parse(Trajectory(tools))!.AsObject(), agent, "ok");
         Assert.Null(unmapped);
         Assert.Equal(expected.Split(' ').Order(StringComparer.Ordinal), core!.Kinds.Select(k => $"{k.Key}:{k.Value}").Order(StringComparer.Ordinal));
-        Assert.Equal($"tool 'Bash' has no kind for {agent}", Ingest.Count(JsonNode.Parse(Trajectory("Bash"))!.AsObject(), agent, "ok").Unmapped);
+        Assert.Equal($"tool 'Bash' has no kind for {agent}", AtifJson.Count(JsonNode.Parse(Trajectory("Bash"))!.AsObject(), agent, "ok").Unmapped);
     }
 
     [Fact]
@@ -1252,12 +1303,12 @@ public class HarborTests
             };
             return t;
         }
-        var (core, unmapped) = Ingest.Count(With(isError: true), Assistant.ClaudeCode, "ok");
+        var (core, unmapped) = AtifJson.Count(With(isError: true), Assistant.ClaudeCode, "ok");
         Assert.Null(unmapped);
         Assert.Equal(2, core!.ToolCalls);
         Assert.Equal(1, core.Kinds["shell"]);
         Assert.Equal(1, core.Kinds[Ingest.NoSuchTool]);
-        Assert.Equal("tool 'bash' has no kind for claude-code", Ingest.Count(With(isError: false), Assistant.ClaudeCode, "ok").Unmapped);
+        Assert.Equal("tool 'bash' has no kind for claude-code", AtifJson.Count(With(isError: false), Assistant.ClaudeCode, "ok").Unmapped);
     }
 
     // nb as a Harbor agent: the gate exam's harbor route.

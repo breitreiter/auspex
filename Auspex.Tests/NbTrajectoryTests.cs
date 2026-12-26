@@ -20,7 +20,7 @@ public class NbTrajectoryTests
     static Transcript ThroughAtif(JsonObject trajectory)
     {
         var exit = trajectory["extra"]?["result"]?["exit_reason"]?.GetValue<string>() ?? "ok";
-        var (core, unmapped) = Ingest.Count(trajectory, Assistant.Nb, exit);
+        var (core, unmapped) = AtifJson.Count(trajectory, Assistant.Nb, exit);
         Assert.Null(unmapped);
         return AtifJson.Transcript(trajectory, core, "");
     }
@@ -71,7 +71,7 @@ public class NbTrajectoryTests
     [Fact]
     public void CountedCore_CountsTurnsCallsDenialsAndKinds()
     {
-        var (core, unmapped) = Ingest.Count(Trajectory("tool-denied"), Assistant.Nb, "ok");
+        var (core, unmapped) = AtifJson.Count(Trajectory("tool-denied"), Assistant.Nb, "ok");
         Assert.Null(unmapped);
         Assert.Equal(1, core!.ToolCalls);
         Assert.Equal(1, core.Denied);
@@ -83,12 +83,13 @@ public class NbTrajectoryTests
     {
         var trajectory = new JsonObject
         {
+            ["schema_version"] = "ATIF-v1.7", ["agent"] = new JsonObject { ["name"] = "nb", ["version"] = "0" },
             ["steps"] = new JsonArray(new JsonObject
             {
                 ["step_id"] = 1, ["source"] = "agent", ["message"] = "",
                 ["tool_calls"] = new JsonArray(new JsonObject { ["tool_call_id"] = "c", ["function_name"] = "figma_get", ["arguments"] = new JsonObject() }),
             }),
         };
-        Assert.Equal("tool 'figma_get' has no kind for nb", Ingest.Count(trajectory, Assistant.Nb, "ok").Unmapped);
+        Assert.Equal("tool 'figma_get' has no kind for nb", AtifJson.Count(trajectory, Assistant.Nb, "ok").Unmapped);
     }
 }

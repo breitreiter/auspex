@@ -144,7 +144,7 @@ public class AtifTranscriptTests
     [Fact]
     public void Trailer_IsTheCountedCore_NeverTheAgentsOwnCount()
     {
-        var (core, unmapped) = Ingest.Count(Captured, "claude-code", "ok");
+        var (core, unmapped) = AtifJson.Count(Captured, "claude-code", "ok");
         Assert.Null(unmapped);
         var t = AtifJson.Transcript(Captured, core! with { DurationMs = 41_000 });
         var trailer = t.Trailer!;
@@ -223,7 +223,7 @@ public class AtifTranscriptTests
                     new JsonObject { ["source_call_id"] = "b", ["content"] = "Script failed\nWall time 0.0 seconds\nOutput:\n\nScript error:\napply_patch verification failed" }) },
             }),
         };
-        var (core, unmapped) = Ingest.Count(trajectory, "codex", "ok");
+        var (core, unmapped) = AtifJson.Count(trajectory, "codex", "ok");
         Assert.Null(unmapped);
         Assert.Equal(6, core!.ToolCalls);
         Assert.Equal(new Dictionary<string, int> { ["shell"] = 3, ["edit"] = 2, ["meta"] = 1 }, core.Kinds);
@@ -269,7 +269,7 @@ public class AtifTranscriptTests
                     new JsonObject { ["tool_call_id"] = "b", ["function_name"] = "mcp__camunda-docs__search", ["arguments"] = new JsonObject { ["query"] = "user task" } }),
             }),
         };
-        var (core, unmapped) = Ingest.Count(trajectory, agent, "ok");
+        var (core, unmapped) = AtifJson.Count(trajectory, agent, "ok");
         Assert.Null(unmapped);
         Assert.Equal(new Dictionary<string, int> { ["mcp"] = 2 }, core!.Kinds);
     }
@@ -289,7 +289,7 @@ public class AtifTranscriptTests
                     new JsonObject { ["tool_call_id"] = "b", ["function_name"] = "task_stop", ["arguments"] = new JsonObject { ["task_id"] = "t1" } }),
             }),
         };
-        var (core, unmapped) = Ingest.Count(trajectory, "qwen-code", "ok");
+        var (core, unmapped) = AtifJson.Count(trajectory, "qwen-code", "ok");
         Assert.Null(unmapped);
         Assert.Equal(new Dictionary<string, int> { ["mcp"] = 1, ["shell"] = 1 }, core!.Kinds);
     }
@@ -301,7 +301,7 @@ public class AtifTranscriptTests
     {
         var inner = new JsonObject { ["url"] = "http://host.containers.internal:4194/data.json", ["prompt"] = "version" };
         var trajectory = QwenWrapped(argumentsAsString ? JsonValue.Create(inner.ToJsonString()) : inner);
-        var (core, unmapped) = Ingest.Count(trajectory, "qwen-code", "ok");
+        var (core, unmapped) = AtifJson.Count(trajectory, "qwen-code", "ok");
         Assert.Null(unmapped);
         Assert.Equal(new Dictionary<string, int> { ["meta"] = 1, ["web"] = 1, ["read"] = 1 }, core!.Kinds);
         var t = AtifJson.Transcript(trajectory, core);
@@ -315,6 +315,6 @@ public class AtifTranscriptTests
     {
         var trajectory = QwenWrapped(new JsonObject());
         trajectory["steps"]![0]!["tool_calls"]![1]!["arguments"]!["name"] = "figma_get";
-        Assert.Equal("tool 'figma_get' has no kind for qwen-code", Ingest.Count(trajectory, "qwen-code", "ok").Unmapped);
+        Assert.Equal("tool 'figma_get' has no kind for qwen-code", AtifJson.Count(trajectory, "qwen-code", "ok").Unmapped);
     }
 }
