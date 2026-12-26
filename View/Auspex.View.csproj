@@ -23,6 +23,7 @@
     <ProjectReference Include="..\Auspex.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="Atif.Net" Version="0.1.0-alpha.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="10.0.15" />
   </ItemGroup>
 

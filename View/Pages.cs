@@ -100,11 +100,10 @@ public static class Pages
         return html.Append(E(text[at..])).ToString();
     }
 
-    internal static string Command(JsonObject call) =>
-        call["arguments"] is JsonObject args && args["command"] is JsonValue command && args.Count == 1 ? command.ToString()
-        : call["arguments"]?.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) ?? "";
-
-    internal static string Content(JsonNode? content) => content is JsonValue v ? v.ToString() : content?.ToJsonString() ?? "";
+    /// <summary>A tool call as a person reads it: the command alone when that is all it was given, else its arguments.</summary>
+    internal static string Command(JsonObject? arguments) =>
+        arguments is { Count: 1 } && arguments["command"] is JsonValue command ? command.ToString()
+        : arguments?.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) ?? "";
 
     internal static string Shown(string text) => text.Length <= ShownChars ? text : text[..ShownChars] + $"\n[{text.Length - ShownChars:N0} more characters not shown]";
 

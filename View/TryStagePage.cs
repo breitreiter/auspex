@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
+using Atif.Net;
 using P = Auspex;
 using static Auspex.View.Pages;
 using static Auspex.View.ExamPage;
@@ -35,8 +36,9 @@ static class TryStagePage
         var checks = (graded ?? []).Select(c => new Check(c.Key, c.Value as JsonObject ?? [])).ToList();
         // An orphaned attempt (slice 3): its stage is not asked in this configuration now, so nothing reads it and nothing will grade it.
         var orphaned = configuration is not null && !exam!.StagesOf(a.Configuration).Any(s => s.Id == a.Stage);
-        var steps = (a.Trajectory?["steps"] as JsonArray ?? []).OfType<JsonObject>().ToList();
-        var ids = steps.Select(s => Bank.Str(s["step_id"])).ToList();
+        var trajectory = a.Trajectory;
+        var steps = trajectory?.Steps ?? [];
+        var ids = steps.Select(Id).ToList();
         var place = stages.ToList().FindIndex(s => s.Stage == a.Stage) + 1;
 
         // A try under its own id belongs to a configuration, which has a page; an earlier attempt is filed under the name it was made by, and a number.
@@ -47,8 +49,8 @@ static class TryStagePage
         var standing = exam is not null && a.ById ? Measured.Standing(root, exam, a.N, a.Stage) : null;
         var page = Open($"{a.Stage} · {a.N}", crumbs, style: "one", share: exam is null ? null : ExamJson(a.Exam));
         var core = a.Core;
-        var exit = ExitOf(a);
-        var answers = steps.Count(s => Bank.Str(s["extra"]?["source"]) == "oracle");
+        var exit = ExitOf(a, trajectory);
+        var answers = steps.Count(s => Bank.Str(Bank.Extra(s)?["source"]) == "oracle");
         var about = exam?.Stages.FirstOrDefault(t => t.Id == a.Stage) is { } def ? P.Exam.Describe(def) : null;
         page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">{(stages.Count == 1 ? "the only stage · " : stages.Count > 0 ? $"stage {place} of {stages.Count} · " : "")}try {(a.ById ? "" : E(a.N) + " ")}of {E(name)}</span>")
             .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(a.Stage)}</h1>{Light(Result(a.Stage), a.Status)}{Uncounted(standing)}</div>")
@@ -91,7 +93,7 @@ static class TryStagePage
             page.Append($"<span class=\"search\"><span id=\"search-count\" class=\"small dim num\" aria-live=\"polite\"></span><wa-input id=\"search\" type=\"search\" size=\"small\" placeholder=\"Search this stage\" aria-label=\"Search this stage\" with-clear></wa-input></span>");
         page.Append("</div>");
         if (show == "prompt")
-            page.Append(steps.FirstOrDefault(s => Bank.Str(s["source"]) == "user") is { } first ? $"<div class=\"say\" style=\"padding-top:12px\">{E(Shown(Bank.Str(first["message"])))}</div>" : "<div class=\"said soft\">This stage's trajectory holds no prompt.</div>");
+            page.Append(steps.FirstOrDefault(s => s.Source == "user") is { } first ? $"<div class=\"say\" style=\"padding-top:12px\">{E(Shown(first.MessageText))}</div>" : "<div class=\"said soft\">This stage's trajectory holds no prompt.</div>");
         else if (show == "files")
             page.Append(diff.Trim().Length == 0 ? "<div class=\"said soft\" style=\"padding-top:12px\">The stage left the workspace as it found it.</div>" : $"<pre class=\"full\" style=\"padding-top:12px;max-height:none\">{E(Shown(diff))}</pre>");
         else Transcript(page, steps, exit, Cited(exam, a));
@@ -178,21 +180,24 @@ static class TryStagePage
         return cited;
     }
 
-    static void Transcript(StringBuilder page, List<JsonObject> steps, string exit, Dictionary<string, List<string>> cited)
+    /// <summary>A step's id as a page, a pill and a quote name it. ATIF v1's own, which the upgrade to v2 keeps: 1 on.</summary>
+    static string Id(Step step) => step.StepId?.ToString(CultureInfo.InvariantCulture) ?? "";
+
+    static void Transcript(StringBuilder page, List<Step> steps, string exit, Dictionary<string, List<string>> cited)
     {
         if (steps.Count == 0) { page.Append("<div class=\"said soft\" style=\"padding-top:12px\">This stage has no trajectory.</div>"); return; }
         foreach (var step in steps)
         {
-            var id = Bank.Str(step["step_id"]);
-            var calls = (step["tool_calls"] as JsonArray ?? []).OfType<JsonObject>().ToList();
-            var results = (step["observation"]?["results"] as JsonArray ?? []).OfType<JsonObject>().ToList();
-            var message = Bank.Str(step["message"]);
+            var id = Id(step);
+            // In v2 a call and what came back are one action. One the harness made up to hold a result nobody asked for is not a call.
+            var calls = (step.Actions ?? []).Where(c => c.Type != "internal").ToList();
+            var message = step.MessageText;
             // A user turn the program did not write says who did: an oracle's answer is the oracle's, with the sheet entries it answered from.
-            var extra = step["extra"] as JsonObject;
-            var wrote = Bank.Str(extra?["source"]) is { Length: > 0 } other ? other : Bank.Str(step["source"]);
+            var extra = Bank.Extra(step);
+            var wrote = Bank.Str(extra?["source"]) is { Length: > 0 } other ? other : step.Source ?? "";
             var keys = (extra?["keys"] as JsonArray ?? []).Select(Bank.Str).Where(k => k.Length > 0).ToList();
-            var who = wrote + (calls.Count > 0 ? $" · {string.Join(", ", calls.Select(c => Bank.Str(c["function_name"])).Distinct())}" : "") + (keys.Count > 0 ? $" · answered from {string.Join(", ", keys)}" : "");
-            string ResultOf(JsonObject call) => results.FirstOrDefault(r => Bank.Str(r["source_call_id"]) == Bank.Str(call["tool_call_id"])) is { } r ? Content(r["content"]) : "";
+            var who = wrote + (calls.Count > 0 ? $" · {string.Join(", ", calls.Select(c => c.Name ?? "").Distinct())}" : "") + (keys.Count > 0 ? $" · answered from {string.Join(", ", keys)}" : "");
+            static string ResultOf(Atif.Net.Action call) => call.OutputText;
 
             // Folded, a step is who spoke and its first line or command with the first line of what came back; open, the whole of each.
             page.Append($"<wa-details class=\"step\" id=\"s{E(id)}\" appearance=\"plain\"><div slot=\"summary\" class=\"step-sum\"><a class=\"mono\" href=\"#s{U(id)}\" title=\"Link to step {E(id)}: opens this page on it\">{E(id)}</a>")
@@ -205,7 +210,7 @@ static class TryStagePage
             if (message.Length > 0) page.Append($"<div class=\"say\">{Marked(Shown(message), quoted)}</div>");
             foreach (var call in calls)
             {
-                page.Append($"<pre class=\"cmd\">{Marked(Shown(Command(call)), quoted)}</pre>");
+                page.Append($"<pre class=\"cmd\">{Marked(Shown(Command(call.Arguments)), quoted)}</pre>");
                 if (ResultOf(call) is { Length: > 0 } result) page.Append($"<pre class=\"full\">{Marked(Shown(result), quoted)}</pre>");
             }
             page.Append("</div></wa-details>");
@@ -215,8 +220,8 @@ static class TryStagePage
         else if (exit == "oracle_budget") page.Append("<div class=\"said\" style=\"padding:12px 0\"><b>The oracle's answers ran out</b><span class=\"soft\">: the agent's last message went unanswered.</span></div>");
     }
 
-    static string ExitOf(Attempt a) =>
-        Bank.Str(a.Core?["exit_reason"]) is { Length: > 0 } counted ? counted : Bank.Str(a.Trajectory?["extra"]?["result"]?["exit_reason"]);
+    static string ExitOf(Attempt a, TrajectoryWithSteps? trajectory) =>
+        Bank.Str(a.Core?["exit_reason"]) is { Length: > 0 } counted ? counted : Bank.Str(Bank.Extra(trajectory?.Trajectory)?["result"]?["exit_reason"]);
 
     /// <summary>A step's folded line with what it leaves out: the lines after the first, and the calls after the first.</summary>
     static string Folded(string kind, string text, int moreCalls = 0)
@@ -226,10 +231,10 @@ static class TryStagePage
         return $"<div class=\"fold\"><div class=\"{kind}\">{E(FirstLine(text))}</div>{(more.Length > 0 ? $"<span class=\"more\">{more}</span>" : "")}</div>";
     }
 
-    static string Gist(JsonObject call) =>
-        call["arguments"] is JsonObject args && args.Select(kv => kv.Value).OfType<JsonValue>().Select(v => v.ToString()).FirstOrDefault(v => v.Length > 0) is { } first
+    static string Gist(Atif.Net.Action call) =>
+        call.Arguments is { } args && args.Select(kv => kv.Value).OfType<JsonValue>().Select(v => v.ToString()).FirstOrDefault(v => v.Length > 0) is { } first
             ? (args["command"] is JsonValue c ? c.ToString() : first)
-            : Command(call);
+            : Command(call.Arguments);
 
     /// <summary>A verdict from checks.json, as auspex wrote it.</summary>
     sealed record Check(string Name, JsonObject V)

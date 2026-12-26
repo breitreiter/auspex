@@ -32,7 +32,7 @@ public sealed class SampleBank : IDisposable
              "exit_ok": {"result": "pass", "reason": "exit_reason=ok"}}
             """);
         Write(Path.Combine(coded, "trajectory.json"), """
-            {"steps": [
+            {"schema_version": "ATIF-v1.7", "session_id": "sample", "agent": {"name": "nb", "version": "0"}, "steps": [
               {"step_id": 1, "source": "user", "message": "Do the <task> & report."},
               {"step_id": 2, "source": "agent", "message": "",
                "tool_calls": [{"tool_call_id": "c1", "function_name": "Bash", "arguments": {"command": "curl -s localhost:8080/docs; curl -s localhost:8081"}}],
@@ -55,12 +55,12 @@ public sealed class SampleBank : IDisposable
         Write(Path.Combine(green, "manifest.json"), """{"id": "x3", "exam": "sample", "log": "20260101-0000-sample-aaaa", "variant": {"id": "live-setup", "hash": "aaaa"}, "task": {"id": "task-one", "hash": "bbbb"}, "attempt": 2, "status": "completed"}""");
         Write(Path.Combine(green, "status"), "completed\n");
         Write(Path.Combine(green, "checks.json"), """{"acceptance": {"result": "pass", "reason": "all passed"}}""");
-        Write(Path.Combine(green, "trajectory.json"), """{"steps": [{"step_id": 1, "source": "user", "message": "Do it."}, {"step_id": 2, "source": "agent", "message": "Done."}]}""");
+        Write(Path.Combine(green, "trajectory.json"), """{"schema_version": "ATIF-v1.7", "session_id": "sample", "agent": {"name": "nb", "version": "0"}, "steps": [{"step_id": 1, "source": "user", "message": "Do it."}, {"step_id": 2, "source": "agent", "message": "Done."}]}""");
 
         var bare = Path.Combine(Root, "bank", Exam, "other-setup", "task-one", "1");
         Write(Path.Combine(bare, "manifest.json"), """{"id": "x2", "exam": "sample", "log": "20260101-0000-sample-aaaa", "variant": {"id": "other-setup", "hash": "cccc"}, "task": {"id": "task-one", "hash": "bbbb"}, "attempt": 1, "status": "failed"}""");
         Write(Path.Combine(bare, "status"), "failed\n");
-        Write(Path.Combine(bare, "trajectory.json"), """{"steps": [{"step_id": 1, "source": "user", "message": "Do it."}]}""");
+        Write(Path.Combine(bare, "trajectory.json"), """{"schema_version": "ATIF-v1.7", "session_id": "sample", "agent": {"name": "nb", "version": "0"}, "steps": [{"step_id": 1, "source": "user", "message": "Do it."}]}""");
 
         // An exam of stages, as auspex lays one out: bank/<exam>/<variant>/<n>/stages/<i>-<id>/.
         Write(Path.Combine(Root, "exams", "staged", "exam.json"), """{"id": "staged", "description": "One job of two stages.", "chained": true}""");
@@ -69,7 +69,7 @@ public sealed class SampleBank : IDisposable
         Write(Path.Combine(first, "manifest.json"), """{"id": "s1", "exam": "staged", "variant": {"id": "live-setup", "hash": "aaaa"}, "task": {"id": "write-note", "hash": "jjjj"}, "attempt": 1, "stage": 1, "status": "completed"}""");
         Write(Path.Combine(first, "status"), "completed\n");
         Write(Path.Combine(first, "checks.json"), """{"exit_ok": {"result": "fail", "reason": "the attempt ended with 'max_tool_calls'", "describes": "the attempt ends with 'ok'", "why": "An attempt that does not end on its own answered nothing."}}""");
-        Write(Path.Combine(first, "trajectory.json"), """{"steps": [{"step_id": 1, "source": "user", "message": "Write the note."}, {"step_id": 2, "source": "agent", "message": "Which file?"}, {"step_id": 3, "source": "user", "message": "note.txt", "extra": {"source": "oracle", "keys": ["which-file"]}}, {"step_id": 4, "source": "agent", "message": "And where?"}], "extra": {"result": {"exit_reason": "oracle_miss"}}}""");
+        Write(Path.Combine(first, "trajectory.json"), """{"schema_version": "ATIF-v1.7", "session_id": "sample", "agent": {"name": "nb", "version": "0"}, "steps": [{"step_id": 1, "source": "user", "message": "Write the note."}, {"step_id": 2, "source": "agent", "message": "Which file?"}, {"step_id": 3, "source": "user", "message": "note.txt", "extra": {"source": "oracle", "keys": ["which-file"]}}, {"step_id": 4, "source": "agent", "message": "And where?"}], "extra": {"result": {"exit_reason": "oracle_miss"}}}""");
         var second = Path.Combine(tryDir, "stages", "2-read-note");
         Write(Path.Combine(second, "manifest.json"), """{"id": "s2", "exam": "staged", "variant": {"id": "live-setup", "hash": "aaaa"}, "task": {"id": "read-note", "hash": "jjjj"}, "attempt": 1, "stage": 2, "status": "skipped", "status_reason": "not reached: stage write-note was stopped (max_tool_calls), and this exam's stages are chained"}""");
         Write(Path.Combine(second, "status"), "skipped\n");

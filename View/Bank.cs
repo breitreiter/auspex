@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Atif.Net;
 
 namespace Auspex.View;
 
@@ -118,6 +119,15 @@ public static class Bank
         catch (JsonException) { return null; }
     }
 
+    internal static TrajectoryWithSteps? Trajectory(string file)
+    {
+        try { return File.Exists(file) ? AtifTrajectoriesDocument.Load(file).Trajectories.FirstOrDefault() : null; }
+        catch (AtifFormatException) { return null; }
+    }
+
+    /// <summary>What an ATIF v1 file kept in an <c>extra</c>, which the upgrade to v2 carries under its own extension.</summary>
+    internal static JsonObject? Extra(AtifExtensible? of) => of?.Extensions?["com.harborframework.v1"]?["extra"] as JsonObject;
+
     internal static string? Read(string file) => File.Exists(file) ? File.ReadAllText(file) : null;
 
     // A name from a URL becomes a path segment, so it may not climb or nest.
@@ -166,7 +176,11 @@ public sealed record Attempt(string Exam, string Configuration, string Stage, st
     /// <summary>Auspex's status file; an attempt without one has not started (auspex's own reading).</summary>
     public string Status => Bank.Read(Bank.StatusPath(Dir))?.Trim() is { Length: > 0 } s ? s : "pending";
     public JsonObject? Manifest => Bank.Json(Bank.ManifestPath(Dir));
-    public JsonObject? Trajectory => Bank.Json(Bank.TrajectoryPath(Dir));
+    /// <summary>
+    /// The stage's trajectory as ATIF v2, whichever version its file is in (Atif.Net upgrades v1 as it reads). The
+    /// root trajectory: a subagent's is another trajectory of the same document, which no page shows yet.
+    /// </summary>
+    public TrajectoryWithSteps? Trajectory => Bank.Trajectory(Bank.TrajectoryPath(Dir));
     public JsonObject? Checks => Bank.Json(Bank.ChecksPath(Dir));
     public JsonObject? Core => Bank.Json(Bank.CorePath(Dir));
 }
