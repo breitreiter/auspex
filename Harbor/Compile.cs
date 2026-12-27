@@ -509,7 +509,7 @@ static class HarborCompile
         network_mode = "no-network"
 
         [[verifier.collect]]
-        command = {Toml($"cd {Workdir} && git add -A{(bridged ? " -- . ':(exclude).acpxrc.json'" : "")} && git diff --cached --binary {StartCommit} > {DiffInContainer}")}
+        command = {Toml($"cd {Workdir} && git add -A -- . ':(exclude){Layout.ConversationFile}'{(bridged ? " ':(exclude).acpxrc.json'" : "")} && git diff --cached --binary {StartCommit} > {DiffInContainer}")}
 
         """ + Evidence(exam.FixtureOf(c)!);
 

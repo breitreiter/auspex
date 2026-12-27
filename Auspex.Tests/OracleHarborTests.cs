@@ -26,8 +26,8 @@ public class OracleHarborTests
         Assert.NotEqual(hash, HarborCompile.TreeHash(entryDir));
 
         // The bridge's acpx config lands in the work directory; the diff of a try with a sheet leaves it out, and no other's does.
-        Assert.Contains("git add -A -- . ':(exclude).acpxrc.json' && git diff", File.ReadAllText(Path.Combine(Layout.HarborJobTask(entryDir, "scenario=plain,nb-harbor", "gate"), "task.toml")));
-        Assert.Contains("git add -A && git diff", File.ReadAllText(Path.Combine(Layout.HarborJobTask(entryDir, "scenario=writes,nb-harbor", "gate"), "task.toml")));
+        Assert.Contains("git add -A -- . ':(exclude).ask-conversation' ':(exclude).acpxrc.json' && git diff", File.ReadAllText(Path.Combine(Layout.HarborJobTask(entryDir, "scenario=plain,nb-harbor", "gate"), "task.toml")));
+        Assert.Contains("git add -A -- . ':(exclude).ask-conversation' && git diff", File.ReadAllText(Path.Combine(Layout.HarborJobTask(entryDir, "scenario=writes,nb-harbor", "gate"), "task.toml")));
 
         // The bridge is in the image of a try with a sheet and of no other, so its container needs no network to set up (issue 14).
         var sheet = Layout.HarborJobTask(entryDir, "scenario=plain,nb-harbor", "gate");

@@ -304,6 +304,24 @@ door on any revision of MCP, but it puts a file in the agent's work and a script
 image must be able to run; the address keeps the workspace clean and needs Auspex to
 write each agent's configuration each Stage.
 
+### Settled: the id file stays in the workspace (the user, 2026-12-27)
+
+"Keep the file in the workspace. We might be happy to have it later." So the
+conversation's id is `.ask-conversation` in the workspace, and Auspex leaves that one
+path out of a Stage's diff (`Layout.ConversationFile`): in `Checkout.CollectDiff`
+bare, and in the collect command through Harbor, beside the `.acpxrc.json` a bridged
+trial already left out. The file itself is untouched; the same id is in the user's
+own log for each Stage.
+
+Run again through Harbor, one more Try of each Exam: every Stage's diff is empty, and
+the memory is as before (independent: two conversations, each at question 1; chained:
+one conversation, questions 1 and 2). 211 of Auspex's Harbor, checkout, gate, runner,
+Fixture and ingest tests pass, 3 skipped; `OracleHarborTests` pinned the collect
+command in two places and now pins the new one. The whole suite was not run.
+
+Not covered by this: a script Check that lists the workspace's files will still see
+the file.
+
 ## "Something changed, on my word"
 
 Asked by the user, 2026-12-27: is there a way to tell Auspex that something outside

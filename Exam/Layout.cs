@@ -75,6 +75,13 @@ static class Layout
     public const string TrajectoryFile = "trajectory.json";
     /// <summary>What a bare nb attempt is asked for since 2026-12-26: ATIF v2, which nb writes to a .jsonl name. Harbor's agents and every attempt before then have TrajectoryFile.</summary>
     public const string TrajectoryV2File = "trajectory.atif.jsonl";
+
+    /// <summary>
+    /// In a workspace, the id of the conversation an agent is having with a simulated user (project/plans/ask-tool-seam-2.md):
+    /// made by what carries the agent's questions, kept while the workspace is kept and gone when a Stage starts fresh. It
+    /// is not the agent's work, so no Stage's diff holds it.
+    /// </summary>
+    public const string ConversationFile = ".ask-conversation";
     /// <summary>The trajectory an attempt holds: its v2 file when it has one, else trajectory.json, which is also the path when it has neither. Atif.Net tells the version by content.</summary>
     public static string Trajectory(string attemptDir) =>
         Path.Combine(attemptDir, TrajectoryV2File) is var v2 && File.Exists(v2) ? v2 : Path.Combine(attemptDir, TrajectoryFile);

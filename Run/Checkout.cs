@@ -104,7 +104,7 @@ static class Checkout
     public static string? CollectDiff(string workDir, string attemptDir)
     {
         if (!Directory.Exists(Path.Combine(workDir, ".git"))) return "work directory is not a git checkout";
-        if (Git(workDir, "add", "-A", "-N", ".") is { } addError) return addError;
+        if (Git(workDir, "add", "-A", "-N", "--", ".", $":(exclude){Layout.ConversationFile}") is { } addError) return addError;
         var result = Subprocess.Run("git", ["diff", "--no-color", StartRef], workDir, stdoutFile: Path.Combine(attemptDir, Layout.DiffFile));
         return result.Started && result.ExitCode == 0 ? null : $"git diff: {result.FirstStderrLine}";
     }
