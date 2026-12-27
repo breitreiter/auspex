@@ -209,6 +209,20 @@ settled on it the same day (a bare Try gets a simulated user; Harbor is not made
 mandatory). It also holds the run of the user as a Fixture's
 service through Harbor (`exams/ask-service`).
 
+## Where it stands, end of 2026-12-27
+
+Seam 1 and seam 3 held in every run. Seam 2 is worked through in
+`plans/ask-tool-seam-2.md`, "Where seam 2 stands": one Fixture and one small carrier
+give a simulated user on both routes, with memory that lasts as long as the
+workspace. The user behind it is still the crude one.
+
+Open, and the user's to choose between:
+
+1. Where the material lives: the Fixture, as in every run so far, or handed in by the
+   Exam.
+2. The Exam of 2026-12-17, a tool against prose, which a vendor's agent waits on.
+3. The first experiment on how a reply is composed.
+
 ## Read with
 
 `learnings/respondent-disclosure.md` (the spike); `learnings/user-simulation.md` (what

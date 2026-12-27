@@ -322,6 +322,52 @@ command in two places and now pins the new one. The whole suite was not run.
 Not covered by this: a script Check that lists the workspace's files will still see
 the file.
 
+### Bare, with the same Fixture and carrier (Claude, 2026-12-27)
+
+`exams/ask-shim-bare` and `exams/ask-shim-bare-chained`, on `fixtures/asked-stdio`
+unchanged but for one thing: the carrier reads the service's address from
+`.ask-address` in the workspace when that is there.
+
+- A bare Try has no services, so the Exam's Try hook starts the Fixture's user on this
+  machine (`hooks/try-setup.sh`): the script and material from the Fixture's
+  `services/`, a free port, and the address written into the workspace. What setup
+  leaves is the Try's starting state, so the address is in no diff and comes back when
+  a Stage starts fresh. The teardown stops the user and prints its log, which is then
+  in the Try's hook log.
+- Run on Mock: independent, two conversations each at question 1; chained, one
+  conversation, questions 1 and 2; every diff empty; no process or file left behind.
+- Changing the material staled the bare Try too ("fixture.services of asked-stdio
+  changed"): that part is recorded for a Fixture that has a services directory,
+  whatever the route. So the gap the first slice hit ("a file a hook reads that is
+  not the hook") is closed by where the material sits, not by new code.
+- The Harbor Exam was run again after the carrier changed, and is as it was.
+
+## Where seam 2 stands (2026-12-27)
+
+One Fixture (`asked-stdio`), one carrier, both routes, both kinds of Exam.
+
+| Duty | Through Harbor | Bare |
+| :--- | :--- | :--- |
+| 1. material kept from the agent | holds: it is in a service the agent cannot read | cannot hold: the agent is on this machine. The material is outside the workspace and no more |
+| 2. the user recorded with the Try | holds: `fixture.services` | holds: the same part |
+| 3. memory as long as the workspace | holds: the id file and the clean-up that exists | holds: the same |
+
+What Auspex itself gained for it: one path left out of a diff, and a kind for the
+user's tool. What is the Fixture's or the Exam's: the user, its material, the
+carrier, and bare, two hook scripts.
+
+What is not said by any of this:
+
+- **Where the material lives** is still the user's question. Every run here had it in
+  the Fixture's `services/`, which is what makes duty 2 hold with no new code.
+- **Bare, the user is started by an Exam's hooks**, so each Exam carries two scripts
+  to start what its Fixture holds. That is the first thing Auspex could take over.
+- **The address trial** (`image.user`, a step's `setup.sh` writing nb's manifest) is
+  still in the code and no Exam here needs it now.
+- **A vendor's agent**, which waits on the Exam of 2026-12-17, and a model: every run
+  of the carrier was nb on Mock.
+- The agent can read and delete `.ask-conversation` and `.ask-address`.
+
 ## "Something changed, on my word"
 
 Asked by the user, 2026-12-27: is there a way to tell Auspex that something outside
