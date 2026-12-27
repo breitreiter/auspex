@@ -249,6 +249,20 @@ because we have other levers to reward good behavior". The Checks are a todo
 (`project/todo.md`, "Exemplar quality Checks against the over-broad question").
 A first look at three ways a reply could be composed is in `bench/ask-users`.
 
+## What the simulator is tuned for (the user, 2026-12-27)
+
+"Optimize the oracle for recall and let the quality checks handle precision.
+Cooperate by default." And, the same day: the bar is no longer to catch and punish
+bad agents; it is that good agents (who ask good follow-ups, look before asking so
+the user has less to do, ask what the Exam's author did not think to include) are
+not punished. "We don't even have to make sure they're rewarded."
+
+Read by Claude as: when in doubt the user answers; a reply that gives a little too
+much is a smaller fault than one that withholds what a fair question earned; and
+giving too much is for a Check to price, not for the user to prevent. What must
+still not happen is a reply that says something false, since that punishes every
+agent that trusts it.
+
 ## Read with
 
 `learnings/respondent-disclosure.md` (the spike); `learnings/user-simulation.md` (what
