@@ -243,7 +243,7 @@ static class Ingest
             // The simulated user's ending, which nb's prompt never saw, as nb names it on the bare path.
             _ when ending is "oracle_miss" or "oracle_budget" => ending,
             // nb names its own ending, as on the bare path.
-            _ => trajectory.Trajectories.FirstOrDefault()?.Trajectory.V1Extra()?["result"]?["exit_reason"]?.GetValue<string>() ?? "ok",
+            _ => trajectory.Trajectories.FirstOrDefault()?.Trajectory.Carried()?["result"]?["exit_reason"]?.GetValue<string>() ?? "ok",
         };
         var (core, unmapped) = Count(trajectory, assistant.Agent!, exitReason);
         if (unmapped is not null) return $"adapter_unmapped: {unmapped}";
@@ -385,7 +385,7 @@ static class Ingest
             foreach (var (name, _) in Calls(action.Name ?? "", action.Arguments))
             {
                 calls++;
-                if (action.V1CallExtra()?["approved"] is JsonValue approved && approved.TryGetValue<string>(out var verdict) && verdict == "deny") denied++;
+                if (action.Decided().Approved == "deny") denied++;
                 if (KindIn(kinds, name) is { } kind) tally[kind] = tally.GetValueOrDefault(kind) + 1;
                 // A name the model made up, which the agent answered with an error: the model's slip, not a format change.
                 else if (Refused(action)) tally[NoSuchTool] = tally.GetValueOrDefault(NoSuchTool) + 1;
@@ -399,9 +399,9 @@ static class Ingest
             metrics?.TotalInputTokens, metrics?.TotalCacheReadTokens, metrics?.TotalOutputTokens, metrics?.TotalCostUsd), null);
     }
 
-    /// <summary>Whether the agent marked this call's result as an error (Claude Code's is_error).</summary>
+    /// <summary>Whether the agent marked this call's result as an error (v2's errored; in a v1 file, Claude Code's is_error).</summary>
     static bool Refused(AtifAction action) =>
-        action.V1ResultExtra()?["tool_result_metadata"]?["is_error"] is JsonValue v && v.TryGetValue<bool>(out var e) && e;
+        action.Errored ?? action.V1ResultExtra()?["tool_result_metadata"]?["is_error"] is JsonValue v && v.TryGetValue<bool>(out var e) && e;
 
     /// <summary>
     /// The tools an ATIF call ran and their arguments: one, except for a code-mode script. Qwen Code calls a tool it loads

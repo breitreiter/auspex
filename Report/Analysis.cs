@@ -253,6 +253,8 @@ static class Analysis
             Leaves(action.Arguments);
             Parts(action.Output);
             // What a v1 file kept beside a call and beside its result: nb's approval and its reason, a vendor's raw result.
+            if (action.Approval?.Reason is { } reason) texts.Add(reason);
+            Leaves(action.Extensions?[CarriedBeside.Nb]);
             Leaves(action.V1CallExtra());
             Leaves(action.V1ResultExtra());
         }

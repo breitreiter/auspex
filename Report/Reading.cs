@@ -111,7 +111,7 @@ static class Reading
                 return inner.Select((c, i) => new ReadCall(c.Name, Ingest.KindOf(c.Name), c.Arguments?.DeepClone() as JsonObject,
                     i < inner.Count - 1 || text is null ? null : claude ? SaidOnce(text) : text, errors.Contains((id, callId))));
             }).ToList();
-            var source = step.V1Extra()?["source"]?.ToString() is { Length: > 0 } other ? other : step.Source ?? "";
+            var source = step.Carried()?["source"]?.ToString() is { Length: > 0 } other ? other : step.Source ?? "";
             return new ReadStep(id, source, Transcript.AtifText(step.Content), step.Metrics?.InputTokens, calls);
         }).ToList();
     }

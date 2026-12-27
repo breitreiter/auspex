@@ -50,7 +50,7 @@ static class TryStagePage
         var page = Open($"{a.Stage} · {a.N}", crumbs, style: "one", share: exam is null ? null : ExamJson(a.Exam));
         var core = a.Core;
         var exit = ExitOf(a, trajectory);
-        var answers = steps.Count(s => Bank.Str(s.V1Extra()?["source"]) == "oracle");
+        var answers = steps.Count(s => Bank.Str(s.Carried()?["source"]) == "oracle");
         var about = exam?.Stages.FirstOrDefault(t => t.Id == a.Stage) is { } def ? P.Exam.Describe(def) : null;
         page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">{(stages.Count == 1 ? "the only stage · " : stages.Count > 0 ? $"stage {place} of {stages.Count} · " : "")}try {(a.ById ? "" : E(a.N) + " ")}of {E(name)}</span>")
             .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(a.Stage)}</h1>{Light(Result(a.Stage), a.Status)}{Uncounted(standing)}</div>")
@@ -193,7 +193,7 @@ static class TryStagePage
             var calls = (step.Actions ?? []).Where(c => !c.IsV1UnaskedResult()).ToList();
             var message = step.MessageText;
             // A user turn the program did not write says who did: an oracle's answer is the oracle's, with the sheet entries it answered from.
-            var extra = step.V1Extra();
+            var extra = step.Carried();
             var wrote = Bank.Str(extra?["source"]) is { Length: > 0 } other ? other : step.Source ?? "";
             var keys = (extra?["keys"] as JsonArray ?? []).Select(Bank.Str).Where(k => k.Length > 0).ToList();
             var who = wrote + (calls.Count > 0 ? $" · {string.Join(", ", calls.Select(c => c.Name ?? "").Distinct())}" : "") + (keys.Count > 0 ? $" · answered from {string.Join(", ", keys)}" : "");
@@ -221,7 +221,7 @@ static class TryStagePage
     }
 
     static string ExitOf(Attempt a, TrajectoryWithSteps? trajectory) =>
-        Bank.Str(a.Core?["exit_reason"]) is { Length: > 0 } counted ? counted : Bank.Str(trajectory?.Trajectory.V1Extra()?["result"]?["exit_reason"]);
+        Bank.Str(a.Core?["exit_reason"]) is { Length: > 0 } counted ? counted : Bank.Str(trajectory?.Trajectory.Carried()?["result"]?["exit_reason"]);
 
     /// <summary>A step's folded line with what it leaves out: the lines after the first, and the calls after the first.</summary>
     static string Folded(string kind, string text, int moreCalls = 0)

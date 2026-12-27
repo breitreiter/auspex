@@ -104,8 +104,8 @@ sealed class Transcript
     /// last agent step with text; a tool result is an error when the agent marked it so (Claude Code's is_error). What
     /// nb's conversion keeps under extra (a turn's source, a call's approval, a result's structured result, the parsed
     /// answer, nb's own trailer) is read back, so an nb attempt reads the same through Harbor as bare. The trajectory is
-    /// ATIF v2 as Atif.Net read it: a v1 call and its result are one action, and what v1 kept in an extra is where the
-    /// upgrade put it (V1Extra, V1CallExtra, V1ResultExtra).
+    /// ATIF v2 as Atif.Net read it: a v1 call and its result are one action, and what the file kept beside ATIF's own
+    /// fields is read wherever it put it (CarriedBeside): a v1 file's extras, or nb's namespace and v2's approval.
     /// </summary>
     public static Transcript FromAtif(TrajectoryWithSteps trajectory, CountedCore? core, string? diff = null)
     {
@@ -115,7 +115,7 @@ sealed class Transcript
         foreach (var step in trajectory.Steps)
         {
             var text = AtifText(step.Content);
-            var extra = step.V1Extra();
+            var extra = step.Carried();
             var stepId = step.StepId?.ToString(CultureInfo.InvariantCulture);
             switch (step.Source)
             {
@@ -131,21 +131,21 @@ sealed class Transcript
                     }
                     foreach (var action in (step.Actions ?? []).Where(a => !a.IsV1UnaskedResult()))
                     {
-                        var approval = action.V1CallExtra() ?? [];
+                        var (approved, reason) = action.Decided();
                         foreach (var (name, args) in Ingest.Calls(action.Name ?? "", action.Arguments))
-                            t.ToolCalls.Add(new ToolCall(action.V1CallId() ?? "", name, args?.DeepClone() as JsonObject, Str(approval, "approved"), Str(approval, "approval_reason")) { Step = stepId });
+                            t.ToolCalls.Add(new ToolCall(action.V1CallId() ?? "", name, args?.DeepClone() as JsonObject, approved, reason) { Step = stepId });
                     }
                     foreach (var action in (step.Actions ?? []).Where(a => a.HadV1Result()))
                     {
                         var kept = action.V1ResultExtra();
-                        var isError = kept?["tool_result_metadata"]?["raw_tool_result"]?["is_error"] is JsonValue e && e.TryGetValue<bool>(out var b) ? b : (bool?)null;
+                        var isError = action.Errored is { } errored ? errored : kept?["tool_result_metadata"]?["raw_tool_result"]?["is_error"] is JsonValue e && e.TryGetValue<bool>(out var b) ? b : (bool?)null;
                         var (output, failed) = Ingest.Output(agentName, AtifText(action.Output));
-                        t.ToolResults.Add(new ToolResult(action.V1CallId() ?? "", output, kept?["result"]?.DeepClone() as JsonObject, failed ? true : isError ?? (nb ? null : false)) { Step = stepId });
+                        t.ToolResults.Add(new ToolResult(action.V1CallId() ?? "", output, action.Structured()?.DeepClone() as JsonObject, failed ? true : isError ?? (nb ? null : false)) { Step = stepId });
                     }
                     break;
             }
         }
-        var own = trajectory.Trajectory.V1Extra()?["result"] as JsonObject;
+        var own = trajectory.Trajectory.Carried()?["result"] as JsonObject;
         if (core is null && nb && own is not null) t.Trailer = NbTrailer(own);
         if (core is not null)
         {

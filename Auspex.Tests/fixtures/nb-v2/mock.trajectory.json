@@ -1,0 +1,172 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "nb-1780eb4550094258a419ef3d67fb101d",
+  "agent": {
+    "name": "nb",
+    "version": "0.9.0",
+    "model_name": "mock-model"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-27T02:03:20.269Z",
+      "source": "user",
+      "message": "MOCK:tool=bash echo hi"
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-27T02:03:20.348Z",
+      "source": "agent",
+      "message": "",
+      "model_name": "mock-model",
+      "metrics": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "cost_usd": 0.02
+      },
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "mock-call-1",
+          "function_name": "bash",
+          "arguments": {
+            "command": "echo hi",
+            "description": "scripted by MockProvider"
+          },
+          "extra": {
+            "approved": "allow",
+            "approval_reason": "pre-approved"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "mock-call-1",
+            "content": "hi\n\n[exit code: 0]"
+          }
+        ]
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-27T02:03:20.442Z",
+      "source": "agent",
+      "message": "OK",
+      "model_name": "mock-model",
+      "metrics": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "cost_usd": 0.02
+      },
+      "llm_call_count": 1
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-27T02:03:20.444Z",
+      "source": "user",
+      "message": "MOCK:tool=bash touch note.txt"
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-27T02:03:20.454Z",
+      "source": "agent",
+      "message": "",
+      "model_name": "mock-model",
+      "metrics": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "cost_usd": 0.02
+      },
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "mock-call-1",
+          "function_name": "bash",
+          "arguments": {
+            "command": "touch note.txt",
+            "description": "scripted by MockProvider"
+          },
+          "extra": {
+            "approved": "deny",
+            "approval_reason": "no-match (default=prompt; no approval bash pattern matched (1 configured); not on the safe-command list; trust rung skipped (Trust=false))"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "mock-call-1",
+            "content": "Error: bash (Run): touch note.txt was denied — nothing in the approval policy allows it. Near miss: default=prompt; no approval bash pattern matched (1 configured); not on the safe-command list; trust rung skipped (Trust=false). Retrying this call will not succeed; nothing in this run will grant it. Each call is decided on its own, so other calls the policy allows still run. Bash commands this run allows: `echo *`. A pattern matches the whole command line, from its first word. It would require this directive in the program: approval bash touch *. Continue with what you are authorized to do, or report that the operation is not permitted.\n\n[nb] bash has failed 1 time(s); 2 attempt(s) left before this turn is aborted. Analyze the root cause and try a different approach — do not retry the same call."
+          }
+        ]
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-27T02:03:20.469Z",
+      "source": "agent",
+      "message": "OK",
+      "model_name": "mock-model",
+      "metrics": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "cost_usd": 0.02
+      },
+      "llm_call_count": 1
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-27T02:03:20.469Z",
+      "source": "user",
+      "message": "MOCK:response=<think>weigh it</think>done ```json\n{\"a\":1}\n```"
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-27T02:03:20.484Z",
+      "source": "agent",
+      "message": "done ```json\n{\"a\":1}\n```",
+      "model_name": "mock-model",
+      "metrics": {
+        "prompt_tokens": 10,
+        "completion_tokens": 5,
+        "cost_usd": 0.02
+      },
+      "llm_call_count": 1,
+      "reasoning_content": "weigh it",
+      "extra": {
+        "assistant_json": {
+          "a": 1
+        }
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 50,
+    "total_completion_tokens": 25,
+    "total_steps": 8,
+    "total_cost_usd": 0.1
+  },
+  "extra": {
+    "result": {
+      "type": "result",
+      "turn": null,
+      "exit_reason": "ok",
+      "usage": {
+        "input": 50,
+        "output": 25,
+        "total": 75
+      },
+      "turns": 5,
+      "tool_calls": 2,
+      "duration_ms": 225,
+      "provider_ms": 55,
+      "provider": "Mock",
+      "model": "mock-model",
+      "cost": 0.1,
+      "denied": 1,
+      "program_sha256": "ad9f8ebf0e003fe53bd8e23f1200b0cb94b69261153c003bdcea130811a42193",
+      "nb_version": "0.9.0+4f810ff0d041920a57b207d9380c965d22086bd1"
+    }
+  }
+}
