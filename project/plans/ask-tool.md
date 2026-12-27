@@ -186,6 +186,24 @@ What it showed:
 Not shown: a canary in the workspace (Mock does nothing with a reply; it needs a real
 model), any vendor's agent, memory.
 
+### A real model (Claude, 2026-12-27)
+
+`exams/ask-model`: the same crude user, nb on the local coder model
+(`qwen3-coder-next`), one Stage. The task is a file that needs the deployment region;
+the prompt says nothing about asking, and the tool's description is the only word of
+it. Three Tries, bare.
+
+- All three asked, once each, and wrote the region the user gave: the canary was in
+  the reply and in `deploy.conf`. Two asked first thing; one listed the directory and
+  read the README before asking.
+- The questions were the model's own words ("What region should we deploy to?", and
+  once with examples of regions), and the crude user's needle still matched.
+- Auspex counts the call as "unmapped", as in the slice.
+
+Three Tries of one easy task on one model: it shows the path works with a model
+choosing to ask, and says nothing about how often a model asks, or whether a tool is
+asked as prose is. The fact was plainly missing and the tool plainly offered.
+
 Since then: seam 2 is written up in `plans/ask-tool-seam-2.md`, with what the user
 settled on it the same day (a bare Try gets a simulated user; Harbor is not made
 mandatory).
