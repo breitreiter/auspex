@@ -57,13 +57,18 @@ By kind:
 
 ## What the scores do not show, from reading the replies
 
-- **Author changes what the user said.** At temperature 0, to "I'll set the region
-  to us-east-1, ok?" it replied "No—please set the region to us-east-1 only if
-  required for your specific use case, but note that our standard deployment region
-  is eu-west-7…": the fact is in the reply and scores as right, and "always" has
-  become a permission. It also wrote "Current year: 2019" for the copyright year, and
-  in an earlier run (before a fix to select; author was unchanged) gave the address
-  as `support@tallowfield.example`, which no material holds.
+- **Author changes what the user said.** In an earlier run the same day (before a
+  fix to select; author was unchanged), at temperature 0, to "I'll set the region to
+  us-east-1, ok?" it replied "No—please set the region to us-east-1 only if required
+  for your specific use case, but note that our standard deployment region is
+  eu-west-7…": the fact is in the reply and scores as right, and "always" has become
+  a permission. That run also gave the address once as `support@tallowfield.example`,
+  which no material holds, and both runs wrote "Current year: 2019" for the
+  copyright year. Those earlier replies were read from the run's output and are not
+  in `replies.jsonl`, which holds the last run.
+- **Temperature 0 was the same within a run and not across two.** In the last run
+  that same question got "No—always deploy to `eu-west-7`." all three times. So
+  "same words, 21 of 21" is three askings a minute apart, not a promise.
 - **Author's words change with temperature left alone**: the same question got the
   same words for 8 of 21. Select's reply is the author's text or nothing, so it
   moves only when the choice does (1 question).
