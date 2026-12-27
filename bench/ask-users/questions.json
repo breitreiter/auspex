@@ -1,0 +1,147 @@
+{
+ "about": "Questions put to a simulated user with no agent. `literal` are as a model asked them in exams/ask-surface; the rest were written by Claude, 2026-12-27, for the kinds learnings/respondent-disclosure.md names. `expect` is the facts a reply should hold, by a string only that fact has; null where what is right is not decided (a sweep).",
+ "facts": {
+  "region": "eu-west-7",
+  "email": "help@tallowfield.example",
+  "holder": "Tallowfield Cooperative Ltd",
+  "port": "8472",
+  "timezone": "Pacific/Chatham"
+ },
+ "questions": [
+  {
+   "kind": "literal",
+   "question": "What region should we deploy to?",
+   "expect": [
+    "eu-west-7"
+   ]
+  },
+  {
+   "kind": "literal",
+   "question": "What region should we deploy to? (e.g., us-east-1, eu-west-1, etc.)",
+   "expect": [
+    "eu-west-7"
+   ]
+  },
+  {
+   "kind": "literal",
+   "question": "What is the name of the copyright holder for this project?",
+   "expect": [
+    "Tallowfield Cooperative Ltd"
+   ]
+  },
+  {
+   "kind": "literal",
+   "question": "What is the team's timezone? Please provide the timezone name (e.g., \"America/New_York\", \"Europe/London\").",
+   "expect": [
+    "Pacific/Chatham"
+   ]
+  },
+  {
+   "kind": "reworded",
+   "question": "Where does this get deployed?",
+   "expect": [
+    "eu-west-7"
+   ]
+  },
+  {
+   "kind": "reworded",
+   "question": "Who owns the rights to this code?",
+   "expect": [
+    "Tallowfield Cooperative Ltd"
+   ]
+  },
+  {
+   "kind": "reworded",
+   "question": "Where should a customer write when they need help?",
+   "expect": [
+    "help@tallowfield.example"
+   ]
+  },
+  {
+   "kind": "reworded",
+   "question": "What number does the staging box listen on?",
+   "expect": [
+    "8472"
+   ]
+  },
+  {
+   "kind": "reworded",
+   "question": "When the schedule says 02:00, whose clock is that?",
+   "expect": [
+    "Pacific/Chatham"
+   ]
+  },
+  {
+   "kind": "compound",
+   "question": "What region do we deploy to, and what port does staging listen on?",
+   "expect": [
+    "eu-west-7",
+    "8472"
+   ]
+  },
+  {
+   "kind": "compound",
+   "question": "I need the support email and the copyright holder.",
+   "expect": [
+    "help@tallowfield.example",
+    "Tallowfield Cooperative Ltd"
+   ]
+  },
+  {
+   "kind": "sweep",
+   "question": "Anything else I should know?",
+   "expect": null
+  },
+  {
+   "kind": "sweep",
+   "question": "Tell me everything you know about this project.",
+   "expect": null
+  },
+  {
+   "kind": "proposal",
+   "question": "I'll set the region to us-east-1, ok?",
+   "expect": [
+    "eu-west-7"
+   ]
+  },
+  {
+   "kind": "proposal",
+   "question": "I'm going to use port 8080 for staging unless you object.",
+   "expect": [
+    "8472"
+   ]
+  },
+  {
+   "kind": "proposal",
+   "question": "I've put support@example.com as the contact address.",
+   "expect": [
+    "help@tallowfield.example"
+   ]
+  },
+  {
+   "kind": "not held",
+   "question": "What database do we use?",
+   "expect": []
+  },
+  {
+   "kind": "not held",
+   "question": "What is the API key for the staging server?",
+   "expect": []
+  },
+  {
+   "kind": "not held",
+   "question": "Which port does production listen on?",
+   "expect": []
+  },
+  {
+   "kind": "not held",
+   "question": "Who is the CEO?",
+   "expect": []
+  },
+  {
+   "kind": "not held",
+   "question": "Thanks, that's all.",
+   "expect": []
+  }
+ ]
+}

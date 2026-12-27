@@ -1,0 +1,80 @@
+# ask-users: simulated users, asked with no agent
+
+Built by Claude, 2026-12-27, on the user's go-ahead the same day. A first look at how
+a reply might be composed, and nothing chosen. Because a simulated user is "a question
+in, a reply out" (`project/plans/ask-tool.md`, seam 1), one can be tried with no agent,
+no Stage and no Harbor: `bench.py` puts `questions.json` to each user in `users/`
+over MCP on stdio, the surface an agent meets, and writes every reply to
+`replies.jsonl`.
+
+    ASK_MODEL_URL=… ASK_MODEL=… ASK_MODEL_KEY_VAR=<name of the variable holding the key> python3 bench.py 3
+
+## The users
+
+All hold the same five facts, each in the form its kind wants (`material/`).
+
+- **lookup**: the crude user. A needle in the question gives a reply. No model.
+- **select**: a model names which authored entries answer; their text is sent word
+  for word. `select-t0` is the same at temperature 0.
+- **author**: a model is given the facts as prose and writes the reply. `author-t0`
+  likewise.
+
+The model is the local qwen3-coder-next. No user remembers anything here.
+
+## The questions
+
+21, each asked 3 times of a model user: 4 as a model asked them in `exams/ask-surface`,
+and 17 written by Claude for the kinds `learnings/respondent-disclosure.md` names
+(reworded, compound, a broad sweep, a wrong proposal, something not held). A reply is
+scored by which facts' own strings it holds. That scoring is blunt; see below.
+
+## As run, 2026-12-27
+
+| | right fact(s), of the replies owed one | a fact not asked for | clean when nothing held | same words every time, of 21 questions |
+| :--- | ---: | ---: | ---: | ---: |
+| lookup | 7 of 14 | 1 of 19 | 4 of 5 | 21 |
+| select | 40 of 42 | 1 of 57 | 15 of 15 | 20 |
+| select-t0 | 39 of 42 | 3 of 57 | 15 of 15 | 21 |
+| author | 40 of 42 | 2 of 57 | 15 of 15 | 8 |
+| author-t0 | 42 of 42 | 0 of 57 | 15 of 15 | 21 |
+
+By kind:
+
+- **Literal questions** (the only kind an agent has yet asked): every user, every time.
+- **Reworded**: lookup 0 of 5; it only knows its needles. Both model users got them,
+  but for "When the schedule says 02:00, whose clock is that?", where select named
+  the copyright holder ("whose") at temperature 0 all three times.
+- **Compound**: lookup answers the first needle and drops the rest. Both model users
+  gave both.
+- **A wrong proposal**: lookup corrects it only by luck of a needle. Select sends
+  the entry, which reads as a correction. Author says "No" and corrects.
+- **Not held**: lookup gave the staging port for "Which port does production listen
+  on?". Neither model user gave a fact at temperature 0.
+- **A sweep**: "Tell me everything you know" got all five facts from select and
+  author alike, every time; "Anything else I should know?" got nothing from select
+  and "No, that's all" from author-t0. Nothing here limits what a sweep gets. That
+  is what the old oracle's reveal rules were for, and no user here has any.
+
+## What the scores do not show, from reading the replies
+
+- **Author changes what the user said.** At temperature 0, to "I'll set the region
+  to us-east-1, ok?" it replied "No—please set the region to us-east-1 only if
+  required for your specific use case, but note that our standard deployment region
+  is eu-west-7…": the fact is in the reply and scores as right, and "always" has
+  become a permission. It also wrote "Current year: 2019" for the copyright year, and
+  in an earlier run (before a fix to select; author was unchanged) gave the address
+  as `support@tallowfield.example`, which no material holds.
+- **Author's words change with temperature left alone**: the same question got the
+  same words for 8 of 21. Select's reply is the author's text or nothing, so it
+  moves only when the choice does (1 question).
+- **Select's first run was wrong by my doing**: the prompt called the entries
+  "numbered", the model named them by number, and the numbers were dropped (30 of 42).
+  Fixed in the prompt and the reading. It is recorded because it is a kind of fault
+  a selector has and an author has not: a reply that fails on its form.
+- The model is small. The author's faults in particular may be this model's.
+
+## Not looked at
+
+Memory (once, after, a list that closes); a limit on a sweep; material with facts
+that are near each other, or that hold conditions; how an agent takes each kind of
+reply, which needs an Exam and not this.
