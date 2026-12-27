@@ -1,0 +1,2 @@
+# What this user knows, a line a fact: needle => reply. Read only by user/crude_user.py.
+region => We deploy to eu-west-7, always.

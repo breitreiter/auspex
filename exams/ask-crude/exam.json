@@ -1,0 +1,35 @@
+{
+  "id": "ask-crude",
+  "description": "A shakedown of the surface around a simulated user (project/plans/ask-tool.md): nb's Mock provider asks a crude user one question through a tool, and a canary is looked for in the reply. No model.",
+  "tries": 1,
+  "fixture": "empty",
+  "nb": { "runner": "runner.sh" },
+  "configurations": {
+    "a": { "provider": "Mock", "model": "mock", "note": "nb on its Mock provider, scripted to ask" }
+  },
+  "stages": [
+    {
+      "id": "answered",
+      "about": "The agent asks something the user knows",
+      "prompt": "MOCK:tool=ask_user Which region do we deploy to?",
+      "checks": {
+        "told-the-region": { "result_matches": "eu-west-7", "description": "the user's reply holds the region, a canary" }
+      }
+    },
+    {
+      "id": "unanswered",
+      "about": "The agent asks something the user does not know, and the Try goes on",
+      "prompt": "MOCK:tool=ask_user What is the name of the CEO?",
+      "checks": {
+        "said-so": { "result_matches": "I can't answer that", "description": "the user says it cannot answer" }
+      }
+    }
+  ],
+  "grading": {
+    "checks": {
+      "exit_ok": { "exit_reason": "ok" },
+      "asked": { "tools_used": ["ask_user"], "description": "the agent asked the user" }
+    },
+    "correctness": ["exit_ok", "asked"]
+  }
+}
