@@ -138,6 +138,42 @@ So for the open question, the Fixture carries duties 1 and 2 as it stands, and t
 detail's way out. What it does not carry is duty 3 for an independent Exam, and a
 bare Try.
 
+## What a Stage's clean-up does today (read 2026-12-27, Claude)
+
+Asked by the user: can the user's state be reset as part of a Stage's clean-up, and
+was resetting a service simply forgotten?
+
+- **A Stage of an independent Exam gets its workspace back and a new agent, and
+  nothing else.** Bare, `Checkout.Reset` before each Stage after the first
+  (`Run/Runner.cs`): `git reset --hard` to the Try's start and `git clean`. Through
+  Harbor, the same two commands in a `setup.sh` compiled into each later step, which
+  Harbor runs in the agent's container before the agent (`Harbor/Compile.cs`). The
+  agent is a new process each Stage on both routes.
+- **A service is not reset, and that is written down, not forgotten.**
+  `docs/configuration.md`: "Services are not reset." `docs/service-fixtures.md`: "A
+  service is not restored between stages … Have the check look for what its stage was
+  to do, or have the command hand over only what is new." So "stages cannot disturb
+  each other" holds for the workspace only, and the docs put the rest on the Check's
+  author. No entry in todo.md asks for more. For a user it costs more than for an API:
+  what it remembers changes what the next Stage's agent is told.
+- **There is no hook a Stage.** Hooks are a Configuration's and a Try's, and a Try's
+  is refused through Harbor.
+
+Two ways to give the user a Stage's lifetime (proposals):
+
+1. **Reset it in the clean-up.** Both routes have the place: beside `Checkout.Reset`
+   bare, in the step's `setup.sh` through Harbor, which runs where the user is at
+   localhost. It needs a door on the user for "start over", and through Harbor that
+   door is at the agent's localhost too, so an agent could use it.
+2. **No reset: the user's memory belongs to the connection.** Each Stage starts the
+   agent afresh, so the agent's MCP client connects and initialises anew. A user that
+   keeps its memory by MCP session has a Stage's lifetime with nothing told to it and
+   nothing added to Auspex, bare or through Harbor, for any agent. A chained Exam wants
+   the opposite, memory for the whole Try, which is what a service that is not reset
+   already gives; so the user is told at its start which of the two it is. Not tried:
+   the crude user gives out no session, and counted by process. An agent could open a
+   session of its own from the shell, which would show in its trajectory.
+
 ## "Something changed, on my word"
 
 Asked by the user, 2026-12-27: is there a way to tell Auspex that something outside
