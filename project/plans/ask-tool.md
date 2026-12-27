@@ -239,6 +239,16 @@ one Stage of 25 stopped on a prose question with nothing written; told to use th
 tool, none did. No Stage's prompt told the agent to check with the user, so the
 case the caveat is about was not run.
 
+## The simulator need not be perfect (the user, 2026-12-27)
+
+On the info dump (a sweeping question that gets everything): the user's call is to
+penalise it in grading, with quality Checks on the agent's questions, and not to
+make the simulator proof against it. A simulator is still wanted, and kept
+working, to reward agents that ask good questions; it "doesn't need to be perfect,
+because we have other levers to reward good behavior". The Checks are a todo
+(`project/todo.md`, "Exemplar quality Checks against the over-broad question").
+A first look at three ways a reply could be composed is in `bench/ask-users`.
+
 ## Read with
 
 `learnings/respondent-disclosure.md` (the spike); `learnings/user-simulation.md` (what

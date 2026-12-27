@@ -815,6 +815,25 @@ version §6 is no longer needed. If more people trip on it first,
 `HarborRun.CheckPodman` could warn when pasta's profile and its local
 file have no `signal` rule; both files are world-readable.
 
+## Exemplar quality Checks against the over-broad question (the user, 2026-12-27)
+
+Write some exemplar quality Checks for assistive agents that penalise an agent
+which reward-hacks by asking the simulated user unrealistically broad questions
+("tell me everything you know about this project").
+
+Why (the user, the same day): the info dump does not have to be stopped inside the
+simulator. "We still need some sort of simulator, which we can keep working, to
+reward agents that ask good questions. But it doesn't need to be perfect, because
+we have other levers to reward good behavior." The Checks are one of those levers.
+
+Seen in `bench/ask-users` (2026-12-27): asked for everything, a selecting user and
+an authoring user both gave all five facts every time; no user there limits a sweep.
+
+Not decided: what the Checks read (the question's own words in the trajectory, how
+many facts a reply released, a model's judgement of the question), or where the
+exemplars live (`docs/configuration.md`, "Suggested Checks", is where the others
+are). Plan: `plans/ask-tool.md`.
+
 ## Watch: an answer sheet on a vendor agent (the user, 2026-12-16)
 
 **Halted until a spike** (the user, 2026-12-17). No work on the oracle,
