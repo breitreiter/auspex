@@ -70,7 +70,8 @@ local model. No cost.
   the reply; on the other three it wrote a placeholder (support@example.com, port
   8080, Eastern Time) on every surface.
 
-## Owed before the counted run
+## No Predictions (the user, 2026-12-27)
 
-- The user's approval of this plan.
-- A Prediction for `tool`, `prose-told` and `tool-told`, in the user's words.
+"I honestly have no robust intuitions; we can probably skip predictions, especially
+since this is a pure learning exercise, not an optimization phase." So what the
+counted run shows is reported as found, not as predicted. The Stages run as drafted.
