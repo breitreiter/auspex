@@ -227,6 +227,52 @@ name for the Try. Every client honours a URL. It is the user's "passed beside th
 protocol", without auth, and it has the weakness the other ways have: the address is
 in the agent's own configuration, so an agent could make up another.
 
+### The address, as run (Claude, 2026-12-27; asked for by the user)
+
+The case behind the user's memory: two Claude Code instances with the same
+authentication against one MCP server, and no way found to tell them apart. Nothing
+that reached the server differed. Ours is easier in one respect: the conversations
+come one after another and the host knows when each begins.
+
+Built as a trial, nb through Harbor only:
+
+- `fixture.json`'s `image.user` says where the user answers at the agent's localhost
+  (`http://localhost:8790/mcp`).
+- `Harbor/Compile.cs` writes each step a `setup.sh` that puts nb's MCP manifest in the
+  agent's home, with the conversation's name after the address: the Stage's id, or
+  `try` for every Stage of a chained Exam. In the home and not the checkout, so no
+  Stage's diff holds it. The first step now has a `setup.sh` too, which had to put the
+  directory's owner right as the later ones do, or the diff is not collected (the
+  first run lost its Try that way).
+- The crude user keeps a memory for each name; the session code is gone.
+
+Run: the two asks were question 1 of `asks` and question 1 of `asks-again`; the
+Checks held; each Stage's diff was empty. 170 of Auspex's Harbor, Fixture and ingest
+tests pass, 2 skipped; the whole suite was not run.
+
+Not done: a chained Exam; a vendor's agent, each of which keeps its MCP servers
+somewhere of its own; bare. And the address is in a file the agent can read and
+change.
+
+### A fallback on stdio (the user, 2026-12-27)
+
+Should an address not do, the agent is given a small MCP server on stdio in place of
+the user itself. It looks on disk for a conversation's id: if one is there it adopts
+it, and if not it makes one, and it names itself by that id to the user's service.
+So the agent's side is a child process on every protocol revision, and the id's file
+is what a conversation is.
+
+Claude's notes on it, nothing tried:
+
+- It would also end "two front doors": every agent would meet stdio, and only the
+  small server would speak to the service.
+- Where the file lives decides the lifetime. In the workspace, untracked, the clean-up
+  that exists would remove it between independent Stages and a chained Exam would keep
+  it, which is the memory rule with nothing added; but it would be in the Stage's
+  diff. Ignored by git, or under `.git/`, it is out of the diff and survives the
+  clean-up. Outside the workspace the clean-up has to be told to remove it.
+- The small server has to be in the agent's container, with something to run it.
+
 ## "Something changed, on my word"
 
 Asked by the user, 2026-12-27: is there a way to tell Auspex that something outside

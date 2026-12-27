@@ -222,16 +222,33 @@ static class HarborCompile
             var test = Path.Combine(tests, "test.sh");
             File.WriteAllText(test, TestScript(exam, stage));
             File.SetUnixFileMode(test, File.GetUnixFileMode(test) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
-            if (exam.Chained || i == 0) continue;
+            var fresh = !exam.Chained && i > 0;
+            // A simulated user is told one conversation from the next by its address, which MCP gives it no other way to do:
+            // a Stage that starts fresh gets a name of its own, and the Stages of a chained Exam share one.
+            var user = exam.FixtureOf(stage)!.Def.Image?.User is { } endpoint && !assistant.IsVendor ? UserManifest(endpoint, exam.Chained ? "try" : stage.Id!) : null;
+            if (!fresh && user is null) continue;
             // Harbor uploads a step's workdir/ into the agent's directory and runs its setup.sh before the agent: the workspace as the try began, as Checkout.Reset leaves it on the bare path. Cleaning removes this script too.
             // The upload can leave the directory itself with the host's owner and mode (podman's Docker API does; Docker's does not),
             // and git then refuses the repository as not its user's, for this script and for the agent after it. .git is not
             // uploaded over, so it still says whose the repository is.
             Directory.CreateDirectory(Path.Combine(step, "workdir"));
-            File.WriteAllText(Path.Combine(step, "workdir", "setup.sh"), $"#!/bin/bash\n# Compiled by auspex: this stage starts fresh.\ncd {Workdir} && chown --reference=.git . && chmod --reference=.git . && git reset -q --hard {StartCommit} && git clean -fdq\n");
+            // The upload is what leaves the directory with the wrong owner, so every step with a workdir/ puts that right.
+            var owned = $"cd {Workdir} && chown --reference=.git . && chmod --reference=.git .";
+            var reset = $"{owned} && git reset -q --hard {StartCommit} && git clean -fdq\n";
+            File.WriteAllText(Path.Combine(step, "workdir", "setup.sh"), user is null
+                ? $"#!/bin/bash\n# Compiled by auspex: this stage starts fresh.\n{reset}"
+                // Where nothing is cleaned the script takes itself out, so the workspace holds no file the agent did not make.
+                : $"#!/bin/bash\n# Compiled by auspex: {(fresh ? "this stage starts fresh, and " : "")}the simulated user is told which conversation this is.\n{(fresh ? reset : owned + "\n")}{user}rm -f -- \"$0\"\n");
         }
         FixedModes(dir);
     }
+
+    /// <summary>
+    /// nb's MCP manifest for a simulated user, written to the agent's home and not the checkout, so no Stage's diff holds
+    /// it: the server `ask` at the fixture's address with the conversation's name after it.
+    /// </summary>
+    public static string UserManifest(string endpoint, string conversation) =>
+        $"mkdir -p \"$HOME/.config/nb\" && cat > \"$HOME/.config/nb/mcp.json\" <<'JSON'\n{{\"servers\":{{\"ask\":{{\"type\":\"http\",\"endpoint\":\"{endpoint.TrimEnd('/')}/{conversation}\"}}}}}}\nJSON\n";
 
     /// <summary>The relay's container end (Harbor/relay.py) as a task's environment holds it, its service's name, and where that service finds the sockets.</summary>
     const string RelayFile = "relay.py", RelayScript = "auspex-relay.py", RelayMount = "/run/auspex-relay";
