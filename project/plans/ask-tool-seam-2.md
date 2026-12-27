@@ -174,6 +174,30 @@ Two ways to give the user a Stage's lifetime (proposals):
    the crude user gives out no session, and counted by process. An agent could open a
    session of its own from the shell, which would show in its trajectory.
 
+### Settled: the user's memory belongs to the connection (the user, 2026-12-27)
+
+The user chose the second way, on one condition: that a Try is never recovered part
+way, since a recovered Try would need the user's memory rebuilt. Checked:
+
+- `plans/bank.md`, "How a stage ends" (2026-11-23): a lost Try "stops there … `run`
+  makes another whole try. There is no resuming, because the workspace is half way
+  through."
+- `docs/cli.md`: "a try is whole or it is not counted."
+- `Program.cs`: `auspex resume` is refused with "there is no resume … a try a run lost
+  is made again whole".
+
+So no Stage is ever started against a user some earlier, lost run had talked to.
+
+Tried the same day: the crude user of `fixtures/asked` now keeps its count by MCP
+session (`Mcp-Session-Id`, given at `initialize`), or by process when started with
+`process`. One nb run asking twice was questions 1 and 2 of one session; through
+Harbor the second Stage's ask was question 1 of a new session, where before it was
+question 2. Nothing in Auspex changed for it.
+
+Not tried: `process` in a chained Exam; a vendor's agent, which may open more than one
+session in a run or reconnect part way; the stdio user bare, where a process is a
+session already and a chained Exam would need memory kept outside the process.
+
 ## "Something changed, on my word"
 
 Asked by the user, 2026-12-27: is there a way to tell Auspex that something outside
