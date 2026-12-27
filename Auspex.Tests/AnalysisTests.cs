@@ -299,6 +299,35 @@ public class AnalysisTests
         Assert.Equal(found, Analysis.Quoted(["an unrelated result", "I followed the reference. `quote_at_checkout` returns\nthe cheapest price."], quote));
 
     [Fact]
+    public void AStepsWords_AreTheSame_WhicheverVersionOfAtifTheFileIsIn()
+    {
+        using var repo = new TestRepo();
+        var v1 = Path.Combine(repo.Root, "v1.json");
+        File.WriteAllText(v1, """
+            {"schema_version":"ATIF-v1.7","session_id":"s","agent":{"name":"nb","version":"1"},"steps":[
+              {"step_id":1,"source":"user","message":"fix it"},
+              {"step_id":2,"source":"agent","message":"Looking at the tests.","reasoning_content":"The price is rounded twice.",
+               "tool_calls":[{"tool_call_id":"c1","function_name":"bash","arguments":{"command":"dotnet test"},"extra":{"approved":"deny","approval_reason":"default-deny (no rule)"}}],
+               "observation":{"results":[{"source_call_id":"c1","content":"6 of 6 passed"}]}}]}
+            """);
+        var v2 = Path.Combine(repo.Root, "v2.json");
+        Atif.Net.AtifTrajectoriesDocument.Load(v1).Save(v2);
+        Assert.StartsWith("{\"type\":\"meta\"", File.ReadAllText(v2));
+
+        foreach (var file in new[] { v1, v2 })
+        {
+            var texts = Analysis.StepTexts(Analysis.StepOf(file, "2")!);
+            foreach (var said in new[] { "Looking at the tests.", "The price is rounded twice.", "bash", "dotnet test", "6 of 6 passed", "default-deny (no rule)" })
+                Assert.Contains(said, texts);
+            Assert.DoesNotContain("c1", texts);
+            Assert.Null(Analysis.StepOf(file, "9"));
+        }
+        Assert.Null(Analysis.StepOf(Path.Combine(repo.Root, "none.json"), "2"));
+        File.WriteAllText(v1, "{\"steps\":[{\"step_id\":2}]}");
+        Assert.Null(Analysis.StepOf(v1, "2"));
+    }
+
+    [Fact]
     public void ALinkToSomewhereElse_IsNoAddress_AndOneOfTheExamIsReadByItsParts()
     {
         Assert.Null(Analysis.AddressOf(Id, "https://example.invalid/x"));

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Atif.Net;
 using Markdig;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
@@ -175,7 +176,7 @@ static class Analysis
                 if (ofTry.FirstOrDefault(a => a.Stage == address.Stage) is not { } attempt) { Say($"and try {address.Try} has no stage {address.Stage} ({string.Join(", ", ofTry.Select(a => a.Stage))})"); continue; }
                 if (address.Step is null) continue;
                 var file = Path.Combine(attempt.Dir(root), Layout.TrajectoryFile);
-                var step = File.Exists(file) ? (JsonNode.Parse(File.ReadAllText(file))?["steps"] as JsonArray)?.FirstOrDefault(s => s?["step_id"]?.ToString() == address.Step) : null;
+                var step = StepOf(file, address.Step);
                 if (step is null) Say($"and the stage's transcript has no step {address.Step}");
                 else if (QuoteOf(link, why) is { } quote && !Quoted(StepTexts(step), quote)) Say($"and the quote is not in step {address.Step}");
             }
@@ -204,8 +205,27 @@ static class Analysis
     public static List<AnalysisAddress> Addresses(string examId, string markdown) =>
         Markdown.Parse(markdown, Pipeline).Descendants<LinkInline>().Where(l => !l.IsImage).Select(l => AddressOf(examId, l.Url)).OfType<AnalysisAddress>().ToList();
 
-    /// <summary>Every string a step holds that a reader of the transcript sees: its message, its reasoning, each tool call's arguments, each result.</summary>
-    static List<string> StepTexts(JsonNode step)
+    /// <summary>
+    /// The step an address names in an attempt's trajectory, whichever version of ATIF the file is in (Atif.Net upgrades
+    /// v1 as it reads): a step of the main agent's conversation, by its step id. Null when there is no file, the file is
+    /// not ATIF, or it has no such step.
+    /// </summary>
+    internal static Step? StepOf(string file, string stepId)
+    {
+        if (!File.Exists(file)) return null;
+        try
+        {
+            return AtifTrajectoriesDocument.Load(file).Trajectories.FirstOrDefault()?.Steps
+                .FirstOrDefault(s => s.StepId?.ToString(System.Globalization.CultureInfo.InvariantCulture) == stepId);
+        }
+        catch (AtifFormatException) { return null; }
+    }
+
+    /// <summary>
+    /// Every string a step holds that a reader of the transcript sees: its message and its reasoning, and of each action
+    /// its name, the strings in its arguments, and its result.
+    /// </summary>
+    internal static List<string> StepTexts(Step step)
     {
         var texts = new List<string>();
         void Leaves(JsonNode? node)
@@ -217,7 +237,25 @@ static class Analysis
                 case JsonArray a: foreach (var child in a) Leaves(child); break;
             }
         }
-        foreach (var field in new[] { "message", "reasoning_content", "tool_calls", "observation" }) Leaves(step[field]);
+        void Parts(List<ContentPart>? parts)
+        {
+            foreach (var part in parts ?? [])
+            {
+                if (part.Text is { } text) texts.Add(text);
+                if (part.Reasoning?.Text is { } reasoning) texts.Add(reasoning);
+                Leaves(part.Data);
+            }
+        }
+        Parts(step.Content);
+        foreach (var action in step.Actions ?? [])
+        {
+            if (action.Name is { } name) texts.Add(name);
+            Leaves(action.Arguments);
+            Parts(action.Output);
+            // What a v1 file kept beside a call and beside its result: nb's approval and its reason, a vendor's raw result.
+            Leaves(action.V1CallExtra());
+            Leaves(action.V1ResultExtra());
+        }
         return texts;
     }
 
@@ -370,7 +408,7 @@ static class Analysis
                     cites = $"{address.Stage} of try {address.Try}";
                     if (address.Kind == "attempt") break;
                     var file = Path.Combine(attempt.Dir(root), Layout.TrajectoryFile);
-                    var step = File.Exists(file) ? (JsonNode.Parse(File.ReadAllText(file))?["steps"] as JsonArray)?.FirstOrDefault(s => s?["step_id"]?.ToString() == address.Step) : null;
+                    var step = StepOf(file, address.Step);
                     if (step is null) { Problem($"step {address.Step}: {(File.Exists(file) ? "the stage's transcript has no such step" : "the stage kept no trajectory to hold a step to")}"); cites = null; }
                     else
                     {
