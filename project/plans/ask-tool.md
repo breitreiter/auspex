@@ -223,6 +223,22 @@ Open, and the user's to choose between:
 2. The Exam of 2026-12-17, a tool against prose, which a vendor's agent waits on.
 3. The first experiment on how a reply is composed.
 
+## A tool against prose, as run (2026-12-27)
+
+`exams/ask-surface`, read in its `reading.md`: one local model, 20 Tries. It asks in
+the same places on either surface and about three times as often with the tool; the
+gap is outright guessing, not placeholders.
+
+**The user's reading (2026-12-27):** the tool approach looks promising, with a modest
+caveat: whoever builds an Exam may want to direct questions to the tool in so many
+words, so that an instruction like "verify this with the user before continuing"
+does not end the Stage in prose.
+
+What the run has on that caveat, and no more: with the tool and no word about it,
+one Stage of 25 stopped on a prose question with nothing written; told to use the
+tool, none did. No Stage's prompt told the agent to check with the user, so the
+case the caveat is about was not run.
+
 ## Read with
 
 `learnings/respondent-disclosure.md` (the spike); `learnings/user-simulation.md` (what
