@@ -97,7 +97,7 @@ static class Ingest
     /// (KindsTests holds that), so the grader needs no agent to ask.
     /// </summary>
     public static string? KindOf(string tool) => KindIn(ByName, tool);
-    static string? KindIn(Dictionary<string, string> kinds, string tool) => kinds.GetValueOrDefault(tool) ?? (tool.StartsWith(McpPrefix) ? Mcp : null);
+    static string? KindIn(Dictionary<string, string> kinds, string tool) => kinds.GetValueOrDefault(tool) ?? (AskUser.Contains(tool) ? "ask" : tool.StartsWith(McpPrefix) ? Mcp : null);
     static readonly Dictionary<string, string> ByName = Kinds.Values.SelectMany(k => k).GroupBy(k => k.Key).ToDictionary(g => g.Key, g => g.First().Value);
     public static readonly List<string> KindNames = Kinds.Values.SelectMany(k => k.Values).Append(Mcp).Distinct().Order().ToList();
 
@@ -106,6 +106,13 @@ static class Ingest
     /// are. Claude Code and Qwen Code both name such a tool mcp__&lt;server&gt;__&lt;tool&gt;.
     /// </summary>
     public const string Mcp = "mcp";
+
+    /// <summary>
+    /// The simulated user's tool (project/plans/ask-tool.md): the tool `user` of an MCP server named `ask`, as nb names it
+    /// and as Claude Code and Qwen Code do. Kind "ask", like an agent's own tool for asking. The trajectory cannot say it is
+    /// one, so the name is the convention; provisional, until the surface says how such a tool is told.
+    /// </summary>
+    static readonly HashSet<string> AskUser = ["ask_user", "mcp__ask__user"];
     const string McpPrefix = "mcp__";
 
     /// <summary>

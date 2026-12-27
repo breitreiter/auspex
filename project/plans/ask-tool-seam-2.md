@@ -106,6 +106,38 @@ The same question from the other side: is the user part of where the work is don
 part of what is asked? The canaries are in the Exam's Checks, so material in the
 Fixture puts the two halves of a fact in different places.
 
+## The user as a Fixture's service, as run (Claude, 2026-12-27)
+
+`fixtures/asked` and `exams/ask-service`: the crude user as a service beside the
+agent, speaking MCP over HTTP at the agent's localhost; nb on Mock through Harbor
+0.26.0 on podman; three Stages of an independent Exam. No model.
+
+| Asked | Found |
+| :--- | :--- |
+| Does it work through Harbor? | Yes, once ingest knew the tool. Both asks were answered with the canary; the Checks held. nb found the user by `.nb/mcp.json` in the checkout, which holds only a localhost address |
+| Is the material kept from the agent? | Yes. The agent, allowed to `cat`, got "No such file or directory" for the material's path in the service |
+| Does changing the material stale a Try? | Yes, with nothing built: "fixture.services of asked changed", and the Try counted again when the line was taken back out |
+| Does the user remember across Stages? | Yes, and it should not here. The second Stage's ask was the user's question 2: one user for the whole Try, in an Exam whose Stages are independent. Against duty 3 |
+| Does the user's detail come back? | Yes. `image.collect` carried its own log of questions and replies into each Stage of the Attempt (`stages/<n>/evidence/user/`), from a filesystem the agent cannot write |
+
+Two things it turned up:
+
+- **Ingest refused the first Try**: "adapter_unmapped: tool 'ask_user' has no kind
+  for nb". Through Harbor a tool with no kind loses the Try, and nb names an MCP
+  server's tool `<server>_<tool>` with no `mcp__` in front, so Auspex cannot tell any
+  MCP tool of nb's from an unknown one. That is wider than this work: nb with any MCP
+  server is refused through Harbor today. For the user's tool `Run/Ingest.cs` now
+  gives `ask_user` and `mcp__ask__user` the kind `ask`, by name, marked provisional.
+  It makes "a server named `ask` with a tool named `user`" a convention of seam 1
+  until something better says what the tool is.
+- **The user's transport differs by route.** Bare it was a child process on stdio; as
+  a service it has to be HTTP. One crude user, two front doors, and a .NET client
+  sends its requests chunked, which the first version did not read.
+
+So for the open question, the Fixture carries duties 1 and 2 as it stands, and the
+detail's way out. What it does not carry is duty 3 for an independent Exam, and a
+bare Try.
+
 ## "Something changed, on my word"
 
 Asked by the user, 2026-12-27: is there a way to tell Auspex that something outside

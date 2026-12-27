@@ -206,7 +206,8 @@ asked as prose is. The fact was plainly missing and the tool plainly offered.
 
 Since then: seam 2 is written up in `plans/ask-tool-seam-2.md`, with what the user
 settled on it the same day (a bare Try gets a simulated user; Harbor is not made
-mandatory).
+mandatory). It also holds the run of the user as a Fixture's
+service through Harbor (`exams/ask-service`).
 
 ## Read with
 

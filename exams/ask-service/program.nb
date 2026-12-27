@@ -1,0 +1,8 @@
+# The crude simulated user of fixtures/asked, a service beside the agent; nb finds it by the checkout's .nb/mcp.json.
+provider {{provider}}
+harness {{harness}}
+mcp +ask
+approval mcp ask/*
+approval bash cat *
+budget tool_calls 3
+run {{prompt}}
