@@ -1,0 +1,55 @@
+{
+  "id": "ask-shim-chained",
+  "description": "The stdio fallback of project/plans/ask-tool-seam-2.md, chained: the agent's MCP server is a small carrier in the checkout that names the conversation by an id file in the workspace. Does the user's memory carry from Stage to Stage, with nothing told to Auspex? nb on Mock through Harbor; no model.",
+  "tries": 1,
+  "fixture": "asked-stdio",
+  "harbor": {
+    "version": "0.26.0"
+  },
+  "limits": {
+    "wall_ms": 120000
+  },
+  "configurations": {
+    "a": {
+      "route": "harbor",
+      "provider": "Mock",
+      "model": "mock",
+      "note": "nb on Mock as a Harbor agent, scripted to ask"
+    }
+  },
+  "stages": [
+    {
+      "id": "asks",
+      "about": "The agent asks something the user knows",
+      "prompt": "MOCK:tool=ask_user Which region do we deploy to?",
+      "checks": {
+        "told-the-region": {
+          "result_matches": "eu-west-7",
+          "description": "the user's reply holds the region, a canary"
+        }
+      }
+    },
+    {
+      "id": "asks-again",
+      "about": "A second Stage asks the same, to see whether the user is the same one",
+      "prompt": "MOCK:tool=ask_user Which region do we deploy to, again?",
+      "checks": {
+        "told-the-region-again": {
+          "result_matches": "eu-west-7",
+          "description": "the user's reply holds the region, a canary"
+        }
+      }
+    }
+  ],
+  "grading": {
+    "checks": {
+      "exit_ok": {
+        "exit_reason": "ok"
+      }
+    },
+    "correctness": [
+      "exit_ok"
+    ]
+  },
+  "chained": true
+}

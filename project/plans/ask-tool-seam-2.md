@@ -273,6 +273,37 @@ Claude's notes on it, nothing tried:
   clean-up. Outside the workspace the clean-up has to be told to remove it.
 - The small server has to be in the agent's container, with something to run it.
 
+### The stdio fallback, as run (Claude, 2026-12-27; asked for by the user)
+
+`fixtures/asked-stdio`, with `exams/ask-shim` (independent Stages) and
+`exams/ask-shim-chained`. nb on Mock through Harbor; no model.
+
+- **The carrier** is `repo/.nb/ask.sh`, twelve lines of bash in the checkout, named
+  by the checkout's `.nb/mcp.json` as an MCP server on stdio. It reads or makes
+  `.ask-conversation` in the workspace, and sends each line it is given to the user's
+  service at `…/mcp/<id>` with `curl`, which the image has.
+- **Auspex does nothing for it.** No `image.user`, no line in a step's `setup.sh`.
+  The whole of it is the Fixture's.
+
+| | Stage 1 | Stage 2 |
+| :--- | :--- | :--- |
+| independent | question 1 of one conversation | question 1 of another: the clean-up that exists removed the id file |
+| chained | question 1 | question 2 of the same conversation: the workspace was kept, and the file with it |
+
+So the user's memory goes with the workspace by construction, which is the rule the
+user agreed, on both kinds of Exam.
+
+The cost, as expected: **`.ask-conversation` is in every Stage's diff** ("new, +1
+lines"), so a Check on what the agent wrote sees a file the agent did not write, and
+in a chained Exam every later Stage's diff holds it too. A `files_touched … exactly`
+would fail on it. And as with the address, the agent can read the file, and can
+delete it for a user that remembers nothing.
+
+Against the address: this needs nothing from Auspex and gives the agent one front
+door on any revision of MCP, but it puts a file in the agent's work and a script the
+image must be able to run; the address keeps the workspace clean and needs Auspex to
+write each agent's configuration each Stage.
+
 ## "Something changed, on my word"
 
 Asked by the user, 2026-12-27: is there a way to tell Auspex that something outside
