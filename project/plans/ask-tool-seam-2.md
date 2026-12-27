@@ -174,7 +174,7 @@ Two ways to give the user a Stage's lifetime (proposals):
    the crude user gives out no session, and counted by process. An agent could open a
    session of its own from the shell, which would show in its trajectory.
 
-### Settled: the user's memory belongs to the connection (the user, 2026-12-27)
+### Chosen: the user's memory belongs to the connection (the user, 2026-12-27; in question below)
 
 The user chose the second way, on one condition: that a Try is never recovered part
 way, since a recovered Try would need the user's memory rebuilt. Checked:
@@ -197,6 +197,35 @@ question 2. Nothing in Auspex changed for it.
 Not tried: `process` in a chained Exam; a vendor's agent, which may open more than one
 session in a run or reconnect part way; the stdio user bare, where a process is a
 session already and a chained Exam would need memory kept outside the process.
+
+### In question again the same day: MCP no longer has sessions
+
+The user recalled that an MCP server over HTTP cannot tell its callers apart without
+something passed beside the protocol, such as auth. Looked up on 2026-12-27 by a
+subagent, whose summary this is; the pages were not read by Claude directly:
+
+- The current revision of MCP's Streamable HTTP transport is dated 2026-07-28 and
+  lists "Removal of protocol-level sessions". A server of that revision is to ignore
+  an `Mcp-Session-Id` it is sent, "and do not mint or echo session IDs". The security
+  page says "MCP is stateless and has no protocol-level sessions."
+- Earlier revisions (2025-03-26 to 2025-11-25) let a server assign a session by that
+  header after an `initialize` handshake, which a client of the new revision falls
+  back to only for an old server.
+- The page gives no way for a server to tell callers apart. Where a server keeps
+  state behind a handle, it is to bind the handle to the authenticated user.
+
+So the run above worked because nb's MCP library and the crude user both speak the
+older revision. A user whose memory hangs on the session is built on something the
+protocol has taken out, and an agent on the new revision would never start one. What
+still stands: the stdio user, where a process is a conversation whatever the revision.
+
+One way that needs no session (Claude's proposal, not tried): the conversation is
+named in the address. The host gives the agent a different endpoint for each
+conversation (`…/mcp/<name>`), and the user keeps a memory for each name. A Stage's
+clean-up is where the name changes, bare or through Harbor; a chained Exam keeps one
+name for the Try. Every client honours a URL. It is the user's "passed beside the
+protocol", without auth, and it has the weakness the other ways have: the address is
+in the agent's own configuration, so an agent could make up another.
 
 ## "Something changed, on my word"
 
