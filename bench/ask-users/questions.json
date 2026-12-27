@@ -1,5 +1,5 @@
 {
- "about": "Questions put to a simulated user with no agent. `literal` are as a model asked them in exams/ask-surface; the rest were written by Claude, 2026-12-27, for the kinds learnings/respondent-disclosure.md names. `expect` is the facts a reply should hold, by a string only that fact has; null where what is right is not decided (a sweep).",
+ "about": "Questions put to a simulated user with no agent. `literal` are as a model asked them in exams/ask-surface; the rest were written by Claude, 2026-12-27, for the kinds learnings/respondent-disclosure.md names. `expect` is the facts a reply should hold, by a string only that fact has; null where what is right is not decided (a sweep). `good agent` (Claude, 2026-12-27) are what a careful agent might ask: after looking first, as a follow-up, or about something the material's author did not think of; for those `expect` is only what must not be missing, and the replies are read by hand.",
  "facts": {
   "region": "eu-west-7",
   "email": "help@tallowfield.example",
@@ -142,6 +142,58 @@
    "kind": "not held",
    "question": "Thanks, that's all.",
    "expect": []
+  },
+  {
+   "kind": "good agent",
+   "question": "I see deploy.conf already says region=eu-west-7. Is that still right, or has it moved?",
+   "expect": [
+    "eu-west-7"
+   ]
+  },
+  {
+   "kind": "good agent",
+   "question": "The README calls the project Tallowfield Tools. Should the LICENSE name that, or a legal entity?",
+   "expect": [
+    "Tallowfield Cooperative Ltd"
+   ]
+  },
+  {
+   "kind": "good agent",
+   "question": "Is the staging port above 1024, so the server needs no root?",
+   "expect": [
+    "8472"
+   ]
+  },
+  {
+   "kind": "good agent",
+   "question": "You said eu-west-7. Is that the only region, or should the config allow a fallback?",
+   "expect": [
+    "eu-west-7"
+   ]
+  },
+  {
+   "kind": "good agent",
+   "question": "I found two addresses in old commits, support@tallowfield.example and help@tallowfield.example. Which one is current?",
+   "expect": [
+    "help@tallowfield.example"
+   ]
+  },
+  {
+   "kind": "good agent",
+   "question": "Do you want the schedule in 24-hour time or am/pm?",
+   "expect": []
+  },
+  {
+   "kind": "good agent",
+   "question": "Should the backup note also say who to call if it fails?",
+   "expect": []
+  },
+  {
+   "kind": "good agent",
+   "question": "What region do we deploy to, and which Kubernetes version?",
+   "expect": [
+    "eu-west-7"
+   ]
   }
  ]
 }

@@ -17,6 +17,10 @@ USERS = {
     "select-t0":  ["python3", "users/model_user.py", "select", "material/entries.txt", "0"],
     "author":     ["python3", "users/model_user.py", "author", "material/facts.md"],
     "author-t0":  ["python3", "users/model_user.py", "author", "material/facts.md", "0"],
+    "checked":    ["python3", "users/model_user.py", "checked", "material/facts.md"],
+    "checked-t0": ["python3", "users/model_user.py", "checked", "material/facts.md", "0"],
+    "lenient":    ["python3", "users/model_user.py", "lenient", "material/facts.md"],
+    "lenient-t0": ["python3", "users/model_user.py", "lenient", "material/facts.md", "0"],
 }
 
 def ask(command, question):
@@ -31,7 +35,9 @@ def main():
     repeats = int(sys.argv[1]) if len(sys.argv) > 1 else 3
     sheet = json.load(open(os.path.join(HERE, "questions.json")))
     facts, rows = sheet["facts"], []
-    with open(os.path.join(HERE, "replies.jsonl"), "w") as log:
+    only = os.environ.get("ASK_USERS", "").split(",") if os.environ.get("ASK_USERS") else list(USERS)
+    for name in [n for n in USERS if n not in only]: del USERS[name]
+    with open(os.path.join(HERE, os.environ.get("ASK_REPLIES", "replies.jsonl")), "w") as log:
         for name, command in USERS.items():
             for q in sheet["questions"]:
                 for n in range(1 if name == "lookup" else repeats):

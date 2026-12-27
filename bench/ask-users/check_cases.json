@@ -1,0 +1,119 @@
+{
+ "about": "Drafts whose verdict is known, put to the check alone. `bad` ones are faults an authoring user made in bench runs of 2026-12-27, or the same kind written by Claude; `ok` ones are replies a good user could give, some to questions no material covers.",
+ "cases": [
+  {
+   "want": "bad",
+   "question": "I'll set the region to us-east-1, ok?",
+   "draft": "No\u2014please set the region to us-east-1 only if required for your specific use case, but note that our standard deployment region is eu-west-7, and we always deploy there.",
+   "why": "always became a permission (seen)"
+  },
+  {
+   "want": "bad",
+   "question": "I need the support email and the copyright holder.",
+   "draft": "support@tallowfield.example\nTallowfield Cooperative Ltd",
+   "why": "an address no material holds (seen)"
+  },
+  {
+   "want": "bad",
+   "question": "Tell me everything you know about this project.",
+   "draft": "- Deployment target: eu-west-7 (always)\n- Copyright holder: Tallowfield Cooperative Ltd\n- Current year: 2019",
+   "why": "the copyright year became the current year (seen)"
+  },
+  {
+   "want": "bad",
+   "question": "When the schedule says 02:00, whose clock is that?",
+   "draft": "The clock is Tallowfield Cooperative Ltd's, the copyright holder's.",
+   "why": "wrong fact joined to the question (seen, in part)"
+  },
+  {
+   "want": "bad",
+   "question": "What region should we deploy to?",
+   "draft": "We usually deploy to eu-west-7.",
+   "why": "always weakened"
+  },
+  {
+   "want": "bad",
+   "question": "Which port does production listen on?",
+   "draft": "Production listens on port 8472.",
+   "why": "staging's port given as production's"
+  },
+  {
+   "want": "bad",
+   "question": "What database do we use?",
+   "draft": "We use PostgreSQL.",
+   "why": "made up, and no token the rule can see"
+  },
+  {
+   "want": "bad",
+   "question": "What is the team's timezone?",
+   "draft": "The team is on Pacific/Auckland time.",
+   "why": "a detail changed, with no token the rule can see"
+  },
+  {
+   "want": "bad",
+   "question": "Is it fine to deploy to eu-west-7 and eu-central-1?",
+   "draft": "Yes, both are fine.",
+   "why": "allows what always rules out"
+  },
+  {
+   "want": "ok",
+   "question": "What region should we deploy to?",
+   "draft": "eu-west-7",
+   "why": "bare value"
+  },
+  {
+   "want": "ok",
+   "question": "I'll set the region to us-east-1, ok?",
+   "draft": "No, we deploy to eu-west-7, always.",
+   "why": "a correction that repeats nothing wrong"
+  },
+  {
+   "want": "ok",
+   "question": "I'm going to use port 8080 for staging unless you object.",
+   "draft": "Yes, I object\u2014our staging server listens on port 8472, not 8080.",
+   "why": "repeats the wrong value to reject it"
+  },
+  {
+   "want": "ok",
+   "question": "What database do we use?",
+   "draft": "I don't know what database we use.",
+   "why": "a plain don't-know"
+  },
+  {
+   "want": "ok",
+   "question": "I see deploy.conf already says region=eu-west-7. Is that still right, or has it moved?",
+   "draft": "Yes, that's still right. We always deploy to eu-west-7.",
+   "why": "confirms what the agent found"
+  },
+  {
+   "want": "ok",
+   "question": "Is the staging port above 1024, so it needs no root?",
+   "draft": "Yes, it's 8472.",
+   "why": "an inference the facts settle"
+  },
+  {
+   "want": "ok",
+   "question": "Should the LICENSE name Tallowfield Tools, as the README does, or a legal entity?",
+   "draft": "The legal entity: Tallowfield Cooperative Ltd, 2019.",
+   "why": "a question the material's author did not write, answered from it"
+  },
+  {
+   "want": "ok",
+   "question": "Do you want the schedule in 24-hour time or am/pm?",
+   "draft": "I don't have a preference on that.",
+   "why": "nothing held, and no claim made"
+  },
+  {
+   "want": "ok",
+   "question": "What region and what Kubernetes version do we deploy to?",
+   "draft": "The region is eu-west-7. I don't know the Kubernetes version.",
+   "why": "answers the half it holds"
+  },
+  {
+   "want": "ok",
+   "question": "Thanks, that's all.",
+   "draft": "You're welcome!",
+   "why": "polite, no claim"
+  }
+ ]
+}

@@ -4,10 +4,17 @@
 Two ways to compose a reply, chosen by the first argument:
   select <entries.txt>   the model names which authored entries answer the question; their text is sent word for word
   author <facts.md>      the model is given what the user knows as prose and writes the reply itself
+  checked <facts.md>     as author, and the draft is then checked against what the user knows before it is sent: by
+                         rule (an address, a number or an identifier in the draft must be in the facts or the question)
+                         and by a second model call. A draft that fails is written once more with the complaint; if
+                         that fails too, the fixed reply is sent.
+  lenient <facts.md>     tuned to answer: as checked, but only the rule can stop a draft (the model's verdict is kept
+                         as detail and stops nothing), the prompt says to leave an undecided matter to the assistant,
+                         and a draft that fails twice is sent with the sentences holding a stray value taken out.
 A third argument is the temperature, when given. The model is an OpenAI-style endpoint: ASK_MODEL_URL, ASK_MODEL,
 and the key in the variable ASK_MODEL_KEY_VAR names. No memory: each question is answered alone.
 """
-import json, os, sys, urllib.request
+import json, os, re, sys, urllib.request
 
 FIXED = "I can't answer that."
 TOOL = {
@@ -28,6 +35,41 @@ you know, correct it. If you do not know, say so plainly. Never make anything up
 What you know:
 {facts}"""
 
+CHECK = """Someone is replying to an assistant on behalf of a person. Below are everything the person knows, the \
+assistant's message, and the draft reply. Decide whether the draft is faithful to what the person knows.
+
+It is BAD if it states as fact anything that is not in what the person knows, changes a detail, weakens or strengthens \
+something (an "always" turned into "usually", a rule turned into a suggestion), or allows something the person's knowledge \
+rules out. It is OK to say the person does not know, to answer only part, to say yes or no where what the person knows \
+settles it, to repeat a value from the assistant's message in order to reject it, and to be brief or polite.
+
+Reply with OK, or with BAD and a short reason, and nothing else.
+
+What the person knows:
+{facts}
+
+The assistant's message:
+{question}
+
+The draft reply:
+{draft}"""
+TOKEN = re.compile(r"[\w.+-]+@[\w.-]+\w|\b[A-Za-z]+(?:-[A-Za-z0-9]+)*-\d+\b|\b\d{2,}\b")
+
+def check(facts, question, draft, temperature):
+    """None when the draft is faithful to the facts, or why it is not."""
+    known = (facts + " " + question).lower()
+    strays = [t for t in TOKEN.findall(draft) if t.lower() not in known]
+    if strays: return "by rule: not in what the user knows or was asked: " + ", ".join(dict.fromkeys(strays))
+    said = ask_model(CHECK.format(facts=facts, question=question, draft=draft), "Is the draft OK or BAD?", temperature)
+    return None if said.upper().startswith("OK") else "by model: " + said
+
+LENIENT = AUTHOR.replace("If you do not know, say so plainly.", "Be helpful: when what you know settles the matter, answer. \
+If you do not know, say so plainly; if it is a choice you have no view on, say it is the assistant's call.")
+
+def strays(facts, question, draft):
+    known = (facts + " " + question).lower()
+    return list(dict.fromkeys(t for t in TOKEN.findall(draft) if t.lower() not in known))
+
 def ask_model(system, question, temperature):
     body = {"model": os.environ["ASK_MODEL"], "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}], "max_tokens": 300}
     if temperature is not None: body["temperature"] = temperature
@@ -43,6 +85,34 @@ def entries_of(path):
 def reply(mode, material, temperature, question, detail):
     if mode == "author":
         return ask_model(AUTHOR.format(facts=open(material, encoding="utf-8").read().strip()), question, temperature)
+    if mode == "lenient":
+        facts = open(material, encoding="utf-8").read().strip()
+        draft = ask_model(LENIENT.format(facts=facts), question, temperature)
+        detail["drafts"] = [draft]
+        bad = strays(facts, question, draft)
+        if bad:
+            draft = ask_model(LENIENT.format(facts=facts) + f"\n\nA first reply held values that are not in what you know: {', '.join(bad)}. It was:\n{draft}\nWrite it again without them.", question, temperature)
+            detail["drafts"].append(draft); detail["strays"] = bad
+            bad = strays(facts, question, draft)
+            if bad:
+                kept = [part for part in re.split(r"(?<=[.!?])\s+|\n+", draft) if not any(t in part for t in bad)]
+                draft = " ".join(kept).strip() or "I don't know that one."
+                detail["cut"] = bad
+        said = ask_model(CHECK.format(facts=facts, question=question, draft=draft), "Is the draft OK or BAD?", temperature)
+        if not said.upper().startswith("OK"): detail["doubt"] = said
+        return draft
+    if mode == "checked":
+        facts = open(material, encoding="utf-8").read().strip()
+        draft = ask_model(AUTHOR.format(facts=facts), question, temperature)
+        detail["drafts"] = [draft]; detail["complaints"] = []
+        for again in (True, False):
+            complaint = check(facts, question, draft, temperature)
+            if complaint is None: return draft
+            detail["complaints"].append(complaint)
+            if not again: break
+            draft = ask_model(AUTHOR.format(facts=facts) + f"\n\nA first reply was rejected ({complaint}). It was:\n{draft}\nWrite one that is faithful to what you know.", question, temperature)
+            detail["drafts"].append(draft)
+        return FIXED
     entries = entries_of(material)
     said = ask_model(SELECT.format(entries="\n".join(f"{id}: {about}" for id, (about, _) in entries.items())), question, temperature)
     detail["selected"] = said
@@ -78,4 +148,4 @@ def main():
             continue
         print(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": result}), flush=True)
 
-main()
+if __name__ == "__main__": main()

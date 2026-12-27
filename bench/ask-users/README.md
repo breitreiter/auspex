@@ -78,6 +78,70 @@ By kind:
   a selector has and an author has not: a reply that fails on its form.
 - The model is small. The author's faults in particular may be this model's.
 
+## An author with a fact check afterwards (2026-12-27)
+
+Asked for by the user, with the bar moved the same day: tune for recall and let
+quality Checks handle precision; cooperate by default; what matters is that a good
+agent is not punished (`project/plans/ask-tool.md`). `replies-run2.jsonl` and
+`replies-lenient.jsonl` hold these runs; the table above is the run before them.
+
+**The check.** Two parts. By rule: an address, a number of two digits or more, or an
+identifier ending in a number, in the draft, must be in the facts or in the
+question. By model: a second call that is given the facts, the question and the
+draft and says OK or BAD.
+
+**The check alone, on 19 drafts whose verdict is known** (`check_cases.py`, 3 times
+each): 26 of 27 bad drafts caught, among them every fault the author was seen to
+make; 28 of 30 good drafts let through. Its two false alarms were on one draft, a
+good answer to a question the material's author had not written.
+
+**`checked`: a failed draft is rewritten once, then refused** ("I can't answer
+that."). With 8 questions added of the kind a careful agent asks (after looking
+first, a follow-up, something not thought of), 29 questions, 3 times each, with
+and without temperature 0:
+
+- 10 drafts were rejected in 174 replies. One was a real fault (the made-up
+  `support@tallowfield.example`, by rule). The other nine were good drafts the model
+  doubted, for reasons that do not hold ("Unknown." to the production port; a
+  correct correction of the address).
+- 4 replies ended as the refusal. One of them was the real fault, and the refusal
+  threw away the copyright holder with the bad address.
+- So in place the model's verdict was wrong far more often than on the prepared
+  drafts, and what it cost was recall, which is what the user said to keep.
+
+**`lenient`: only the rule can stop a draft.** The model's verdict is kept beside
+the reply as detail and stops nothing; a draft that fails the rule twice is sent
+with the offending sentences cut; the prompt says to leave an undecided matter to
+the assistant.
+
+- Every fact a question was owed was given in 119 of 120 replies; the one short was
+  the made-up address again, cut by the rule with the copyright holder kept. No
+  reply was a refusal.
+- The rule stopped 2 drafts in 174: that address, and "Pacific/Chatham… uses
+  12-hour am/pm time by default", which was made up.
+- The model doubted 15. Read by hand: about half were real (the softened
+  "us-east-1 only if you have a specific…" came back at temperature 0 and was
+  sent; the customers' address was offered as who to call when a backup fails,
+  which no fact says), and half were not.
+
+**What is left wrong, in every authoring user**, and no rule sees it:
+
+- A fact stretched to cover a question it does not answer (the support address as
+  the backup contact), and a rule softened into a permission.
+- The author stops being a person: 15 of 174 replies say "the message doesn't
+  specify", "the information provided", "you haven't specified".
+- Asked about something nobody decided (24-hour or am/pm), it sometimes picks one.
+
+**Against the selecting user on the careful agent's questions**: select answers with
+its stock sentence, which holds the fact and does not say yes or no ("Is the port
+above 1024?" gets "Staging listens on port 8472."), drops the half of a question it
+has no entry for without saying so, and refuses a question nobody wrote an entry
+for. The authoring users answer all of those in kind.
+
+Read by Claude, not decided: for recall the author is the stronger base, the rule
+is cheap and exact and worth keeping, and this model's verdict is too often wrong
+to be allowed to refuse. Whether a stronger model checks better was not tried.
+
 ## Not looked at
 
 Memory (once, after, a list that closes); a limit on a sweep; material with facts
