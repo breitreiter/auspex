@@ -1,0 +1,142 @@
+---
+type: plan
+title: Seam 2: what a host does for a simulated user
+created: 2026-12-27
+status: a page for discussion, written after the first slice (`plans/ask-tool.md`, "The first slice, as run"). It says what the seam has to hold and what Auspex already has that could hold it. It chooses nothing; where the material lives is the user's open question (2026-12-27: "we'll need to think on how the materials bake into a fixture")
+---
+
+# Seam 2: what a host does for a simulated user
+
+## What the seam is
+
+The host starts a user for a conversation and hands it its material unopened. Three
+duties (`plans/ask-tool.md`):
+
+1. the material never reaches the agent, except as replies;
+2. what the user was is recorded with the Try;
+3. the user lives as long as its memory should: afresh wherever the workspace is.
+
+## The least a host has to know
+
+From the slice, where a runner script did all of it by hand:
+
+- **how to start the user**: something to run;
+- **its material**: a path, handed over and not read;
+- **where the agent finds it**: an MCP server's address or command, which goes into the
+  agent's own configuration. For nb that was a manifest and `mcp +ask`; each vendor's
+  agent has its own place for it.
+
+And one thing it may be handed back: wherever the user left its own detail (seam 3),
+to be kept with the Try and shown to a reader, never graded.
+
+Nothing in that list says what the material is or how a reply is made. That is the
+test of the seam: a user that looks up a file and one that calls a model are started
+the same way.
+
+## The three duties against the slice
+
+| Duty | In the slice | What is missing |
+| :--- | :--- | :--- |
+| 1. kept from the agent | the manifest was written outside the checkout by the script's care; bare, the agent runs on this machine and could read the material anyway | a place for the material that the agent cannot reach by construction, as a sheet is kept from a container now |
+| 2. recorded | nothing. Changing the material made no new Try: "nothing to make" | the user and its material in a hash, so a Try made with another user is another Try |
+| 3. lifetime | the user was a child of nb's process, so it lived one Stage, by accident | a lifetime that is chosen: a Stage of an independent Exam, a Try of a chained one |
+
+## The Fixture already holds most of this
+
+Read in `docs/configuration.md` ("Fixtures", "Services"), `docs/service-fixtures.md`
+and `Exam/Fixture.cs` on 2026-12-27. A Scenario is a Fixture and its Stages, and the
+user is one a Scenario (the user, 2026-12-27), so the Fixture is the natural home. It
+turns out to have the parts already, built for other things:
+
+- **Files beside `repo/` are never copied into the work directory.** Only `repo/` is.
+  A Fixture's checks live there for that reason. Material beside `repo/` would be kept
+  from the checkout the same way.
+- **A Fixture's services run beside the agent** (`image.services`, a compose file
+  beside `repo/`). The agent reaches a service's ports at its localhost; its files,
+  source, environment and process are not reachable, measured from inside a trial as
+  root. A simulated user as a service has its material in the service's own
+  filesystem, and duty 1 holds by construction.
+- **`image.collect` carries a file out of a service to the checks** as each Stage
+  ends, from a filesystem the agent cannot write. That is a ready-made way out for the
+  user's detail.
+- **`image.ready`** waits until a service answers before the first Stage.
+- **A tree parameter can be mounted into a service** (`./params/<NAME>/`), as
+  `fixtures/tern-shop` serves its docs. So the user's server and its material need not
+  be one thing: the Fixture could hold the server and be given the material.
+
+What does not fit, as far as was read:
+
+- **Services are through Harbor only.** A bare Try has none; an exam's hooks start
+  whatever it needs. The slice was bare.
+- **Services are not reset between Stages** (`docs/configuration.md`, "Stages"). A
+  user as a service would remember across the Stages of an independent Exam, against
+  duty 3, unless it is told when a Stage starts or is restarted.
+- **What a Try met is recorded part by part** (`met.json`; `docs/cli.md`, "A try is
+  current while…"), and the parts already include `fixture.services` (the services
+  directory, by content), `lays` (each tree parameter, by content), `sets` (each text
+  parameter) and `nb.runner`. So material inside a service's directory, or handed in
+  as a tree parameter, would stale a Try when it changed, with nothing new built.
+  Material that a hook or a runner script reads is the case the docs name as not
+  covered ("a file a hook reads that is not the hook"), which is what the slice hit.
+- **A Fixture is reused across Exams.** Material in the Fixture is the same user for
+  every Exam run there. Two Exams that want different users in one repository are then
+  two Fixtures, or one Fixture given its material from outside.
+- **A parameter is what a Configuration may vary.** Material passed as a parameter
+  could differ between the Configurations compared, which is right for an Exam that
+  studies the user and wrong for every other.
+- **A user that calls a model** needs a key and a route out. A service shares the
+  agent's network, where only the model's host is reachable, and the key would sit in
+  a container beside the agent's. Today's oracle avoids this by judging on the host.
+  Not looked into further.
+
+## Ways the material could meet the Fixture
+
+Listed to think with, not to choose from yet.
+
+- **In the Fixture, beside `repo/`.** The user belongs to the place. Simple to read: a
+  Fixture is the repository, what done looks like, and who you can ask. One user for
+  every Exam there.
+- **In the Exam, named by the Scenario.** Where a sheet is now, a level up from the
+  Stage. The Fixture stays reusable; the Exam says who the user is, as it says what is
+  asked.
+- **Split: the user's server in the Fixture, its material from the Exam.** The Fixture
+  says how a user is run in that place; the Scenario hands it the material.
+
+The same question from the other side: is the user part of where the work is done, or
+part of what is asked? The canaries are in the Exam's Checks, so material in the
+Fixture puts the two halves of a fact in different places.
+
+## "Something changed, on my word"
+
+Asked by the user, 2026-12-27: is there a way to tell Auspex that something outside
+what it hashes has changed? Read in `docs/configuration.md` ("When an exam gets a
+copy") and `docs/cli.md`:
+
+- **There is no such lever by name.** The one that exists runs the other way:
+  `auspex keep --part … --reason …` says a part that moved made no difference, and the
+  stale Tries count again.
+- **A text parameter does the job.** `sets` is a part of what a Try met, a default
+  included, so a parameter that only carries a number (`USER_REV`, say), raised by
+  hand, stales every Try. Not tried here.
+- **For a change Auspex cannot see at all**, the docs' answer is a new Exam: "a change
+  to the world is a new exam", since Auspex sees a Fixture change "but not a machine
+  or a service outside the repository".
+
+## Settled (the user, 2026-12-27)
+
+- **A bare Try gets a simulated user.** Harbor is not made mandatory. It would make
+  onboarding harder, and an Exam of Auspex on Auspex (`agent-onboarding`) would need
+  Harbor inside Harbor, or a remote Harbor, which is a feature of its own. So the seam
+  has to hold where there are no containers and no services: something on this machine
+  starts the user and tells nb where it is. nb already takes that (`--mcp`, or
+  `.nb/mcp.json` above the working directory); what is missing is Auspex's side, which
+  a runner script did in the slice.
+- **A user that needs a model: either way.** Claude's choice, then: the seam is
+  settled for users that need none, and extended when one is tried.
+
+## Still open
+
+1. Fixture, Exam or split, above ("we'll need to think on how the materials bake into
+   a fixture", the user).
+2. Bare, duty 1 cannot hold by construction: the agent runs on this machine. How much
+   that matters for an Exam that chose to run bare.

@@ -1,0 +1,199 @@
+---
+type: plan
+title: A simulated user behind an ask-the-user tool: the surface
+created: 2026-12-27
+status: the surface is agreed in outline (the user, 2026-12-27); how a reply is composed is deliberately not designed; nothing built. Rewritten the same day around three seams, replacing a first version that designed the feature top to bottom on today's answer sheet. Work is on branch `ask-tool` in nb and here
+---
+
+# A simulated user behind an ask-the-user tool: the surface
+
+## What this is
+
+An agent under an Exam sometimes needs a person: a fact only the user has, a choice
+only the user can make. Today nb's oracle plays that person, for nb only, by answering
+an agent that ends its turn with a question. We want a simulated user that any agent
+can reach by calling a tool, and we want room to try very different ways of being that
+user.
+
+So this plan settles only the surface: where the parts meet, and what each may know of
+the other. It does not say how a reply is composed. That is left open on purpose (the
+user, 2026-12-27):
+
+- today's structure (the answer sheet, the selector, the reveal rules) is not a frame
+  to be adjusted. It is one way of composing a reply, and it sits behind the surface
+  like any other;
+- the feature is not designed top to bottom in one go. Much is not known, and what the
+  surface is for is cheap experiments behind it.
+
+## Words
+
+- **The simulated user**, or the user: whatever answers. The surface does not say
+  whether it looks up a file, calls a model or both.
+- **The user's material**: what a simulated user is given so that it is this user and
+  not another. Opaque to everything but the user. A working name: "bank" is taken (the
+  Bank holds kept Tries), and "answer sheet" names today's format.
+- **The host**: what runs the conversation and starts the user for it. Auspex for a
+  Try; nb when it runs alone.
+
+## The three seams
+
+**1. Agent to user.** The agent puts a question in plain language and gets a reply in
+plain language. Nothing about how the user knows things crosses: no ids, no verdicts,
+no sign of whether a rule or a model answered. ATIF's `elicitation` action (`question`,
+optionally `choices`) is this seam and no more, and is what the call is in a
+trajectory wherever we write or read one.
+
+What the agent is told about the tool (its name, its description, any line in the
+prompt) is part of what a Try ran as.
+
+**2. Host to user.** The host starts a user for a conversation and hands it its
+material without opening it. The host has three duties and no others:
+
+- the material never reaches the agent or its container, except as replies;
+- what the user was is recorded with the Try: which kind of user, its version, a hash
+  of the material, its settings;
+- the user lives exactly as long as its memory should ("Calls made", below).
+
+**3. User to reader.** What was asked and what was replied, in order. That is already
+in the agent's own trajectory, as each call and its result, so grading needs nothing
+else from the user. Whatever a user wants to say about why it replied as it did is its
+own detail, in its own words, carried beside the exchange as ATIF carries an
+extension. A reader that does not know it ignores it, and nothing in Auspex's grading
+may depend on it.
+
+## What is inside, and open
+
+Everything else. In particular, none of these is part of the surface, and any of them
+may change or go:
+
+- the material's format (today, nb's answer sheet);
+- whether a model is called, and what it is asked (today, the selector);
+- when a held fact is given (today, `limit`, `brief`, `mentions`, `after`, `once`; the
+  gaps in `learnings/respondent-disclosure.md`);
+- what the user says when it has nothing to say, and whether there is a limit on
+  questions;
+- where the user runs and how the agent's call reaches it.
+
+One use of the surface follows: an experiment is another user behind the same seams.
+The first user built should be crude, to test the seams and not the user.
+
+## Calls made (the user, 2026-12-27)
+
+- **The halt of 2026-12-17 is lifted.** The spike it asked for is
+  `learnings/respondent-disclosure.md`.
+- **Three seams, as above.**
+- **Built against Atif.Net (ATIF v2), on a branch**: `ask-tool`, from master, in nb
+  and here. No ATIF v1 path is added. Where ATIF has a canonical form it is adopted,
+  which is seam 1's `elicitation`.
+- **One simulated user a Scenario, period.** The user is part of where a Try runs, as
+  the Fixture is. A Stage that needs another user is another Scenario. An Exam of ten
+  interviews is ten Scenarios, or one Scenario whose user knows all ten subjects. A
+  Stage-level user can be added later without breaking an Exam; taking one away could
+  not be.
+- **The user's memory goes with the workspace.** The user starts afresh wherever the
+  workspace does: at each Stage of an independent Exam, once a Try in a chained one. A
+  user that remembers what it said to an agent that does not remember asking is wrong.
+- **A question the user cannot answer does not end the Try.** The agent gets a reply
+  saying so and goes on. (Agreed before the rewrite; it holds at the surface, since a
+  tool in a vendor's harness cannot end a run. What the reply says is inside.)
+- **Grading names its facts in the Exam** (the user's lean, 2026-12-27, open to
+  argument; Claude agrees). A Check says which fact the agent should have drawn out or
+  used, by a canary where the fact has a literal value and by a decider Check where it
+  does not. No Check reaches into the user's material or its detail. This is what lets
+  seam 3 be the trajectory alone, and it can ask more than "was it said": a canary in
+  the workspace shows the fact was used.
+  - The cost is drift between the Exam's facts and the material. A guard that keeps
+    the material opaque (Claude's proposal): validation searches the material's bytes
+    for each canary and refuses an Exam that names one the material does not hold. It
+    fails for a user that paraphrases; those Checks are then deciders.
+
+## What this changes that exists
+
+Said so that it is not a surprise later; none of it is designed here.
+
+- `exam.json` names a sheet on a Stage today (`exams/gate-oracle`, `exams/oracle-change`;
+  each of their sheets already belongs to one Scenario of one Stage). A user a
+  Scenario moves that, with a minor version and a `CHANGELOG.md` entry.
+- `oracle_hit`, `oracle_turns` and `oracle_misses` read today's internals (entry ids,
+  nb's ending). Under the lean above they are not carried to the tool; what replaces
+  them is canaries, deciders and counts of `ask` calls.
+- nb's in-process oracle is the only route that leaves the prompt under test
+  untouched. Whether it becomes seam 1 over another transport ("the agent's turn
+  ended; the user replies or is silent") or stays as it is: either way (the user,
+  2026-12-27), so not decided and not in the way.
+
+## Not known
+
+- Whether a tool is asked as a prose question is: how often, about what, when. The
+  Exam of 2026-12-17 (todo.md, "Settle way 3 first") measures it on nb, and a vendor's
+  agent in a real Exam waits for it.
+- What Harbor's conversion leaves of an MCP tool's call for each vendor's agent, which
+  seam 3 leans on.
+- In a chained Exam the workspace is kept from Stage to Stage (`docs/configuration.md`);
+  whether the agent's conversation is too was not checked. If it is not, a user that
+  remembers meets an agent that only half does.
+- Whether the user's detail (seam 3) is wanted by a person reading a Try, and so by
+  the viewer, though grading may not use it.
+- Every question about how a reply is composed.
+
+## Next, and no further
+
+1. Write seam 2 down as far as a host needs it: what starting a user takes and what is
+   recorded of it. A page, not code.
+2. One crude user behind the seams, on nb with Mock or a local model: enough to see a
+   question go in, a reply come out, the call in the trajectory as an `elicitation`,
+   and a canary Check pass on it.
+3. Then choose what to try: the Exam of 2026-12-17, or a first experiment on how a
+   reply is composed.
+
+## The first slice, as run (Claude, 2026-12-27)
+
+Step 2 of "Next" was done before step 1, with the user's agreement: a page on seam 2
+is guesswork until a user exists. It is `exams/ask-crude` on branch `ask-tool` here
+(worktree `.claude/worktrees/ask-tool`), uncommitted. nb is unchanged.
+
+- **The crude user** is `exams/ask-crude/user/crude_user.py`: an MCP server on stdio
+  with one tool, about sixty lines of Python and no model. Its material is lines of
+  `needle => reply`; a question holding a needle gets that reply, any other gets "I
+  can't answer that." It keeps no memory.
+- **Run:** nb on Mock, scripted to call the tool (`MOCK:tool=ask_user …`), two Stages,
+  one answered and one not. Both end `ok`. `auspex run` and `grade`: 4 of 4 Checks
+  held. The canary is `result_matches` on the reply, an existing Check; with the wrong
+  canary it fails, saying none of the tool's results matches.
+
+What it showed:
+
+1. **Seam 1 needed nothing from nb.** A user that is an MCP server is reached by
+   `mcp +ask` in the program. So the same user would serve any agent that takes an MCP
+   server, and the tool is not nb's to define.
+2. **Seam 3 holds for grading.** The question and the reply are in nb's ATIF v2
+   trajectory as the call and its output, and the existing Checks read them.
+3. **The call is not an `elicitation` in the trajectory, and nb cannot know it is
+   one.** nb writes no canonical action for any tool today, and an MCP tool does not
+   say what kind it is. Auspex reports the two calls as "unmapped": `Ingest.Kinds` has
+   no kind for `ask_user`. So the kind is the reader's to assign by name, as it is for
+   `AskUserQuestion`, unless a way is found for the user's server to declare it.
+4. **Auspex has no seam 2.** A runner script (`runner.sh`) stood in: it writes nb's
+   MCP manifest outside the checkout and starts nb with it. That gap is exact:
+   - changing the material made no new Try ("nothing to make"). The material is not
+     in any hash, so the second duty of seam 2 is unmet;
+   - nothing but the script's care keeps the material's path from the agent;
+   - the user's life is nb's process, which happens to be a Stage. That matches "afresh
+     at each Stage" by accident, and a chained Exam would need more.
+5. **Mock sends an unknown tool its argument as `input`**, so the crude user reads
+   `question` or `input`. A wart of the test, not of the surface.
+
+Not shown: a canary in the workspace (Mock does nothing with a reply; it needs a real
+model), any vendor's agent, memory.
+
+Since then: seam 2 is written up in `plans/ask-tool-seam-2.md`, with what the user
+settled on it the same day (a bare Try gets a simulated user; Harbor is not made
+mandatory).
+
+## Read with
+
+`learnings/respondent-disclosure.md` (the spike); `learnings/user-simulation.md` (what
+the field does); todo.md, "Watch: an answer sheet on a vendor agent";
+`plans/oracle-in-proctor.md` (the oracle as built). `plans/oracle-as-a-tool.md` is
+another session's draft of the same change: read for how the parts might meet, not as
+how to build (the user, 2026-12-27).
