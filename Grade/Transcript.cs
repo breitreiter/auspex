@@ -66,10 +66,10 @@ sealed class Transcript
 
     /// <summary>Whether an attempt holds a record to read: nb's transcript, or an agent attempt's trajectory.</summary>
     public static bool Exists(string attemptDir) =>
-        File.Exists(Path.Combine(attemptDir, Layout.TranscriptFile)) || File.Exists(Path.Combine(attemptDir, Layout.TrajectoryFile));
+        File.Exists(Path.Combine(attemptDir, Layout.TranscriptFile)) || File.Exists(Layout.Trajectory(attemptDir));
 
     /// <summary>
-    /// Read an attempt: its trajectory.json (with core.json when the attempt has one), else nb's transcript.jsonl; plus
+    /// Read an attempt: its trajectory (Layout.Trajectory, with core.json when the attempt has one), else nb's transcript.jsonl; plus
     /// diff.patch when there is one. A bare nb attempt has both, and the trajectory is read: nb keeps under extra what its
     /// JSONL carries, so the windows are the same (TrajectoryParityTests, on every captured pair and 1,165 real ones), and
     /// a step id comes with every call, which a verdict's evidence points at (check-evidence.md, C3). Where they differed,
@@ -81,7 +81,7 @@ sealed class Transcript
         var diffFile = Path.Combine(attemptDir, Layout.DiffFile);
         var diff = File.Exists(diffFile) ? File.ReadAllText(diffFile) : null;
         if (diff is not null && since is not null && Path.Combine(since, Layout.DiffFile) is var earlier && File.Exists(earlier)) diff = Checkout.Since(File.ReadAllText(earlier), diff);
-        var trajectory = Path.Combine(attemptDir, Layout.TrajectoryFile);
+        var trajectory = Layout.Trajectory(attemptDir);
         var jsonl = Path.Combine(attemptDir, Layout.TranscriptFile);
         if (File.Exists(trajectory))
         {

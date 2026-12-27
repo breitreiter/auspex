@@ -48,7 +48,7 @@ public class StagedRunTests
         foreach (var stage in new[] { "1-write", "2-read", "3-say" })
         {
             Assert.Equal("completed", Status(repo, 1, stage));
-            foreach (var file in new[] { "manifest.json", "program.nb", "program.jsonl", "transcript.jsonl", "trajectory.json", "stderr.txt" })
+            foreach (var file in new[] { "manifest.json", "program.nb", "program.jsonl", "transcript.jsonl", "trajectory.atif.jsonl", "stderr.txt" })
                 Assert.True(File.Exists(Path.Combine(TryDir(repo, 1), "stages", stage, file)), $"{stage}/{file}");
         }
 

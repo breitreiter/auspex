@@ -6,6 +6,20 @@ The project was called proctor until 2026-11-28, and entries from before then sa
 Before 1.0 a minor bump means a breaking change to the layout, the file
 formats or the vocabulary; a patch bump does not.
 
+## Unreleased
+
+- **Layout: a bare Try's trajectory is ATIF v2, in
+  `trajectory.atif.jsonl`.** Auspex asks nb for that name, and nb (from
+  the release after 0.9.0) writes ATIF v2 to a `.jsonl` file. A Try
+  through Harbor, and every Try made before, keeps `trajectory.json` in
+  the version its agent wrote. An Attempt has one or the other; every
+  command and the viewer read whichever is there, and `publish` copies
+  it. `AUSPEX_TRAJECTORY` names the file the Attempt has, so a script
+  check that parses it as one v1 JSON document is handed JSONL on a new
+  bare Try: read `AUSPEX_STEPS`, which is the same whatever the agent
+  and the version. An earlier nb writes v1.7 under the new name, which
+  is read as it always was.
+
 ## 0.10.0 — 2026-12-22
 
 - **Fixed: a new install could not read the example Exams.** The

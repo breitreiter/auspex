@@ -139,6 +139,6 @@ skill covers writing Checks.
 
 The files themselves, when a command does not answer: an Attempt is
 `bank/<exam>/tries/<try>/stages/<n>-<stage>/`, with `trajectory.json`
-(the record), `diff.patch`, `manifest.json`, `core.json` (the counts),
+or `trajectory.atif.jsonl` (the record, in ATIF v1 or v2), `diff.patch`, `manifest.json`, `core.json` (the counts),
 `grades/` (the verdicts) and `verifier/` (a workspace Check's output).
 `auspex read` prints the directory at the top of each page.

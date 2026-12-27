@@ -21,7 +21,7 @@ every stage that applies in it. Each stage of the try is an attempt, at
 |---|---|---|
 | `manifest.json` | what this attempt is: `exam`, `configuration` (its key and hash), `stage`, `try` (the try's id), `try_number`, `place`, `values`, `model`, `fixture`, `log` (the run that made it), `started`, `ended`, `duration_ms`, `versions`, `status` | described |
 | `status` | one word: `completed`, `failed` or `skipped`; `pending` or `running` while its run is under way | described |
-| `trajectory.json` | what the agent did, in ATIF (`schema_version` says which; `ATIF-v1.7` today). This is Harbor's format, not Auspex's | the format is Harbor's |
+| `trajectory.json` or `trajectory.atif.jsonl` | what the agent did, in ATIF; an attempt has one of them. `trajectory.json` is one JSON document (`schema_version` says which version; `ATIF-v1.7` from the agents Harbor runs). `trajectory.atif.jsonl` is ATIF v2, a record a line, which the built-in harness writes with no container. This is Harbor's format, not Auspex's | the format is Harbor's |
 | `transcript.jsonl` | nb's own event stream, on an attempt made by the built-in harness with no container | described |
 | `core.json` | Auspex's own count from the trajectory, on an attempt made through Harbor: `exit_reason`, `turns`, `tool_calls`, `denied`, `kinds`, `input_tokens`, `cached_tokens`, `output_tokens`, `cost_usd`, `duration_ms` | described |
 | `diff.patch` | what this stage changed in the repository | described |
@@ -132,7 +132,7 @@ What it is handed, as environment variables:
 | `AUSPEX_TRY_NUMBER` | the try's number among its configuration's |
 | `AUSPEX_ATTEMPT_DIR` | the attempt's directory |
 | `AUSPEX_WORK`, `AUSPEX_WORK_MOUNT` | the repository as the stage left it, and the path the model was told |
-| `AUSPEX_TRANSCRIPT`, `AUSPEX_TRAJECTORY`, `AUSPEX_DIFF` | nb's own log (a bare Try), the Attempt's ATIF trajectory, and the stage's diff |
+| `AUSPEX_TRANSCRIPT`, `AUSPEX_TRAJECTORY`, `AUSPEX_DIFF` | nb's own log (a bare Try), the Attempt's ATIF trajectory (whichever of the two files it has), and the stage's diff |
 | `AUSPEX_STEPS` | a script that reads the record only: the trajectory's steps as `read --json` gives them (`steps/1`) |
 | `AUSPEX_EXPECT` | the stage's expected values, merged |
 | `AUSPEX_RUNNER`, `AUSPEX_NB`, `AUSPEX_NB_CONFIG`, `AUSPEX_CONTAINER` | for hooks and a runner |

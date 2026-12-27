@@ -96,7 +96,8 @@ aside, with `...` where you leave something out.
 The agent says why: ["I haven't implemented `book`, because I can't read Tern's API documentation ... I don't want to guess any of those."](/tern-docs/try/20261128-2029-qeh0/book-shipment#s9)
 ```
 
-A step's id is `step_id` in the Attempt's `trajectory.json`, and the
+A step's id is `step_id` in the Attempt's trajectory (`trajectory.json`,
+or `trajectory.atif.jsonl` on a bare Try), and the
 number beside the step on the Stage's page. To paraphrase, take the
 quotation marks off: the link then only says where to look.
 

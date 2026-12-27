@@ -108,9 +108,9 @@ public class GateTests
                 var harborJsonl = Untimed(File.ReadAllText(Path.Combine(h, Layout.AgentLogsDir, Layout.NbLogFile)));
                 if (bareJsonl != harborJsonl) differences.Add($"{at}: nb's transcript differs\n--- bare\n{bareJsonl}\n--- harbor\n{harborJsonl}");
 
-                var trajectory = JsonNode.Parse(File.ReadAllText(Path.Combine(b, Layout.TrajectoryFile)))!.AsObject();
-                var exit = trajectory!["extra"]?["result"]?["exit_reason"]?.GetValue<string>() ?? "ok";
-                var bareCore = AtifJson.Count(trajectory, Assistant.Nb, exit).Core! with { DurationMs = null };
+                var trajectory = Atif.Net.AtifTrajectoriesDocument.Load(Layout.Trajectory(b));
+                var exit = trajectory.Trajectories[0].Trajectory.Carried()?["result"]?["exit_reason"]?.GetValue<string>() ?? "ok";
+                var bareCore = Ingest.Count(trajectory, Assistant.Nb, exit).Core! with { DurationMs = null };
                 var harborCore = Runner.ReadJson<CountedCore>(Path.Combine(h, Layout.CoreFile))! with { DurationMs = null };
                 var (bc, hc) = (JsonSerializer.Serialize(bareCore, Exam.JsonOptions), JsonSerializer.Serialize(harborCore, Exam.JsonOptions));
                 if (bc != hc) differences.Add($"{at}: counted core differs\n--- bare\n{bc}\n--- harbor\n{hc}");
@@ -170,9 +170,9 @@ public class OracleGateTests
                 continue;
             }
 
-            var trajectory = JsonNode.Parse(File.ReadAllText(Path.Combine(b, Layout.TrajectoryFile)))!.AsObject();
-            var exit = trajectory["extra"]?["result"]?["exit_reason"]?.GetValue<string>() ?? "ok";
-            var bareCore = AtifJson.Count(trajectory, Assistant.Nb, exit).Core! with { DurationMs = null };
+            var trajectory = Atif.Net.AtifTrajectoriesDocument.Load(Layout.Trajectory(b));
+            var exit = trajectory.Trajectories[0].Trajectory.Carried()?["result"]?["exit_reason"]?.GetValue<string>() ?? "ok";
+            var bareCore = Ingest.Count(trajectory, Assistant.Nb, exit).Core! with { DurationMs = null };
             var judge = manifest.Oracle;
             if (judge is null) { differences.Add($"{at}: the harbor attempt's manifest has no oracle"); continue; }
             bareCore = bareCore with

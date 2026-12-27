@@ -175,7 +175,7 @@ static class Analysis
                 if (address.Stage is null) continue;
                 if (ofTry.FirstOrDefault(a => a.Stage == address.Stage) is not { } attempt) { Say($"and try {address.Try} has no stage {address.Stage} ({string.Join(", ", ofTry.Select(a => a.Stage))})"); continue; }
                 if (address.Step is null) continue;
-                var file = Path.Combine(attempt.Dir(root), Layout.TrajectoryFile);
+                var file = Layout.Trajectory(attempt.Dir(root));
                 var step = StepOf(file, address.Step);
                 if (step is null) Say($"and the stage's transcript has no step {address.Step}");
                 else if (QuoteOf(link, why) is { } quote && !Quoted(StepTexts(step), quote)) Say($"and the quote is not in step {address.Step}");
@@ -409,7 +409,7 @@ static class Analysis
                     }
                     cites = $"{address.Stage} of try {address.Try}";
                     if (address.Kind == "attempt") break;
-                    var file = Path.Combine(attempt.Dir(root), Layout.TrajectoryFile);
+                    var file = Layout.Trajectory(attempt.Dir(root));
                     var step = StepOf(file, address.Step);
                     if (step is null) { Problem($"step {address.Step}: {(File.Exists(file) ? "the stage's transcript has no such step" : "the stage kept no trajectory to hold a step to")}"); cites = null; }
                     else

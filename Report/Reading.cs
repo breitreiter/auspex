@@ -58,7 +58,7 @@ static class Reading
         var path = System.IO.Path.GetRelativePath(root, dir).Replace('\\', '/');
         var manifestFile = System.IO.Path.Combine(dir, Layout.ManifestFile);
         var manifest = File.Exists(manifestFile) ? Runner.ReadManifest(manifestFile) : null;
-        var file = System.IO.Path.Combine(dir, Layout.TrajectoryFile);
+        var file = Layout.Trajectory(dir);
         if (!File.Exists(file))
         {
             var agentLogs = System.IO.Path.Combine(dir, Layout.AgentLogsDir);

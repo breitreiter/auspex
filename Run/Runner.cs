@@ -807,9 +807,10 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var env = nb.Runner is null
             ? new Dictionary<string, string> { ["NO_COLOR"] = "1" }
             : new Dictionary<string, string>(attemptEnv) { ["NO_COLOR"] = "1" };
-        // nb's own ATIF beside its JSONL, by environment so a runner script passes it on untouched. Grading reads the
+        // nb's own ATIF beside its JSONL, by environment so a runner script passes it on untouched. The .jsonl name asks nb
+        // for ATIF v2; an nb from before that writes v1.7 to the same name, and it is read by content either way. Grading reads the
         // trajectory (Transcript.Read), as on the Harbor path; the JSONL stays the record nb streamed.
-        env["NB_TRAJECTORY"] = Path.GetFullPath(Path.Combine(attemptDir, Layout.TrajectoryFile));
+        env["NB_TRAJECTORY"] = Path.GetFullPath(Path.Combine(attemptDir, Layout.TrajectoryV2File));
         var result = Subprocess.Run(nb.Runner?.Path ?? nb.Path, nb.Runner is null ? args : [], workDir, env,
             stdoutFile: Path.Combine(attemptDir, Layout.TranscriptFile),
             stderrFile: Path.Combine(attemptDir, Layout.StderrFile),

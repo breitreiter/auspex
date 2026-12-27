@@ -18,7 +18,7 @@ public static class Bank
 {
     const string BankDir = "bank", ExamsDir = "exams";
     const string ExamFile = "exam.json";
-    const string ManifestFile = "manifest.json", StatusFile = "status", TrajectoryFile = "trajectory.json";
+    const string ManifestFile = "manifest.json", StatusFile = "status", TrajectoryFile = "trajectory.json", TrajectoryV2File = "trajectory.atif.jsonl";
     const string ChecksFile = "checks.json", CoreFile = "core.json";
     const string StagesDir = "stages", TriesDir = "tries";
 
@@ -135,7 +135,9 @@ public static class Bank
 
     internal static string ManifestPath(string dir) => Path.Combine(dir, ManifestFile);
     internal static string StatusPath(string dir) => Path.Combine(dir, StatusFile);
-    internal static string TrajectoryPath(string dir) => Path.Combine(dir, TrajectoryFile);
+    // A bare nb attempt since 2026-12-26 holds ATIF v2 under the second name; the version is told by content.
+    internal static string TrajectoryPath(string dir) =>
+        Path.Combine(dir, TrajectoryV2File) is var v2 && File.Exists(v2) ? v2 : Path.Combine(dir, TrajectoryFile);
     internal static string ChecksPath(string dir) => Path.Combine(dir, ChecksFile);
     internal static string CorePath(string dir) => Path.Combine(dir, CoreFile);
 }

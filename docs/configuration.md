@@ -829,7 +829,8 @@ workspace's whole change so far, not that Stage's alone. It is never
 `outdated` and never needs Harbor.
 
 `AUSPEX_STEPS` saves a script from reading each agent's trajectory its
-own way. It names a JSON file, `{"schema": "steps/1", "steps": [...]}`,
+own way, and each version of ATIF: `AUSPEX_TRAJECTORY` is one JSON
+document (ATIF v1) from most agents and JSONL (ATIF v2) from nb. It names a JSON file, `{"schema": "steps/1", "steps": [...]}`,
 holding the Stage's steps exactly as `auspex read --json` gives them:
 each step's `id`, `source` and what it `said`, and its `calls`, each
 with the tool's `name`, its `kind`, its `arguments` and its own
@@ -963,7 +964,8 @@ script can read its `fixture.json`), `AUSPEX_EXAM` (its id),
 stage's id), `AUSPEX_TRY_NUMBER` (the try's number), `AUSPEX_ATTEMPT_DIR`,
 `AUSPEX_WORK`, `AUSPEX_STAGE_JSON`, `AUSPEX_EXPECT`,
 `AUSPEX_TRANSCRIPT` (nb's own log, on a bare Try), `AUSPEX_TRAJECTORY`
-(the Attempt's `trajectory.json`, whatever agent made it), `AUSPEX_DIFF`, `AUSPEX_RUNNER`, `AUSPEX_NB`,
+(the Attempt's ATIF trajectory, whatever agent made it: `trajectory.atif.jsonl`, ATIF v2, on a bare Try, and
+`trajectory.json` otherwise), `AUSPEX_DIFF`, `AUSPEX_RUNNER`, `AUSPEX_NB`,
 `AUSPEX_NB_CONFIG`, `AUSPEX_CONTAINER` and `AUSPEX_WORK_MOUNT`. A
 script check through Harbor also gets `AUSPEX_EVIDENCE_<SERVICE>` for
 each service the fixture collects from (`image.collect`): in the

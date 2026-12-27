@@ -105,7 +105,7 @@ holding `bank/` and `exams/`.
 - `Bank.cs`: reads what auspex wrote, and nothing more: the exams in
   `bank/`, the files of each stage of a try
   (`bank/<exam>/<try id>/stages/<i>-<id>/`: `manifest.json`, `status`,
-  `trajectory.json`, `core.json`, and the grade under
+  `trajectory.atif.jsonl` or else `trajectory.json`, `core.json`, and the grade under
   the checks as they are now, `grades/<standard>.json`, whose path is
   `Standard.FileOf`; `checks.json` only for an attempt of the earlier shape), and
   from `exams/<exam>/` the description. It also reads what was made

@@ -74,7 +74,7 @@ public class GradeTests
         Assert.Null(raw["exit_ok"]!["script"]);
 
         // Graded from the trajectory nb wrote beside its JSONL, so evidence points at its steps (C3).
-        Assert.True(File.Exists(Path.Combine(Stage("plain"), Layout.TrajectoryFile)));
+        Assert.True(File.Exists(Path.Combine(Stage("plain"), Layout.TrajectoryV2File)));
         Assert.NotNull(raw["says-expected"]!["evidence"]![0]!["step"]);
         var made = JsonNode.Parse(File.ReadAllText(Path.Combine(Stage("writes-a-file"), "checks.json")))!;
         Assert.Equal("made.txt", made["made-a-file"]!["evidence"]![0]!["file"]!.GetValue<string>());

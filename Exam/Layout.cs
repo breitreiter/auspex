@@ -73,6 +73,11 @@ static class Layout
     public const string HarborLogFile = "harbor.log";
     public const string NbLogFile = "nb.jsonl";
     public const string TrajectoryFile = "trajectory.json";
+    /// <summary>What a bare nb attempt is asked for since 2026-12-26: ATIF v2, which nb writes to a .jsonl name. Harbor's agents and every attempt before then have TrajectoryFile.</summary>
+    public const string TrajectoryV2File = "trajectory.atif.jsonl";
+    /// <summary>The trajectory an attempt holds: its v2 file when it has one, else trajectory.json, which is also the path when it has neither. Atif.Net tells the version by content.</summary>
+    public static string Trajectory(string attemptDir) =>
+        Path.Combine(attemptDir, TrajectoryV2File) is var v2 && File.Exists(v2) ? v2 : Path.Combine(attemptDir, TrajectoryFile);
     public const string CoreFile = "core.json";
     public const string RewardFile = "reward.json";
     public const string AgentLogsDir = "agent";

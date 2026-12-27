@@ -33,11 +33,11 @@ public class AnalysisTests
     {
         foreach (var a in Bank.Select(repo.Root, exam).Current)
         {
-            var file = Path.Combine(a.Dir(repo.Root), Layout.TrajectoryFile);
+            var file = Layout.Trajectory(a.Dir(repo.Root));
             if (!File.Exists(file)) continue;
-            foreach (var step in JsonNode.Parse(File.ReadAllText(file))!["steps"]!.AsArray())
-                if (step!["message"] is JsonValue v && v.TryGetValue<string>(out var message) && message.Trim().Length > 12 && !message.Contains('"') && !message.Contains(']'))
-                    return (a.Try, a.Stage, step["step_id"]!.ToString(), message.Trim());
+            foreach (var step in Atif.Net.AtifTrajectoriesDocument.Load(file).Trajectories[0].Steps)
+                if (Transcript.AtifText(step.Content) is { } message && message.Trim().Length > 12 && !message.Contains('"') && !message.Contains(']'))
+                    return (a.Try, a.Stage, step.StepId!.Value.ToString(), message.Trim());
         }
         throw new InvalidOperationException("no attempt of the scripted bank has a step with a message");
     }

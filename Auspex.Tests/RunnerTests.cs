@@ -81,9 +81,11 @@ public class RunnerTests
         var stage = Stage(repo, A, "plain");
         Assert.Equal(Path.Combine(tryDir, "stages", "1-plain"), stage);
         Assert.Equal(
-            ["diff.patch", "manifest.json", "program.jsonl", "program.nb", "status", "stderr.txt", "trajectory.json", "transcript.jsonl"],
+            ["diff.patch", "manifest.json", "program.jsonl", "program.nb", "status", "stderr.txt", "trajectory.atif.jsonl", "transcript.jsonl"],
             Directory.GetFileSystemEntries(stage).Select(Path.GetFileName).Order(StringComparer.Ordinal));
         Assert.Equal("completed", File.ReadAllText(Path.Combine(stage, "status")).Trim());
+        // The name asks nb for ATIF v2, whose first record is its header.
+        Assert.StartsWith("{\"type\":\"meta\"", File.ReadAllText(Path.Combine(stage, Layout.TrajectoryV2File)));
 
         var manifest = ReadJson(Path.Combine(stage, "manifest.json"));
         Assert.Matches("^[0-9a-f]{16}$", manifest["id"]!.GetValue<string>());

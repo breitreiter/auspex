@@ -46,6 +46,7 @@ public class PublishTests
         // Only the evidence and what is derived from it: nothing of the grading machine, and no staging left behind.
         var names = Files(Path.Combine(dest, "bank")).Select(Path.GetFileName).ToHashSet();
         Assert.Contains(Layout.ManifestFile, names);
+        Assert.Contains(Layout.TrajectoryV2File, names);
         Assert.DoesNotContain(Layout.ChecksFile, names);
         Assert.DoesNotContain(Layout.ProgramFile, names);
         Assert.Empty(Files(dest).Where(f => f.Contains(Path.DirectorySeparatorChar + Layout.VerdictsDir + Path.DirectorySeparatorChar) || f.Contains(".publishing-")));

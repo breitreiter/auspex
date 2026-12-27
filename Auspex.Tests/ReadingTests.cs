@@ -126,7 +126,7 @@ public class ReadingTests
         Assert.Contains(Grep.Of(repo.Root, exam, attempts, System.Text.RegularExpressions.Regex.Escape(wrote.Lines[0]), [Grep.Wrote], null).Hits, h => h.File == wrote.Path && h.Step is null);
 
         // A try with no trajectory is not searched, and is said so: no hit there says nothing.
-        File.Delete(Path.Combine(bank.First(a => a.Stage == "plain").Dir(repo.Root), Layout.TrajectoryFile));
+        File.Delete(Layout.Trajectory(bank.First(a => a.Stage == "plain").Dir(repo.Root)));
         Assert.Contains(Grep.Lines(Grep.Of(repo.Root, exam, attempts, "x", null, null)), l => l.StartsWith("  not searched, so nothing is known of it: "));
 
         Assert.Contains("is not a regular expression", Assert.Throws<AuspexException>(() => Grep.Of(repo.Root, exam, attempts, "(", null, null)).Message);
@@ -140,7 +140,7 @@ public class ReadingTests
         using var repo = Smoke();
         var exam = repo.LoadExam("smoke");
         var plain = Bank.All(repo.Root, exam).Single(a => a.Stage == "plain");
-        File.Delete(Path.Combine(plain.Dir(repo.Root), Layout.TrajectoryFile));
+        File.Delete(Layout.Trajectory(plain.Dir(repo.Root)));
         var reading = Reading.Of(repo.Root, exam, plain);
         Assert.StartsWith("no trajectory.json: the stage is completed", reading.NoRecord);
         Assert.Empty(reading.Steps);

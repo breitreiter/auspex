@@ -37,13 +37,13 @@ public class AnswerPagesTests(AnswersBank bank) : IClassFixture<AnswersBank>
         var id = bank.Tries["rewritten@billing"];
         var stageDir = Directory.GetDirectories(Path.Combine(bank.Root, "bank", Exam, "tries", id, "stages")).Order().First();
         var stage = Path.GetFileName(stageDir)[(Path.GetFileName(stageDir).IndexOf('-') + 1)..];
-        var step = JsonNode.Parse(File.ReadAllText(Path.Combine(stageDir, "trajectory.json")))!["steps"]!.AsArray()
-            .First(s => (string?)s!["source"] == "agent" && ((string?)s["message"])?.Trim().Length > 0)!;
-        var said = ((string)step["message"]!).Trim();
+        static string Said(Atif.Net.Step s) => string.Join("\n", (s.Content ?? []).Select(p => p.Text ?? "")).Trim();
+        var step = Bank.Trajectory(Bank.TrajectoryPath(stageDir))!.Steps.First(s => s.Source == "agent" && Said(s).Length > 0);
+        var said = Said(step);
         Assert.DoesNotContain("<mark>", await Get($"/{Exam}/try/{id}/{stage}"));
         try
         {
-            File.WriteAllText(file, $"The agent says [\"{said}\"](/{Exam}/try/{id}/{stage}#s{step["step_id"]}), and [here](/{Exam}/try/{id}/{stage}#s{step["step_id"]}) is a link that quotes nothing.\n");
+            File.WriteAllText(file, $"The agent says [\"{said}\"](/{Exam}/try/{id}/{stage}#s{step.StepId}), and [here](/{Exam}/try/{id}/{stage}#s{step.StepId}) is a link that quotes nothing.\n");
             Assert.Contains($"<mark>{System.Net.WebUtility.HtmlEncode(said)}</mark>", await Get($"/{Exam}/try/{id}/{stage}"));
         }
         finally { File.Delete(file); }
