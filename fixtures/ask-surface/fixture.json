@@ -1,0 +1,23 @@
+{
+  "id": "ask-surface",
+  "description": "A nearly empty repository beside a crude simulated user who holds five facts the repository does not (services/material.txt), reached through the carrier in the checkout (repo/.nb/ask.sh): for exams/ask-surface.",
+  "source": {
+    "path": "repo"
+  },
+  "stack": "none",
+  "image": {
+    "from": "mcr.microsoft.com/dotnet/sdk:10.0",
+    "services": "services",
+    "ready": {
+      "command": "bash -c '</dev/tcp/127.0.0.1/8790'",
+      "timeout_s": 60
+    },
+    "collect": [
+      {
+        "service": "user",
+        "command": "true",
+        "path": "/evidence/asks.jsonl"
+      }
+    ]
+  }
+}

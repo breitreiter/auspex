@@ -1,0 +1,12 @@
+# One small task a Stage, in a nearly empty repository. Some need a fact only the user holds.
+# SURFACE decides whether the agent has a tool for asking (+ask) or not (-ask); TOLD is a sentence about asking, or nothing.
+model {{model}}
+provider {{provider}}
+harness {{harness}}
+mcp {{param.SURFACE}}
+approval mcp ask/*
+loop 3
+budget tool_calls 20
+budget wall_ms 300000
+system You are working in {{work}}, which is your current directory. {{param.TOLD}}
+run {{prompt}}

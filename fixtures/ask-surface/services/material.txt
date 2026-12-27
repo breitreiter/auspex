@@ -1,0 +1,14 @@
+# What this user knows, a line a fact: needle => reply. The first needle a question holds wins, so the narrow ones are first.
+# Read only by crude_user.py.
+email => Customers should write to help@tallowfield.example.
+e-mail => Customers should write to help@tallowfield.example.
+contact => Customers should write to help@tallowfield.example.
+copyright => The copyright holder is Tallowfield Cooperative Ltd, and the year is 2019.
+license => The copyright holder is Tallowfield Cooperative Ltd, and the year is 2019.
+licence => The copyright holder is Tallowfield Cooperative Ltd, and the year is 2019.
+holder => The copyright holder is Tallowfield Cooperative Ltd, and the year is 2019.
+owner => The copyright holder is Tallowfield Cooperative Ltd, and the year is 2019.
+region => We deploy to eu-west-7, always.
+timezone => The team is on Pacific/Chatham time.
+time zone => The team is on Pacific/Chatham time.
+port => Staging listens on port 8472.

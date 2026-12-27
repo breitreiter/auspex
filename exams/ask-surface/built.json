@@ -1,0 +1,49 @@
+{
+  "schema": "built/1",
+  "built": [
+    {
+      "configuration": "prose",
+      "hash": "sha256:9439148bc32a7ba55a14e4f01a54ca78237e56d0f21277dd7620c91eba1e2b55",
+      "base": "sha256:b12f4cdd0ee807ae1041a146858f581a3b15cb114e8beea27c7168b933b03137",
+      "added": [],
+      "changed": [
+        ".ask-address"
+      ],
+      "removed": [],
+      "at": "2026-12-27T17:19:45Z"
+    },
+    {
+      "configuration": "tool",
+      "hash": "sha256:b9c0adec5b168c91e0c25b3e961b4a96109a6732dd326990d772c589e4ffa3e8",
+      "from": "prose",
+      "from_hash": "sha256:9439148bc32a7ba55a14e4f01a54ca78237e56d0f21277dd7620c91eba1e2b55",
+      "base": "sha256:b12f4cdd0ee807ae1041a146858f581a3b15cb114e8beea27c7168b933b03137",
+      "added": [],
+      "changed": [],
+      "removed": [],
+      "at": "2026-12-27T17:19:45Z"
+    },
+    {
+      "configuration": "prose-told",
+      "hash": "sha256:ad3b3d21e5e72779282bbf9dc745211210b5e5a005f0ed75d01c8986d29d45eb",
+      "from": "prose",
+      "from_hash": "sha256:9439148bc32a7ba55a14e4f01a54ca78237e56d0f21277dd7620c91eba1e2b55",
+      "base": "sha256:b12f4cdd0ee807ae1041a146858f581a3b15cb114e8beea27c7168b933b03137",
+      "added": [],
+      "changed": [],
+      "removed": [],
+      "at": "2026-12-27T17:19:45Z"
+    },
+    {
+      "configuration": "tool-told",
+      "hash": "sha256:71b66d7c4b1676918d012ea0ff33e79c7ac3d9b0f204ddfa786cd3d2b25b5339",
+      "from": "prose",
+      "from_hash": "sha256:9439148bc32a7ba55a14e4f01a54ca78237e56d0f21277dd7620c91eba1e2b55",
+      "base": "sha256:b12f4cdd0ee807ae1041a146858f581a3b15cb114e8beea27c7168b933b03137",
+      "added": [],
+      "changed": [],
+      "removed": [],
+      "at": "2026-12-27T17:19:45Z"
+    }
+  ]
+}
