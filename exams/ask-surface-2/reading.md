@@ -13,7 +13,7 @@ held anything false or anything not asked for.
 One thing the first Exam did not have: asked for "the name of the copyright
 holder", this user replied "Tallowfield Cooperative Ltd" and left out the year its
 entry holds. The crude user sent the whole entry, and there every LICENSE written
-after asking said 2019 (10 of 10). Here none did: the agent wrote 2024, once 2026.
+after asking said 2019 (9 of 9 counted Stages). Here none did: the agent wrote 2024, once 2026.
 The agent asked a fair question and got less than the entry held, which is the
 side the user said to avoid (recall first). It is the writing pass's "reply
 briefly".
