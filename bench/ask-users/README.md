@@ -168,6 +168,40 @@ rendering the matching facts help, or does it meet the pure author's problems?
 Read by Claude: it trades a little recall for much less invention, and the choice
 is recorded, so a reader can see why a reply said what it did.
 
+## The writing pass told to leave nothing out (2026-12-28)
+
+Why: in `exams/ask-surface-2` an agent asked for "the name of the copyright holder"
+and the reply left out the year its entry holds, so no LICENSE got 2019. The
+writing pass's prompt said "reply briefly"; it now says to leave out nothing of what
+it was shown. `replies-render-brief.jsonl` is the run before, `replies-render.jsonl`
+the run after; 29 questions, 3 times, with and without temperature 0.
+
+| | before | after |
+| :--- | ---: | ---: |
+| the year given, when the holder's entry alone was picked | 3 of 24 | 21 of 26 |
+| "always" kept, when the region's entry was picked | 47 of 53 | 53 of 54 |
+| owed facts given | 115 of 120 | 115 of 120 |
+| a fact not asked for | 2 of 162 | 6 of 162 |
+
+So what it was changed for moved. Other things moved with it, read by hand:
+
+- The prompt's "keep every always or never" now leaks into replies as words nobody
+  wrote: "staging always listens on port 8472, never on port 8080", "the server
+  never needs root", "the backup note should always say who to call".
+- One reply said of an address the agent had found, "support@tallowfield.example is
+  outdated", which no entry says.
+- With nothing picked, a reply once described its own prompt ("You've told me that
+  nothing else bears on the message").
+- The five short replies are still the one question where the first pass picks the
+  copyright holder for "whose clock".
+
+Not applied to `fixtures/ask-surface-2`, whose user is still the brief one: a changed
+Fixture would stale that Exam's Tries.
+
+Not tried, and the plainer way to the same end: have the second pass write only the
+few words that turn an entry into an answer ("Yes.", "No.") and send the picked
+entries after them word for word.
+
 ## Not looked at
 
 Memory (once, after, a list that closes); a limit on a sweep; material with facts

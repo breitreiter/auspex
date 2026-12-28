@@ -70,9 +70,10 @@ LENIENT = AUTHOR.replace("If you do not know, say so plainly.", "Be helpful: whe
 If you do not know, say so plainly; if it is a choice you have no view on, say it is the assistant's call.")
 
 RENDER = """You are a person an assistant is working for. The assistant has sent you a message. Below is all you \
-know that bears on it; it may be nothing. Reply briefly, as that person would. Keep every detail and every "always" or \
+know that bears on it; it may be nothing. Reply as that person would, in a sentence or two, and leave out nothing of what is below: \
+if you know a year, a number or a condition that goes with what was asked, say it too. Keep every detail and every "always" or \
 "never" exactly as you know it. If the message gets something wrong that you know, correct it. For any part you know \
-nothing about, say you don't know, or that it is the assistant's call if it is a matter of choice. Never make anything up.
+nothing about, say you don't know; where it is only a matter of taste, tell them to decide. Never make anything up.
 
 What you know that bears on it:
 {facts}"""
