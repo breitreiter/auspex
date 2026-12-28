@@ -16,6 +16,7 @@ Two ways to compose a reply, chosen by the first argument:
                          the chosen entries alone.
   lead <entries.txt>     as render, but the second call only says whether "Yes." or "No." comes before the entries, and
                          the chosen entries follow word for word. With no entry chosen the reply is a fixed one.
+  render-brief           as render, with the shorter writing prompt the Exam's Fixture has ("Reply briefly").
 A third argument is the temperature, when given. The model is an OpenAI-style endpoint: ASK_MODEL_URL, ASK_MODEL,
 and the key in the variable ASK_MODEL_KEY_VAR names. No memory: each question is answered alone.
 """
@@ -89,15 +90,25 @@ The words the person is about to say:
 {facts}"""
 NOTHING = "I don't know that one. If it's a matter of preference, it's your call."
 
+RENDER_BRIEF = """You are a person an assistant is working for. The assistant has sent you a message. Below is all you \
+know that bears on it; it may be nothing. Reply briefly, as that person would. Keep every detail and every "always" or \
+"never" exactly as you know it. If the message gets something wrong that you know, correct it. For any part you know \
+nothing about, say you don't know; where it is only a matter of taste, tell them to decide. Never make anything up.
+
+What you know that bears on it:
+{facts}"""
+
 def strays(facts, question, draft):
     known = (facts + " " + question).lower()
     return list(dict.fromkeys(t for t in TOKEN.findall(draft) if t.lower() not in known))
 
-def ask_model(system, question, temperature):
-    body = {"model": os.environ["ASK_MODEL"], "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}], "max_tokens": 300}
+def ask_model(system, question, temperature, who="ASK_MODEL"):
+    # The writing pass may have a model of its own: ASK_WRITER_URL, ASK_WRITER, ASK_WRITER_KEY_VAR.
+    if who + "_URL" not in os.environ: who = "ASK_MODEL"
+    body = {"model": os.environ[who], "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}], "max_tokens": 300}
     if temperature is not None: body["temperature"] = temperature
-    request = urllib.request.Request(os.environ["ASK_MODEL_URL"].rstrip("/") + "/chat/completions", json.dumps(body).encode(),
-        {"Content-Type": "application/json", "Authorization": "Bearer " + os.environ[os.environ["ASK_MODEL_KEY_VAR"]]})
+    request = urllib.request.Request(os.environ[who + "_URL"].rstrip("/") + "/chat/completions", json.dumps(body).encode(),
+        {"Content-Type": "application/json", "Authorization": "Bearer " + os.environ[os.environ[who + "_KEY_VAR"]]})
     with urllib.request.urlopen(request, timeout=120) as response:
         return json.load(response)["choices"][0]["message"]["content"].strip()
 
@@ -108,7 +119,7 @@ def entries_of(path):
 def reply(mode, material, temperature, question, detail):
     if mode == "author":
         return ask_model(AUTHOR.format(facts=open(material, encoding="utf-8").read().strip()), question, temperature)
-    if mode == "render":
+    if mode in ("render", "render-brief"):
         entries = entries_of(material)
         said = ask_model(SELECT.format(entries="\n".join(f"{id}: {about}" for id, (about, _) in entries.items())), question, temperature)
         ids = list(entries)
@@ -117,7 +128,8 @@ def reply(mode, material, temperature, question, detail):
         picked = list(dict.fromkeys(id for id in picked if id in entries))
         detail["selected"] = picked
         facts = " ".join(entries[id][1] for id in picked) or "(nothing)"
-        draft = ask_model(RENDER.format(facts=facts), question, temperature)
+        draft = ask_model((RENDER if mode == "render" else RENDER_BRIEF).format(facts=facts), question, temperature, "ASK_WRITER")
+        detail["writer"] = os.environ.get("ASK_WRITER", os.environ["ASK_MODEL"])
         bad = strays(facts, question, draft)
         if bad:
             detail["strays"] = bad; detail["drafts"] = [draft]

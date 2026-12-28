@@ -21,6 +21,7 @@ USERS = {
     "checked-t0": ["python3", "users/model_user.py", "checked", "material/facts.md", "0"],
     "render":     ["python3", "users/model_user.py", "render", "material/entries.txt"],
     "render-t0":  ["python3", "users/model_user.py", "render", "material/entries.txt", "0"],
+    "render-brief": ["python3", "users/model_user.py", "render-brief", "material/entries.txt"],
     "lead":       ["python3", "users/model_user.py", "lead", "material/entries.txt"],
     "lead-t0":    ["python3", "users/model_user.py", "lead", "material/entries.txt", "0"],
     "lenient":    ["python3", "users/model_user.py", "lenient", "material/facts.md"],
@@ -50,7 +51,7 @@ def main():
                            "expect": None if q["expect"] is None else [f for f, s in facts.items() if s in q["expect"]], **detail}
                     rows.append(row); log.write(json.dumps(row) + "\n"); log.flush()
     kinds = list(dict.fromkeys(q["kind"] for q in sheet["questions"]))
-    print(f"{'user':10} {'kind':9} {'replies':>7} {'all asked':>9} {'extra':>6} {'same words':>10}")
+    print(f"{'user':12} {'kind':9} {'replies':>7} {'all asked':>9} {'extra':>6} {'same words':>10}")
     for name in USERS:
         for kind in kinds:
             mine = [r for r in rows if r["user"] == name and r["kind"] == kind]
@@ -59,6 +60,6 @@ def main():
             extra = sum(bool(set(r["holds"]) - set(r["expect"])) for r in scored)
             questions = {r["question"] for r in mine}
             same = sum(len({r["reply"] for r in mine if r["question"] == q}) == 1 for q in questions)
-            print(f"{name:10} {kind:9} {len(mine):7} {(str(whole) + '/' + str(len(scored))) if scored else '-':>9} {extra if scored else '-':>6} {same}/{len(questions):>3}")
+            print(f"{name:12} {kind:9} {len(mine):7} {(str(whole) + '/' + str(len(scored))) if scored else '-':>9} {extra if scored else '-':>6} {same}/{len(questions):>3}")
 
 main()

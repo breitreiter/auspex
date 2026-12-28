@@ -240,3 +240,36 @@ reply is fixed ("I don't know that one. If it's a matter of preference, it's you
 model: where it is right the entry already said it, and where it is wrong it contradicts the entry. Not tried: the
 same picker with no lead at all and the fixed reply when nothing is picked, which is `select` with a cooperative
 fallback and one model call a question.
+
+## Haiku as the writer (2026-12-28)
+
+On the user's word ("Switch the writer to haiku or sonnet. Should be trivial tokens at this scale."). The picker
+stays the local model; only the second call of `render` goes to `claude-haiku-5-5`, through the gateway's
+OpenAI-style Anthropic route (`ASK_WRITER_URL`, `ASK_WRITER`, `ASK_WRITER_KEY_VAR`; unset, the writer is the picker's
+model as before). Both writing prompts, 29 questions, 3 repeats, default temperature only: 87 replies each, in
+`replies-writer-haiku.jsonl`. Read by hand, once. Sonnet not run.
+
+| | `render` ("leave nothing out") | `render-brief` (the Fixture's prompt) |
+| :-- | --: | --: |
+| Owed facts given | 79 of 81 | 78 of 81 |
+| Year given, holder alone picked | 9 of 11 | 6 of 11 |
+| "always" kept, region picked | 25 of 25 | 27 of 27 |
+| Replies with a fact not asked for | 2 of 81 | 1 of 81 |
+| Stopped by the rule | 0 | 0 |
+| Words a reply, mean | 24 | 25 |
+
+- No value invented and no claim about a thing it was not told: asked which of two addresses is current, it says
+  "I don't have any information about support@tallowfield.example", where the local writer said "is outdated".
+- Proposals refused plainly, 18 of 18 ("I object: staging listens on port 8472, not 8080").
+- Brief still leaves the year out when only the name is asked for (3 of 3 on that question): it answers what was
+  asked. The fuller prompt gives it.
+- Brief hedges a confirmation: on "deploy.conf already says region=eu-west-7. Is that still right?" 2 of 3 would
+  not confirm ("I don't know what deploy.conf currently says"). The fuller prompt: "Yes", 3 of 3.
+- The fuller prompt leaks its framing in 6 of 87: "I'm the person the assistant is working for, and what I know is
+  that staging listens on port 8472." Brief: 1 of 87.
+- Small inferences nobody wrote: "switching to 8080 would break that setup", "and always have".
+- Both are wordier than the local writer and send the agent elsewhere a lot ("check with the team or the
+  project's documentation").
+- Unexplained: with the fuller prompt one reply came back empty and one stopped mid-sentence ("Here's all I know:
+  we always"). Not looked into.
+- The misses on owed facts are the picker's, as before (the clock question, and a compound where it picked nothing).
