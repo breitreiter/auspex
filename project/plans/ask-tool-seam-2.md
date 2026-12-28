@@ -471,6 +471,48 @@ The user, 2026-12-28: "yes, add the integrity check". `record/user-reached.sh` i
 exchange is marked `failed`. Graded over the five practice Tries already made, with nothing run again: the Try made
 against a bad address is now `invalid`; the three where the user answered pass.
 
-It does not catch a user that never answered at all: the Try where the service hung (before that was fixed) left no
-evidence line, and passes. Telling that apart needs the count of the agent's ask calls set against the evidence.
-Through Harbor only: bare, the evidence is in the teardown hook's log and no Check reads it.
+It does not catch a user that never answered at all; that was decided not to need a case of its own, and the Check
+was changed to read the trajectory (both below).
+
+## Which model the user is: a family the Fixture names (2026-12-28)
+
+The user, 2026-12-28, on the model not being part of what a Try is: "agree on this. especially important for adding
+more tries to the bank", and on the Fixture naming this machine's gateway: "if i'm using the same openai models via
+azure, that should not disqualify my new tries. so maybe we scale this back to an attestation of the model
+family/class, not a demand for the exact same inference setup".
+
+Built on that, in `fixtures/asked-model`:
+
+- `services/models.json` names a family for the picker and for the writer (`qwen3-coder`, `claude-haiku`). It is in
+  the services directory, so it is part of the Fixture: changing it stales the Tries already made.
+- Where the model runs, its exact id and its key stay the machine's, in the environment. The service starts only if
+  each model's id holds the family's name, or whoever runs it says so (`ASK_MODEL_FAMILY`, `ASK_WRITER_FAMILY`) for
+  an id that does not, a deployment's name say. That second form is taken on trust.
+- The evidence keeps both: the family asked for, and the ids that answered.
+
+Tried through Harbor on Mock, 2026-12-28:
+
+| What | What came back |
+|---|---|
+| picker and writer of the named families | whole; evidence: family `claude-haiku`, writer `claude-haiku-5-5` |
+| no writer named, so the local model would write | the service does not start; the Try is lost at `image.ready` |
+| `models.json` changed after a counted Try | `run` stops: "fixture.services of asked-model changed" (put back; the stop was not answered) |
+| a writer id of `prod-deploy-7`, on this machine with no agent | refused; with `ASK_WRITER_FAMILY=claude-haiku` it starts |
+
+Still the machine's and still in the Fixture: the host the service may reach (`image.allowed_hosts`). Running the
+same Exam against another gateway means editing `fixture.json`. Not solved here. A lost Try says only that the
+services were not ready; the service's own reason is not carried into the run's output.
+
+## Decided: no carve-out for a user that never answers (the user, 2026-12-28)
+
+"i don't think we need a special carve-out for this. if our service fails to startup because of bad oracle data, we
+shouldn't do the run. otherwise, crashing is just a bug". So nothing counts ask calls against evidence lines. A
+service that does not start loses the Try at `image.ready`, as above.
+
+## The integrity Check reads the trajectory, not the evidence (2026-12-28)
+
+The user asked why a Check would need the raw evidence. It does not: a user that cannot be reached answers the call
+with a fixed sentence, which is in the agent's trajectory on either route. `user-reached` is now the built-in
+`not_result_matches` on that sentence, and the record scripts are gone. Regraded over the Tries already made: the
+one against a bad address is `invalid`, the others pass, as with the script. Bare is covered by the same Check; not
+run there.
