@@ -139,21 +139,21 @@ static class HarborRun
     }
 
     /// <summary>Run the trial. Returns the trial directory, or why there is none (infrastructure: the attempt fails).</summary>
-    public static (string? TrialDir, string? Failure) Trial(string uv, string version, string engine, string attemptDir, Assistant assistant, string taskDir, AgentRoute route, long wallMs, string agentsDir, NbAttempt? nb = null, OracleAttempt? oracle = null, IReadOnlyDictionary<string, string>? services = null)
+    public static (string? TrialDir, string? Failure) Trial(string uv, string version, string engine, string attemptDir, Assistant assistant, string taskDir, AgentRoute route, long wallMs, string agentsDir, NbAttempt? nb = null, IReadOnlyDictionary<string, string>? services = null)
     {
         var harborDir = Path.Combine(attemptDir, Layout.HarborDir);
         if (Directory.Exists(harborDir)) Directory.Delete(harborDir, recursive: true);   // an attempt made again starts clean
         Directory.CreateDirectory(harborDir);
         var jobsDir = Path.Combine(harborDir, "jobs");
         var timeout = TimeSpan.FromMilliseconds(wallMs) + Overhead;
-        Runner.WriteJson(Path.Combine(harborDir, Layout.HarborJobFile), HarborCompile.Job(assistant, taskDir, jobsDir, route, nb, engine, oracle));
+        Runner.WriteJson(Path.Combine(harborDir, Layout.HarborJobFile), HarborCompile.Job(assistant, taskDir, jobsDir, route, nb, engine));
 
         var env = new Dictionary<string, string> { ["HARBOR_TELEMETRY"] = "off", ["NO_COLOR"] = "1" };
         if (route is { KeyEnv: { } name, ApiKey: { } key }) env[name] = key;
         // What the fixture's services are handed (their models' endpoints and keys): the compose file names the variables, and compose fills them in from here.
         foreach (var (variable, value) in services ?? new Dictionary<string, string>()) env[variable] = value;
-        // nb's and Qwen Code's agents, and the oracle's simulated user, are auspex's own, imported from the log entry's harbor/agents/.
-        if (HarborCompile.IsOwnAgent(assistant) || oracle is not null) env["PYTHONPATH"] = agentsDir;
+        // nb's and Qwen Code's agents are auspex's own, imported from the log entry's harbor/agents/.
+        if (HarborCompile.IsOwnAgent(assistant)) env["PYTHONPATH"] = agentsDir;
         // Auspex outlives an interrupt for as long as it takes to end Harbor and remove what the trial left.
         using var interrupt = new Interrupt();
         var result = Subprocess.Run(uv, UvArgs(version), harborDir, env,

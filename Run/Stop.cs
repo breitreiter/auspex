@@ -49,7 +49,7 @@ static class Stop
             lines.Add($"  {(first ? "the same thing" : "").PadRight(15)}  auspex keep {exam.Id} --part {part} --reason \"…\"");
             first = false;
         }
-        if (short_) lines.Add($"  {(first ? "the same thing" : "").PadRight(15)}  {(keepable.Count > 0 ? "and " : "")}a try with no attempt of a stage cannot be kept: take the stage out, or put it back as it was (id, prompt, answer sheet), and the tries count as they are");
+        if (short_) lines.Add($"  {(first ? "the same thing" : "").PadRight(15)}  {(keepable.Count > 0 ? "and " : "")}a try with no attempt of a stage cannot be kept: take the stage out, or put it back as it was (id and prompt), and the tries count as they are");
         lines.Add($"  start over       auspex run {exam.Id} --start-over");
         return string.Join("\n", lines);
     }

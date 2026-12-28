@@ -1,8 +1,0 @@
-# The crude simulated user of fixtures/asked, a service beside the agent; Auspex tells nb where it is, each Stage by a name of its own.
-provider {{provider}}
-harness {{harness}}
-mcp +ask
-approval mcp ask/*
-approval bash cat *
-budget tool_calls 3
-run {{prompt}}

@@ -149,7 +149,7 @@ static class Checks
     [
         "exit_reason", "answer_contains", "answer_regex", "answer_equals", "answer_words",
         "tools_used", "tools_used_any", "tool_args", "tool_sequence", "denied_calls", "tool_errors", "result_matches",
-        "loop_nudged", "oracle_hit", "oracle_misses", "oracle_turns", "files_touched", "max_tool_calls", "max_tokens", "max_duration_ms", "script",
+        "loop_nudged", "files_touched", "max_tool_calls", "max_tokens", "max_duration_ms", "script",
         Judge.Decide, Judge.JudgeCheck,
     ];
 
@@ -159,8 +159,7 @@ static class Checks
         ["max_cost"] = "cost is omitted until nb's trailer carries it",
     };
 
-    /// <summary>A field that reads the oracle's turns or ending, negated or not.</summary>
-    public static bool IsOracleCheck(string key) => Split(key).Name is "oracle_hit" or "oracle_misses" or "oracle_turns";
+
 
     /// <summary>A check that calls a model: decide or judge, negated or not.</summary>
     /// <summary>Whether the check reads the workspace the agent left (the diff, or a script run in the checkout) rather than what it said and did.</summary>
@@ -259,9 +258,6 @@ static class Checks
             "denied_calls" => Max("denied tool calls"),
             "tool_errors" => Max("tool errors"),
             "loop_nudged" => v!.GetValue<bool>() ? "the loop nudge fires" : "the loop nudge does not fire",
-            "oracle_hit" => $"the oracle answers with {List(v)}",
-            "oracle_misses" => v!["max"]!.GetValue<long>() == 0 ? "the agent asks nothing the answer sheet lacks" : $"at most {v["max"]} oracle misses",
-            "oracle_turns" => Max("oracle answers"),
             "answer_contains" => $"the answer contains '{v}'",
             "answer_equals" => $"the answer is exactly '{v}'",
             "answer_regex" => $"the answer matches /{v}/",
@@ -339,8 +335,8 @@ static class Checks
             "tools_used" or "tools_used_any" when !IsStrings(value) => "expects a list of tool names",
             "loop_nudged" when !IsBool(value) => "expects true or false",
             "max_tool_calls" or "max_tokens" or "max_duration_ms" when !IsLong(value) => "expects a whole number",
-            "denied_calls" or "tool_errors" or "oracle_misses" or "oracle_turns" when value is not JsonObject o || !IsWhole(o["max"]) => "expects {max}, a whole number",
-            "oracle_hit" when !IsStrings(value) || value!.AsArray().Count == 0 => "expects a non-empty list of answer sheet entry ids",
+            "denied_calls" or "tool_errors" when value is not JsonObject o || !IsWhole(o["max"]) => "expects {max}, a whole number",
+
             "answer_words" when value is not JsonObject || (value["min"] is null && value["max"] is null) => "expects {min} and/or {max}",
             "answer_words" when value!["min"] is { } n && !IsWhole(n) || value["max"] is { } x && !IsWhole(x) => "min and max are whole numbers",
             "tool_args" when IsString(value?["name"]) == IsString(value?["kind"]) => "expects {name or kind, args, mode: partial|exact, match: equals|regex, ignore: [globs], pattern, result, min, max}: one of name (a tool as the agent calls it) and kind (what the tool does, the same for every agent)",
@@ -449,26 +445,6 @@ static class Checks
                 return Verdict.Err("loop_nudged is nb's nudge; a vendor agent has none to fire");
             case "loop_nudged":
                 return Verdict.Of(t.LoopNudged == v.GetValue<bool>(), t.LoopNudged ? "loop nudge fired" : "no loop nudge");
-            case "oracle_hit":
-            {
-                if (attempt.Stage.Oracle is null) return Verdict.Err($"stage {attempt.Stage.Id} names no answer sheet, so the oracle could not answer");
-                var keys = t.UserTurns.Where(u => u.IsOracle).SelectMany(u => u.Keys ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                var missing = v.AsArray().Select(n => n!.GetValue<string>()).Where(k => !keys.Contains(k, StringComparer.OrdinalIgnoreCase)).ToList();
-                var answered = keys.Count == 0 ? "the oracle never answered" : $"the oracle answered with {string.Join(", ", keys)}";
-                return Verdict.Of(missing.Count == 0, missing.Count == 0 ? answered : $"{answered}; never {string.Join(", ", missing)}");
-            }
-            // One attempt ends on at most one miss: nb ends it there, as oracle_miss.
-            case "oracle_misses":
-            {
-                if (trailer is null) return Verdict.Err("no result trailer");
-                var misses = trailer.ExitReason == "oracle_miss" ? 1 : 0;
-                return Verdict.Of(misses <= v["max"]!.GetValue<int>(), misses == 0 ? "no oracle miss" : "the attempt ended on an oracle miss: the agent asked for something the sheet does not cover");
-            }
-            case "oracle_turns":
-            {
-                var turns = t.UserTurns.Count(u => u.IsOracle);
-                return Verdict.Of(turns <= v["max"]!.GetValue<int>(), $"{turns} oracle answer{(turns == 1 ? "" : "s")} (max {v["max"]})");
-            }
             case "answer_contains":
                 if (t.Answer is null) return Verdict.Err("no assistant answer");
                 return Verdict.Of(t.Answer.Contains(v.GetValue<string>(), StringComparison.Ordinal), $"answer {(t.Answer.Contains(v.GetValue<string>()) ? "contains" : "lacks")} '{v}'");
@@ -570,7 +546,7 @@ static class Checks
     /// Where a built-in field found what it looks for, whatever the verdict (check-evidence.md, C3): the same steps serve a
     /// pass and a negated fail, and a field that found nothing points at nothing (absent evidence was dropped). Steps are
     /// ATIF step ids, so they exist only on a transcript read from a trajectory. A check on the run as a whole (exit
-    /// reason, budgets, the nudge, the oracle) has none. A tool_args check points at the calls that match everything it
+    /// reason, budgets, the nudge) has none. A tool_args check points at the calls that match everything it
     /// names, with a count too: over a limit of none, each of them is what the reader wants to see.
     /// </summary>
     static List<Evidence> Found(string name, JsonNode v, Transcript t)

@@ -23,11 +23,9 @@ record FixtureSource(string? Path, string? Git, string? Rev, List<string>? Exclu
 /// Collect is what the services hand the checks, one entry a service (<see cref="FixtureCollect"/>). Hosts is names
 /// the agent's container resolves to an address, each name to an IPv4 address: a service at the agent's localhost under
 /// the name the docs or a client's certificate spell (<see cref="HarborCompile.Named"/>). Ready is the command that
-/// says the services answer (<see cref="FixtureReady"/>). User is where a simulated user among the services answers as an
-/// MCP server, at the agent's localhost (project/plans/ask-tool-seam-2.md; a trial, nb only): each conversation gets an
-/// address of its own under it, <see cref="HarborCompile.UserManifest"/>.
+/// says the services answer (<see cref="FixtureReady"/>).
 /// </summary>
-record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>? Env, string? Services = null, List<string>? Params = null, List<int>? Serves = null, List<int>? HostPorts = null, List<string>? AllowedHosts = null, List<FixtureCollect>? Collect = null, Dictionary<string, string>? Hosts = null, FixtureReady? Ready = null, string? User = null, Dictionary<string, FixtureModel>? Models = null, FixtureAsk? Ask = null);
+record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>? Env, string? Services = null, List<string>? Params = null, List<int>? Serves = null, List<int>? HostPorts = null, List<string>? AllowedHosts = null, List<FixtureCollect>? Collect = null, Dictionary<string, string>? Hosts = null, FixtureReady? Ready = null, Dictionary<string, FixtureModel>? Models = null, FixtureAsk? Ask = null);
 
 /// <summary>
 /// The tool by which the agent asks the fixture's simulated user (image.ask): an MCP server's name, as the checkout's

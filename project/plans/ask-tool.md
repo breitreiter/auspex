@@ -305,3 +305,37 @@ unmapped (nb, Codex) in the Try list and in `read`. That is every Try of the ear
 ask by the tool's name or the reply's text, so no verdict moved.
 
 Writing the kind into the stored trajectory is a separate task, pinned in `project/todo.md`.
+
+## The clean-up, and the old oracle removed (2026-12-28)
+
+The user, 2026-12-28: "yes, go ahead with the clean-up, including removing the old oracle".
+
+**Out of Auspex.** A Stage's `oracle` and the Exam's `oracle` block (both now refused, with what replaces them);
+the Checks `oracle_hit`, `oracle_turns`, `oracle_misses`; the endings `oracle_miss` and `oracle_budget`; nb's
+directives prepended on a bare Try; Harbor's simulated user (`Harbor/oracle_user.py`), its ACP bridge in the image,
+and the one-task path a Try with a sheet took through Harbor (`HarborCompile.Plain`, `Runner.RunAgentTask`, the
+bridged ingest, regrade's plain case); the manifest's `oracle`, the trailer's `oracle_turns`, a user turn's sheet
+keys; the viewer's words for an oracle's turn and ending; `exams/gate-oracle`, `exams/oracle-change`, and their
+tests. A Stage's identity is now its id and prompt; a Stage that had no sheet hashes as it did.
+
+**Out of the branch's own scaffolding.** The address trial (`image.user`, `HarborCompile.UserManifest`), which the
+carrier replaced. The spike Exams `ask-crude`, `ask-model`, `ask-service`, `ask-shim`, `ask-shim-bare`,
+`ask-shim-bare-chained`, `ask-shim-chained` and the Fixtures `asked` and `asked-stdio`: what they showed is written
+above and in `ask-tool-seam-2.md`, and the files are in this branch's history before this commit. Their practice
+Tries are still in this machine's bank, read by nothing.
+
+**Kept.** `fixtures/asked-model` as the worked user, with `ask-model-harbor` and `ask-model-bare` ($0 on Mock),
+`ask-model-cc` and `ask-model-vendors` (paid looks), `ask-surface` and `ask-surface-2` (the counted comparisons,
+with the crude user their own Fixtures hold), and `bench/ask-users`.
+
+**Written for authors.** `docs/simulated-user.md`; the `auspex-exam` skill no longer says an answer sheet is nb
+only.
+
+**What this costs.** Tries of a Stage with an answer sheet cannot be read by this Auspex: their Exam no longer
+loads. On this machine that is `gate-oracle` and `oracle-change`, both deleted here, and one Exam outside the
+repository, `/srv/aiwork/exams/grillme` (34 Tries, every Stage with a sheet), which stops loading when this branch
+is what `auspex` runs. Not decided: whether grillme is rewritten onto a simulated user.
+
+**nb.** The oracle is removed from nb on nb's own branch `ask-tool`, by a subagent's work reviewed here; see that
+branch's commit. An nb with no `oracle` directive and this Auspex go together: an older Auspex prepends the
+directive for a Stage with a sheet, and the newer nb refuses it.

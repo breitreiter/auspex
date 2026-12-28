@@ -112,31 +112,22 @@ static class Roles
 }
 
 /// <summary>
-/// exam.json's oracle block, for the stages that name an answer sheet: the nb config entry that judges (absent, the assistant's
-/// own provider, as nb's in-process oracle does) and how many answers an attempt may get. See plans/oracle-in-proctor.md.
-/// </summary>
-record OracleDef(string? Judge = null, int? Turns = null)
-{
-    /// <summary>nb's own default for budget oracle_turns.</summary>
-    public const int DefaultTurns = 8;
-}
-
-/// <summary>
 /// exam.json. Tries is how many tries every configuration the exam names should have. Tags is what labels replaced
-/// and `arms` what axes replaced; both are here so a leftover is a problem rather than silently ignored.
+/// and `arms` what axes replaced; both are here so a leftover is a problem rather than silently ignored, as is Oracle,
+/// the simulated user auspex once ran itself.
 /// </summary>
-record ExamDef(string? Id, JsonNode? Arms, Hooks? Hooks, Grading? Grading, ExamNb? Nb = null, Dictionary<string, JsonNode?>? Labels = null, JsonNode? Tags = null, string? Description = null, HarborDef? Harbor = null, Limits? Limits = null, OracleDef? Oracle = null, JsonNode? Surface = null, int? Tries = null, string? Fixture = null, List<StageDef>? Stages = null, bool? Chained = null,
+record ExamDef(string? Id, JsonNode? Arms, Hooks? Hooks, Grading? Grading, ExamNb? Nb = null, Dictionary<string, JsonNode?>? Labels = null, JsonNode? Tags = null, string? Description = null, HarborDef? Harbor = null, Limits? Limits = null, JsonNode? Oracle = null, JsonNode? Surface = null, int? Tries = null, string? Fixture = null, List<StageDef>? Stages = null, bool? Chained = null,
     JsonNode? Axes = null, Dictionary<string, ConfigurationDef?>? Configurations = null, JsonNode? Exclude = null, Dictionary<string, ParamDef>? Params = null,
     Dictionary<string, ScenarioDef?>? Scenarios = null, string? Baseline = null);
 
 /// <summary>
 /// A stage: one prompt and one desired outcome. Expect parameterises the shared checks; Checks are the ones only this
-/// stage can state. Oracle is an answer sheet (nb's format), relative to the exam directory and inside it, so it never
-/// reaches a fixture's repo or the agent's container: a scripted user that answers when the agent stops to ask. When says
-/// in which configurations it applies. Fixture, Labels and Description are read only to be refused in exam.json: the
-/// fixture is the exam's (or its world axis's, set here once loaded), and a stage's sentence is About.
+/// stage can state. When says
+/// in which configurations it applies. Fixture, Labels, Description and Oracle are read only to be refused in exam.json:
+/// the fixture is the exam's (or its world axis's, set here once loaded), a stage's sentence is About, and an answer
+/// sheet went with the oracle.
 /// </summary>
-record StageDef(string? Id, string? Fixture, string? Prompt, JsonObject? Expect, Dictionary<string, JsonNode?>? Labels = null, string? Description = null, Dictionary<string, JsonObject>? Checks = null, string? Oracle = null, string? About = null, string? When = null)
+record StageDef(string? Id, string? Fixture, string? Prompt, JsonObject? Expect, Dictionary<string, JsonNode?>? Labels = null, string? Description = null, Dictionary<string, JsonObject>? Checks = null, JsonNode? Oracle = null, string? About = null, string? When = null)
 {
     /// <summary>The file that declares it, exam.json, and the field prefix inside it: `stages[i].`.</summary>
     [JsonIgnore] public string? File { get; init; }
@@ -217,7 +208,7 @@ sealed class Exam
     /// <summary>Who does the work in each configuration the exam carries, by the unit's key, scenario by scenario; each carries the configuration's hash.</summary>
     public required List<Assistant> Assistants { get; init; }
     /// <summary>
-    /// Each stage's own hash by id (<see cref="Parts.StageHash"/>): its id, its prompt and its answer sheet. What else a
+    /// Each stage's own hash by id (<see cref="Parts.StageHash"/>): its id and its prompt. What else a
     /// try met, the stages beside it and their order included, is its record of parts (<see cref="MetOf"/>).
     /// </summary>
     public required Dictionary<string, string> StageHashes { get; init; }
@@ -272,12 +263,6 @@ sealed class Exam
     }
 
     public Fixture? FixtureOf(StageDef task) => task.Fixture is null ? null : Fixtures[task.Fixture];
-
-    /// <summary>The stage's answer sheet on the host, or null when it has none.</summary>
-    public string? OracleOf(StageDef task) => task.Oracle is null ? null : Path.GetFullPath(Path.Combine(Dir, task.Oracle));
-
-    /// <summary>How many answers an attempt at an oracle stage may get.</summary>
-    public int OracleTurns => Def.Oracle?.Turns ?? OracleDef.DefaultTurns;
 
     /// <summary>The checks that apply to a stage, the union of three levels: the exam's, its fixture's, then its own. A stage's scripts resolve against the exam directory, as the exam's do.</summary>
     public Dictionary<string, CheckDef> ChecksFor(StageDef c)
@@ -510,9 +495,6 @@ sealed class Exam
                     problems.Add(new Problem(rel(templateFile), m.Value, "there is no bundle: a configuration's files are laid over the checkout, so read them from {{work}}; a tree it sets is {{param.NAME}}"));
                 else if (!Placeholders.Contains(m.Groups[1].Value))
                     problems.Add(new Problem(rel(templateFile), m.Value, $"unknown placeholder; known: {string.Join(", ", Placeholders.Select(p => "{{" + p + "}}"))}"));
-            if (tasks.Any(c => c.Oracle is not null))
-                foreach (var problem in OracleTemplateProblems(template, assistants.Any(a => a is { IsAgent: true, IsVendor: false })))
-                    problems.Add(new Problem(rel(templateFile), "", problem));
         }
 
         if (problems.Count > before || configurations is null) return null;
@@ -529,27 +511,8 @@ sealed class Exam
             Hash = HashDefinition(root, dir, def, tasks, fixtures.Values),
             Configurations = configurations,
             Assistants = assistants,
-            StageHashes = tasks.ToDictionary(c => c.Id!, c => Parts.StageHash(dir, c)),
+            StageHashes = tasks.ToDictionary(c => c.Id!, Parts.StageHash),
         };
-    }
-
-    /// <summary>
-    /// What an oracle stage needs of the program template. The exam's oracle block owns the oracle's directives, which
-    /// auspex prepends, so the template may not state its own. Where nb runs through Harbor the prompt is sent by the
-    /// simulated user rather than run by the program, so the template's one run must be the last directive and run the
-    /// stage's prompt as it is, or the bridge would run something other than what the bare path does.
-    /// </summary>
-    static List<string> OracleTemplateProblems(string template, bool bridged)
-    {
-        var problems = new List<string>();
-        var directives = Directives(template);
-        if (directives.Any(d => Verb(d) == "oracle"))
-            problems.Add("an oracle directive with a stage naming an answer sheet: the exam's oracle block sets the oracle; remove the directive");
-        if (directives.Any(d => Regex.IsMatch(d, @"^budget\s+oracle_turns\b")))
-            problems.Add("budget oracle_turns with a stage naming an answer sheet: set oracle.turns in exam.json instead");
-        if (bridged && (directives.Count(d => Verb(d) == "run") != 1 || directives.LastOrDefault() != "run {{prompt}}"))
-            problems.Add("a stage with an answer sheet, where nb runs through Harbor, needs the template to end in its one run, exactly `run {{prompt}}`: the simulated user sends the prompt over the bridge");
-        return problems;
     }
 
     /// <summary>The template's directives: comments and blank lines dropped, backslash continuations joined.</summary>
@@ -602,11 +565,11 @@ sealed class Exam
         return stages;
     }
 
-    /// <summary>A stage's own: a prompt, an answer sheet that resolves, and checks that are well formed.</summary>
+    /// <summary>A stage's own: a prompt, and checks that are well formed.</summary>
     static void ValidateTask(StageDef c, string dir, Action<string, string> add)
     {
         if (string.IsNullOrWhiteSpace(c.Prompt)) add("prompt", "required");
-        if (c.Oracle is not null && OracleSheetProblem(dir, c.Oracle) is { } sheetProblem) add("oracle", sheetProblem);
+        if (c.Oracle is not null) add("oracle", OracleRemoved);
         foreach (var (name, spec) in c.Checks ?? [])
         {
             var f = $"checks.{name}";
@@ -618,18 +581,8 @@ sealed class Exam
     /// <summary>Stage ids that will not read as a label on screen (plans/bank.md, B9): over 20 characters, or only a number or a place ("stage-12", "q3").</summary>
     public List<string> UnreadableStageIds() => Stages.Select(c => c.Id!).Where(id => id.Length > 20 || Regex.IsMatch(id, @"^([a-z]+-?)?\d+$")).ToList();
 
-    /// <summary>A sheet inside the exam directory with at least one headed entry, which is what nb's answer sheet selects.</summary>
-    static string? OracleSheetProblem(string dir, string oracle)
-    {
-        var full = Path.GetFullPath(Path.Combine(dir, oracle));
-        var examDir = Path.GetFullPath(dir) + Path.DirectorySeparatorChar;
-        if (string.IsNullOrWhiteSpace(oracle) || Path.IsPathRooted(oracle) || !full.StartsWith(examDir, StringComparison.Ordinal))
-            return "an answer sheet is a path inside the exam directory, relative to it, so it never reaches a fixture or the agent's container";
-        if (!File.Exists(full)) return $"answer sheet not found: {oracle}";
-        if (!File.ReadLines(full).Any(l => l.StartsWith('#')))
-            return "the answer sheet has no headed entries (## <id>, then the answer), so the oracle could select nothing";
-        return null;
-    }
+    /// <summary>What an exam that still names the oracle is told: auspex no longer answers the agent itself.</summary>
+    const string OracleRemoved = "removed: auspex has no oracle. A simulated user is a service of the fixture, which the agent asks by a tool (docs/simulated-user.md)";
 
     private static void ValidateDef(ExamDef def, string root, string dir, string file, string examId, List<StageDef> tasks, List<Assistant> assistants, Dictionary<string, Fixture> fixtures, List<Problem> problems)
     {
@@ -646,8 +599,7 @@ sealed class Exam
         if (def.Tries is < 1) Add("tries", "must be at least 1");
 
         ValidateHarbor(def, Add, dir, tasks, assistants, fixtures, root, problems);
-        ValidateOracle(def, Add, tasks, assistants, fixtures, (c, field, message) => problems.Add(new Problem(Path.GetRelativePath(root, c.File!), c.At + field, message)),
-            (f, field, message) => problems.Add(new Problem(Path.GetRelativePath(root, Path.Combine(f.Dir, Layout.FixtureFile)), field, message)));
+        if (def.Oracle is not null) Add("oracle", OracleRemoved);
 
         if (def.Hooks?.Run is not null) Add("hooks.run", "run-level hooks are not built; use configuration or try");
         if (def.Hooks?.Task is not null) Add("hooks.task", "a hook around one stage is not built; use configuration or try");
@@ -807,48 +759,11 @@ sealed class Exam
         }
     }
 
-    /// <summary>
-    /// The oracle block needs a stage to serve, and a stage with a sheet needs an assistant that can take one: nb, bare or through
-    /// Harbor. A vendor agent can be a bridge target, but bridged it leaves no ATIF (Harbor converts the user agent's
-    /// log, not the target's), and Qwen Code cannot be a target at all (plans/oracle-in-proctor.md, question 4).
-    /// </summary>
-    static void ValidateOracle(ExamDef def, Action<string, string> add, List<StageDef> tasks, List<Assistant> assistants, Dictionary<string, Fixture> fixtures,
-        Action<StageDef, string, string> addToTask, Action<Fixture, string, string> addToFixture)
-    {
-        var oracleTasks = tasks.Where(c => c.Oracle is not null).Select(c => c.Id).ToList();
-        if (def.Oracle is { } oracle)
-        {
-            if (oracleTasks.Count == 0) add("oracle", "no stage names an answer sheet (a stage's oracle), so there is nothing for the oracle to serve");
-            if (oracle.Turns is < 1) add("oracle.turns", "must be at least 1");
-            if (oracle.Judge is not null && string.IsNullOrWhiteSpace(oracle.Judge)) add("oracle.judge", "an nb config entry name, or absent for the provider that does the work");
-        }
-        if (oracleTasks.Count == 0)
-        {
-            // A check that can never fire is still an error: nothing would answer it.
-            const string never = "an oracle check, and no stage names an answer sheet (a stage's oracle), so the oracle never answers";
-            static IEnumerable<string> Oracular(Dictionary<string, JsonObject>? checks) =>
-                (checks ?? []).Where(k => k.Value?.Any(f => Checks.IsOracleCheck(f.Key)) == true).Select(k => k.Key);
-            foreach (var name in Oracular(def.Grading?.Checks)) add($"grading.checks.{name}", never);
-            foreach (var fixture in fixtures.Values) foreach (var name in Oracular(fixture.Checks)) addToFixture(fixture, $"checks.{name}", never);
-            foreach (var c in tasks) foreach (var name in Oracular(c.Checks)) addToTask(c, $"checks.{name}", never);
-            return;
-        }
-        // Through Harbor a try with an answer sheet must be one stage: the simulated user answers a task, never a step of one.
-        // A try is the stages of its scenario, so each unit is looked at for itself.
-        List<StageDef> StagesOf(Assistant v) => tasks.Where(s => s.Scenario == Auspex.Scenarios.Split(v.Id!).Scenario).ToList();
-        if (assistants.FirstOrDefault(a => a.IsAgent && StagesOf(a) is { Count: > 1 } several && several.Any(s => s.Oracle is not null)) is { } staged)
-            add("configurations", $"not yet: '{Auspex.Scenarios.Said(staged.Id!)}' runs through Harbor a try of {StagesOf(staged).Count} stages, and one of them names an answer sheet; Harbor's simulated user answers one task, not a step of several. "
-                + "Give the stage with the sheet a scenario of one stage, or run it bare, where nb's own oracle answers");
-        foreach (var assistant in assistants.Where(a => a.IsVendor && StagesOf(a).Any(s => s.Oracle is not null)))
-            add("configurations", $"not yet: '{Auspex.Scenarios.Said(assistant.Id!)}' is {assistant.Agent}, and stage {StagesOf(assistant).First(s => s.Oracle is not null).Id} names an answer sheet, and an oracle runs on nb only. Through Harbor's simulated user, {assistant.Agent} would leave no ATIF trajectory to grade (plans/oracle-in-proctor.md)");
-    }
-
     /// <summary>Every definition file: the exam's own, plus each named fixture's fixture.json and check scripts. Not the fixture's source tree; that is the fixture hash, recorded per stage of a try.</summary>
     private static string HashDefinition(string root, string dir, ExamDef def, List<StageDef> tasks, IEnumerable<Fixture> fixtures)
     {
         var files = new List<string> { Layout.ExamFileIn(dir) };
         if (Path.Combine(dir, Layout.ProgramTemplateFile) is var template && File.Exists(template)) files.Add(template);
-        files.AddRange(tasks.Where(c => c.Oracle is not null).Select(c => Path.Combine(dir, c.Oracle!)));
         foreach (var spec in def.Grading!.Checks!.Values.Concat(tasks.SelectMany(c => (c.Checks ?? []).Values)))
             if (spec["script"] is JsonValue v && v.TryGetValue<string>(out var script)) files.Add(Path.Combine(dir, script));
         foreach (var pair in new[] { def.Hooks?.Configuration, def.Hooks?.Try })

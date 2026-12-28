@@ -37,8 +37,9 @@ one good attempt doesn't mean the problem is gone.
 - **Assistants and conversations.** For an in-product assistant, a
   chatbot or a headless job, Auspex bundles a lightweight harness: you
   supply the system prompt, the tools and the model, from any local or
-  hosted provider. A stage can carry an *oracle*, what the user knows but
-  did not say, and Auspex plays the user when the model stops to ask.
+  hosted provider. A fixture can bring a simulated user, who knows what
+  the prompt did not say and whom the agent asks by a tool
+  ([docs/simulated-user.md](docs/simulated-user.md)).
 
 ## How it grades
 
@@ -129,6 +130,7 @@ auspex report <exam>   # reports/<exam>/explore/summary.md
 - [`docs/configuration.md`](docs/configuration.md): exams, stages, configurations and labels, fixtures, checks, judges, and the machine's config
 - [`docs/network.md`](docs/network.md): what a coding agent's container can reach, and why
 - [`docs/service-fixtures.md`](docs/service-fixtures.md): a fixture that brings an API or a docs site the agent can call and cannot read
+- [`docs/simulated-user.md`](docs/simulated-user.md): a user the agent can ask, as a service of the fixture
 - [`docs/podman.md`](docs/podman.md): running coding agents on rootless podman, the one engine
 - [`docs/porting-to-agent-neutral.md`](docs/porting-to-agent-neutral.md): what a fixture needs for a coding agent to run in it
 - [`docs/porting-from-suites.md`](docs/porting-from-suites.md): moving an exam of the earlier shapes (suites, variants, axes) to stages and configurations

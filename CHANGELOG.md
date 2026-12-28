@@ -8,6 +8,31 @@ formats or the vocabulary; a patch bump does not.
 
 ## Unreleased
 
+- **Breaking: the oracle is removed; a user the agent can ask is a
+  service of the Fixture.** A Stage's `oracle` (an answer sheet), the
+  Exam's `oracle` block, the Checks `oracle_hit`, `oracle_turns` and
+  `oracle_misses`, and the endings `oracle_miss` and `oracle_budget` are
+  gone, with Harbor's simulated user and its ACP bridge. An Exam that
+  names any of them is refused and told what replaces it. A simulated
+  user is now an MCP server among the Fixture's services, which the
+  agent asks by a tool: on nb, Claude Code, Codex and Qwen Code alike,
+  bare or through Harbor, in a Try of any number of Stages
+  (`docs/simulated-user.md`; `fixtures/asked-model` is a worked one).
+  Tries of a Stage with an answer sheet are no longer read: keep the
+  release that made them to read them.
+- **New: `image.ask`** names the tool a Fixture's simulated user is
+  asked by. A call to it is kind `ask` under any agent's name for it,
+  and each Try keeps the declaration it was made under. It is no part of
+  the Fixture's identity.
+- **New: `image.models`** names the models a Fixture's service asks, by
+  family and class, and `judges` entries of `exams/auspex.json` gain
+  `class`. The machine says where each is served; `run` hands the
+  service the endpoint, the id and the key, opens the endpoint's host to
+  the task and records which entry served each role. The Fixture holds
+  no address and no key.
+- **Layout: `.ask-conversation`** in a workspace is the simulated user's
+  conversation id, left out of every Stage's diff.
+
 - **Layout: a bare Try's trajectory is ATIF v2, in
   `trajectory.atif.jsonl`.** Auspex asks nb for that name, and nb (from
   the release after 0.9.0) writes ATIF v2 to a `.jsonl` file. A Try

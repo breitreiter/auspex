@@ -148,28 +148,6 @@ sealed class TestRepo : IDisposable
         return Layout.Try(Root, examId, entry.IdOf(key, n)!);
     }
 
-    /// <summary>
-    /// The gate exam as two scenarios of one stage each, so a try is one stage: plain names an answer sheet, writes does
-    /// not. The configurations are bare and harbor, where the try with the sheet is a plain task.
-    /// </summary>
-    public static TestRepo GateWithOracle(string sheet = "# Answers\n\n## deploy-target\nStaging only.\n", string path = "oracle/plain.md")
-    {
-        var repo = new TestRepo();
-        repo.CopyExam("gate");
-        repo.Write("gate/oracle/plain.md", sheet);
-        repo.EditJson("gate/exam.json", e =>
-        {
-            var stages = e["stages"]!.AsArray().Select(s => s!.AsObject()).Where(s => s["id"]!.GetValue<string>() is "plain" or "writes").Select(s => s.DeepClone().AsObject()).ToList();
-            stages.Single(s => s["id"]!.GetValue<string>() == "plain")["oracle"] = path;
-            var fixture = e["fixture"]!.GetValue<string>();
-            e.Remove("stages");
-            e.Remove("fixture");
-            e["scenarios"] = new JsonObject(stages.Select(s => KeyValuePair.Create(s["id"]!.GetValue<string>(), (JsonNode?)new JsonObject { ["fixture"] = fixture, ["stages"] = new JsonArray(s) })));
-            e["configurations"]!["nb-bare"]!.AsObject().Remove("was"); e["configurations"]!["nb-harbor"]!.AsObject().Remove("was");
-        });
-        return repo;
-    }
-
     /// <summary>Three scripted stages with no check of their own, in the order tests written before smoke had four expect: loops, plain, uses-bash.</summary>
     public const string ThreeStages = """
         [ { "id": "loops", "about": "The model repeats a bash command until nb nudges it out of the loop", "prompt": "MOCK:loop=bash echo x" },

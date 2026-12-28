@@ -26,11 +26,7 @@ record AgentRoute(string? BaseUrl, string? ApiKey, string? KeyEnv = null, Dictio
 /// <summary>An nb attempt's own inputs to its job: the program compiled on the host for this attempt and nb's config (host paths the agent uploads).</summary>
 record NbAttempt(string Program, string? Config);
 
-/// <summary>
-/// An oracle attempt's simulated user, all host paths: the task's answer sheet, the host nb that judges and its config, the
-/// config entry that judges, how many answers the attempt may get, and the compiled user prompt template.
-/// </summary>
-record OracleAttempt(string Sheet, string Nb, string? Config, string? Judge, int Turns, string Template);
+
 
 static class HarborCompile
 {
@@ -56,15 +52,7 @@ static class HarborCompile
         [Assistant.QwenCode] = ("qwen_code_agent:QwenCodeAgent", "qwen_code_agent.py"),
     };
 
-    /// <summary>The oracle's simulated user (Harbor/oracle_user.py), compiled beside the agents for a run with an answer sheet through Harbor.</summary>
-    const string OracleUserImport = "oracle_user:OracleUser", OracleUserFile = "oracle_user.py";
 
-    /// <summary>
-    /// The oracle's user prompt template. Harbor requires both variables; the sentinel line lets OracleUser take the task
-    /// back out, since the bridge's instructions are for a model playing the user, and this user is a script.
-    /// </summary>
-    public const string OracleTemplateFile = "oracle_user.j2";
-    const string OracleTemplate = "{{ instruction }}\n<<<AUSPEX-BRIDGE>>>\n{{ bridge_instructions }}\n";
 
     /// <summary>Whether Harbor imports this agent from the log entry rather than naming one of its own.</summary>
     public static bool IsOwnAgent(Assistant assistant) => OwnAgents.ContainsKey(assistant.Agent!);
@@ -80,11 +68,8 @@ static class HarborCompile
     {
         pairs ??= (from assistant in exam.Assistants.Where(a => a.IsAgent) from c in exam.StagesOf(assistant.Id!) select (assistant, c)).ToList();
         foreach (var assistant in pairs.Select(p => p.Assistant).Distinct())
-            if (Plain(exam, assistant.Id!)) Task(Layout.HarborJobTask(entryDir, assistant.Id!, exam.Id), exam, assistant, exam.StagesOf(assistant.Id!)[0], route(assistant), nbImage, relayDir);
-            else Job(Layout.HarborJobTask(entryDir, assistant.Id!, exam.Id), exam, assistant, route(assistant), nbImage, relayDir);
+            Job(Layout.HarborJobTask(entryDir, assistant.Id!, exam.Id), exam, assistant, route(assistant), nbImage, relayDir);
         var files = pairs.Select(p => p.Assistant).Where(IsOwnAgent).Select(a => OwnAgents[a.Agent!].File).Distinct().ToList();
-        var oracle = pairs.Any(p => p.Stage.Oracle is not null);
-        if (oracle) files.Add(OracleUserFile);
         var agents = AgentsDir(entryDir);
         foreach (var file in files)
         {
@@ -93,17 +78,8 @@ static class HarborCompile
             using var dest = File.Create(Path.Combine(agents, file));
             source.CopyTo(dest);
         }
-        if (oracle) File.WriteAllText(Path.Combine(agents, OracleTemplateFile), OracleTemplate);
         return TreeHash(entryDir);
     }
-
-    /// <summary>
-    /// Whether a try is compiled as a plain Harbor task and not as a task of steps: when it is one stage
-    /// and that stage has an answer sheet. Harbor's simulated user, which answers from the sheet over the bridge, runs a
-    /// task and not a step, so a one-stage try with an oracle is a task (plans/axes-build.md, slice 4; bank.md, step 4).
-    /// A try is the stages that apply in its configuration, so each configuration is asked for itself.
-    /// </summary>
-    public static bool Plain(Exam exam, string key) => exam.StagesOf(key) is [{ Oracle: not null }];
 
     /// <summary>Where auspex's own Harbor agents are compiled to: the directory Harbor's process gets on PYTHONPATH.</summary>
     public static string AgentsDir(string entryDir) => Path.Combine(entryDir, Layout.HarborDir, "agents");
@@ -132,11 +108,11 @@ static class HarborCompile
         File.WriteAllText(Path.Combine(dir, "instruction.md"), task.Prompt!.Replace("\r\n", "\n").TrimEnd() + "\n");
         // The ports of this machine the task's agent reaches at its own localhost, when the run holds a relay (a local engine).
         var relayed = relayDir is null ? [] : RelayPorts(fixture, route);
-        File.WriteAllText(Path.Combine(dir, "task.toml"), TaskToml(exam, task, Reached(fixture, route, relayDir), bridged: task.Oracle is not null));
+        File.WriteAllText(Path.Combine(dir, "task.toml"), TaskToml(exam, task, Reached(fixture, route, relayDir)));
         CopyRepo(fixture, Path.Combine(dir, "environment", "repo"));
         foreach (var (from, to) in exam.Configurations.Overlays(configuration, exam.Dir))
             CopyTree(from, Path.Combine(dir, "environment", "repo", to ?? ""), [Path.Combine(from, ".git")]);
-        File.WriteAllText(Path.Combine(dir, "environment", "Dockerfile"), Dockerfile(fixture, assistant, nbImage, BuildArgs(exam, fixture, configuration), bridged: task.Oracle is not null));
+        File.WriteAllText(Path.Combine(dir, "environment", "Dockerfile"), Dockerfile(fixture, assistant, nbImage, BuildArgs(exam, fixture, configuration)));
         if (fixture.Def.Image!.Services is { } services) CopyTree(Path.Combine(fixture.Dir, services), Path.Combine(dir, "environment"), []);
         var compose = Path.Combine(dir, "environment", "docker-compose.yaml");
         if (relayed.Count > 0)
@@ -210,7 +186,7 @@ static class HarborCompile
         // The environment, and the exam and fixture the script checks read, are a task's; any stage stands for the job there.
         Task(dir, exam, assistant, stages[0], route, nbImage, relayDir);
         foreach (var file in new[] { "instruction.md", Path.Combine("tests", "test.sh"), Path.Combine("tests", "env.sh") }) File.Delete(Path.Combine(dir, file));
-        File.WriteAllText(Path.Combine(dir, "task.toml"), TaskToml(exam, stages[0], Reached(exam.FixtureOf(stages[0])!, route, relayDir), bridged: false, name: exam.Id, description: exam.Def.Description ?? exam.Id)
+        File.WriteAllText(Path.Combine(dir, "task.toml"), TaskToml(exam, stages[0], Reached(exam.FixtureOf(stages[0])!, route, relayDir), name: exam.Id, description: exam.Def.Description ?? exam.Id)
             + string.Concat(stages.Select(s => $"\n[[steps]]\nname = {Toml(s.Id!)}\n{Ready(exam.FixtureOf(s)!, "steps", wait: false)}")));
         foreach (var (stage, i) in stages.Select((s, i) => (s, i)))
         {
@@ -222,33 +198,16 @@ static class HarborCompile
             var test = Path.Combine(tests, "test.sh");
             File.WriteAllText(test, TestScript(exam, stage));
             File.SetUnixFileMode(test, File.GetUnixFileMode(test) | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute);
-            var fresh = !exam.Chained && i > 0;
-            // A simulated user is told one conversation from the next by its address, which MCP gives it no other way to do:
-            // a Stage that starts fresh gets a name of its own, and the Stages of a chained Exam share one.
-            var user = exam.FixtureOf(stage)!.Def.Image?.User is { } endpoint && !assistant.IsVendor ? UserManifest(endpoint, exam.Chained ? "try" : stage.Id!) : null;
-            if (!fresh && user is null) continue;
+            if (exam.Chained || i == 0) continue;
             // Harbor uploads a step's workdir/ into the agent's directory and runs its setup.sh before the agent: the workspace as the try began, as Checkout.Reset leaves it on the bare path. Cleaning removes this script too.
             // The upload can leave the directory itself with the host's owner and mode (podman's Docker API does; Docker's does not),
             // and git then refuses the repository as not its user's, for this script and for the agent after it. .git is not
             // uploaded over, so it still says whose the repository is.
             Directory.CreateDirectory(Path.Combine(step, "workdir"));
-            // The upload is what leaves the directory with the wrong owner, so every step with a workdir/ puts that right.
-            var owned = $"cd {Workdir} && chown --reference=.git . && chmod --reference=.git .";
-            var reset = $"{owned} && git reset -q --hard {StartCommit} && git clean -fdq\n";
-            File.WriteAllText(Path.Combine(step, "workdir", "setup.sh"), user is null
-                ? $"#!/bin/bash\n# Compiled by auspex: this stage starts fresh.\n{reset}"
-                // Where nothing is cleaned the script takes itself out, so the workspace holds no file the agent did not make.
-                : $"#!/bin/bash\n# Compiled by auspex: {(fresh ? "this stage starts fresh, and " : "")}the simulated user is told which conversation this is.\n{(fresh ? reset : owned + "\n")}{user}rm -f -- \"$0\"\n");
+            File.WriteAllText(Path.Combine(step, "workdir", "setup.sh"), $"#!/bin/bash\n# Compiled by auspex: this stage starts fresh.\ncd {Workdir} && chown --reference=.git . && chmod --reference=.git . && git reset -q --hard {StartCommit} && git clean -fdq\n");
         }
         FixedModes(dir);
     }
-
-    /// <summary>
-    /// nb's MCP manifest for a simulated user, written to the agent's home and not the checkout, so no Stage's diff holds
-    /// it: the server `ask` at the fixture's address with the conversation's name after it.
-    /// </summary>
-    public static string UserManifest(string endpoint, string conversation) =>
-        $"mkdir -p \"$HOME/.config/nb\" && cat > \"$HOME/.config/nb/mcp.json\" <<'JSON'\n{{\"servers\":{{\"ask\":{{\"type\":\"http\",\"endpoint\":\"{endpoint.TrimEnd('/')}/{conversation}\"}}}}}}\nJSON\n";
 
     /// <summary>The relay's container end (Harbor/relay.py) as a task's environment holds it, its service's name, and where that service finds the sockets.</summary>
     const string RelayFile = "relay.py", RelayScript = "auspex-relay.py", RelayMount = "/run/auspex-relay";
@@ -353,7 +312,7 @@ static class HarborCompile
     /// The key is not here: it goes in the environment of the one Harbor process. auspex's own agents (nb, Qwen
     /// Code) are named by import path; nb's kwargs carry the attempt's host-compiled program and nb's config.
     /// </summary>
-    public static JsonObject Job(Assistant assistant, string taskDir, string jobsDir, AgentRoute route, NbAttempt? nb = null, string engine = "podman", OracleAttempt? oracle = null)
+    public static JsonObject Job(Assistant assistant, string taskDir, string jobsDir, AgentRoute route, NbAttempt? nb = null, string engine = "podman")
     {
         var agent = new JsonObject();
         if (OwnAgents.TryGetValue(assistant.Agent!, out var own)) agent["import_path"] = own.Import;
@@ -361,7 +320,7 @@ static class HarborCompile
         agent["model_name"] = assistant.Model;
         agent["kwargs"] = JsonSerializer.SerializeToNode(AgentKwargs(assistant, route, nb));
         agent["env"] = JsonSerializer.SerializeToNode(AgentEnv(assistant, route));
-        var job = new JsonObject
+        return new JsonObject
         {
             ["job_name"] = "job",
             ["jobs_dir"] = jobsDir,
@@ -373,39 +332,6 @@ static class HarborCompile
             ["agents"] = new JsonArray(agent),
             ["tasks"] = new JsonArray(new JsonObject { ["path"] = taskDir }),
         };
-        if (oracle is not null) job["user_agent"] = UserAgent(oracle);
-        return job;
-    }
-
-    /// <summary>
-    /// An oracle attempt's simulated user: OracleUser on the host, bridged to the agent over ACP, with the sheet, the judge
-    /// and the budget as kwargs. Harbor hands it the task through the compiled template.
-    /// </summary>
-    public static JsonObject UserAgent(OracleAttempt oracle)
-    {
-        var kwargs = new JsonObject { ["sheet"] = oracle.Sheet, ["nb"] = oracle.Nb, ["turns"] = oracle.Turns };
-        if (oracle.Config is not null) kwargs["config"] = oracle.Config;
-        if (oracle.Judge is not null) kwargs["judge"] = oracle.Judge;
-        return new JsonObject
-        {
-            ["import_path"] = OracleUserImport,
-            ["user_prompt_template_path"] = oracle.Template,
-            ["bridge"] = new JsonObject { ["kind"] = "acp" },
-            ["kwargs"] = kwargs,
-        };
-    }
-
-    /// <summary>
-    /// The compiled program without its run: over the bridge the simulated user sends the prompt, and nb --acp refuses a
-    /// program that holds one. Validation guarantees an oracle task's template has exactly one run, last.
-    /// </summary>
-    public static string WithoutRun(string jsonl)
-    {
-        var lines = jsonl.Split('\n').ToList();
-        var run = lines.FindLastIndex(l => l.Length > 0 && JsonNode.Parse(l)?["type"]?.GetValue<string>() == "run");
-        if (run < 0) throw new AuspexException("the compiled program has no run to hand to the simulated user");
-        lines.RemoveAt(run);
-        return string.Join('\n', lines);
     }
 
     /// <summary>
@@ -456,10 +382,7 @@ static class HarborCompile
     /// agent's phase: Harbor applies a phase's policy only while the phase runs and the environment's the rest of the
     /// time, so under a public environment a process the agent left running had the internet once its phase ended, and
     /// between the stages of a try (seen 2026-11-25, project/learnings/harbor.md). The image still builds with network,
-    /// which is the engine's and not the policy's; the verifier has none, so the image restores packages. A bridged
-    /// task is held to the same: its image holds the ACP bridge (BridgeInstall), so nothing is installed in the
-    /// container (issue 14). A bridged task's diff leaves out the bridge's acpx config, which Harbor writes into the
-    /// work directory (its exec's default cwd, the image's WORKDIR).
+    /// which is the engine's and not the policy's; the verifier has none, so the image restores packages.
     /// </summary>
     static string Network(AgentRoute route, Fixture fixture) =>
         Hosts(route, fixture) is { Count: > 0 } hosts ? $"network_mode = \"allowlist\"\nallowed_hosts = [{string.Join(", ", hosts.Select(Toml))}]" : "network_mode = \"no-network\"";
@@ -472,7 +395,7 @@ static class HarborCompile
     public static List<string> Hosts(AgentRoute route, Fixture fixture) =>
         [.. new[] { route.Host }.OfType<string>().Concat(fixture.Def.Image?.AllowedHosts ?? []).Concat(fixture.ModelHosts()).Distinct()];
 
-    static string TaskToml(Exam exam, StageDef c, AgentRoute route, bool bridged, string? name = null, string? description = null) => TaskToml(exam, c, Network(route, exam.FixtureOf(c)!), bridged, name, description);
+    static string TaskToml(Exam exam, StageDef c, AgentRoute route, string? name = null, string? description = null) => TaskToml(exam, c, Network(route, exam.FixtureOf(c)!), name, description);
 
     /// <summary>
     /// A fixture's image.ready as Harbor's health check, which Harbor runs in the agent's container and whose failure ends
@@ -491,7 +414,7 @@ static class HarborCompile
 
         """;
 
-    static string TaskToml(Exam exam, StageDef c, string network, bool bridged, string? name, string? description) => $"""
+    static string TaskToml(Exam exam, StageDef c, string network, string? name, string? description) => $"""
         version = "1.0"
 
         [task]
@@ -513,7 +436,7 @@ static class HarborCompile
         network_mode = "no-network"
 
         [[verifier.collect]]
-        command = {Toml($"cd {Workdir} && git add -A -- . ':(exclude){Layout.ConversationFile}'{(bridged ? " ':(exclude).acpxrc.json'" : "")} && git diff --cached --binary {StartCommit} > {DiffInContainer}")}
+        command = {Toml($"cd {Workdir} && git add -A -- . ':(exclude){Layout.ConversationFile}' && git diff --cached --binary {StartCommit} > {DiffInContainer}")}
 
         """ + Evidence(exam.FixtureOf(c)!);
 
@@ -539,7 +462,7 @@ static class HarborCompile
     /// The fixture as a commit in the work directory, so the diff after the agent is the change; the fixture's own
     /// setup after it; then the agent, pinned, so a trial installs nothing and needs no network to start.
     /// </summary>
-    static string Dockerfile(Fixture fixture, Assistant assistant, string? nbImage, List<(string Name, string Value)>? args = null, bool bridged = false)
+    static string Dockerfile(Fixture fixture, Assistant assistant, string? nbImage, List<(string Name, string Value)>? args = null)
     {
         var image = fixture.Def.Image!;
         var sb = new StringBuilder();
@@ -559,7 +482,6 @@ static class HarborCompile
         sb.Append($"RUN git init -q && git add -A && git -c user.name=auspex -c user.email=auspex@localhost commit -qm {Shell($"fixture {fixture.Id}")}\n");
         foreach (var command in image.Run ?? []) sb.Append($"RUN {command}\n");
         sb.Append(AgentInstall(assistant, $"--from={nbImage} /opt/nb"));
-        if (bridged) sb.Append(BridgeInstall);
         return sb.ToString();
     }
 
@@ -811,20 +733,6 @@ static class HarborCompile
 
     /// <summary>Node 22 by nvm, as Harbor's own installs do it. NVM_DIR is explicit: under RUN's /bin/sh, nvm.sh cannot find its own directory and installs Node elsewhere.</summary>
     const string NodeInstall = """export NVM_DIR="$HOME/.nvm" && curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.2/install.sh | env -u NODE_VERSION bash >/dev/null && . "$NVM_DIR/nvm.sh" && nvm install 22 >/dev/null && nvm alias default 22 >/dev/null""";
-
-    /// <summary>The acpx Harbor's ACP bridge installs at the Harbor pin (bridges/acp.py, ACPX_NPM_VERSION); oracle_user.py holds the image to Harbor's own number.</summary>
-    const string AcpxVersion = "0.11.2";
-
-    /// <summary>
-    /// Harbor's ACP bridge in the image, as Harbor installs it in a container on every trial (bridges/acp.py,
-    /// install_acpx): Node 22 by nvm unless the image's Node is 20 or later, acpx at the pin, a wrapper at
-    /// /usr/local/bin/acpx that keeps acpx on that Node, and Node itself there only when the image had none, since a
-    /// repository may depend on an older one. oracle_user.py replaces Harbor's install with a check of the version.
-    /// </summary>
-    static readonly string BridgeInstall = $$"""
-        RUN _node="$(command -v node || true)"; export NVM_DIR="$HOME/.nvm"          && if [ "$(node --version 2>/dev/null | sed 's/^v//' | cut -d. -f1)" -ge 20 ] 2>/dev/null; then :; else {{NodeInstall}}; fi          && npm install -g acpx@{{AcpxVersion}} >/dev/null          && if [ "$(readlink -f "$(command -v acpx)")" != "$(readlink -f /usr/local/bin/acpx)" ]; then rm -f /usr/local/bin/acpx && printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "$(command -v node)" "$(command -v acpx)" > /usr/local/bin/acpx && chmod 755 /usr/local/bin/acpx; fi          && if [ -z "$_node" ]; then ln -sf "$(readlink -f "$(command -v node)")" /usr/local/bin/node; fi          && /usr/local/bin/acpx --version
-
-        """;
 
     static readonly JsonSerializerOptions TomlString = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 

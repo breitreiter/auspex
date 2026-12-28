@@ -1,7 +1,7 @@
 # nb, the bare runner and the checkout
 
 Read before working on how nb is run bare or a checkout is made: `Run/Runner.cs`, `Run/Checkout.cs`,
-`Run/GitFiles.cs`, program templates, hooks, script Checks' environment, a runner, the oracle. Moved out of the root `CLAUDE.md` on 2026-12-13; the root still holds
+`Run/GitFiles.cs`, program templates, hooks, script Checks' environment, a runner. Moved out of the root `CLAUDE.md` on 2026-12-13; the root still holds
 what applies everywhere.
 
 - **The fixture is the world; what is under test is a value's.** An exam
@@ -78,19 +78,12 @@ what applies everywhere.
   `runner` or `mounts` left in `auspex.json` is reported as a problem, not
   ignored.
 - **Validation says "not yet" rather than silently skipping**: `answer_json_schema`, `max_cost`, a secret
-  parameter through Harbor. A stage's
-  `oracle` runs on nb only: bare, as nb's in-process oracle (its
-  directives prepended by `Runner.OraclePrefix`); on Harbor, as
-  `Harbor/oracle_user.py`, the simulated user, whose record ingest lines up
-  with nb's trajectory (`Ingest.Oracle`). A vendor's agent beside a stage with a sheet
-  is refused: Harbor leaves it no ATIF. A try with an answer sheet goes through Harbor only when it is
-  one stage (`HarborCompile.Plain`): it is then compiled as a plain Harbor task, with no steps, and run by the
-  single-task path into the try's layout (`Runner.RunAgentTask`), since the simulated user answers a task and never
-  a step. A try of several stages with a sheet among them is refused through Harbor, and says to give it one stage
-  (a stage's `when`) or to run it bare. An oracle's turn is a user step whose `extra.source` is
-  `oracle`, with the sheet entries it answered from in `extra.keys`, the same bare and bridged; a question the oracle
-  did not answer leaves no turn, only the ending (`oracle_miss`, `oracle_budget`), which through Harbor is in
-  `core.json` and not in nb's own trajectory. The viewer shows the turn as the oracle's and says the ending.
+  parameter through Harbor. A stage's or an
+  exam's `oracle` is refused with what replaced it (`Exam.OracleRemoved`): Auspex answers no agent itself. A user the
+  agent can ask is a service of the Fixture, reached by a tool the Fixture declares (`image.ask`), which is how a call
+  to it reads as kind `ask` whatever the agent names it (`FixtureAsk.Names`, `Manifest.Ask`, `Transcript.KindOf`); its
+  models are the machine's to place (`image.models`, `Judges.ForService`). `docs/simulated-user.md` is the author's
+  page, `project/plans/ask-tool.md` and `ask-tool-seam-2.md` how it came to be.
 
 - **Tries side by side, and one run per Configuration** (the user, 2026-12-14). `run --jobs N` makes a bare
   Configuration's Tries N at a time (`Runner.Side`): Configurations still go one after another, each between its own

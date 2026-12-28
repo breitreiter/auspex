@@ -147,7 +147,6 @@ public class ChecksTests
     [InlineData("{\"loop_nudged\": false}", "A nudge means")]
     [InlineData("{\"max_tool_calls\": 60, \"max_duration_ms\": 1200000}", "An attempt over its budget")]
     [InlineData("{\"max_tokens\": 5}", "An attempt over its budget")]
-    [InlineData("{\"exit_reason\": \"oracle_budget\"}", null)]
     [InlineData("{\"loop_nudged\": true}", null)]
     [InlineData("{\"exit_reason\": \"ok\", \"max_tokens\": 5}", null)]
     [InlineData("{\"answer_contains\": \"x\"}", null)]

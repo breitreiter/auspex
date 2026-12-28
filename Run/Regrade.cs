@@ -65,10 +65,8 @@ static class Regrade
     public static RegradeResult Try(string root, Exam exam, AuspexConfig config, RegradeAsked asked)
     {
         static RegradeResult No(string why) => new(false, why, []);
-        var plain = HarborCompile.Plain(exam, asked.Assistant.Id!);
         var completed = asked.Attempts.Where(a => Runner.ReadStatus(a.Dir(root)) == AttemptStatus.Completed).ToList();
-        // A try of steps keeps one job; a plain task's is in its one stage's attempt.
-        var job = Path.Combine(plain ? completed[0].Dir(root) : asked.Dir, Layout.HarborDir, "jobs", "job");
+        var job = Path.Combine(asked.Dir, Layout.HarborDir, "jobs", "job");
         var source = Directory.Exists(job) ? Directory.GetDirectories(job).FirstOrDefault(d => File.Exists(Path.Combine(d, "result.json"))) : null;
         if (source is null) return No("the try kept no Harbor job to grade again from");
         // Harbor matches a trial to a task by the task's name and refuses any other, so today's task goes under the name the trial recorded (a try from before the rename was proctor/<exam>).
@@ -101,8 +99,7 @@ static class Regrade
             var made = Path.Combine(jobs, JobName);
             var trial = Directory.Exists(made) ? Directory.GetDirectories(made).FirstOrDefault(d => File.Exists(Path.Combine(d, "result.json"))) : null;
             if (trial is null) return No($"Harbor {version} graded nothing again: {Said(scratch)}");
-            // A try of steps has each stage's verifier under steps/<stage>; a plain task's is the trial's own.
-            string Verifier(BankAttempt a) => plain ? Path.Combine(trial, "verifier") : Path.Combine(trial, "steps", a.Stage, "verifier");
+            string Verifier(BankAttempt a) => Path.Combine(trial, "steps", a.Stage, "verifier");
             if (completed.FirstOrDefault(a => !File.Exists(Path.Combine(Verifier(a), Layout.RewardFile))) is { } silent)
                 return No($"Harbor's verifier wrote no verdicts for stage {silent.Stage}: {Said(scratch)}");
 

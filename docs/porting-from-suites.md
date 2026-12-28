@@ -123,10 +123,8 @@ says it is the same thing, with your reason), or a value laid `files`
   (`"scenarios": {"ledger": {"fixture": "ledger", "stages": [...]}}`),
   which holds the Stages asked there. A Try is then one Scenario's
   Stages, and every Configuration is run in every Scenario. A Stage's `when` is refused with this same change spelled out.
-- **A task that fails on purpose** (a scripted outage), or one with an
-  answer sheet that is to run through Harbor, wants a Try of its own: a
-  Scenario of that one Stage, as
-  `exams/conformance` and `exams/gate-oracle` do. A stage that does not
+- **A task that fails on purpose** (a scripted outage) wants a Try of
+  its own: a Scenario of that one Stage, as `exams/conformance` does. A stage that does not
   run loses its whole try, so it would take the stages beside it with it.
 - **A hook that set up one task** has no place: a `try` hook runs once
   around the try. Make it part of that world's fixture, or a stage's own

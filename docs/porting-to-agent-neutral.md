@@ -98,23 +98,14 @@ new name.
   instruction is the stage's prompt, nothing else: the template's
   `system`, `approval`, `loop` and `budget` are nb's, and each vendor
   agent runs with its own system prompt and its own tools.
-- **A stage with an answer sheet keeps it on nb, in a try of its own,
-  and cannot run on a vendor's agent.** Through Harbor the oracle is a
-  simulated user that drives nb over Harbor's ACP bridge, so the
-  template must end in exactly `run {{prompt}}`, which the user sends,
-  and the try must be that one stage. Three things differ from the bare
-  run, and the numbers can show them:
-  - **`budget tool_calls` and the loop detector count per answer.** Each
-    answer is a new ACP prompt, not a continuation of one `run`.
-  - **The judge's tokens are not in the stage's.** Bare, nb charges them
-    to the stage. Bridged, they're the manifest's `oracle`
-    (`judge_input_tokens`, `judge_output_tokens`).
-  - **The agent can see the bridge's `.acpxrc.json` in its checkout.**
-    The diff leaves it out.
+- **A stage with an answer sheet has to change.** The oracle is gone
+  (2026-12-28). What the sheet held becomes what a simulated user knows,
+  as a service of the fixture that any agent asks by a tool:
+  [simulated-user.md](simulated-user.md).
 
 ## 7. Bare against Harbor
 
 The deterministic gate (`exams/gate`) shows nb bare and nb through
 Harbor read the same on a scripted model, stage for stage. To see it on
-a real one, declare two Configurations that differ only in the route, as
-`exams/oracle-change` does, and compare them.
+a real one, declare two Configurations that differ only in the route and
+compare them.

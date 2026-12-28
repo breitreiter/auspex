@@ -13,7 +13,7 @@ record Trailer(
     string ExitReason,
     long? Input, long? Output, long? Total, bool Estimated,
     int? Turns, int? ToolCalls, long? DurationMs,
-    string? Provider, string? Harness, int Denied, int OracleTurns, double? CostUsd = null);
+    string? Provider, string? Harness, int Denied, double? CostUsd = null);
 
 record ToolCall(string Id, string Name, JsonObject? Arguments, string? Approved, string? ApprovalReason)
 {
@@ -37,17 +37,9 @@ record ToolResult(string Id, string Output, JsonObject? Result, bool? Failed = n
     static readonly Regex ExitCodeTrailer = new(@"\[exit code: (\d+)\]\s*$");
 }
 
-/// <summary>A user turn after the prompt. Source is who wrote it when the program did not (nb's "oracle"); Keys are the sheet entries an oracle turn answered with.</summary>
-record UserTurn(string Text, string? Source, IReadOnlyList<string>? Keys = null)
+/// <summary>A user turn after the prompt. Source is who wrote it when the program did not, where the agent says.</summary>
+record UserTurn(string Text, string? Source)
 {
-    public bool IsOracle => Source == "oracle";
-
-    // By value, keys included: a record compares a list by reference, and two reads of one attempt must be equal.
-    public virtual bool Equals(UserTurn? other) =>
-        other is not null && Text == other.Text && Source == other.Source && (Keys ?? []).SequenceEqual(other.Keys ?? []);
-
-    public override int GetHashCode() => HashCode.Combine(Text, Source, Keys?.Count ?? 0);
-
     public bool IsLoopNudge => Text.StartsWith("<system_reminder>", StringComparison.Ordinal) && Text.Contains("repetitive loop");
 }
 
@@ -134,7 +126,7 @@ sealed class Transcript
             switch (step.Source)
             {
                 case "user":
-                    t.UserTurns.Add(new UserTurn(text, extra is null ? null : Str(extra, "source"), Keys(extra?["keys"])));
+                    t.UserTurns.Add(new UserTurn(text, extra is null ? null : Str(extra, "source")));
                     break;
                 case "agent":
                     if (text.Trim().Length > 0)
@@ -170,7 +162,7 @@ sealed class Transcript
                 core.Turns, core.ToolCalls, core.DurationMs,
                 Provider: own is null ? null : Str(own, "provider"),
                 Harness: nb ? (own is null ? null : Str(own, "harness")) ?? Assistant.Nb : agentName,
-                core.Denied, OracleTurns: (int?)Num(own, "oracle_turns") ?? 0, CostUsd: core.CostUsd);
+                core.Denied, CostUsd: core.CostUsd);
         }
         return t;
     }
@@ -191,7 +183,7 @@ sealed class Transcript
             switch (Str(ev, "type"))
             {
                 case "user":
-                    t.UserTurns.Add(new UserTurn(Text(ev), Str(ev, "source"), Keys(ev["keys"])));
+                    t.UserTurns.Add(new UserTurn(Text(ev), Str(ev, "source")));
                     break;
                 case "assistant_text":
                     t.Answer = Text(ev);
@@ -225,7 +217,7 @@ sealed class Transcript
             usage?["estimated"] is JsonValue e && e.TryGetValue<bool>(out var est) && est,
             (int?)Num(ev, "turns"), (int?)Num(ev, "tool_calls"), Num(ev, "duration_ms"),
             Str(ev, "provider"), Str(ev, "harness"),
-            (int?)Num(ev, "denied") ?? 0, (int?)Num(ev, "oracle_turns") ?? 0);
+            (int?)Num(ev, "denied") ?? 0);
     }
 
     /// <summary>Paths a unified diff touches, from its `diff --git a/x b/x` headers (or `+++ b/x` when a diff lacks them).</summary>
@@ -261,9 +253,6 @@ sealed class Transcript
         try { return JsonNode.Parse(last.Groups[1].Value); }
         catch (JsonException) { return null; }
     }
-
-    private static IReadOnlyList<string>? Keys(JsonNode? keys) =>
-        keys is JsonArray a ? a.Select(k => k?.GetValue<string>()).OfType<string>().ToList() : null;
 
     static string? Str(JsonObject o, string key) =>
         o[key] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;

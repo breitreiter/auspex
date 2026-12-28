@@ -7,12 +7,7 @@ namespace Auspex;
 record AgentTrial(string Name, string? Version, string Model, Dictionary<string, string> Kwargs, Dictionary<string, string> Env, string Harbor, string? Trial,
     long? InputTokens = null, long? CachedTokens = null, long? OutputTokens = null, double? CostUsd = null);
 
-/// <summary>
-/// An oracle attempt's simulated user on the Harbor path, in the manifest: its ending (oracle-user.json's, null when the
-/// trial was killed mid-loop), the answers it sent, and the judge's tokens. The judge is a separate process, so they are
-/// not in the counted core; on the bare path nb charges them to the attempt.
-/// </summary>
-record OracleOutcome(string? Ending, int Answers, long? JudgeInputTokens, long? JudgeOutputTokens);
+
 
 /// <summary>
 /// core.json: auspex's own count of an attempt, by its own definitions, from the ATIF steps, never the agent's own count.
@@ -184,15 +179,13 @@ static class Ingest
 
     /// <summary>
     /// Lift the trial into the attempt and fill the manifest. Null when the attempt completed; otherwise why it failed
-    /// (infrastructure only). The version is the value's pin for a vendor agent, the host nb's for nb. A bridged trial is an
-    /// oracle attempt's: nb served over ACP, driven by the simulated user (<see cref="Oracle"/>).
+    /// (infrastructure only). The version is the value's pin for a vendor agent, the host nb's for nb.
     /// </summary>
-    public static string? Trial(string trialDir, string attemptDir, Assistant assistant, Manifest manifest, string expectedVersion, bool bridged = false, Fixture? fixture = null)
+    public static string? Trial(string trialDir, string attemptDir, Assistant assistant, Manifest manifest, string expectedVersion, Fixture? fixture = null)
     {
         Evidence(trialDir, attemptDir, fixture);
         var result = JsonNode.Parse(File.ReadAllText(Path.Combine(trialDir, "result.json")))!.AsObject();
         CopyTree(Path.Combine(trialDir, "agent"), Path.Combine(attemptDir, Layout.AgentLogsDir));
-        CopyTree(Path.Combine(trialDir, Layout.UserAgentLogsDir), Path.Combine(attemptDir, Layout.UserAgentLogsDir));
         CopyTree(Path.Combine(trialDir, "verifier"), Path.Combine(attemptDir, Layout.VerifierDir));
         // Harbor mirrors a collected container path under artifacts/: the verifier's collect step wrote /logs/artifacts/diff.patch.
         var diff = Path.Combine(trialDir, "artifacts", "logs", "artifacts", Layout.DiffFile);
@@ -229,7 +222,7 @@ static class Ingest
                 : $"agent_version_mismatch: the image ran nb {manifest.Agent.Version ?? "unknown"}, the host nb that compiled the program is {expectedVersion}";
         if (!assistant.IsVendor)
         {
-            if (Nb(trialDir, attemptDir, exceptionType, manifest, bridged) is { } nbFailure) return nbFailure;
+            if (Nb(trialDir, attemptDir, exceptionType, manifest) is { } nbFailure) return nbFailure;
             hasTrajectory = true;
         }
         if (!hasTrajectory)
@@ -238,8 +231,6 @@ static class Ingest
             return $"the trial collected no diff (artifacts/logs/artifacts/{Layout.DiffFile}); the verifier's collect step did not run";
 
         if (assistant.IsVendor) File.Copy(trialTrajectory, trajectoryFile, overwrite: true);
-        string? ending = null;
-        if (bridged && Oracle(trialDir, trajectoryFile, manifest, out ending) is { } oracleFailure) return oracleFailure;
         // ATIF v2, whichever version the agent wrote: Atif.Net upgrades v1 as it reads. The attempt's copy, which is what
         // grading reads, so the count and the checks are of one document.
         AtifTrajectoriesDocument trajectory;
@@ -249,8 +240,6 @@ static class Ingest
         {
             "AgentTimeoutError" => "time_budget",
             "NonZeroAgentExitCodeError" => "agent_error",
-            // The simulated user's ending, which nb's prompt never saw, as nb names it on the bare path.
-            _ when ending is "oracle_miss" or "oracle_budget" => ending,
             // nb names its own ending, as on the bare path.
             _ => trajectory.Trajectories.FirstOrDefault()?.Trajectory.Carried()?["result"]?["exit_reason"]?.GetValue<string>() ?? "ok",
         };
@@ -275,65 +264,21 @@ static class Ingest
     /// <summary>
     /// nb's own trajectory (agent/trajectory.json, which nb wrote with --trajectory beside its JSONL, stderr and exit
     /// code) as the attempt's. Failed as on the bare path: nb that ends without one before its time is up did not run.
-    /// Out of time is a completed attempt with nothing written: nb writes both files when its run ends. Bridged, nb is the
-    /// ACP server Harbor started, with no JSONL, stderr or exit code of its own, and rewrites the trajectory after each
-    /// prompt.
+    /// Out of time is a completed attempt with nothing written: nb writes both files when its run ends.
     /// </summary>
-    static string? Nb(string trialDir, string attemptDir, string? exceptionType, Manifest manifest, bool bridged)
+    static string? Nb(string trialDir, string attemptDir, string? exceptionType, Manifest manifest)
     {
         var logs = Path.Combine(trialDir, "agent");
         if (int.TryParse(ReadOr(Path.Combine(logs, "nb.exit")).Trim(), out var exit)) manifest.NbExitCode = exit;
         var stderr = Runner.NbError(ReadOr(Path.Combine(logs, "nb.stderr.log")));
-        if (!bridged && !File.Exists(Path.Combine(logs, Layout.NbLogFile))) return $"nb did not run in the trial (no agent/{Layout.NbLogFile}){(exceptionType is null ? "" : $": {exceptionType}")}";
+        if (!File.Exists(Path.Combine(logs, Layout.NbLogFile))) return $"nb did not run in the trial (no agent/{Layout.NbLogFile}){(exceptionType is null ? "" : $": {exceptionType}")}";
         var trajectory = ReadOr(Path.Combine(logs, Layout.TrajectoryFile));
         if (trajectory.Length == 0 && exceptionType != "AgentTimeoutError")
-            return bridged
-                ? $"nb answered no prompt over the bridge (no agent/{Layout.TrajectoryFile}){(exceptionType is null ? "" : $": {exceptionType}")}"
-                : $"nb exited {manifest.NbExitCode?.ToString() ?? "?"} without a trajectory: {stderr}";
+            return $"nb exited {manifest.NbExitCode?.ToString() ?? "?"} without a trajectory: {stderr}";
         var file = Path.Combine(attemptDir, Layout.TrajectoryFile);
         // As nb wrote it. Out of time it wrote nothing: a trajectory with no steps stands for it, in the version nb writes.
         if (trajectory.Length > 0) File.WriteAllText(file, trajectory);
         else new V1Trajectory { SchemaVersion = "ATIF-v1.7", Agent = new() { Name = Assistant.Nb, Version = manifest.Agent!.Version }, Steps = [] }.Save(file);
-        return null;
-    }
-
-    /// <summary>
-    /// An oracle attempt's simulated user (user-agent/oracle-user.json, from Harbor/oracle_user.py) against nb's trajectory.
-    /// The trajectory's last user steps must be the prompts it sent, in order, compared with trailing whitespace trimmed
-    /// (acpx trims a prompt's); the answers among them are marked as the bare path's are, extra {source: oracle, keys}.
-    /// Strict: any other shape is adapter_unmapped. A judge that failed fails the attempt, since the attempt then measures the
-    /// judge, not the agent. Null when it lines up, with the ending out and the manifest's <see cref="OracleOutcome"/> filled.
-    /// The marks are a v1 step's extra, so the trajectory is read and written back as ATIF v1 (Atif.Net's v1 model), which
-    /// is what nb writes; where they go in a v2 file waits on nb writing one.
-    /// </summary>
-    static string? Oracle(string trialDir, string trajectoryFile, Manifest manifest, out string? ending)
-    {
-        ending = null;
-        var file = Path.Combine(trialDir, Layout.UserAgentLogsDir, Layout.OracleUserFile);
-        if (!File.Exists(file)) return $"the simulated user left no {Layout.UserAgentLogsDir}/{Layout.OracleUserFile}";
-        var record = JsonNode.Parse(File.ReadAllText(file))!.AsObject();
-        ending = record["ending"]?.GetValue<string>();
-        var prompts = (record["prompts"]?.AsArray() ?? []).OfType<JsonObject>().ToList();
-        var usage = (record["judgements"]?.AsArray() ?? []).Select(j => j?["usage"]).OfType<JsonObject>().ToList();
-        long? Judge(string field) => usage.Count == 0 ? null : usage.Sum(u => Long(u[field]) ?? 0);
-        manifest.Oracle = new OracleOutcome(ending, prompts.Count(p => p["keys"] is not null), Judge("input"), Judge("output"));
-        if (ending == "judge_error") return $"judge_error: {record["error"]?.GetValue<string>()}";
-
-        V1Trajectory trajectory;
-        try { trajectory = V1Trajectory.Load(trajectoryFile); }
-        catch (AtifFormatException e) { return $"adapter_unmapped: an oracle attempt's answers are marked in ATIF v1, and agent/{Layout.TrajectoryFile} is not that: {e.Message}"; }
-        var users = (trajectory.Steps ?? []).Where(s => s.Source == "user").ToList();
-        bool Sent(int n) => users.Count >= n && Enumerable.Range(0, n).All(i => (users[users.Count - n + i].Message?.ToString() ?? "").TrimEnd() == Trimmed(prompts[i]["text"]));
-        var sent = prompts.Count;
-        if (!Sent(sent))
-        {
-            // A prompt still in flight when the trial was killed has no stop_reason, and may not have reached the trajectory.
-            if (ending is null && sent > 0 && !prompts[^1].ContainsKey("stop_reason") && Sent(sent - 1)) sent--;
-            else return $"adapter_unmapped: the trajectory's last user steps are not the {sent} prompts the simulated user sent ({Layout.UserAgentLogsDir}/{Layout.OracleUserFile})";
-        }
-        for (var i = 1; i < sent; i++)
-            users[users.Count - sent + i].Extra = new JsonObject { ["source"] = "oracle", ["keys"] = prompts[i]["keys"]?.DeepClone() };
-        trajectory.Save(trajectoryFile);
         return null;
     }
 

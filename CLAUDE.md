@@ -40,7 +40,7 @@ text on one of its pages.
 | grading: `Grade/`, `Exam/Judges.cs`, a Check spec, a role, a judge, a window, a verdict file | `project/dev/grading.md` |
 | which Tries count: `Run/Bank.cs`, `Stop`, `Kept`, `Parts`, `Starts`, `Build`, `Snapshot`, `Uncommitted`, Practice, a Configuration's hash | `project/dev/bank.md` |
 | a number or sentence of the report, `compare` or `coverage`: `Report/`, `stats.json`, `answer/6`, the Analysis | `project/dev/report.md` |
-| nb run bare: `Run/Runner.cs`, `Run/Checkout.cs`, `GitFiles`, program templates, hooks, script Checks' environment, a runner, the oracle | `project/dev/running.md` |
+| nb run bare: `Run/Runner.cs`, `Run/Checkout.cs`, `GitFiles`, program templates, hooks, script Checks' environment, a runner | `project/dev/running.md` |
 | a refusal, a porting note, anything that reads what an earlier version made | `project/dev/history.md` |
 | what a file holds in full, or an Exam or Fixture of this repository | `project/dev/structure.md` |
 
@@ -136,7 +136,7 @@ what each file holds in full, and each Exam and Fixture, is
 | `Run/Regrade.cs` | Harbor's regrade |
 | `Run/Subprocess.cs` | the one process helper |
 | `Harbor/Compile.cs` | a Try as a Harbor task; `Outdated` |
-| `Harbor/*.py` | nb, the oracle, Qwen Code and the relay on Harbor's side, embedded |
+| `Harbor/*.py` | nb, Qwen Code and the relay on Harbor's side, embedded |
 | `Grade/Transcript.cs` | a transcript or trajectory into the windows Checks read |
 | `Grade/Checks.cs` | the built-in vocabulary and the script contract |
 | `Grade/Window.cs` | what a model Check sees |

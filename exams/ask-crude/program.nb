@@ -1,7 +1,0 @@
-# The crude simulated user's one tool, `user` on the server `ask`, which nb names ask_user.
-provider {{provider}}
-harness {{harness}}
-mcp +ask
-approval mcp ask/*
-budget tool_calls 3
-run {{prompt}}

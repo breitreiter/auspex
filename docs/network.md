@@ -48,11 +48,6 @@ therefore gives the task's environment the same policy as the agent, so
 a process the agent leaves running has no more network after the agent
 has finished than it had before, nor between the stages of a try.
 
-A Stage with an answer sheet (an oracle) is held to the same. Harbor
-would install its bridge to the simulated user from npm inside the
-container on every trial; Auspex puts the bridge in the image when it is
-built, so the container needs no network to set up.
-
 ## What an allowlist is, and is not
 
 When the model is on another host, the agent's container is on Harbor's

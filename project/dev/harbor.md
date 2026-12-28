@@ -68,14 +68,7 @@ what applies everywhere.
   host allowed, or `no-network`), never `public`: Harbor applies a
   phase's policy only during the phase, so under a public environment a
   process the agent left running had the internet once its phase ended
-  and between stages (`HarborCompile.Network`). A bridged task (an
-  answer sheet) is held to the same (issue 14, 2026-12-06): Harbor's bridge
-  would install Node and acpx from npm in the container on every trial, so
-  the compiled image holds them (`HarborCompile.BridgeInstall`, acpx at
-  Harbor's pin) and `oracle_user.py`, on import, replaces Harbor's
-  `install_acpx` with a check of the image's version. That name is
-  Harbor's internal one and is in `oracle_user.py` only; a pin that
-  renames it, or moves acpx's version, fails the Try at setup. A vendor agent reaches the
+  and between stages (`HarborCompile.Network`). A vendor agent reaches the A vendor agent reaches the
   host of `auspex.json` `agents.<agent>.base_url`, exactly as spelled, its
   key in Harbor's process as `ANTHROPIC_API_KEY` or `OPENAI_API_KEY`; nb
   reaches the host of its provider's `Endpoint` in nb's config, or nothing
@@ -121,9 +114,7 @@ what applies everywhere.
   (`exams/gate`, `GateTests`, decision 12 of `agent-neutral-runs.md`) is opt-in:
   `AUSPEX_GATE=<publish dir> dotnet test --no-build --filter GateTests`,
   about five minutes on podman
-  and uv needed; never rebuild while it runs. The filter takes `OracleGateTests` too (`exams/gate-oracle`,
-  about four minutes). The publish must have `--acp`, so republish after an nb
-  change the bridge sees.
+  and uv needed; never rebuild while it runs.
 - **Harbor's engine is rootless podman, and only podman.** `auspex.json` `harbor.engine`
   (`podman`, the default and the only value; `docker` and `modal` are refused with where their code went,
   `HarborConfig.Gone`) is Harbor's `environment.type` in
@@ -184,10 +175,10 @@ what applies everywhere.
   name internal to it) is known to one file, which the rest of Auspex asks in Auspex's own words and is answered in
   them, as `Run/Ingest.cs` already turns a trial into an Attempt and `Harbor/Compile.cs` alone knows the sidecar's
   name. A new use of Harbor is built that way from the start, so a pin that breaks it is a change in one place.
-- **Every new Harbor release is read for one thing first** (the user, 2026-12-16): whether a simulated-user trial now
-  leaves the target agent's ATIF trajectory. Until it does, an answer sheet runs on nb only (`Exam/Exam.cs:830`),
-  and that is costing us now. What to look for and the other ways out are in `project/todo.md`, "Watch: an answer
-  sheet on a vendor agent".
+- **Harbor's simulated user is no longer used** (the user, 2026-12-28: the oracle is removed). The watch the user
+  set on 2026-12-16, to read each Harbor release for whether a simulated-user trial leaves the target agent's ATIF
+  trajectory, has nothing left to unblock: a user is now a service of the Fixture that any agent asks by a tool
+  (`docs/simulated-user.md`, `project/plans/ask-tool.md`).
 - **A check of the layer costs nothing.** Auspex checks that it drives
   Harbor and reads back what Harbor wrote, never Harbor itself and never a
   model: the unit tests, the gate (nb on Mock) and conformance (each vendor

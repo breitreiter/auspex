@@ -159,13 +159,11 @@ public class StagedHarborTests
     }
 
     [Fact]
-    public void AnAnswerSheet_OnATryOfSeveralStages_IsRefusedThroughHarbor()
+    public void AStageNamingAnAnswerSheet_IsToldTheOracleIsGone()
     {
-        // A try of one stage with an answer sheet is a plain task and is allowed (ConfigurationHarborTests); one of several is not, since the simulated user answers a task.
         using var repo = Repo("");
-        repo.Write("harbor-unit/sheet.md", "## a\nyes\n");
         repo.EditJson("harbor-unit/exam.json", e => e["stages"]![0]!["oracle"] = "sheet.md");
-        Assert.Contains(repo.Problems("harbor-unit"), p => p.Field == "configurations" && p.Message.Contains("Harbor's simulated user answers one task, not a step of several"));
+        Assert.Contains(repo.Problems("harbor-unit"), p => p.Field.EndsWith("oracle") && p.Message.StartsWith("removed: auspex has no oracle"));
     }
 
     [Fact]

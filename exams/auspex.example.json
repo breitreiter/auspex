@@ -36,7 +36,8 @@
       "endpoint": "${LLM_GATEWAY}/openrouter/v1",
       "model": "z-ai/glm-5.3",
       "api_key": "${LLM_GATEWAY_KEY}",
-      "family": "glm"
+      "family": "glm",
+      "class": "large"
     },
     "k2": {
       "kind": "chat",

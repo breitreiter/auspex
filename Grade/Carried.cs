@@ -16,7 +16,7 @@ static class CarriedBeside
     /// <summary>What was kept beside a trajectory: nb's trailer, as `result`.</summary>
     public static JsonObject? Carried(this Trajectory trajectory) => trajectory.Extensions?[Nb] as JsonObject ?? trajectory.V1Extra();
 
-    /// <summary>What was kept beside a step: who wrote a user turn the program did not, the sheet entries an oracle answered from, the parsed answer.</summary>
+    /// <summary>What was kept beside a step: who wrote a user turn the program did not, the parsed answer.</summary>
     public static JsonObject? Carried(this Step step) => step.Extensions?[Nb] as JsonObject ?? step.V1Extra();
 
     /// <summary>

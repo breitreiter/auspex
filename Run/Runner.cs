@@ -100,8 +100,6 @@ record Manifest
     public AgentTrial? Agent { get; set; }
     /// <summary>The tool the agent asks the fixture's simulated user by, as the fixture declared it when the try was made (image.ask); what tells such a call's kind when the try is read.</summary>
     public FixtureAsk? Ask { get; init; }
-    /// <summary>An oracle attempt's simulated user on the Harbor path (<see cref="Ingest"/>); absent on the bare path, where nb's oracle is in the program.</summary>
-    public OracleOutcome? Oracle { get; set; }
 }
 
 record TranscriptRef(string File, string Format);
@@ -123,7 +121,7 @@ static class AttemptStatus
 /// </summary>
 static class StageEnd
 {
-    static readonly string[] Ended = ["ok", "oracle_miss"], NotRun = ["provider_error", "rate_limited", "cancelled"];
+    static readonly string[] Ended = ["ok"], NotRun = ["provider_error", "rate_limited", "cancelled"];
     public static bool DidEnd(string exitReason) => Ended.Contains(exitReason);
     public static bool DidNotRun(string exitReason) => NotRun.Contains(exitReason);
 }
@@ -489,8 +487,6 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         }
         startTree = start;
         KeepStart(assistant, n, start, null);
-        // One stage with an answer sheet is a plain task: the simulated user answers a task, never a step.
-        if (HarborCompile.Plain(exam, assistant.Id!)) { RunAgentTask(assistant, stages[0], n, AttemptDir(assistant, stages[0], n), taskDir); return; }
         var route = Route(root, config, entry.Nb, assistant);
         var fixture = exam.FixtureOf(stages[0])!;
         var stopwatch = Stopwatch.StartNew();
@@ -565,7 +561,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         var attempt = Context(root, entry, exam, assistant, stage, n);
         var attemptDir = attempt.AttemptDir;
         Directory.CreateDirectory(attemptDir);
-        var program = OraclePrefix(exam, stage) + ResolveProgram(exam.ProgramTemplate, assistant, stage, n, attempt.WorkMount, attempt);
+        var program = ResolveProgram(exam.ProgramTemplate, assistant, stage, n, attempt.WorkMount, attempt);
         var manifest = NewManifest(assistant, stage, n, attempt.Fixture, Sha256(program));
         manifest.Tries++;
         manifest.Started = Now();
@@ -615,62 +611,6 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         SetStatus(attemptDir, manifest, status);
         log.WriteLine($"  {Scenarios.FileName(assistant.Id!)}/{n}/{stage.Id}  {status}  {reason}");
     }
-
-    /// <summary>
-    /// One Harbor trial of a plain task: a try that is one stage with an answer sheet (<see cref="HarborCompile.Plain"/>),
-    /// which the simulated user can only answer as a task. It is kept where any try is, with the manifest a stage has,
-    /// and a stage that did not run loses it.
-    /// </summary>
-    void RunAgentTask(Assistant assistant, StageDef task, int n, string attemptDir, string taskDir)
-    {
-        Directory.CreateDirectory(attemptDir);
-        var route = Route(root, config, entry.Nb, assistant);
-        var fixture = exam.FixtureOf(task)!;
-        // nb's program is compiled on the host as on the bare path, with the checkout where the image has it.
-        var program = assistant.IsVendor ? null : ResolveProgram(exam.ProgramTemplate, assistant, task, n, HarborCompile.Workdir, Context(root, entry, exam, assistant, task, n));
-        var manifest = NewManifest(assistant, task, n, fixture, Sha256(program ?? File.ReadAllText(Path.Combine(taskDir, "instruction.md")))) with { Runner = null, Nb = null, Transcript = new TranscriptRef(Layout.TrajectoryFile, "atif"), StartTree = startTree, Endpoint = route.Written };
-        var nb = program is null ? null : new NbAttempt(Path.Combine(attemptDir, Layout.CompiledProgramFile), entry.Nb.Config);
-        var oracle = OracleAttemptOf(assistant, task);
-        manifest.Agent = new AgentTrial(assistant.Agent!, null, assistant.Model ?? "", HarborCompile.AgentKwargs(assistant, route, nb), HarborCompile.AgentEnv(assistant, route), entry.Harbor!.Version, null);
-        manifest.Oracle = null;
-        manifest.Tries++;
-        manifest.Started = Now();
-        SetStatus(attemptDir, manifest, AttemptStatus.Running);
-
-        var stopwatch = Stopwatch.StartNew();
-        string? trialDir = null, failure = null;
-        if (program is not null)
-        {
-            File.WriteAllText(Path.Combine(attemptDir, Layout.ProgramFile), program);
-            var (compiled, compileError) = Compile(attemptDir, program);
-            if (compileError is not null) failure = $"program compile failed: {compileError}";
-            else if (oracle is not null) File.WriteAllText(nb!.Program, HarborCompile.WithoutRun(compiled!));
-        }
-        if (failure is null)
-            (trialDir, failure) = HarborRun.Trial(config.Harbor?.Uv ?? new HarborConfig().Uv, entry.Harbor.Version, entry.Harbor.Engine, attemptDir, assistant, taskDir, route, exam.Def.Limits!.WallMs!.Value, HarborCompile.AgentsDir(entryDir), nb, oracle, fixture.ModelEnv());
-        if (trialDir is not null) failure = Ingest.Trial(trialDir, attemptDir, assistant, manifest, assistant.IsVendor ? assistant.AgentVersion! : entry.Versions["nb"], bridged: oracle is not null, fixture: fixture);
-        stopwatch.Stop();
-        var exitReason = failure is null ? ReadJson<CountedCore>(Path.Combine(attemptDir, Layout.CoreFile))?.ExitReason : null;
-        // A stage that did not run loses its try, here as in a try of steps.
-        if (exitReason is not null && StageEnd.DidNotRun(exitReason)) failure = $"did not run: {exitReason}";
-
-        manifest.Ended = Now();
-        manifest.DurationMs = stopwatch.ElapsedMilliseconds;
-        manifest.StatusReason = failure;
-        SetStatus(attemptDir, manifest, failure is null ? AttemptStatus.Completed : AttemptStatus.Failed);
-        WriteStatusCounts();
-        log.WriteLine($"  {Scenarios.FileName(assistant.Id!)}/{n}/{task.Id}  {manifest.Status}  {failure ?? exitReason}");
-        log.WriteLine($"  {Scenarios.FileName(assistant.Id!)}/{n}  {(failure is null ? "whole" : $"lost at {task.Id}: {failure}")}  {stopwatch.Elapsed.TotalSeconds:F1}s");
-    }
-
-    /// <summary>
-    /// The simulated user of a stage with an answer sheet: the host nb judges, with its config, as the provider that does
-    /// the work unless the exam names a judge, which is what nb's in-process oracle does on the bare path.
-    /// </summary>
-    OracleAttempt? OracleAttemptOf(Assistant assistant, StageDef task) => exam.OracleOf(task) is { } sheet
-        ? new OracleAttempt(sheet, entry.Nb.Path, entry.Nb.Config, exam.Def.Oracle?.Judge ?? assistant.Provider, exam.OracleTurns,
-            Path.Combine(HarborCompile.AgentsDir(entryDir), HarborCompile.OracleTemplateFile))
-        : null;
 
     /// <summary>
     /// Where an agent's model calls go, ${VAR} resolved now: the key never reaches a file. A vendor agent's is
@@ -762,8 +702,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         }
         var first = exam.StagesOf(assistant.Id!)[0];
         var relayDir = HarborCompile.RelayPorts(exam.FixtureOf(first)!, route).Count > 0 ? HostRelay.Dir(relayName) : null;
-        if (HarborCompile.Plain(exam, assistant.Id!)) HarborCompile.Task(dir, exam, assistant, first, route, nbImage, relayDir);
-        else HarborCompile.Job(dir, exam, assistant, route, nbImage, relayDir);
+        HarborCompile.Job(dir, exam, assistant, route, nbImage, relayDir);
         return relayDir;
     }
 
@@ -881,19 +820,6 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     {
         var file = Path.Combine(attemptDir, Layout.TranscriptFile);
         return File.Exists(file) ? Transcript.Read(attemptDir).Trailer?.ExitReason : null;
-    }
-
-    /// <summary>
-    /// A bare attempt's oracle, as nb's own directives ahead of the template: they apply to every run after them, so the
-    /// template needs no placeholder. The sheet is the host path, which --compile inlines, so a runner's container never
-    /// needs the file. Empty for a stage without a sheet.
-    /// </summary>
-    public static string OraclePrefix(Exam exam, StageDef task)
-    {
-        if (exam.OracleOf(task) is not { } sheet) return "";
-        var prefix = $"oracle @{sheet}\n";
-        if (exam.Def.Oracle?.Judge is { } judge) prefix += $"oracle provider {judge}\n";
-        return prefix + $"budget oracle_turns {exam.OracleTurns}\n";
     }
 
     /// <summary>Fill the template. {{work}} is the path the model will see, which a runner may mount elsewhere. A prompt's newlines become nb continuation lines so the program stays one directive.</summary>

@@ -376,7 +376,7 @@ static class Verbs
             }
         if (absent.Count > 0)
             throw new AuspexException($"{(absent.Distinct().Count() == 1 ? "stage" : "stages")} {string.Join(", ", absent.Distinct())}: the tries have no attempt of {(absent.Distinct().Count() == 1 ? "it" : "them")}, so they cannot be kept as the same thing. "
-                + $"Take the stage out, or put it back as it was (id, prompt, answer sheet), and the tries count as they are; or `auspex run {exam.Id} --start-over`");
+                + $"Take the stage out, or put it back as it was (id and prompt), and the tries count as they are; or `auspex run {exam.Id} --start-over`");
         wrote = wrote.Distinct().ToList();
         Kept.Save(exam, [.. exam.Kept, .. wrote]);
 

@@ -55,7 +55,7 @@ public class NbV2Tests
         var step = new Step
         {
             StepId = 2, Source = "user", Content = [ContentPart.OfText("Use the staging key.")],
-            Extensions = new() { [CarriedBeside.Nb] = new JsonObject { ["source"] = "oracle", ["keys"] = new JsonArray("staging") } },
+            Extensions = new() { [CarriedBeside.Nb] = new JsonObject { ["source"] = "reminder" } },
         };
         var action = new AtifAction
         {
@@ -72,7 +72,7 @@ public class NbV2Tests
 
         var read = Transcript.FromAtif(trajectory, null);
 
-        Assert.Equal(new UserTurn("Use the staging key.", "oracle", ["staging"]), read.UserTurns[1]);
+        Assert.Equal(new UserTurn("Use the staging key.", "reminder"), read.UserTurns[1]);
         Assert.True(read.ToolCalls.Single().Denied);
         Assert.Equal(2, read.ToolResults.Single().Result!["exit_code"]!.GetValue<int>());
         Assert.True(read.ToolResults.Single().IsError);

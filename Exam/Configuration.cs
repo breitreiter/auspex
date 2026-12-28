@@ -306,7 +306,7 @@ sealed class ConfigurationSet
                         add($"{at}.paths", $"'{path}' is not a path inside the repository: relative, without ..");
                 break;
         }
-        // Refusal 1: an overlay stays inside the checkout. The answer key (checks, answer sheets) lives outside it.
+        // Refusal 1: an overlay stays inside the checkout. The answer key (the checks) lives outside it.
         if (files.To is { } to && (string.IsNullOrWhiteSpace(to) || Path.IsPathRooted(to) || to.Replace('\\', '/').Split('/').Any(s => s is ".." or ".git")))
             add($"{at}.to", "a directory inside the checkout, relative to it, without .. or .git");
     }

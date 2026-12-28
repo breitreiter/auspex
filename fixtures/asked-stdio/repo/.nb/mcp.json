@@ -1,1 +1,0 @@
-{"servers":{"ask":{"type":"stdio","command":"bash","args":[".nb/ask.sh"]}}}

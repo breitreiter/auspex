@@ -31,22 +31,21 @@ record MovedPart(string Part, string? Then, string? Now);
 static class Parts
 {
     public const string Who = "who", Sets = "sets", Lays = "lays", FixtureSource = "fixture.source", FixtureBuilt = "fixture.built", FixtureServices = "fixture.services",
-        Program = "program", Chained = "chained", Limits = "limits", Oracle = "oracle", NbRunner = "nb.runner", NbMounts = "nb.mounts", Stages = "stages";
+        Program = "program", Chained = "chained", Limits = "limits", NbRunner = "nb.runner", NbMounts = "nb.mounts", Stages = "stages";
     public static readonly string[] Hooks = ["hook.configuration.setup", "hook.configuration.teardown", "hook.try.setup", "hook.try.teardown"];
 
     /// <summary>The parts of a fixture, which a line names with the fixture's id.</summary>
     static bool OfFixture(string part) => part.StartsWith("fixture.");
 
     /// <summary>
-    /// A stage's own hash: its id, its prompt and the bytes of its answer sheet, which is all of a stage the agent meets
+    /// A stage's own hash: its id and its prompt, which is all of a stage the agent meets
     /// today. Whatever a stage gains later that the agent meets joins this, and nothing else (the user, 2026-12-05). The
     /// id is in it: the template can hand it to the model, and a stage that only looks like one taken out is another.
     /// </summary>
-    public static string StageHash(string examDir, StageDef stage)
+    public static string StageHash(StageDef stage)
     {
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         sha.AppendData(Encoding.UTF8.GetBytes(stage.Id + "\0" + stage.Prompt + "\0"));
-        if (stage.Oracle is not null && Path.Combine(examDir, stage.Oracle) is var sheet && File.Exists(sheet)) sha.AppendData(File.ReadAllBytes(sheet));
         return "sha256:" + Convert.ToHexStringLower(sha.GetHashAndReset());
     }
 
@@ -71,7 +70,7 @@ static class Parts
         foreach (var (part, script) in Hooks.Zip(new[] { hooks?.Configuration?.Setup, hooks?.Configuration?.Teardown, hooks?.Try?.Setup, hooks?.Try?.Teardown }))
             if (script is not null) parts[part] = FileHash(Path.Combine(exam.Dir, script));
         if (exam.Def.Nb?.Runner is { } runner && !a.IsAgent) parts[NbRunner] = FileHash(Path.Combine(exam.Dir, runner));
-        foreach (var (part, value) in HowItRuns(exam.Def, a, stages.Any(s => s.Oracle is not null))) parts[part] = value;
+        foreach (var (part, value) in HowItRuns(exam.Def, a)) parts[part] = value;
         var refs = stages.Select(s => new Ref(s.Id!, exam.StageHashes[s.Id!])).ToList();
         parts[Stages] = StagesHash(refs);
         return new Met(Met.SchemaName, parts, refs);
@@ -128,14 +127,13 @@ static class Parts
 
     /// <summary>
     /// The parts that are how the exam runs its stages, from a definition: whether they are chained, the limits through
-    /// Harbor, the oracle where a stage has an answer sheet, and where a bare runner shows nb the checkout. The same for
+    /// Harbor, and where a bare runner shows nb the checkout. The same for
     /// the exam as it stands and as it stood under exams-seen/, so a try made before parts were recorded reads these off its run.
     /// </summary>
-    static IEnumerable<(string Part, string Value)> HowItRuns(ExamDef def, Assistant a, bool oracle)
+    static IEnumerable<(string Part, string Value)> HowItRuns(ExamDef def, Assistant a)
     {
         yield return (Chained, def.Chained == true ? "true" : "false");
         if (a.IsAgent && def.Limits is { } limits) yield return (Limits, Json(limits));
-        if (oracle && def.Oracle is { } o) yield return (Oracle, Json(o));
         if (!a.IsAgent && def.Nb?.Mounts is { } mounts) yield return (NbMounts, Json(mounts));
     }
 

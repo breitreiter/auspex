@@ -86,8 +86,8 @@ made, part by part, in `met.json` in the try's directory (`met/1`):
 | `fixture.source`, `fixture.built`, `fixture.services` | the try's fixture: its source by content, how its image is described, and its services directory |
 | `program` | the program template (not for a vendor's agent, which never sees it) |
 | `hook.configuration.setup`, `…teardown`, `hook.try.setup`, `…teardown` | each hook script |
-| `chained`, `limits`, `oracle`, `nb.runner`, `nb.mounts` | how the stages run: chained or not, the limits through Harbor, the oracle where a stage has a sheet, the exam's runner and its mounts on a bare run |
-| `stages` | the stages the try was asked, in order, each by its id, prompt and answer sheet |
+| `chained`, `limits`, `nb.runner`, `nb.mounts` | how the stages run: chained or not, the limits through Harbor, the exam's runner and its mounts on a bare run |
+| `stages` | the stages the try was asked, in order, each by its id and prompt |
 
 A stale try is left out with the part that moved, counted in tries:
 
@@ -104,7 +104,7 @@ to it stales the tries. Otherwise each stage stands by itself:
   word, id included. The stages in another order stale nothing either.
 - **A stage added, or changed,** stales the tries of the configurations
   it applies in, and the line says which stage they lack. A stage is
-  its id, its prompt and its answer sheet, so a stage renamed is
+  its id and its prompt, so a stage renamed is
   another stage; its `about`, `expect` and checks are not part
   of it. `run --start-over` makes whole tries in their place. Nothing
   gives an earlier try the stage it lacks yet; the tries are kept so
@@ -116,15 +116,13 @@ to it stales the tries. Otherwise each stage stands by itself:
 ```
 
 **Bringing a stage back.** A stage that was taken out, renamed or
-reworded comes back with its attempts when its id, its prompt and its
-answer sheet are again exactly what the tries met, and nothing else
-has to be said. `auspex list <exam>` names the stage (the orphaned
+reworded comes back with its attempts when its id and its prompt are
+again exactly what the tries met, and nothing else has to be said. `auspex list <exam>` names the stage (the orphaned
 line above, or "lacks stage …"). What the stage was is kept with every
 run that made tries of it, in three places; take the first that
-exists. The run's snapshot holds the whole exam directory, answer
-sheets included: `log/<id>/entry.json` names it under `snapshot.ref`,
-and `git show <ref>:exams/<exam>/exam.json` prints the definition (a
-sheet is at the path the stage's `oracle` names, under the same ref).
+exists. The run's snapshot holds the whole exam directory:
+`log/<id>/entry.json` names it under `snapshot.ref`, and
+`git show <ref>:exams/<exam>/exam.json` prints the definition.
 `exams-seen/sha256-<hash>.json` holds `exam.json` alone as it stood,
 under the entry's `exam_hash`, and is there outside a repository too.
 And the exam's own git history has it when the exam was committed.

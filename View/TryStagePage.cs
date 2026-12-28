@@ -50,7 +50,6 @@ static class TryStagePage
         var page = Open($"{a.Stage} · {a.N}", crumbs, style: "one", share: exam is null ? null : ExamJson(a.Exam));
         var core = a.Core;
         var exit = ExitOf(a, trajectory);
-        var answers = steps.Count(s => Bank.Str(s.Carried()?["source"]) == "oracle");
         var about = exam?.Stages.FirstOrDefault(t => t.Id == a.Stage) is { } def ? P.Exam.Describe(def) : null;
         page.Append($"<header style=\"display:flex;flex-direction:column;gap:10px\"><span class=\"kind\">{(stages.Count == 1 ? "the only stage · " : stages.Count > 0 ? $"stage {place} of {stages.Count} · " : "")}try {(a.ById ? "" : E(a.N) + " ")}of {E(name)}</span>")
             .Append($"<div style=\"display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center\"><h1 class=\"title\">{E(a.Stage)}</h1>{Light(Result(a.Stage), a.Status)}{Uncounted(standing)}</div>")
@@ -61,7 +60,6 @@ static class TryStagePage
             .Append(Bank.Str(a.Manifest?["model"]) is { Length: > 0 } model ? Fact("Model", E(model)) : "")
             .Append(exit.Length > 0 && exit != "ok" ? Fact("Ended", E(exit)) : "")
             .Append(Fact("Steps", steps.Count.ToString()))
-            .Append(answers > 0 ? Fact("Oracle", $"{answers} {(answers == 1 ? "answer" : "answers")}") : "")
             .Append(Number(core?["tool_calls"]) is { } calls ? Fact("Tool calls", calls.ToString("0", CultureInfo.InvariantCulture)) : "")
             .Append(Number(core?["input_tokens"]) is { } tokens ? Fact("Tokens read", E(Tokens(tokens))) : "")
             .Append((Number(core?["duration_ms"]) ?? Number(a.Manifest?["duration_ms"])) is { } ms ? Fact("Time", E(Time(ms))) : "")
@@ -192,11 +190,10 @@ static class TryStagePage
             // In v2 a call and what came back are one action. One the upgrade made to hold a result nobody asked for is not a call.
             var calls = (step.Actions ?? []).Where(c => !c.IsV1UnaskedResult()).ToList();
             var message = step.MessageText;
-            // A user turn the program did not write says who did: an oracle's answer is the oracle's, with the sheet entries it answered from.
+            // A user turn the program did not write says who did.
             var extra = step.Carried();
             var wrote = Bank.Str(extra?["source"]) is { Length: > 0 } other ? other : step.Source ?? "";
-            var keys = (extra?["keys"] as JsonArray ?? []).Select(Bank.Str).Where(k => k.Length > 0).ToList();
-            var who = wrote + (calls.Count > 0 ? $" · {string.Join(", ", calls.Select(c => c.Name ?? "").Distinct())}" : "") + (keys.Count > 0 ? $" · answered from {string.Join(", ", keys)}" : "");
+            var who = wrote + (calls.Count > 0 ? $" · {string.Join(", ", calls.Select(c => c.Name ?? "").Distinct())}" : "");
             static string ResultOf(AtifAction call) => call.OutputText;
 
             // Folded, a step is who spoke and its first line or command with the first line of what came back; open, the whole of each.
@@ -215,9 +212,6 @@ static class TryStagePage
             }
             page.Append("</div></wa-details>");
         }
-        // An oracle that did not answer leaves no turn behind, so the ending is said where the turn would have been.
-        if (exit == "oracle_miss") page.Append("<div class=\"said\" style=\"padding:12px 0\"><b>The oracle had no answer</b> <span class=\"soft\">to the agent's last message: the answer sheet does not cover it, and the stage ended there.</span></div>");
-        else if (exit == "oracle_budget") page.Append("<div class=\"said\" style=\"padding:12px 0\"><b>The oracle's answers ran out</b><span class=\"soft\">: the agent's last message went unanswered.</span></div>");
     }
 
     static string ExitOf(Attempt a, TrajectoryWithSteps? trajectory) =>

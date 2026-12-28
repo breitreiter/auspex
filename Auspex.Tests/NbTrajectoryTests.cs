@@ -40,8 +40,8 @@ public class NbTrajectoryTests
         Assert.Equal(bare.UserTurns, atif.UserTurns);
         Assert.Equal(bare.LoopNudged, atif.LoopNudged);
         var (b, a) = (bare.Trailer!, atif.Trailer!);
-        Assert.Equal((b.ExitReason, b.Input, b.Output, b.Total, b.Estimated, b.ToolCalls, b.Provider, b.Denied, b.OracleTurns),
-            (a.ExitReason, a.Input, a.Output, a.Total, a.Estimated, a.ToolCalls, a.Provider, a.Denied, a.OracleTurns));
+        Assert.Equal((b.ExitReason, b.Input, b.Output, b.Total, b.Estimated, b.ToolCalls, b.Provider, b.Denied),
+            (a.ExitReason, a.Input, a.Output, a.Total, a.Estimated, a.ToolCalls, a.Provider, a.Denied));
     }
 
     [Fact]
@@ -58,14 +58,6 @@ public class NbTrajectoryTests
         Assert.All(agent.Where(s => s!["llm_call_count"] is not null), s => Assert.NotNull(s!["metrics"]?["prompt_tokens"]));
         Assert.Single(agent, s => s!["llm_call_count"] is null);
         Assert.Equal("max_tool_calls", trajectory["extra"]!["result"]!["exit_reason"]!.GetValue<string>());
-    }
-
-    [Fact]
-    public void InjectedUserTurn_KeepsItsSourceAndKeys()
-    {
-        var oracle = Trajectory("oracle")["steps"]!.AsArray().Single(s => s!["extra"]?["source"] is not null)!;
-        Assert.Equal("{\"source\":\"oracle\",\"keys\":[\"deploy-target\"]}", oracle["extra"]!.ToJsonString());
-        Assert.Equal("oracle", ThroughAtif(Trajectory("oracle")).UserTurns.Single(u => u.Source is not null).Source);
     }
 
     [Fact]

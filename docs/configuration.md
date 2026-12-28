@@ -189,7 +189,6 @@ program.nb          the nb program template (for a configuration that runs nb)
 files/<name>/       the files a configuration lays or sets, wherever you like inside the exam
 checks/*.sh         script checks (exit 0/1/2 = pass/fail/needs-judge; first stdout line is the reason)
 hooks/*.sh          setup and teardown around each configuration's tries and around each try
-oracle/*.md         answer sheets, for a stage a scripted user answers
 predictions/*.json  what is expected of a configuration, written before its tries
 retired.json        the configurations retired (`auspex retire`)
 kept.json           what was said to be the same thing after a part moved (`auspex keep`, `auspex build`)
@@ -256,8 +255,8 @@ A retired Configuration cannot be the baseline.
   ones made. Then the workspace is kept from stage to stage, and a stage
   that was stopped ends the try: the stages after it are `skipped`, and
   the try still counts.
-- A Stage has an `id`, a `prompt`, and optionally `about`, `expect`,
-  `checks` and `oracle`. It has no `fixture` or `labels`: those are the
+- A Stage has an `id`, a `prompt`, and optionally `about`, `expect`
+  and `checks`. It has no `fixture` or `labels`: those are the
   Exam's (or its Scenario's, below). It has no `when`: a Try goes
   through every Stage of its Scenario.
 - The `id` is the stage's label on screen. Keep it to two or three
@@ -436,9 +435,8 @@ the top.
 - **Nothing is compared along Scenarios.** A comparison of two
   Configurations is made in each Scenario and read across them, each Try
   ranked only against Tries in the same one.
-- Two Scenarios may name the same Fixture (`exams/gate-oracle`: one
-  Stage each, since a Try with an answer sheet through Harbor is one
-  Stage). A Stage's id is unique in the Exam.
+- Two Scenarios may name the same Fixture. A Stage's id is unique in
+  the Exam.
 - An Exam with `fixture` and `stages` at the top has one Scenario, which
   has no name and appears nowhere.
 - A hook, a script Check and the program template are told the Scenario
@@ -990,7 +988,7 @@ the calls that match everything it names (the tool or kind, `args`,
 the answer, `result_matches` at the matching results, `denied_calls` and
 `tool_errors` at the offending steps, `files_touched` at the files its
 mode is about. A check on the run as a whole (exit reason, budgets, the
-nudge, the oracle) has none, and so does one that found nothing.
+nudge) has none, and so does one that found nothing.
 
 ### What a script is given
 
@@ -1030,30 +1028,13 @@ Through Harbor the checkout is at `/app` in the agent's container, bare
 it is `AUSPEX_WORK` on the host: a prompt that names a path names it
 there.
 
-## Oracles
+## A user the agent can ask
 
-A stage can name an **answer sheet**, a scripted user that answers when
-the agent stops to ask: `"oracle": "oracle/<stage>.md"`, a file inside
-the exam directory in nb's format (`## <id>`, then the answer,
-verbatim). After a turn that ends `ok`, a judge reads the agent's last
-message against the sheet. On a hit the selected answers become the next
-user turn and the stage goes on; when the agent asked for something the
-sheet lacks, the stage ends `oracle_miss`. `exam.json`'s `oracle` block
-sets how many answers a stage may get (`turns`, default 8, then
-`oracle_budget`) and which nb config entry judges (`judge`; by default
-the provider doing the work). The checks are `oracle_hit` (a list of
-entry ids the oracle must have answered with), `oracle_turns {max}` and
-`oracle_misses {max}`.
-
-Bare, nb runs its own oracle. Through Harbor (`"route": "harbor"`) a
-simulated user on the host sends the prompt and each answer to nb over
-Harbor's ACP bridge and judges with the host's nb, so the sheet never
-enters the container; the program must then end in exactly
-`run {{prompt}}`, and the try must be that one stage, since the
-simulated user answers a task and never one step of several: give the
-stage a Scenario of its own (`exams/gate-oracle`). A
-vendor's agent beside a stage with a sheet is refused, because Harbor
-leaves a bridged vendor agent no trajectory to grade.
+Auspex has no user of its own. An Exam that wants the agent to be able
+to ask brings one as a service of its Fixture, reached by a tool:
+[simulated-user.md](simulated-user.md). The `oracle` a Stage or an Exam
+could name until 2026-12-28 is gone, and an Exam that names one is told
+so.
 
 ## Labels
 
@@ -1132,12 +1113,13 @@ The agent is a vendor's own CLI at a pinned version (`claude-code`,
 "floor":    { "note": "nb on the local model, through Harbor", "route": "harbor", "provider": "local-qcoder", "model": "qwen3-coder-next" }
 ```
 
-**A vendor's agent cannot be answered.** A stage with an answer sheet
-([Oracles](#oracles)) is refused beside a vendor's agent, so a task
-whose instructions say "propose a name and wait for confirmation" has
-nobody to confirm. Decide this when planning: put the answers the agent
-would have asked for in the stage's prompt, the same in every
-configuration, or run that stage on nb.
+**An agent that stops to ask is not answered.** A stage ends when the
+agent first stops, so a task whose instructions say "propose a name and
+wait for confirmation" has nobody to confirm. Decide this when planning:
+put the answers the agent would have asked for in the stage's prompt,
+the same in every configuration, or give the fixture a user the agent
+asks by a tool ([simulated-user.md](simulated-user.md)) and say in the
+prompt that it is there.
 
 `exam.json` pins Harbor and the time each stage may take:
 
@@ -1184,10 +1166,7 @@ nb's repository:
 From the moment it starts until it is removed, the agent's container
 reaches only the host of its model's base URL, so a process the agent
 leaves running reaches no more than the agent did; the checks run
-afterwards with no network at all. One exception: a stage with an
-`oracle` keeps the open network outside the agent's own turn, because
-Harbor installs the bridge its simulated user talks through when the
-trial starts.
+afterwards with no network at all.
 
 A try through Harbor is one Harbor task whose steps are the stages:
 the environment is built once, the agent starts a fresh conversation

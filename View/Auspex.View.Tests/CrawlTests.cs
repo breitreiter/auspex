@@ -116,7 +116,7 @@ public class CrawlTests
     }
 
     [Fact]
-    public async Task AnOraclesAnswer_IsShownAsTheOracles_WithTheSheetEntryItUsed_AndAnUnansweredEndingIsSaid()
+    public async Task AUserTurnTheProgramDidNotWrite_IsShownAsWhoWroteIt()
     {
         using var bank = new SampleBank();
         var (app, url) = await Server.Start(bank.Root, 0);
@@ -125,13 +125,10 @@ public class CrawlTests
             using var client = Client();
             await client.GetAsync(url);
             var page = await client.GetStringAsync(new Uri(new Uri(url), SampleBank.Stage));
-            // The answer is the oracle's, never shown as a turn the person typed; the first prompt stays the user's.
-            Assert.Matches("id=\"s3\"[^>]*>.*?<span class=\"who\">oracle &#183; answered from which-file</span>", page);
+            // The turn is its writer's, never shown as one the person typed; the first prompt stays the user's.
+            Assert.Matches("id=\"s3\"[^>]*>.*?<span class=\"who\">reminder</span>", page);
             Assert.Matches("id=\"s1\"[^>]*>.*?<span class=\"who\">user</span>", page);
-            Assert.Contains("<dt>Oracle</dt><dd>1 answer</dd>", page);
-            // A question the sheet does not cover leaves no turn, so the ending is said in the transcript.
-            Assert.Contains("<b>The oracle had no answer</b>", page);
-            Assert.Contains("<dd>oracle_miss</dd>", page);
+            Assert.Contains("<dd>max_turns</dd>", page);
         }
         finally { await app.StopAsync(); }
     }

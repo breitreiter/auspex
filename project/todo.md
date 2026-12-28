@@ -877,7 +877,13 @@ What it touches, as read on 2026-12-28 and not tried:
   a question. Ours to add.
 - Auspex's kinds and ATIF's canonical actions are two lists. Whether Auspex's become ATIF's is part of this.
 
-## Watch: an answer sheet on a vendor agent (the user, 2026-12-16)
+## Closed 2026-12-28: an answer sheet on a vendor agent (the user, 2026-12-16)
+
+**Closed** (the user, 2026-12-28: "go ahead with the clean-up, including removing the old oracle"). The spike was
+done, the halt lifted, and the way taken was none of the three below: a user is a service of the Fixture that any
+agent asks by an MCP tool (`docs/simulated-user.md`, `project/plans/ask-tool.md`). It runs beside Claude Code,
+Codex and Qwen Code, so nothing waits on Harbor leaving a target's ATIF, and the oracle, the answer sheet and
+Harbor's simulated user are out of Auspex. What follows is the entry as it stood, kept as the record of why.
 
 **Halted until a spike** (the user, 2026-12-17). No work on the oracle,
 none of the ways below and not the nb Exam that settles way 3, until a

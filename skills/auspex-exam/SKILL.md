@@ -90,10 +90,11 @@ read and let the user correct you.
    answers (a document, a prompt, a tool definition, a chatbot turn), the
    configuration names a `provider` and a `model`, nb runs it bare with
    `tools none`, and it needs no sandbox. Start there when you can.
-   A shipped agent cannot be answered mid-task (no answer sheet beside
-   one): if the work has a "propose, then wait for a yes" step, put the
-   answer in the prompt, the same in every configuration, and say so in
-   `PLAN.md`.
+   No agent is answered when it stops: if the work has a "propose,
+   then wait for a yes" step, put the answer in the prompt, the same in
+   every configuration, and say so in `PLAN.md`. If the exam is about
+   asking, the fixture brings a user the agent asks by a tool
+   (`docs/simulated-user.md`), and the prompt says the tool is there.
 7. **What will it cost?** Model runs = named configurations × the exam's `tries` × the stages in each: a try is every stage once.
    Estimate tokens per stage, price it, and agree the number with the user
    before any paid run. A free tier or a local model is the place to iterate.
@@ -204,7 +205,9 @@ no axes and no values, and nothing is live.
   graded as one that did not do it, and through Harbor a later stage
   starts a new conversation, so it cannot say yes. If the exam is about
   what the agent does once allowed, give the permission in the prompt.
-  An answer sheet (`oracle`) answers a question mid-stage on nb only.
+  A question the agent asks by a tool is another matter: a fixture can
+  bring a simulated user for that (`docs/simulated-user.md`), on any
+  agent. Agents seldom use the tool unless the prompt says it is there.
 - **Ask what the user's people ask, in their words.** Adding a reply
   format to a prompt ("answer with ANSWER: …") makes a Check easy to
   write and measures something nobody uses. `exams/readme-answers` does
@@ -293,8 +296,10 @@ no axes and no values, and nothing is live.
 - **Name stages for the screen.** The `id` is the stage's label: two or
   three words, about 20 characters, saying what it asks (`clear-wait`,
   not `stage-12`). `about` is the one-sentence version.
-- **An oracle runs on nb only, and through Harbor only in a try of its
-  own.** A stage with an answer sheet beside a vendor's agent is refused.
+- **There is no oracle.** A stage's or an exam's `oracle` is refused
+  with what replaces it: a simulated user in the fixture, one for a
+  scenario, with `image.ask` naming its tool. Make "the user could not
+  be reached" an integrity check, as `docs/simulated-user.md` shows.
 - **Script checks** exit 0 pass, 1 fail, 2 needs a judge, anything else
   "could not grade"; the first line of stdout is the reason; each needs a
   `description`. A script is any executable with a `#!` line. "Could not
@@ -355,11 +360,11 @@ no axes and no values, and nothing is live.
   Editing one or its files makes another thing; once the old one has made tries,
   `run` stops on the edit under the same name (exit 3) and asks which it
   is, so give it a new name and keep the old one. Never answer the stop
-  for the user: `auspex keep` and `run --start-over` are their word. A stage taken out, renamed or reworded by mistake is the one case you can undo yourself: put its id, prompt and answer sheet back exactly as the tries met them and its attempts count again ("Bringing a stage back" in `docs/cli.md` says where the old text is kept). `auspex build` is not an answer of yours either, but it is safe to run: it keeps tries only where the starting workspace it builds is the one they began from, and says so in the report. Hooks are the exam's: one that branches on the configuration to
+  for the user: `auspex keep` and `run --start-over` are their word. A stage taken out, renamed or reworded by mistake is the one case you can undo yourself: put its id and prompt back exactly as the tries met them and its attempts count again ("Bringing a stage back" in `docs/cli.md` says where the old text is kept). `auspex build` is not an answer of yours either, but it is safe to run: it keeps tries only where the starting workspace it builds is the one they began from, and says so in the report. Hooks are the exam's: one that branches on the configuration to
   change what the agent sees hides that difference from auspex; put it
   in the configuration (its `files` from git can pick `paths` of a revision).
 - **A stage added, reworded or renamed makes every try stale.** A stage
-  is its id, its prompt and its answer sheet. Change one, or add one, and
+  is its id and its prompt. Change one, or add one, and
   the tries already made lack it: they are out of every count, and `run`
   stops (exit 3) and asks before it makes them again. Taking a stage out,
   or moving it, stales nothing unless the exam is chained. The fixture,

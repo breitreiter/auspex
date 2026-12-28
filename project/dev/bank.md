@@ -21,8 +21,8 @@ what applies everywhere.
   One whose content changed under the name that made tries stops `run`
   like any part that moved (`Stop`). Each stage's
   manifest records the exam, the configuration's key and hash
-  (`configuration`), the stage with its own hash (`stage`: its id, prompt
-  and answer sheet, `Parts.StageHash`), the try and `log`; the log entry
+  (`configuration`), the stage with its own hash (`stage`: its id and prompt,
+  `Parts.StageHash`), the try and `log`; the log entry
   keeps `exam_hash` (the definition itself is under `exams-seen/`, once per
   hash), each configuration it made tries of with what it resolved to
   and its record of parts (`met`), its stages, and the tries it set out to

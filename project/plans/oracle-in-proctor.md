@@ -1,3 +1,6 @@
+> Removed 2026-12-28 (the user; branch `ask-tool`): Auspex has no oracle. A user the agent can ask is a service
+> of the Fixture, reached by a tool (`docs/simulated-user.md`, `project/plans/ask-tool.md`). Kept as history.
+
 # The oracle in proctor
 
 Status: implemented 2026-10-29 (work items 1–5; the gate is `OracleGateTests`, green on

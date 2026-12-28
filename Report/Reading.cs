@@ -8,7 +8,7 @@ namespace Auspex;
 /// <summary>One call of a step with its own result: the tool as the agent names it, its kind, and whether the result is an error as the checks read it.</summary>
 record ReadCall(string Name, string? Kind, JsonObject? Arguments, string? Result, bool Error);
 
-/// <summary>One step of a trajectory, by its ATIF id: who wrote it (user, agent, or what a user turn says wrote it, as the oracle), what it said, and the prompt tokens the agent's turn took.</summary>
+/// <summary>One step of a trajectory, by its ATIF id: who wrote it (user, agent, or what a user turn says wrote it), what it said, and the prompt tokens the agent's turn took.</summary>
 record ReadStep(string Id, string Source, string Said, long? PromptTokens, List<ReadCall> Calls);
 
 /// <summary>A file of the stage's diff: lines added and taken out, and whether the stage made it.</summary>
