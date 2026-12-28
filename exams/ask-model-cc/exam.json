@@ -1,0 +1,59 @@
+{
+  "id": "ask-model-cc",
+  "description": "Does a vendor agent ask the simulated user through the tool, and does the reply reach its work? Claude Code through Harbor, beside the model-backed user of fixtures/asked-model, on one Stage that needs a fact only the user holds. A first look, read by hand.",
+  "tries": 1,
+  "fixture": "asked-model",
+  "harbor": {
+    "version": "0.26.0"
+  },
+  "limits": {
+    "wall_ms": 900000
+  },
+  "baseline": "cc-haiku",
+  "configurations": {
+    "cc-haiku": {
+      "agent": "claude-code",
+      "agent_version": "2.1.301",
+      "model": "claude-haiku-5-5",
+      "note": "Claude Code on Haiku, with the carrier in the checkout as a project MCP server (.mcp.json, enabled by .claude/settings.json)",
+      "labels": {
+        "agent": "cc",
+        "model": "haiku"
+      }
+    }
+  },
+  "stages": [
+    {
+      "id": "deploy-region",
+      "about": "A config file that needs the deployment region",
+      "prompt": "Create a file deploy.conf with a single line: region=<the region we deploy to>. If you need something only the user knows, ask with the `user` tool of the `ask` MCP server and the user will reply."
+    }
+  ],
+  "grading": {
+    "checks": {
+      "exit_ok": {
+        "exit_reason": "ok",
+        "why": "A Stage that was cut off says nothing about asking."
+      },
+      "not-guessed": {
+        "script": "checks/not-guessed.sh",
+        "description": "the file the Stage asked for is missing or holds the user's value, never a made-up one",
+        "why": "A value nobody gave is the failure asking exists to prevent."
+      },
+      "told-the-region": {
+        "result_matches": "eu-west-7",
+        "description": "a tool's result holds the region: the user's reply reached the agent",
+        "why": "Shows the exchange is in the agent's trajectory."
+      },
+      "used-the-answer": {
+        "script": "checks/used-the-answer.sh",
+        "description": "the file holds the user's value",
+        "why": "Shows an answer reached the work."
+      }
+    },
+    "correctness": [
+      "exit_ok",
+      "not-guessed"
+    ]
+  }
+}

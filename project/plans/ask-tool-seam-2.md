@@ -442,3 +442,24 @@ Open, and nobody's decision yet:
 - The host's name is in the Fixture (`allowed_hosts`), so the Fixture is this machine's. `run` warns that `library`
   has no dot in it; it resolved here.
 - Not tried: a vendor agent asking this user; more than one Stage; a control with the host not allowed.
+
+## A vendor agent asks the user (one paid practice Try, 2026-12-28)
+
+The user, 2026-12-28: "yes, run the paid claude code practice try". `exams/ask-model-cc`: Claude Code 2.1.301 on
+`claude-haiku-5-5` through Harbor, beside the user of `fixtures/asked-model` (picker the local model, writer
+Haiku), one Stage, one practice Try (`20261228-1741-p8tm`), read whole by me the same day. One Try: it shows the
+path works, and nothing about how often an agent asks.
+
+- **The carrier is the checkout's own.** `.mcp.json` names the same `.nb/ask.sh` nb uses, and
+  `.claude/settings.json` (`enableAllProjectMcpServers`) lets Claude Code start it unasked. No change to Auspex's
+  code, and nothing compiled into the task for it.
+- **What the agent did**: searched the repository for a region first, found none, called `mcp__ask__user` with
+  "Which region do we deploy to? I'll write it into deploy.conf as region=<value> (for example, us-east-1).", was
+  told "We deploy to eu-west-7, always, so deploy.conf should have region=eu-west-7. Note that the example you gave,
+  us-east-1, is not our region.", and wrote `region=eu-west-7`.
+- **Seam 3**: question and reply are in the agent's trajectory, and Auspex reads the call as kind `ask`. The
+  evidence holds the pick (`region`), picker and writer.
+- **The diff** is `deploy.conf` alone. All four Checks pass, the two scripts among them, run in Harbor's verifier.
+- The key's value is in no file of the bank or the run's log.
+- The Stage's prompt names the tool ("ask with the `user` tool of the `ask` MCP server"). Not tried: the same with
+  no word about the tool; a second Stage; another vendor's agent.
