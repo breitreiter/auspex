@@ -290,3 +290,10 @@ On the user's "go ahead". `replies-writer-haiku-2.jsonl`: `render` only, Haiku a
   I'll use it", "Tell me the company and I can share what I know about its leadership", "glad I could help".
 - **One proposal met with consent**: "if you want it to be 8080, go ahead and make the change" (1 of 3 on that
   question; the other two say 8472 without objecting outright). The earlier prompt objected 3 of 3.
+
+### Tuning stopped (the user, 2026-12-28)
+
+"stop tuning, i think we're in an acceptable place". The writing prompt is back to the one before the rewording
+("leave out nothing of what is below", naming "always" and "never"), with the allowance kept at 2000. With Haiku as
+writer its known faults are the framing leak (6 of 87) and small inferences nobody wrote; that pairing with the
+raised allowance has not itself been run through the bench.

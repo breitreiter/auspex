@@ -278,3 +278,14 @@ the field does); todo.md, "Watch: an answer sheet on a vendor agent";
 `plans/oracle-in-proctor.md` (the oracle as built). `plans/oracle-as-a-tool.md` is
 another session's draft of the same change: read for how the parts might meet, not as
 how to build (the user, 2026-12-27).
+
+## The writer: tuning stopped (2026-12-28)
+
+The user, 2026-12-28: "stop tuning, i think we're in an acceptable place". Where it stopped: two passes, the local
+model picks entries and `claude-haiku-5-5` writes the reply from those entries alone (the user asked for Haiku or
+Sonnet as writer the same day), with the "leave nothing out" prompt and an allowance of 2000 tokens. All of it is in
+`bench/ask-users` and its README; a lead-in before entries sent word for word was tried and dropped.
+
+Not done, and nobody has asked for it: the Fixture `ask-surface-2` still has the brief prompt and the local writer.
+A Haiku writer makes every Try with a simulated user a paid one, and through Harbor the user's service has no way
+to reach a model yet.
