@@ -88,11 +88,11 @@ different things belong in different Scenarios.
 ```
 
 The names are the ones the checkout's config gives the server and the
-user gives its tool. Each agent names the call its own way (`ask_user`,
-`mcp__ask__user`, `user`); with the declaration all of them are kind
+user gives its tool. The call is `ask_user` on nb and `mcp__ask__user`
+on a vendor's agent; with the declaration both are kind
 `ask`, in the Try list, in `auspex read` and to a `tool_args` Check that
-asks by `kind`. Without it the call is some MCP tool, or on nb and Codex
-a tool with no kind, and the Try is lost.
+asks by `kind`. Without it the call is some MCP tool, or on nb a tool
+with no kind, and a Try through Harbor is lost.
 
 ### The models
 

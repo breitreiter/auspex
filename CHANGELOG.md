@@ -30,6 +30,12 @@ formats or the vocabulary; a patch bump does not.
   service the endpoint, the id and the key, opens the endpoint's host to
   the task and records which entry served each role. The Fixture holds
   no address and no key.
+- **Fixed: a Codex Try that uses an MCP server is no longer lost** as
+  `adapter_unmapped` (issue 31). Harbor's trajectory drops the server's
+  name, so Auspex takes it from Codex's rollout: the Attempt's
+  `trajectory.json` names the call `mcp__<server>__<tool>`, as on Claude
+  Code and Qwen Code, and its kind is `mcp`. A Check that names a Codex
+  MCP tool gives that whole name; `agent/trajectory.json` is Harbor's.
 - **Layout: `.ask-conversation`** in a workspace is the simulated user's
   conversation id, left out of every Stage's diff.
 

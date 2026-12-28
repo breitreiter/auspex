@@ -670,10 +670,10 @@ by: the MCP server as the checkout's config names it, and the tool on it.
 ```
 
 A call to it is kind `ask`, under whichever name the agent gives it
-(`ask_user` on nb, `mcp__ask__user` on Claude Code and Qwen Code, `user`
-on Codex, whose trajectory keeps no server). Auspex holds no name for
-such a tool: without the declaration the call is an `mcp` tool, or on nb
-and Codex one with no kind, and the try is lost as `adapter_unmapped`.
+(`ask_user` on nb, `mcp__ask__user` on a vendor's agent). Auspex holds
+no name for such a tool: without the declaration the call is an `mcp`
+tool, or on nb one with no kind, and a try through Harbor is lost as
+`adapter_unmapped`.
 Each try keeps the declaration it was made under, and is read by that;
 it is no part of the fixture's identity, so adding it stales nothing,
 and a try made before it was there is read without it.

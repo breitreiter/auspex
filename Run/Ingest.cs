@@ -96,8 +96,7 @@ static class Ingest
     /// <summary>
     /// A tool's kind in one agent's table. The simulated user's tool comes first: no table can list it, since the
     /// fixture names it (<see cref="FixtureAsk"/>), and it is "ask" under whatever name the agent gave it, before the
-    /// name is read as some MCP tool. Harbor's Codex trajectory drops an MCP server's name, so any other MCP tool on
-    /// Codex is unmapped.
+    /// name is read as some MCP tool.
     /// </summary>
     static string? KindIn(Dictionary<string, string> kinds, string tool, IReadOnlySet<string>? ask) =>
         ask?.Contains(tool) == true ? "ask" : kinds.GetValueOrDefault(tool) ?? (tool.StartsWith(McpPrefix) ? Mcp : null);
@@ -106,7 +105,7 @@ static class Ingest
 
     /// <summary>
     /// The kind of a tool an MCP server brought, which no table can list: the configuration decides which servers there
-    /// are. Claude Code and Qwen Code both name such a tool mcp__&lt;server&gt;__&lt;tool&gt;.
+    /// are. Claude Code and Qwen Code both name such a tool mcp__&lt;server&gt;__&lt;tool&gt;, and Codex's is given that name (NameMcpCalls).
     /// </summary>
     public const string Mcp = "mcp";
 
@@ -231,6 +230,7 @@ static class Ingest
             return $"the trial collected no diff (artifacts/logs/artifacts/{Layout.DiffFile}); the verifier's collect step did not run";
 
         if (assistant.IsVendor) File.Copy(trialTrajectory, trajectoryFile, overwrite: true);
+        if (assistant.Agent == Assistant.Codex) NameMcpCalls(Path.Combine(trialDir, "agent"), trajectoryFile);
         // ATIF v2, whichever version the agent wrote: Atif.Net upgrades v1 as it reads. The attempt's copy, which is what
         // grading reads, so the count and the checks are of one document.
         AtifTrajectoriesDocument trajectory;
@@ -259,6 +259,38 @@ static class Ingest
             DurationMs = Elapsed(result["agent_execution"]),
         });
         return null;
+    }
+
+    /// <summary>
+    /// Codex's MCP calls under their whole name, mcp__server__tool, in the attempt's trajectory (issue 31). Codex's rollout
+    /// keeps the server apart from the tool, as the call's namespace, and Harbor's conversion drops it; the call id is in
+    /// both. Written into the attempt's copy, so the count, the checks and every page read one name; agent/ keeps Harbor's.
+    /// A namespace that is no MCP server's (Codex's own clock) is left off, as Harbor leaves it.
+    /// </summary>
+    static void NameMcpCalls(string agentLogs, string trajectoryFile)
+    {
+        var sessions = Path.Combine(agentLogs, "sessions");
+        if (!Directory.Exists(sessions)) return;
+        var servers = new Dictionary<string, string>();
+        foreach (var line in Directory.EnumerateFiles(sessions, "rollout-*.jsonl", SearchOption.AllDirectories).SelectMany(File.ReadLines).Where(l => l.Contains(McpPrefix)))
+        {
+            // A run cut off at its time limit can leave its last line torn.
+            if (TryObject(line)?["payload"] is JsonObject call && Text(call["namespace"]) is { } server && server.StartsWith(McpPrefix) && Text(call["call_id"]) is { } id)
+                servers[id] = server;
+        }
+        if (servers.Count == 0 || TryObject(File.ReadAllText(trajectoryFile)) is not { } trajectory) return;
+        Name(trajectory);
+        Runner.WriteJson(trajectoryFile, trajectory);
+
+        void Name(JsonObject of)
+        {
+            foreach (var call in Objects(of["steps"]).SelectMany(step => Objects(step["tool_calls"])))
+                if (Text(call["tool_call_id"]) is { } id && servers.TryGetValue(id, out var server) && Text(call["function_name"]) is { } tool && !tool.StartsWith(McpPrefix))
+                    call["function_name"] = $"{server}__{tool}";
+            foreach (var subagent in Objects(of["subagent_trajectories"])) Name(subagent);
+        }
+        static IEnumerable<JsonObject> Objects(JsonNode? list) => (list as JsonArray ?? []).OfType<JsonObject>();
+        static string? Text(JsonNode? node) => node is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
     }
 
     /// <summary>
@@ -377,8 +409,9 @@ static class Ingest
         if (name == "exec" && args?["input"] is JsonValue script && script.TryGetValue<string>(out var js) && Scripted(js) is { } scripted) return scripted;
         return [(name, args)];
 
-        static JsonObject? TryObject(string text) { try { return JsonNode.Parse(text) as JsonObject; } catch (System.Text.Json.JsonException) { return null; } }
     }
+
+    static JsonObject? TryObject(string text) { try { return JsonNode.Parse(text) as JsonObject; } catch (System.Text.Json.JsonException) { return null; } }
 
     static readonly System.Text.RegularExpressions.Regex ScriptHeader = new(@"\AScript (completed|failed)\nWall time [0-9.]+ seconds\nOutput:\n\n?");
 

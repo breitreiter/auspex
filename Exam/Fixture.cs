@@ -36,8 +36,8 @@ record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>?
 record FixtureAsk(string? Server, string? Tool)
 {
     /// <summary>
-    /// The names the agents give this tool in a trajectory: nb's (server_tool), Claude Code's and Qwen Code's
-    /// (mcp__server__tool), and the tool's own name, which is all Harbor's Codex trajectory keeps of an MCP call.
+    /// The names the agents give this tool in a trajectory: nb's (server_tool), the vendor agents'
+    /// (mcp__server__tool), and the tool's own name, which is all a Codex try made before issue 31 kept of an MCP call.
     /// </summary>
     public HashSet<string> Names() => [$"{Server}_{Tool}", $"mcp__{Server}__{Tool}", Tool!];
 }

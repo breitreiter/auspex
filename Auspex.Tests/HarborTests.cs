@@ -420,6 +420,44 @@ public class HarborTests
         Assert.Equal(1, core.Kinds["edit"]);
     }
 
+    /// <summary>Harbor's Codex trajectory names an MCP tool without its server, which the rollout beside it has (issue 31). Lines as Codex 0.163.0 writes them.</summary>
+    [Fact]
+    public void Ingest_CodexsMcpCall_GetsItsServersNameFromTheRollout()
+    {
+        using var repo = new TestRepo();
+        var harbors = Trajectory("exec_command", "search_notes");
+        var trial = WriteTrial(Path.Combine(repo.Root, "trial"), version: Codex.AgentVersion!, trajectory: harbors);
+        var id = JsonNode.Parse(harbors)!["steps"]!.AsArray().SelectMany(s => s!["tool_calls"] as JsonArray ?? []).Single(c => c!["function_name"]!.GetValue<string>() == "search_notes")!["tool_call_id"]!.GetValue<string>();
+        var day = Directory.CreateDirectory(Path.Combine(trial, "agent", "sessions", "2026", "12", "28")).FullName;
+        File.WriteAllText(Path.Combine(day, "rollout-2026-12-28T19-40-37-x.jsonl"), $$$"""
+            {"type":"response_item","payload":{"type":"function_call","name":"search_notes","namespace":"mcp__notes","arguments":"{}","call_id":"{{{id}}}"}}
+            {"type":"response_item","payload":{"type":"function_call","name":"torn","namespace":"mcp__no
+            """);
+        var attempt = Directory.CreateDirectory(Path.Combine(repo.Root, "attempt")).FullName;
+
+        Assert.Null(Ingest.Trial(trial, attempt, Codex, NewManifest(), Codex.AgentVersion!));
+        var kinds = ReadJson(Path.Combine(attempt, "core.json"))["kinds"]!;
+        Assert.Equal((1, 1), (kinds["mcp"]!.GetValue<int>(), kinds["shell"]!.GetValue<int>()));
+        var read = Transcript.Read(attempt);
+        Assert.Equal(["exec_command", "mcp__notes__search_notes"], read.ToolCalls.Select(c => c.Name));
+        Assert.Equal(["shell", "mcp"], read.ToolCalls.Select(read.KindOf));
+        Assert.Equal(harbors, File.ReadAllText(Path.Combine(attempt, "agent", "trajectory.json")));
+    }
+
+    /// <summary>A namespace that is not an MCP server's says nothing about a tool Auspex does not know: it is still a format change to look at.</summary>
+    [Fact]
+    public void Ingest_CodexsOwnNamespace_IsNoMcpServer()
+    {
+        using var repo = new TestRepo();
+        var harbors = Trajectory("sleep");
+        var trial = WriteTrial(Path.Combine(repo.Root, "trial"), version: Codex.AgentVersion!, trajectory: harbors);
+        var id = JsonNode.Parse(harbors)!["steps"]!.AsArray().SelectMany(s => s!["tool_calls"] as JsonArray ?? []).Single()!["tool_call_id"]!.GetValue<string>();
+        var sessions = Directory.CreateDirectory(Path.Combine(trial, "agent", "sessions")).FullName;
+        File.WriteAllText(Path.Combine(sessions, "rollout-x.jsonl"), $$$"""{"type":"response_item","payload":{"type":"function_call","name":"sleep","namespace":"clock","call_id":"{{{id}}}"}}""");
+        var attempt = Directory.CreateDirectory(Path.Combine(repo.Root, "attempt")).FullName;
+        Assert.Equal("adapter_unmapped: tool 'sleep' has no kind for codex", Ingest.Trial(trial, attempt, Codex, NewManifest(), Codex.AgentVersion!));
+    }
+
     [Theory]
     [InlineData("AgentTimeoutError", null, "time_budget")]
     [InlineData("NonZeroAgentExitCodeError", null, "agent_error")]

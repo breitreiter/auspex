@@ -7,8 +7,8 @@ public class FixtureAskTests
 
     [Theory]
     [InlineData("ask_user")]            // nb
-    [InlineData("mcp__ask__user")]      // Claude Code, Qwen Code
-    [InlineData("user")]                // Codex, whose trajectory keeps the tool's name alone
+    [InlineData("mcp__ask__user")]      // Claude Code, Qwen Code, Codex
+    [InlineData("user")]                // Codex before issue 31, whose trajectory kept the tool's name alone
     public void TheDeclaredTool_IsAnAsk_UnderEachAgentsNameForIt(string name) => Assert.Equal("ask", Ingest.KindOf(name, Ask));
 
     [Fact]
