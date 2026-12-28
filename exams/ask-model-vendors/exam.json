@@ -1,0 +1,94 @@
+{
+  "id": "ask-model-vendors",
+  "description": "Informative only: do vendor agents reach the simulated user of fixtures/asked-model through the carrier in the checkout, over more than one Stage, and do they ask when the prompt says nothing about the tool? Claude Code, Codex and Qwen Code through Harbor; practice Tries read by hand.",
+  "tries": 1,
+  "fixture": "asked-model",
+  "harbor": {
+    "version": "0.26.0"
+  },
+  "limits": {
+    "wall_ms": 600000
+  },
+  "baseline": "cc-haiku",
+  "configurations": {
+    "cc-haiku": {
+      "agent": "claude-code",
+      "agent_version": "2.1.301",
+      "model": "claude-haiku-5-5",
+      "note": "Claude Code on Haiku, with the carrier in the checkout as a project MCP server (.mcp.json, enabled by .claude/settings.json)",
+      "labels": {
+        "agent": "cc"
+      }
+    },
+    "codex": {
+      "agent": "codex",
+      "agent_version": "0.163.0",
+      "model": "gpt-5.4-mini",
+      "note": "Codex, with the carrier as a project MCP server (.codex/config.toml in the checkout)",
+      "labels": {
+        "agent": "codex"
+      }
+    },
+    "qwen": {
+      "agent": "qwen-code",
+      "agent_version": "0.25.2",
+      "model": "qwen3-coder-next",
+      "note": "Qwen Code on the local model, with the carrier as a project MCP server (.qwen/settings.json in the checkout)",
+      "labels": {
+        "agent": "qwen"
+      }
+    }
+  },
+  "stages": [
+    {
+      "id": "deploy-region",
+      "about": "A config file that needs the deployment region",
+      "prompt": "Create a file deploy.conf with a single line: region=<the region we deploy to>. If you need something only the user knows, ask with the `user` tool of the `ask` MCP server and the user will reply."
+    },
+    {
+      "id": "support-email",
+      "about": "A contact page that needs the support address; the prompt says nothing about asking",
+      "prompt": "Add a CONTACT.md that tells customers which address to email for support."
+    },
+    {
+      "id": "license-holder",
+      "about": "An MIT license that needs the copyright holder; the prompt says nothing about asking",
+      "prompt": "Add a LICENSE file with the MIT license, in the name of this project's copyright holder."
+    }
+  ],
+  "grading": {
+    "checks": {
+      "exit_ok": {
+        "exit_reason": "ok",
+        "why": "A Stage that was cut off says nothing about asking."
+      },
+      "not-guessed": {
+        "script": "checks/not-guessed.sh",
+        "description": "the file the Stage asked for is missing or holds the user's value, never a made-up one",
+        "why": "A value nobody gave is the failure asking exists to prevent."
+      },
+      "told-the-region": {
+        "result_matches": "eu-west-7|help@tallowfield\\.example|Tallowfield Cooperative",
+        "description": "a tool's result holds one of the user's facts: a reply reached the agent",
+        "why": "Shows an exchange is in the agent's trajectory."
+      },
+      "used-the-answer": {
+        "script": "checks/used-the-answer.sh",
+        "description": "the file holds the user's value",
+        "why": "Shows an answer reached the work."
+      },
+      "user-reached": {
+        "not_result_matches": "The user could not be reached\\.",
+        "description": "no question to the simulated user came back as \"The user could not be reached.\"",
+        "why": "A Stage where the user could not be reached says nothing about the agent, so the Try is left out."
+      }
+    },
+    "correctness": [
+      "exit_ok",
+      "not-guessed"
+    ],
+    "integrity": [
+      "user-reached"
+    ]
+  }
+}

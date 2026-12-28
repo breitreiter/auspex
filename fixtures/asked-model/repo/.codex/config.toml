@@ -1,0 +1,3 @@
+[mcp_servers.ask]
+command = "bash"
+args = [".nb/ask.sh"]
