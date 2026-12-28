@@ -877,6 +877,24 @@ What it touches, as read on 2026-12-28 and not tried:
   a question. Ours to add.
 - Auspex's kinds and ATIF's canonical actions are two lists. Whether Auspex's become ATIF's is part of this.
 
+## Review nb's loop reminder with care (the user, 2026-12-28)
+
+nb's work, noted here because Auspex's change caused it. When nb sees
+the agent repeating itself it adds a reminder to the conversation
+(`nb.Core/ConversationManager.cs`, the `<system_reminder>` that opens
+"You appear to be stuck in a repetitive loop"). Since the oracle was
+removed (nb `2191e57`) it always ends "No one is available to answer a
+question mid-run." That is false in a Try whose Fixture declares a
+simulated user (`image.ask`): the agent has a tool that reaches one, and
+the reminder tells it otherwise at the moment it is stuck, which is when
+asking may be the right move. The user asked for a careful review of
+the whole reminder, not only that sentence: what it says, the three
+options it gives, whether it should know of an ask tool (nb does not
+know which of its MCP tools is one) or say nothing about who can be
+asked. Nothing is decided. Claude's note: the sentence was written when
+the only way to ask was to end the turn, and was made unconditional by
+the removal, not by a decision.
+
 ## Closed 2026-12-28: an answer sheet on a vendor agent (the user, 2026-12-16)
 
 **Closed** (the user, 2026-12-28: "go ahead with the clean-up, including removing the old oracle"). The spike was
