@@ -538,9 +538,23 @@ came back, the evidence names `qwen3-coder-next` and `claude-haiku-5-5`, the tas
 with the Fixture naming none, the log entry has both roles, and the key's value is in no file. Four unit tests
 (`FixtureModelsTests`); the whole suite, 812 passed and 5 skipped.
 
-Not run: the bare route with these variables; Claude Code on the changed Fixture; a machine with no fitting entry
+Not run when this was written (the first two since have, below): the bare route with these variables; Claude Code on the changed Fixture; a machine with no fitting entry
 (the refusal is unit-tested, not seen from `run`). Not done: an entry on this machine's loopback is refused and not
 relayed; the example config has no entry with a `class`; the user's token use is recorded nowhere.
 
 The counted Try of `ask-model-harbor` made before this is stale, as it should be: the Fixture changed. The stop is
 not answered.
+
+### Bare, and Claude Code, on the registry (run 2026-12-28)
+
+The user, 2026-12-28: "run the bare route with these variables, then proceed to the CC run". One practice Try each,
+read by me the same day.
+
+- **Bare** (`exams/ask-model-bare`, nb on Mock, Try `20261228-1833-nxef`): the Try hook starts the Fixture's service
+  on this machine and sets the names the service reads from the `AUSPEX_MODEL_*` it is handed. The reply came back
+  ("We deploy to eu-west-7, always."), the evidence in the teardown log names both models, `user-reached` passes,
+  no process was left, and the key's value is in no file.
+- **Claude Code through Harbor** (`exams/ask-model-cc`, Try `20261228-1833-4sv3`): searched the repository, asked
+  "Which region do we deploy to? I'll write it into deploy.conf as `region=<value>`.", was told "We deploy to
+  eu-west-7, always, so deploy.conf should have `region=eu-west-7`.", wrote that line. All Checks pass; the key's
+  value is in no file. The earlier practice Try shows as outdated for its script Checks, the Fixture having changed.

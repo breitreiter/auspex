@@ -1,0 +1,7 @@
+# The model-backed simulated user of fixtures/asked-model; nb starts the carrier named in the checkout's .nb/mcp.json.
+provider {{provider}}
+harness {{harness}}
+mcp +ask
+approval mcp ask/*
+budget tool_calls 3
+run {{prompt}}

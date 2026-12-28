@@ -394,8 +394,9 @@ The endpoint is an OpenAI-dialect chat completions one (a `chat` entry
 of `judges`). Its host is opened to the task, and so to the agent, which
 shares the service's network; the key is in the service's environment,
 which the agent cannot read. `fixtures/asked-model` is a worked one.
-Checked through Harbor on podman on 2026-12-28; a bare try's hook is
-handed the same variables, which has not been run.
+Checked through Harbor on podman and on a bare try on 2026-12-28; bare,
+the try's hook is handed the same variables and starts the service itself
+(`exams/ask-model-bare`).
 
 ## A service you cannot bring
 

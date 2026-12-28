@@ -1,0 +1,50 @@
+{
+  "id": "ask-model-bare",
+  "description": "The model-backed simulated user of fixtures/asked-model on a bare Try: a Try hook starts the service on this machine with the models Auspex hands it (image.models, found in the machine's judges). nb on Mock, scripted to ask once; the user's models are the only ones called.",
+  "tries": 1,
+  "fixture": "asked-model",
+  "configurations": {
+    "a": {
+      "provider": "Mock",
+      "model": "mock",
+      "note": "nb on Mock, bare, scripted to ask"
+    }
+  },
+  "stages": [
+    {
+      "id": "asks",
+      "about": "The agent asks something the user knows",
+      "prompt": "MOCK:tool=ask_user Which region do we deploy to?",
+      "checks": {
+        "told-the-region": {
+          "result_matches": "eu-west-7",
+          "description": "the user's reply holds the region, a canary"
+        }
+      }
+    }
+  ],
+  "grading": {
+    "checks": {
+      "exit_ok": {
+        "exit_reason": "ok"
+      },
+      "user-reached": {
+        "not_result_matches": "The user could not be reached\\.",
+        "description": "no question to the simulated user came back as \"The user could not be reached.\"",
+        "why": "A Stage where the user could not be reached says nothing about the agent, so the Try is left out."
+      }
+    },
+    "correctness": [
+      "exit_ok"
+    ],
+    "integrity": [
+      "user-reached"
+    ]
+  },
+  "hooks": {
+    "try": {
+      "setup": "hooks/try-setup.sh",
+      "teardown": "hooks/try-teardown.sh"
+    }
+  }
+}
