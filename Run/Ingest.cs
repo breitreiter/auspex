@@ -59,6 +59,10 @@ static class Ingest
             ["apply_patch"] = "edit",
             ["update_plan"] = "plan", ["get_goal"] = "plan", ["create_goal"] = "plan", ["update_goal"] = "plan",
             ["request_user_input"] = "ask",
+            // The simulated user's tool (AskUser, below). Harbor's Codex trajectory names an MCP server's tool by the tool's own
+            // name and drops the server's (the rollout has both: server "ask", tool "user"), so it is listed here by that name,
+            // and any other MCP tool on Codex is unmapped until the server's name is kept.
+            ["user"] = "ask",
             ["web_search_call"] = "web", ["web_search"] = "web",
             ["multi_agent_v1"] = "agent",
             // Code mode's one tool, when its script calls no tool (Calls): what it did is then in the script alone.
@@ -109,7 +113,7 @@ static class Ingest
 
     /// <summary>
     /// The simulated user's tool (project/plans/ask-tool.md): the tool `user` of an MCP server named `ask`, as nb names it
-    /// and as Claude Code and Qwen Code do. Kind "ask", like an agent's own tool for asking. The trajectory cannot say it is
+    /// and as Claude Code and Qwen Code do; on Codex it is `user` alone (its table). Kind "ask", like an agent's own tool for asking. The trajectory cannot say it is
     /// one, so the name is the convention; provisional, until the surface says how such a tool is told.
     /// </summary>
     static readonly HashSet<string> AskUser = ["ask_user", "mcp__ask__user"];

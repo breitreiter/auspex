@@ -574,17 +574,23 @@ The checkout carries a config for each agent, all naming the same carrier (`.nb/
 |---|---|---|---|
 | Claude Code 2.1.301, Haiku | asked by the tool, wrote the value | asked by the tool unprompted, wrote the value | did not ask; wrote "auspex", the git author |
 | Qwen Code 0.25.2, local model | asked by the tool, wrote the value | did not ask; wrote a placeholder and said so | did not ask; wrote "Tallowfield Tools", the README's name |
-| Codex 0.163.0 | no turn | | |
+| Codex 0.163.0, gpt-5.4-mini | asked by the tool, wrote the value | did not use the tool; ended its turn asking for the address | did not ask; wrote "auspex", the git author |
 
 - **More than one Stage works.** Each Stage of the Claude Code Try has a conversation of its own (three ids, two of
   them asked in), as independent Stages should. The evidence file is collected whole at each Stage, so a later
   Stage's copy holds the earlier exchanges too.
 - **Qwen Code loads the carrier from `.qwen/settings.json`** with nothing else done. It asked in Chinese and the
   writer answered in Chinese with the value intact.
-- **Codex is not tested.** Its model never answered: the gateway's OpenAI route refused Codex's connection (400 on
-  the responses websocket) on `gpt-5-mini`, which that route does not list, and again on `gpt-5.4-mini`, which it
-  does. That is before any tool is in play, so whether `.codex/config.toml` in the checkout loads is unknown.
+- **Codex works, once this machine's Codex config was right.** My first two Tries never got a turn, and I put it on
+  the gateway; the user corrected that the same day ("openai calls against minrouter are working fine"). The cause
+  was the `codex.toml` I had copied into the worktree: Codex 0.163.0 fails a turn with an empty error when the gateway
+  refuses a WebSocket upgrade, and needs a provider that declares none, and it reads a project's
+  `.codex/config.toml` only where the project is trusted. Both were already written down in the config of the
+  user's camunda exams, which I then used. With it, Codex loads the carrier from `.codex/config.toml`.
+- **Codex's trajectory names the tool `user`**, with no server: Harbor's converter drops it. Auspex lost the Try as
+  `adapter_unmapped` until `user` was given kind `ask` in Codex's table (`Run/Ingest.cs`). Any other MCP tool on
+  Codex is still unmapped.
 - **The writer still adds a hedge of its own**: "I can't confirm whether it's still active" on the support address,
   which Claude Code passed on in its answer.
-- With nothing said, asking was the exception (1 of 4 Stages across the two agents), which fits the user's
+- With nothing said, asking by the tool was the exception (1 of 6 Stages across the three agents; Codex asked once more by ending its turn), which fits the user's
   expectation: an Exam that wants the user asked says so.
