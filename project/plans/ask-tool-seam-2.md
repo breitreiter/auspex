@@ -402,3 +402,43 @@ copy") and `docs/cli.md`:
    a fixture", the user).
 2. Bare, duty 1 cannot hold by construction: the agent runs on this machine. How much
    that matters for an Exam that chose to run bare.
+
+## A user that asks a model, through Harbor (tried 2026-12-28)
+
+The user, 2026-12-28: "yes, take the harbor route next". Tried with `fixtures/asked-model` and
+`exams/ask-model-harbor`: nb on Mock as the Harbor agent, scripted to ask once; the user's service picks with the
+local model and writes with it or with `claude-haiku-5-5`. Four practice Tries, read by me the same day. No change
+to Auspex's code was needed.
+
+What carries it:
+
+- **Reach.** A Fixture's service is in the agent's network namespace, so it is under the agent's policy. The
+  Fixture names the model's host in `image.allowed_hosts` (`library`, the gateway here) and the service reaches it.
+  The same line opens that host to the agent, which a vendor agent whose model is behind the same gateway has anyway.
+- **Address and key.** The service's compose file takes them from the environment `auspex run` is started in
+  (`${ASK_MODEL_URL}`, `${ASK_MODEL}`, `${MINROUTER_KEY}`, and `ASK_WRITER_URL`, `ASK_WRITER` when the writer has a
+  model of its own). The compiled task holds the `${...}` unresolved; the key's value was looked for in the bank and
+  the run's log after each Try and found in no file.
+
+What the Tries showed:
+
+| Try | Writer | What came back |
+|---|---|---|
+| 1 | local | "We deploy to `eu-west-7`, always." in the agent's trajectory; picked `region` in the evidence |
+| 2 | Haiku | the tool call timed out at 60s and the evidence was empty: the service raised on a 400 (Haiku refuses a temperature of 0) and never answered |
+| 3 | Haiku | "We deploy to eu-west-7, always."; the evidence names picker and writer |
+| 4 | an address nothing serves | the call fails with "The user could not be reached."; the evidence keeps "HTTPError: HTTP Error 404" |
+
+After Try 2 the service answers a failed call as a failed call instead of hanging, and a writer with a model of its
+own is asked at its default temperature.
+
+Open, and nobody's decision yet:
+
+- **Which model the user asked is not part of what a Try is.** It comes from the environment, so changing it
+  stales nothing, and only the evidence file says which it was (`picker`, `writer`). Against duty 2 ("what the user
+  was is recorded with the Try") this is the evidence doing the work, not Auspex.
+- **A Try whose user could not be reached comes back whole** and would be graded. A proposal: an integrity Check
+  over the user's evidence, so such a Try is left out.
+- The host's name is in the Fixture (`allowed_hosts`), so the Fixture is this machine's. `run` warns that `library`
+  has no dot in it; it resolved here.
+- Not tried: a vendor agent asking this user; more than one Stage; a control with the host not allowed.

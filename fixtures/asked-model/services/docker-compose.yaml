@@ -1,0 +1,22 @@
+# A simulated user that asks a model, beside the agent. No networks: Harbor then puts the service in the agent's
+# network namespace, so the agent reaches it at http://localhost:8790/mcp, can read neither the script nor the
+# material, and the service is under the agent's network policy: it reaches its model only if the Fixture allows that
+# host (image.allowed_hosts). The ${...} are filled in by compose from the environment `auspex run` was started in; the
+# key is named there and written nowhere.
+services:
+  user:
+    image: python:3.13-alpine
+    command: ["python", "-u", "/user/user.py", "/user/entries.txt", "8790", "/evidence/asks.jsonl"]
+    environment:
+      ASK_MODEL_URL: ${ASK_MODEL_URL}
+      ASK_MODEL: ${ASK_MODEL}
+      ASK_MODEL_KEY_VAR: ASK_KEY
+      ASK_KEY: ${MINROUTER_KEY}
+      # The writing pass may have a model of its own; unset, it is the picker's.
+      ASK_WRITER_URL: ${ASK_WRITER_URL:-}
+      ASK_WRITER: ${ASK_WRITER:-}
+      ASK_WRITER_KEY_VAR: ASK_KEY
+    volumes:
+      - ./user.py:/user/user.py:ro
+      - ./model_user.py:/user/model_user.py:ro
+      - ./entries.txt:/user/entries.txt:ro

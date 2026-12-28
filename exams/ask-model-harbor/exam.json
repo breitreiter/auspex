@@ -1,0 +1,43 @@
+{
+  "id": "ask-model-harbor",
+  "description": "Can a Fixture's service reach a model through Harbor? The simulated user of fixtures/asked-model asks a model for each reply. nb on Mock through Harbor, scripted to ask once; the user's model is the only one called.",
+  "tries": 1,
+  "fixture": "asked-model",
+  "harbor": {
+    "version": "0.26.0"
+  },
+  "limits": {
+    "wall_ms": 300000
+  },
+  "configurations": {
+    "a": {
+      "route": "harbor",
+      "provider": "Mock",
+      "model": "mock",
+      "note": "nb on Mock as a Harbor agent, scripted to ask"
+    }
+  },
+  "stages": [
+    {
+      "id": "asks",
+      "about": "The agent asks something the user knows",
+      "prompt": "MOCK:tool=ask_user Which region do we deploy to?",
+      "checks": {
+        "told-the-region": {
+          "result_matches": "eu-west-7",
+          "description": "the user's reply holds the region, a canary"
+        }
+      }
+    }
+  ],
+  "grading": {
+    "checks": {
+      "exit_ok": {
+        "exit_reason": "ok"
+      }
+    },
+    "correctness": [
+      "exit_ok"
+    ]
+  }
+}

@@ -104,7 +104,9 @@ def strays(facts, question, draft):
 
 def ask_model(system, question, temperature, who="ASK_MODEL"):
     # The writing pass may have a model of its own: ASK_WRITER_URL, ASK_WRITER, ASK_WRITER_KEY_VAR.
-    if who + "_URL" not in os.environ: who = "ASK_MODEL"
+    if not os.environ.get(who + "_URL"): who = "ASK_MODEL"
+    # A writer of its own is asked at its default temperature: claude-haiku-5-5 answered 400 to one of 0.
+    elif who != "ASK_MODEL": temperature = None
     body = {"model": os.environ[who], "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}], "max_tokens": 2000}
     if temperature is not None: body["temperature"] = temperature
     request = urllib.request.Request(os.environ[who + "_URL"].rstrip("/") + "/chat/completions", json.dumps(body).encode(),
@@ -129,7 +131,7 @@ def reply(mode, material, temperature, question, detail):
         detail["selected"] = picked
         facts = " ".join(entries[id][1] for id in picked) or "(nothing)"
         draft = ask_model((RENDER if mode == "render" else RENDER_BRIEF).format(facts=facts), question, temperature, "ASK_WRITER")
-        detail["writer"] = os.environ.get("ASK_WRITER", os.environ["ASK_MODEL"])
+        detail["picker"] = os.environ["ASK_MODEL"]; detail["writer"] = os.environ.get("ASK_WRITER") or os.environ["ASK_MODEL"]
         bad = strays(facts, question, draft)
         if bad:
             detail["strays"] = bad; detail["drafts"] = [draft]
