@@ -27,7 +27,18 @@ record FixtureSource(string? Path, string? Git, string? Rev, List<string>? Exclu
 /// MCP server, at the agent's localhost (project/plans/ask-tool-seam-2.md; a trial, nb only): each conversation gets an
 /// address of its own under it, <see cref="HarborCompile.UserManifest"/>.
 /// </summary>
-record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>? Env, string? Services = null, List<string>? Params = null, List<int>? Serves = null, List<int>? HostPorts = null, List<string>? AllowedHosts = null, List<FixtureCollect>? Collect = null, Dictionary<string, string>? Hosts = null, FixtureReady? Ready = null, string? User = null);
+record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>? Env, string? Services = null, List<string>? Params = null, List<int>? Serves = null, List<int>? HostPorts = null, List<string>? AllowedHosts = null, List<FixtureCollect>? Collect = null, Dictionary<string, string>? Hosts = null, FixtureReady? Ready = null, string? User = null, Dictionary<string, FixtureModel>? Models = null);
+
+/// <summary>
+/// A model one of the fixture's services asks, under the role the service knows it by (image.models): what the model
+/// is, never where it runs. The machine's exams/auspex.json judges says which endpoint serves that family and class,
+/// and the service is handed it as AUSPEX_MODEL_&lt;ROLE&gt;_URL, _MODEL and _KEY. So the same tries can be added to from
+/// another machine or another provider of the same model, and a change of family or class is a change to the fixture.
+/// </summary>
+record FixtureModel(string? Family, string? Class = null);
+
+/// <summary>A fixture's model as this machine serves it: the role, the judges entry's name and the entry.</summary>
+record ResolvedModel(string Role, string Judge, JudgeDef Def);
 
 /// <summary>
 /// When the fixture's services are ready for the agent: a command run in the agent's container, where every service is
@@ -63,6 +74,34 @@ sealed record Fixture
     public required FixtureDef Def { get; init; }
     /// <summary>The identity of what an attempt is run against: a content hash of the source tree, or the git revision.</summary>
     public required string Hash { get; init; }
+    /// <summary>The models its services ask, as this machine serves them; null when the fixture names none or was loaded with no machine config.</summary>
+    public List<ResolvedModel>? Models { get; init; }
+
+    /// <summary>The hosts its services reach to ask their models, beside whatever the agent reaches.</summary>
+    public IEnumerable<string> ModelHosts() => Served().Select(m => new Uri(m.Def.ResolvedEndpoint(m.Judge)).Host).Distinct();
+
+    /// <summary>
+    /// What a service is handed for each model it asks, resolved: AUSPEX_MODEL_&lt;ROLE&gt;_URL, _MODEL and _KEY, with the
+    /// family and class the fixture named. For the process that starts the services only (Harbor's, or a bare try's
+    /// hook): the key is in no file.
+    /// </summary>
+    public Dictionary<string, string> ModelEnv()
+    {
+        var env = new Dictionary<string, string>();
+        foreach (var m in Served())
+        {
+            var name = $"AUSPEX_MODEL_{m.Role.ToUpperInvariant()}";
+            env[$"{name}_URL"] = m.Def.ResolvedEndpoint(m.Judge).TrimEnd('/');
+            env[$"{name}_MODEL"] = m.Def.Model ?? "";
+            env[$"{name}_KEY"] = m.Def.ResolvedKey(m.Judge) ?? "";
+            env[$"{name}_FAMILY"] = m.Def.Family ?? "";
+            env[$"{name}_CLASS"] = m.Def.Class ?? "";
+        }
+        return env;
+    }
+
+    List<ResolvedModel> Served() => Def.Image?.Models is not { Count: > 0 } ? []
+        : Models ?? throw new AuspexException($"fixture {Id} names models for its services (image.models) and was loaded without exams/auspex.json's judges");
 
     public FixtureSource Source => Def.Source!;
     public Dictionary<string, JsonObject> Checks => Def.Checks ?? [];
@@ -116,6 +155,11 @@ sealed record Fixture
             if (image.Run?.Any(string.IsNullOrWhiteSpace) == true) Add("image.run", "a command, not an empty string");
             foreach (var (field, ports) in new[] { ("image.serves", image.Serves), ("image.host_ports", image.HostPorts) })
                 if (ports?.Any(p => p is < 1 or > 65535) == true) Add(field, "ports, each 1 to 65535");
+            foreach (var (role, model) in image.Models ?? [])
+            {
+                if (!Regex.IsMatch(role, "^[a-z][a-z0-9_]*$")) Add($"image.models.{role}", "a role is lower-case letters, digits and underscores: it names the variables the service is handed (AUSPEX_MODEL_<ROLE>_URL)");
+                if (string.IsNullOrWhiteSpace(model?.Family)) Add($"image.models.{role}.family", "required: the family of model this role is, as exams/auspex.json judges names it");
+            }
             foreach (var host in image.AllowedHosts ?? [])
                 if (!Regex.IsMatch(host, @"^(\*\.)?[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$"))
                     Add("image.allowed_hosts", $"'{host}' is not a host: a name or an address, with no scheme, port or path (the allowlist is by host, and every web port of it is open)");

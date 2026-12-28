@@ -377,6 +377,17 @@ sealed class Exam
     /// hand, every model check's judge is resolved too; without them (null), that is left to grade. An exam with axes
     /// carries the configurations it names and those with tries in its bank; also names, by key, one a command asked for.
     /// </summary>
+    /// <summary>The fixture with each model its services ask resolved against the machine's judges, when those were given; what cannot be resolved is a problem.</summary>
+    static Fixture WithModels(Fixture fixture, Dictionary<string, JudgeDef>? judges, List<Problem> problems, Func<string, string> rel)
+    {
+        if (judges is null || fixture.Def.Image?.Models is not { Count: > 0 } models) return fixture;
+        var resolved = new List<ResolvedModel>();
+        foreach (var (role, want) in models.OrderBy(m => m.Key, StringComparer.Ordinal))
+            if (Judges.ForService(judges, role, want, out var problem) is { } model) resolved.Add(model);
+            else problems.Add(new Problem(rel(Path.Combine(fixture.Dir, Layout.FixtureFile)), $"image.models.{role}", problem!));
+        return fixture with { Models = resolved };
+    }
+
     public static Exam? Load(string root, string examId, List<Problem> problems, Dictionary<string, JudgeDef>? judges = null)
     {
         var dir = Layout.Exam(root, examId);
@@ -423,7 +434,7 @@ sealed class Exam
         var assistants = new List<Assistant>();
         var fixtures = new Dictionary<string, Fixture>();
         foreach (var name in tasks.Select(c => c.Fixture).Where(f => f is not null).Distinct())
-            if (Fixture.Load(root, name!, problems) is { } fixture) fixtures[name!] = fixture;
+            if (Fixture.Load(root, name!, problems) is { } fixture) fixtures[name!] = WithModels(fixture, judges, problems, rel);
 
         // Who does the work in each configuration, so that what an exam owes its agents is checked.
         ConfigurationSet? configurations = null;

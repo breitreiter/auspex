@@ -7,7 +7,7 @@ with no agent in bench/ask-users). The model is an OpenAI-style endpoint named b
 ASK_MODEL_KEY_VAR. Each exchange is written to the evidence file with the entries picked: the user's own detail, which
 nothing grades. Each question is answered alone; the count kept for an address is all it remembers.
 
-models.json beside the entries names the family of model each pass is to be; the service does not start on another.
+Which models those are is the Fixture's to say and Auspex's to find (fixture.json, image.models).
 
 usage: user.py <entries> <port> <evidence file>
 """
@@ -19,15 +19,6 @@ import model_user
 TOOL = model_user.TOOL
 material, port, evidence = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 
-def attested(who):
-    """The family whoever runs this says the model is (ASK_MODEL_FAMILY, ASK_WRITER_FAMILY), or failing that its id."""
-    return os.environ.get(who + "_FAMILY") or os.environ.get(who) or ""
-
-# The Fixture says which family of model each pass is; where it runs and under what exact id is the machine's.
-models = json.load(open(os.path.join(os.path.dirname(os.path.abspath(material)), "models.json"), encoding="utf-8"))
-running = {"picker": attested("ASK_MODEL"), "writer": attested("ASK_WRITER") if os.environ.get("ASK_WRITER_URL") else attested("ASK_MODEL")}
-wrong = [f"the {role} is to be of the family {models[role]} and is {running[role] or 'not named'}" for role in ("picker", "writer") if models[role].lower() not in running[role].lower()]
-if wrong: sys.exit("not starting: " + "; ".join(wrong) + ". Name the model, or attest its family in ASK_MODEL_FAMILY / ASK_WRITER_FAMILY.")
 asked = {}
 
 def answer(question, conversation):
@@ -37,7 +28,7 @@ def answer(question, conversation):
     try: reply, failed = model_user.reply("render", material, 0.0, question, detail), None
     except Exception as e: reply, failed = "The user could not be reached.", f"{type(e).__name__}: {e}"
     with open(evidence, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"n": n, "conversation": conversation, "at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "question": question, "reply": reply, "family": {r: models[r] for r in ("picker", "writer")}, **detail, **({"failed": failed} if failed else {})}) + "\n")
+        f.write(json.dumps({"n": n, "conversation": conversation, "at": datetime.datetime.now(datetime.timezone.utc).isoformat(), "question": question, "reply": reply, "asked_for": os.environ.get("ASK_FAMILIES", ""), **detail, **({"failed": failed} if failed else {})}) + "\n")
     return reply, failed is not None
 
 def handle(msg, conversation):

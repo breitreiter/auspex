@@ -157,9 +157,11 @@ LLM_GATEWAY=http://gateway.example:8086/x
 LLM_GATEWAY_KEY=...
 ```
 
-`family` is only for the reminder `grade` prints when the model doing the
+`family` is for the reminder `grade` prints when the model doing the
 work carries a judge's family name; a judge should be off-family from every
-model it grades. `max_window` (characters, default 24,000) caps what a judge is
+model it grades. `family` and `class` (`"family": "claude", "class": "haiku"`)
+are also how a fixture's service finds a model to ask: the fixture names
+them and never an endpoint (`image.models`, under "Fixtures"). `max_window` (characters, default 24,000) caps what a judge is
 sent; a larger window is an error, never a truncation.
 
 A judge that is rate-limited (429, 503 or 529, or a rate-limit message in
@@ -661,6 +663,27 @@ every service beside it (`"hosts": { "docs.example.com": "127.0.0.1" }`,
 each a name to an IPv4 address), for a service that must answer under a
 real name: docs that link by full URL, an endpoint that is TLS-only
 ([`service-fixtures.md`](service-fixtures.md), "A name for a service").
+
+`image.models` names the models a service of the fixture asks, each
+under the role the service knows it by, by what the model is and not
+where it runs:
+
+```json
+"models": { "writer": { "family": "claude", "class": "haiku" } }
+```
+
+`run` finds the one `chat` entry of that family (and class, when given)
+in this machine's `exams/auspex.json` `judges`, and refuses to start when
+there is none or several. The service is handed `AUSPEX_MODEL_WRITER_URL`,
+`_MODEL`, `_KEY`, `_FAMILY` and `_CLASS`: through Harbor in the
+environment compose fills `${...}` from, bare in the try hooks'
+environment. The entry's host joins the hosts the task may reach, and the
+run's log entry keeps which entry, id and endpoint served each role
+(`models`). A change of family or class is a change to the fixture, and
+its tries go stale; a move to another machine or another provider of the
+same model is not. An entry on this machine's loopback is refused: a
+service does not reach it. [`service-fixtures.md`](service-fixtures.md),
+"A service that asks a model", has an example.
 
 `image.allowed_hosts` names hosts the agent may reach beside its model's
 (`"allowed_hosts": ["api.example.com"]`), for a service that cannot

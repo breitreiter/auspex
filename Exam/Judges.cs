@@ -7,9 +7,10 @@ namespace Auspex;
 /// the exam's (a decide or judge check); the endpoint is the machine's, like nb.path. Kind is the wire shape, never a
 /// vendor: systemone (the System One request, typed questions with probabilities: TypeSafe's /v1/systemone, OpenRouter's
 /// /alpha/decisions, a local server) or chat (OpenAI-dialect chat completions). A systemone model is sent in the request
-/// when given; an endpoint that serves one model needs none.
+/// when given; an endpoint that serves one model needs none. Family and Class say what the model is, apart from where it
+/// runs: a fixture's service that asks a model names those and never an endpoint (<see cref="FixtureModel"/>).
 /// </summary>
-record JudgeDef(string? Kind, string? Endpoint, string? Model, string? ApiKey, string? Family, int? MaxWindow)
+record JudgeDef(string? Kind, string? Endpoint, string? Model, string? ApiKey, string? Family, int? MaxWindow, string? Class = null)
 {
     public const string SystemOne = "systemone", Chat = "chat";
     public const int DefaultMaxWindow = 24_000;
@@ -89,4 +90,26 @@ static class Judges
         };
         return ofKind.Count == 1 ? (ofKind[0].Key, ofKind[0].Value) : null;
     }
+
+    /// <summary>
+    /// The entry a fixture's service asks for a role: the one chat entry of the family it names, and of the class when
+    /// it names one. The fixture says what the model is; which endpoint serves it, under what id and with what key, is
+    /// this machine's. Null with the reason when there is none, several, or the one is on this machine's loopback, which
+    /// a service in a container does not reach.
+    /// </summary>
+    public static ResolvedModel? ForService(Dictionary<string, JudgeDef>? judges, string role, FixtureModel want, out string? problem)
+    {
+        var said = want.Class is null ? $"family {want.Family}" : $"family {want.Family}, class {want.Class}";
+        var fit = (judges ?? []).Where(j => j.Value.Kind == JudgeDef.Chat && Same(j.Value.Family, want.Family) && (want.Class is null || Same(j.Value.Class, want.Class))).ToList();
+        problem = fit.Count switch
+        {
+            0 => $"no chat entry of {said} in exams/auspex.json judges: add one with \"family\"{(want.Class is null ? "" : " and \"class\"")} set, wherever that model is served",
+            1 when Uri.TryCreate(fit[0].Value.EndpointShape, UriKind.Absolute, out var uri) && uri.IsLoopback => $"judge '{fit[0].Key}' is on this machine's loopback, which a fixture's service does not reach; serve it by a name",
+            1 => null,
+            _ => $"several chat entries of {said} in exams/auspex.json judges ({string.Join(", ", fit.Select(j => j.Key))}); give the fixture a class that only one has",
+        };
+        return problem is null ? new ResolvedModel(role, fit[0].Key, fit[0].Value) : null;
+    }
+
+    static bool Same(string? a, string? b) => a is not null && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 }

@@ -369,6 +369,34 @@ is its own:
 
 Only a port a model endpoint uses needs listing. `tern-shop` lists none.
 
+## A service that asks a model
+
+A service may need a model of its own: a simulated user that writes its
+replies, say. The fixture says what the model is, and the machine says
+where it is served, so the fixture holds no address and no key:
+
+```json
+"image": { "services": "services", "models": { "writer": { "family": "claude", "class": "haiku" } } }
+```
+
+```yaml
+services:
+  user:
+    image: python:3.13-alpine
+    command: ["python", "-u", "/user/user.py"]
+    environment:
+      MODEL_URL: ${AUSPEX_MODEL_WRITER_URL}
+      MODEL: ${AUSPEX_MODEL_WRITER_MODEL}
+      MODEL_KEY: ${AUSPEX_MODEL_WRITER_KEY}
+```
+
+The endpoint is an OpenAI-dialect chat completions one (a `chat` entry
+of `judges`). Its host is opened to the task, and so to the agent, which
+shares the service's network; the key is in the service's environment,
+which the agent cannot read. `fixtures/asked-model` is a worked one.
+Checked through Harbor on podman on 2026-12-28; a bare try's hook is
+handed the same variables, which has not been run.
+
 ## A service you cannot bring
 
 - **A real service on the internet** that cannot sensibly be simulated:

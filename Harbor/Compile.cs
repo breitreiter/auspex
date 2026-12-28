@@ -464,9 +464,13 @@ static class HarborCompile
     static string Network(AgentRoute route, Fixture fixture) =>
         Hosts(route, fixture) is { Count: > 0 } hosts ? $"network_mode = \"allowlist\"\nallowed_hosts = [{string.Join(", ", hosts.Select(Toml))}]" : "network_mode = \"no-network\"";
 
-    /// <summary>The hosts a task's agent may reach: its model's, then those the fixture names (image.allowed_hosts), each once and as spelled.</summary>
+    /// <summary>
+    /// The hosts a task's agent may reach: its model's, then those the fixture names (image.allowed_hosts), then those its
+    /// services ask their models at (image.models, as this machine serves them), each once and as spelled. A service is in
+    /// the agent's network namespace, so what it reaches the agent reaches.
+    /// </summary>
     public static List<string> Hosts(AgentRoute route, Fixture fixture) =>
-        [.. new[] { route.Host }.OfType<string>().Concat(fixture.Def.Image?.AllowedHosts ?? []).Distinct()];
+        [.. new[] { route.Host }.OfType<string>().Concat(fixture.Def.Image?.AllowedHosts ?? []).Concat(fixture.ModelHosts()).Distinct()];
 
     static string TaskToml(Exam exam, StageDef c, AgentRoute route, bool bridged, string? name = null, string? description = null) => TaskToml(exam, c, Network(route, exam.FixtureOf(c)!), bridged, name, description);
 

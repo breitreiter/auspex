@@ -516,3 +516,31 @@ with a fixed sentence, which is in the agent's trajectory on either route. `user
 `not_result_matches` on that sentence, and the record scripts are gone. Regraded over the Tries already made: the
 one against a bad address is `invalid`, the others pass, as with the script. Bare is covered by the same Check; not
 run there.
+
+## The user's models come from the machine's registry (built 2026-12-28)
+
+The user, 2026-12-28: "reuse judges and add the class field, go ahead". This replaces the two sections above on
+where the service's model comes from: `models.json`, the service's own check and `image.allowed_hosts` are gone
+from `fixtures/asked-model`, and so is everything it read from the environment `auspex run` was started in.
+
+- **The Fixture says what the models are**: `image.models`, a role to a family and a class
+  (`"writer": {"family": "claude", "class": "haiku"}`). It is in `fixture.json`, so it is part of `fixture.built`.
+- **The machine says where they are served**: `exams/auspex.json` `judges`, which gained `class`. `run` takes the
+  one `chat` entry of that family and class and refuses when there is none or several, at load, before any Try.
+- **The service is handed** `AUSPEX_MODEL_<ROLE>_URL`, `_MODEL`, `_KEY`, `_FAMILY`, `_CLASS`: through Harbor in the
+  environment compose fills `${...}` from, bare in the Try hooks' environment.
+- **The network** is opened from the registry: the entry's host joins the task's allowed hosts.
+- **The record**: the run's log entry keeps, for each role, the entry's name, family, class, model id and endpoint
+  as the config writes it (`models`).
+
+Run: one practice Try of `ask-model-harbor` with nothing set in the environment (`20261228-1809-mpbf`). The reply
+came back, the evidence names `qwen3-coder-next` and `claude-haiku-5-5`, the task's allowed hosts are `library`
+with the Fixture naming none, the log entry has both roles, and the key's value is in no file. Four unit tests
+(`FixtureModelsTests`); the whole suite, 812 passed and 5 skipped.
+
+Not run: the bare route with these variables; Claude Code on the changed Fixture; a machine with no fitting entry
+(the refusal is unit-tested, not seen from `run`). Not done: an entry on this machine's loopback is refused and not
+relayed; the example config has no entry with a `class`; the user's token use is recorded nowhere.
+
+The counted Try of `ask-model-harbor` made before this is stale, as it should be: the Fixture changed. The stop is
+not answered.

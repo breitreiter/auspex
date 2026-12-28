@@ -155,6 +155,7 @@ static class Build
         string Log(string name) => Path.Combine(attemptDir, name + ".log");
         var failure = Runner.RunHook(exam, exam.Def.Hooks?.Configuration?.Setup, hookEnv, Log("configuration.setup")) is { } setupFailed ? $"configuration setup hook failed: {setupFailed}" : null;
         var env = context.Environment();
+        foreach (var (variable, value) in fixture?.ModelEnv() ?? []) env[variable] = value;
         var trySetupRan = failure is null;
         if (failure is null && Runner.RunHook(exam, exam.Def.Hooks?.Try?.Setup, env, Log("try.setup")) is { } setupError) failure = $"try setup hook failed: {setupError}";
 

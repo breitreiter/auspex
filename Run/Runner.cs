@@ -20,13 +20,16 @@ record LogEntry(
     string Id, string Exam, string ExamHash, List<SeenConfiguration> Configurations, List<Ref> StageHashes, List<AttemptRef> Attempts,
     string Created, string CommandLine, string Host,
     Dictionary<string, string> Versions, GitInfo? Repo, ResolvedNb Nb,
-    ResolvedHarbor? Harbor = null, List<string>? Stages = null, List<string>? Uncommitted = null, SnapshotRef? Snapshot = null, bool? Practice = null, bool? Look = null)
+    ResolvedHarbor? Harbor = null, List<string>? Stages = null, List<string>? Uncommitted = null, SnapshotRef? Snapshot = null, bool? Practice = null, bool? Look = null, List<ServedModel>? Models = null)
 {
     /// <summary>The id a try's directory is named by.</summary>
     public string? IdOf(string key, int attempt) => Attempts.FirstOrDefault(a => a.Configuration == key && a.TryNumber == attempt)?.Id;
     /// <summary>Written by an earlier version: by a run of an exam of tasks and variants, laid out by variant and number where a try is now kept under an id of its own, or before an entry named its configurations and stages.</summary>
     public bool Earlier => Configurations is null || StageHashes is null || Stages is null || Attempts.Any(a => a.Id is null || a.Configuration is null || a.TryNumber == 0);
 }
+
+/// <summary>A model a fixture's service asked in a run: the role, the judges entry that served it, the id it has there and the endpoint as the config writes it, ${VAR}s unresolved.</summary>
+record ServedModel(string Fixture, string Role, string Judge, string? Family, string? Class, string? Model, string? Endpoint);
 
 /// <summary>A configuration, a value or a stage as a manifest names it: its id and the hash that is its identity.</summary>
 record Ref(string Id, string Hash);
@@ -204,7 +207,8 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             Attempts: attempts.Select(a => new AttemptRef(a.Assistant.Id!, a.Stage.Id!, a.TryNumber, tryIds[(a.Assistant.Id!, a.TryNumber)])).ToList(),
             Created: Now(), CommandLine: commandLine, Host: Environment.MachineName,
             Versions: Versions(nb.Path), Repo: GitInfo(root), Nb: nb,
-            Stages: exam.StageIds, Uncommitted: uncommitted is { Count: > 0 } ? uncommitted : null, Practice: practice ? true : null);
+            Stages: exam.StageIds, Uncommitted: uncommitted is { Count: > 0 } ? uncommitted : null, Practice: practice ? true : null,
+            Models: tasks.Select(exam.FixtureOf).OfType<Fixture>().DistinctBy(f => f.Id).SelectMany(f => (f.Models ?? []).Select(m => new ServedModel(f.Id, m.Role, m.Judge, m.Def.Family, m.Def.Class, m.Def.Model, m.Def.Endpoint))).ToList() is { Count: > 0 } served ? served : null);
         // The exam, its fixtures and its runner as they are on disk, committed under a ref of the run's own, before anything is made.
         var (snapshot, noSnapshot) = Snapshot.Take(root, exam, id, nb.Runner?.Path);
         // With files not committed the snapshot is the only copy of what the tries meet, and nothing can make it afterwards: so the run
@@ -420,6 +424,8 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
 
         // The try's own setup: the checkout, then the attempt hook, which sees the first stage's environment.
         var env = first.Environment();
+        // A bare try's hook starts the fixture's services itself, so it is handed what they ask their models with.
+        foreach (var (variable, value) in first.Fixture?.ModelEnv() ?? []) env[variable] = value;
         var lost = first.Fixture is not null && Checkout.Materialise(first.Fixture, workDir, first.Overlays) is { } checkoutError ? $"fixture checkout failed: {checkoutError}" : null;
         var setupRan = lost is null;
         if (setupRan && RunHook(exam.Def.Hooks?.Try?.Setup, env, Path.Combine(tryDir, Layout.HooksDir, "try.setup.log")) is { } setupError)
@@ -516,7 +522,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
         {
             // Harbor's agent timeout is each step's, so the trial may take the wall limit once per stage.
             (trialDir, lost) = HarborRun.Trial(config.Harbor?.Uv ?? new HarborConfig().Uv, entry.Harbor!.Version, entry.Harbor.Engine, tryDir, assistant, taskDir, route,
-                exam.Def.Limits!.WallMs!.Value * stages.Count, HarborCompile.AgentsDir(entryDir), assistant.IsVendor ? null : new NbAttempt(programs, entry.Nb.Config));
+                exam.Def.Limits!.WallMs!.Value * stages.Count, HarborCompile.AgentsDir(entryDir), assistant.IsVendor ? null : new NbAttempt(programs, entry.Nb.Config), services: exam.FixtureOf(stages[0])!.ModelEnv());
             if (trialDir is not null) (steps, lost) = Ingest.Steps(trialDir);
             if (lost is not null) lostAt = stages.FirstOrDefault(s => !steps.ContainsKey(s.Id!))?.Id ?? stages[^1].Id;
         }
@@ -638,7 +644,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
             else if (oracle is not null) File.WriteAllText(nb!.Program, HarborCompile.WithoutRun(compiled!));
         }
         if (failure is null)
-            (trialDir, failure) = HarborRun.Trial(config.Harbor?.Uv ?? new HarborConfig().Uv, entry.Harbor.Version, entry.Harbor.Engine, attemptDir, assistant, taskDir, route, exam.Def.Limits!.WallMs!.Value, HarborCompile.AgentsDir(entryDir), nb, oracle);
+            (trialDir, failure) = HarborRun.Trial(config.Harbor?.Uv ?? new HarborConfig().Uv, entry.Harbor.Version, entry.Harbor.Engine, attemptDir, assistant, taskDir, route, exam.Def.Limits!.WallMs!.Value, HarborCompile.AgentsDir(entryDir), nb, oracle, fixture.ModelEnv());
         if (trialDir is not null) failure = Ingest.Trial(trialDir, attemptDir, assistant, manifest, assistant.IsVendor ? assistant.AgentVersion! : entry.Versions["nb"], bridged: oracle is not null, fixture: fixture);
         stopwatch.Stop();
         var exitReason = failure is null ? ReadJson<CountedCore>(Path.Combine(attemptDir, Layout.CoreFile))?.ExitReason : null;

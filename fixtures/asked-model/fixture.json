@@ -1,6 +1,6 @@
 {
   "id": "asked-model",
-  "description": "A nearly empty repository beside a simulated user who answers by asking a model (services/user.py: a model picks entries of services/entries.txt and a second call writes the reply from those), reached through the carrier in the checkout (repo/.nb/ask.sh). For trying whether a Fixture's service can reach a model through Harbor: the model's host is allowed by name, and its address and key come from the environment auspex is run in.",
+  "description": "A nearly empty repository beside a simulated user who answers by asking models (services/user.py: one picks entries of services/entries.txt and a second writes the reply from those), reached through the carrier in the checkout (repo/.nb/ask.sh, and .mcp.json for Claude Code). The Fixture says what the two models are (image.models); the machine's exams/auspex.json judges says where each is served.",
   "source": {
     "path": "repo"
   },
@@ -19,8 +19,15 @@
         "path": "/evidence/asks.jsonl"
       }
     ],
-    "allowed_hosts": [
-      "library"
-    ]
+    "models": {
+      "picker": {
+        "family": "qwen",
+        "class": "coder"
+      },
+      "writer": {
+        "family": "claude",
+        "class": "haiku"
+      }
+    }
   }
 }
