@@ -142,6 +142,32 @@ Read by Claude, not decided: for recall the author is the stronger base, the rul
 is cheap and exact and worth keeping, and this model's verdict is too often wrong
 to be allowed to refuse. Whether a stronger model checks better was not tried.
 
+## Two passes: choose the entries, then write from only those (2026-12-27)
+
+The user's question the same day: does a deciding pass followed by a weak model
+rendering the matching facts help, or does it meet the pure author's problems?
+`render` is that, with one model for both passes; `replies-render.jsonl`.
+
+- Owed facts given: 115 of 120 (author with the rule: 119). All five short were one
+  question, "whose clock is that?", where the first pass chose the copyright
+  holder, as the selecting user does. What the first pass misses the second cannot
+  give.
+- A fact not asked for: 2 of 162 (lenient: 16). The second pass cannot stretch or
+  leak a fact it was not shown: nothing held got "I don't know" every time, with
+  no staging port beside it. The one stretch left (the customers' address as the
+  backup contact, once) was the first pass choosing that entry.
+- No softened rule in this run: the wrong region got "No, we always deploy to
+  eu-west-7" each time. The second pass still writes, so this is not excluded,
+  only not seen in 174 replies.
+- Out of character in 3 of 174 replies (lenient: 15). The rule never fired.
+- The same words every time for 19 of 29 questions at temperature 0; the choice was
+  steadier than the wording.
+- With nothing chosen the second pass sometimes writes oddly ("that's the
+  assistant's call if it is a matter of choice", quoting its own instructions).
+
+Read by Claude: it trades a little recall for much less invention, and the choice
+is recorded, so a reader can see why a reply said what it did.
+
 ## Not looked at
 
 Memory (once, after, a list that closes); a limit on a sweep; material with facts

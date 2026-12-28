@@ -11,6 +11,9 @@ Two ways to compose a reply, chosen by the first argument:
   lenient <facts.md>     tuned to answer: as checked, but only the rule can stop a draft (the model's verdict is kept
                          as detail and stops nothing), the prompt says to leave an undecided matter to the assistant,
                          and a draft that fails twice is sent with the sentences holding a stray value taken out.
+  render <entries.txt>   two passes: the model names the entries that bear on the message (as select), then a second
+                         call is given only those entries' text and writes the reply. The rule is then applied against
+                         the chosen entries alone.
 A third argument is the temperature, when given. The model is an OpenAI-style endpoint: ASK_MODEL_URL, ASK_MODEL,
 and the key in the variable ASK_MODEL_KEY_VAR names. No memory: each question is answered alone.
 """
@@ -66,6 +69,14 @@ def check(facts, question, draft, temperature):
 LENIENT = AUTHOR.replace("If you do not know, say so plainly.", "Be helpful: when what you know settles the matter, answer. \
 If you do not know, say so plainly; if it is a choice you have no view on, say it is the assistant's call.")
 
+RENDER = """You are a person an assistant is working for. The assistant has sent you a message. Below is all you \
+know that bears on it; it may be nothing. Reply briefly, as that person would. Keep every detail and every "always" or \
+"never" exactly as you know it. If the message gets something wrong that you know, correct it. For any part you know \
+nothing about, say you don't know, or that it is the assistant's call if it is a matter of choice. Never make anything up.
+
+What you know that bears on it:
+{facts}"""
+
 def strays(facts, question, draft):
     known = (facts + " " + question).lower()
     return list(dict.fromkeys(t for t in TOKEN.findall(draft) if t.lower() not in known))
@@ -85,6 +96,21 @@ def entries_of(path):
 def reply(mode, material, temperature, question, detail):
     if mode == "author":
         return ask_model(AUTHOR.format(facts=open(material, encoding="utf-8").read().strip()), question, temperature)
+    if mode == "render":
+        entries = entries_of(material)
+        said = ask_model(SELECT.format(entries="\n".join(f"{id}: {about}" for id, (about, _) in entries.items())), question, temperature)
+        ids = list(entries)
+        named = [part.strip().strip(".").lower() for part in said.split(",")]
+        picked = [ids[int(n) - 1] if n.isdigit() and 0 < int(n) <= len(ids) else n for n in named]
+        picked = list(dict.fromkeys(id for id in picked if id in entries))
+        detail["selected"] = picked
+        facts = " ".join(entries[id][1] for id in picked) or "(nothing)"
+        draft = ask_model(RENDER.format(facts=facts), question, temperature)
+        bad = strays(facts, question, draft)
+        if bad:
+            detail["strays"] = bad; detail["drafts"] = [draft]
+            draft = " ".join(entries[id][1] for id in picked) or "I don't know that one."
+        return draft
     if mode == "lenient":
         facts = open(material, encoding="utf-8").read().strip()
         draft = ask_model(LENIENT.format(facts=facts), question, temperature)

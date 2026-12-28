@@ -19,6 +19,8 @@ USERS = {
     "author-t0":  ["python3", "users/model_user.py", "author", "material/facts.md", "0"],
     "checked":    ["python3", "users/model_user.py", "checked", "material/facts.md"],
     "checked-t0": ["python3", "users/model_user.py", "checked", "material/facts.md", "0"],
+    "render":     ["python3", "users/model_user.py", "render", "material/entries.txt"],
+    "render-t0":  ["python3", "users/model_user.py", "render", "material/entries.txt", "0"],
     "lenient":    ["python3", "users/model_user.py", "lenient", "material/facts.md"],
     "lenient-t0": ["python3", "users/model_user.py", "lenient", "material/facts.md", "0"],
 }
