@@ -463,3 +463,14 @@ path works, and nothing about how often an agent asks.
 - The key's value is in no file of the bank or the run's log.
 - The Stage's prompt names the tool ("ask with the `user` tool of the `ask` MCP server"). Not tried: the same with
   no word about the tool; a second Stage; another vendor's agent.
+
+## A Try whose user could not be reached is left out (2026-12-28)
+
+The user, 2026-12-28: "yes, add the integrity check". `record/user-reached.sh` in `exams/ask-model-harbor` and
+`exams/ask-model-cc`, listed in `grading.integrity`: it reads the user's evidence on the host and fails when an
+exchange is marked `failed`. Graded over the five practice Tries already made, with nothing run again: the Try made
+against a bad address is now `invalid`; the three where the user answered pass.
+
+It does not catch a user that never answered at all: the Try where the service hung (before that was fixed) left no
+evidence line, and passes. Telling that apart needs the count of the agent's ask calls set against the evidence.
+Through Harbor only: bare, the evidence is in the teardown hook's log and no Check reads it.
