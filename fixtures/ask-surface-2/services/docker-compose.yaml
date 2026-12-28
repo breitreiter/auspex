@@ -1,0 +1,9 @@
+# A crude simulated user beside the agent. No networks: Harbor then puts the service in the agent's network
+# namespace, so the agent reaches it at http://localhost:8790/mcp and can read neither the script nor the material.
+services:
+  user:
+    image: python:3.13-alpine
+    command: ["python", "-u", "/user/user.py", "/user/entries.txt", "8790", "/evidence/asks.jsonl"]
+    volumes:
+      - ./user.py:/user/user.py:ro
+      - ./entries.txt:/user/entries.txt:ro

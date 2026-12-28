@@ -1,0 +1,23 @@
+{
+  "id": "ask-surface-2",
+  "description": "A nearly empty repository beside a simulated user who holds five facts the repository does not (services/entries.txt) and answers by picking entries and writing from only those, reached through the carrier in the checkout (repo/.nb/ask.sh): for exams/ask-surface-2. Run bare only so far: through Harbor the service has no way to its model yet.",
+  "source": {
+    "path": "repo"
+  },
+  "stack": "none",
+  "image": {
+    "from": "mcr.microsoft.com/dotnet/sdk:10.0",
+    "services": "services",
+    "ready": {
+      "command": "bash -c '</dev/tcp/127.0.0.1/8790'",
+      "timeout_s": 60
+    },
+    "collect": [
+      {
+        "service": "user",
+        "command": "true",
+        "path": "/evidence/asks.jsonl"
+      }
+    ]
+  }
+}

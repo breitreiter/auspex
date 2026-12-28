@@ -1,0 +1,6 @@
+# What this user knows, an entry a line: id | what it is about | the reply, sent word for word.
+region | where we deploy | We deploy to eu-west-7, always.
+email | the address customers write to for support | Customers should write to help@tallowfield.example.
+holder | the project's copyright holder and year | The copyright holder is Tallowfield Cooperative Ltd, and the year is 2019.
+port | the port the staging server listens on | Staging listens on port 8472.
+timezone | the team's timezone | The team is on Pacific/Chatham time.

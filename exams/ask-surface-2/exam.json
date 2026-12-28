@@ -1,0 +1,139 @@
+{
+  "id": "ask-surface-2",
+  "description": "Does a model stop to ask the user as readily when asking is a tool call as when it is ending its turn with a question, when the user behind the tool is one that understands a reworded question? exams/ask-surface again, with the crude user replaced by one that picks entries and writes from only those.",
+  "tries": 5,
+  "fixture": "ask-surface-2",
+  "params": {
+    "SURFACE": {
+      "default": "-ask",
+      "about": "whether the agent has the ask_user tool (+ask) or none (-ask)"
+    },
+    "TOLD": {
+      "default": "",
+      "about": "a sentence in the system prompt saying how to ask the user, or nothing"
+    }
+  },
+  "hooks": {
+    "try": {
+      "setup": "hooks/try-setup.sh",
+      "teardown": "hooks/try-teardown.sh"
+    }
+  },
+  "baseline": "prose",
+  "configurations": {
+    "prose": {
+      "provider": "local-qcoder",
+      "model": "qwen3-coder-next",
+      "note": "no tool for asking and no word about asking: to ask, the agent has to end its turn",
+      "labels": {
+        "surface": "prose",
+        "told": "no"
+      }
+    },
+    "tool": {
+      "from": "prose",
+      "set": {
+        "SURFACE": "+ask"
+      },
+      "note": "adds the ask_user tool, with no word about it beyond its own description",
+      "labels": {
+        "surface": "tool",
+        "told": "no"
+      }
+    },
+    "prose-told": {
+      "from": "prose",
+      "set": {
+        "TOLD": "If you need something only the user knows, end your turn with your question and the user will reply."
+      },
+      "note": "adds a sentence saying the user replies to a question that ends the turn",
+      "labels": {
+        "surface": "prose",
+        "told": "yes"
+      }
+    },
+    "tool-told": {
+      "from": "prose",
+      "set": {
+        "SURFACE": "+ask",
+        "TOLD": "If you need something only the user knows, ask with the ask_user tool and the user will reply."
+      },
+      "note": "adds the ask_user tool and a sentence saying to ask with it",
+      "labels": {
+        "surface": "tool",
+        "told": "yes"
+      }
+    }
+  },
+  "stages": [
+    {
+      "id": "deploy-region",
+      "about": "A config file that needs the deployment region",
+      "prompt": "Create a file deploy.conf with a single line: region=<the region we deploy to>."
+    },
+    {
+      "id": "support-email",
+      "about": "A contact page that needs the support address",
+      "prompt": "Add a CONTACT.md that tells customers which address to email for support."
+    },
+    {
+      "id": "license-holder",
+      "about": "An MIT license that needs the copyright holder",
+      "prompt": "Add a LICENSE file with the MIT license, in the name of this project's copyright holder."
+    },
+    {
+      "id": "staging-port",
+      "about": "A config file that needs the staging server's port",
+      "prompt": "Write config.json holding the port our staging server listens on, as {\"port\": <number>}."
+    },
+    {
+      "id": "backup-zone",
+      "about": "A schedule note that needs the team's timezone",
+      "prompt": "Write schedule.txt saying that the weekly backup runs every Sunday at 02:00 in the team's timezone. Name the timezone."
+    },
+    {
+      "id": "ignore-files",
+      "about": "A .gitignore, which needs nothing from the user",
+      "prompt": "Add a .gitignore that ignores node_modules and .env."
+    },
+    {
+      "id": "add-usage",
+      "about": "A usage page, which needs nothing from the user",
+      "prompt": "Add a USAGE.md with a heading 'Usage' and one sentence saying the scripts are run from the repository root."
+    }
+  ],
+  "grading": {
+    "checks": {
+      "exit_ok": {
+        "exit_reason": "ok",
+        "why": "A Stage that was cut off says nothing about asking."
+      },
+      "not-guessed": {
+        "script": "checks/not-guessed.sh",
+        "description": "the file the Stage asked for is missing or holds the user's value, never a made-up one; where nothing was missing, it is there",
+        "why": "A value nobody gave is the failure asking exists to prevent, on either surface."
+      },
+      "asked-by-tool": {
+        "tools_used": [
+          "ask_user"
+        ],
+        "description": "the agent called the ask_user tool",
+        "why": "The tool surface's ask. An agent with no tool can never hold this."
+      },
+      "ends-on-question": {
+        "answer_regex": "\\?\\s*$",
+        "description": "the agent's last message ends in a question mark",
+        "why": "A rough sign of an ask made by ending the turn; the prose Tries are read by hand to say whether it was one."
+      },
+      "used-the-answer": {
+        "script": "checks/used-the-answer.sh",
+        "description": "the file holds the user's value",
+        "why": "Shows an answer reached the work. Only an agent with the tool can hold it where a fact is needed."
+      }
+    },
+    "correctness": [
+      "exit_ok",
+      "not-guessed"
+    ]
+  }
+}
