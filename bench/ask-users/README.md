@@ -273,3 +273,20 @@ model as before). Both writing prompts, 29 questions, 3 repeats, default tempera
 - Unexplained: with the fuller prompt one reply came back empty and one stopped mid-sentence ("Here's all I know:
   we always"). Not looked into.
 - The misses on owed facts are the picker's, as before (the clock question, and a compound where it picked nothing).
+
+### The writing prompt reworded, and the allowance raised (2026-12-28)
+
+On the user's "go ahead". `replies-writer-haiku-2.jsonl`: `render` only, Haiku as writer, 87 replies, read by hand once.
+
+- **The empty and cut-off replies were the token allowance.** Asked again directly, 7 of 12 responses ended with
+  `finish_reason: length` at exactly 300 completion tokens with a sentence or less of text: the model spends the
+  allowance before it writes. `max_tokens` is now 2000; no reply was empty or unfinished.
+- **The framing leak is gone** (0 of 87 open with who they are). The prompt no longer says "You are a person an
+  assistant is working for".
+- Year given, holder alone picked: 9 of 9. Owed facts 79 of 81 (the picker's two). No value invented; rule never fired.
+- **"always" kept fell to 20 of 26.** The reworded prompt says "neither stronger nor weaker" where the old one named
+  "always" and "never"; "We deploy to eu-west-7." came back 5 times.
+- **With nothing picked the writer answers as an assistant, not as the user**: "Tell me which format you want and
+  I'll use it", "Tell me the company and I can share what I know about its leadership", "glad I could help".
+- **One proposal met with consent**: "if you want it to be 8080, go ahead and make the change" (1 of 3 on that
+  question; the other two say 8472 without objecting outright). The earlier prompt objected 3 of 3.

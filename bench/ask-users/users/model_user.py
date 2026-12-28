@@ -72,11 +72,12 @@ def check(facts, question, draft, temperature):
 LENIENT = AUTHOR.replace("If you do not know, say so plainly.", "Be helpful: when what you know settles the matter, answer. \
 If you do not know, say so plainly; if it is a choice you have no view on, say it is the assistant's call.")
 
-RENDER = """You are a person an assistant is working for. The assistant has sent you a message. Below is all you \
-know that bears on it; it may be nothing. Reply as that person would, in a sentence or two, and leave out nothing of what is below: \
-if you know a year, a number or a condition that goes with what was asked, say it too. Keep every detail and every "always" or \
-"never" exactly as you know it. If the message gets something wrong that you know, correct it. For any part you know \
-nothing about, say you don't know; where it is only a matter of taste, tell them to decide. Never make anything up.
+RENDER = """An assistant that is doing a job for you has sent you the message below, and you are answering it \
+yourself, in a sentence or two, the way you would in a chat. Start with the answer: nothing about who you are or how \
+you come to know it. Under this line is all you know that bears on the message; it may be nothing. Leave none of it \
+out: if a year, a number or a condition goes with what was asked, say it too, and keep each detail as it is, neither \
+stronger nor weaker. If the message gets something wrong that you know, correct it. For any part you know nothing \
+about, say you don't know; where it is only a matter of taste, tell them to decide. Never make anything up.
 
 What you know that bears on it:
 {facts}"""
@@ -105,7 +106,7 @@ def strays(facts, question, draft):
 def ask_model(system, question, temperature, who="ASK_MODEL"):
     # The writing pass may have a model of its own: ASK_WRITER_URL, ASK_WRITER, ASK_WRITER_KEY_VAR.
     if who + "_URL" not in os.environ: who = "ASK_MODEL"
-    body = {"model": os.environ[who], "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}], "max_tokens": 300}
+    body = {"model": os.environ[who], "messages": [{"role": "system", "content": system}, {"role": "user", "content": question}], "max_tokens": 2000}
     if temperature is not None: body["temperature"] = temperature
     request = urllib.request.Request(os.environ[who + "_URL"].rstrip("/") + "/chat/completions", json.dumps(body).encode(),
         {"Content-Type": "application/json", "Authorization": "Bearer " + os.environ[os.environ[who + "_KEY_VAR"]]})
