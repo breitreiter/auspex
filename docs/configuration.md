@@ -664,6 +664,22 @@ each a name to an IPv4 address), for a service that must answer under a
 real name: docs that link by full URL, an endpoint that is TLS-only
 ([`service-fixtures.md`](service-fixtures.md), "A name for a service").
 
+`image.ask` names the tool the agent asks the fixture's simulated user
+by: the MCP server as the checkout's config names it, and the tool on it.
+
+```json
+"ask": { "server": "ask", "tool": "user" }
+```
+
+A call to it is kind `ask`, under whichever name the agent gives it
+(`ask_user` on nb, `mcp__ask__user` on Claude Code and Qwen Code, `user`
+on Codex, whose trajectory keeps no server). Auspex holds no name for
+such a tool: without the declaration the call is an `mcp` tool, or on nb
+and Codex one with no kind, and the try is lost as `adapter_unmapped`.
+Each try keeps the declaration it was made under, and is read by that;
+it is no part of the fixture's identity, so adding it stales nothing,
+and a try made before it was there is read without it.
+
 `image.models` names the models a service of the fixture asks, each
 under the role the service knows it by, by what the model is and not
 where it runs:

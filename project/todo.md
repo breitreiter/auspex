@@ -849,6 +849,34 @@ What would settle it, as read by Claude and not decided: how often a wrong pick
 happens on questions agents really ask (so far they are short and literal, and the
 picker got all of those), and what a wrong pick does to the Try it lands in.
 
+## The bank stores ATIF v2, with what each call was written in (the user, 2026-12-28)
+
+The user, 2026-12-28: "do the smaller step in the clean-up pass, pin the larger task". The smaller step is done
+(`image.ask`: the Fixture declares the simulated user's tool, each Try keeps it, readers tell an ask by it). This is
+the larger one, and it is not about the simulated user alone.
+
+Today a Try's trajectory is the agent's file as it came: ATIF v1 for every vendor agent. Auspex upgrades it in
+memory on each read (Atif.Net) and works out a call's kind from its name, every time, by tables of its own
+(`Run/Ingest.cs`). Nothing about what a call was is in the stored file, so another reader of the bank (keaton) has
+to know Auspex's tables.
+
+The task: at ingest, load the trajectory (upgraded), set each action's canonical kind where Auspex knows it, and
+save that as the Try's copy. For the user's tool that is `elicitation` with the question, and `mcp` with the
+server and tool, both of which Atif.Net 0.1.0-alpha.2 already has (`CanonicalElicitation`,
+`CanonicalMcpProvenance`). ATIF's own examples map the vendors' asking tools to the same kind.
+
+What it touches, as read on 2026-12-28 and not tried:
+
+- The stored copy becomes v2 for vendor Tries. The agent's own file stays under the Try's `harbor/` directory.
+- Tries already in the bank carry nothing, so reading by name stays as the fallback.
+- The old oracle marks answers in the v1 file after the copy; that goes when the old oracle does.
+- Tests pin today's behaviour, the parity suite among them.
+- Not checked: that an upgraded vendor trajectory, saved and loaded, counts and reads the same as one upgraded on
+  read.
+- Atif.Net has no test that names `elicitation` or the MCP provenance, and no check found that an elicitation has
+  a question. Ours to add.
+- Auspex's kinds and ATIF's canonical actions are two lists. Whether Auspex's become ATIF's is part of this.
+
 ## Watch: an answer sheet on a vendor agent (the user, 2026-12-16)
 
 **Halted until a spike** (the user, 2026-12-17). No work on the oracle,

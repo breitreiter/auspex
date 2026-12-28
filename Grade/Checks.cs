@@ -517,7 +517,7 @@ static class Checks
                 var said = ToolSaid(v);
                 var result = v["result"]?.GetValue<string>();
                 var (min, max) = (v["min"]?.GetValue<int>(), v["max"]?.GetValue<int>());
-                var calls = t.ToolCalls.Where(c => IsTool(v, c)).ToList();
+                var calls = t.ToolCalls.Where(c => IsTool(v, c, t)).ToList();
                 if (calls.Count == 0 && min is null && max is null) return new Verdict(Verdict.Fail, $"no call to {said}");
                 List<ToolCall> matched, whole;
                 try { (matched, whole) = (WithArgs(v, calls), Matching(v, t)); }
@@ -617,8 +617,8 @@ static class Checks
     }
 
     /// <summary>Whether a call is to the tool a tool_args check names: by the agent's own name for it, or by its kind, which is the same for every agent.</summary>
-    private static bool IsTool(JsonNode v, ToolCall c) =>
-        v["kind"]?.GetValue<string>() is { } kind ? Ingest.KindOf(c.Name) == kind : c.Name == v["name"]?.GetValue<string>();
+    private static bool IsTool(JsonNode v, ToolCall c, Transcript t) =>
+        v["kind"]?.GetValue<string>() is { } kind ? t.KindOf(c) == kind : c.Name == v["name"]?.GetValue<string>();
 
     /// <summary>Of the calls to the tool a tool_args check names, those with the args and the pattern it names. Throws ArgumentException on a pattern that is no regular expression.</summary>
     private static List<ToolCall> WithArgs(JsonNode v, IEnumerable<ToolCall> calls)
@@ -635,7 +635,7 @@ static class Checks
     private static List<ToolCall> Matching(JsonNode v, Transcript t)
     {
         var result = v["result"]?.GetValue<string>();
-        return [.. WithArgs(v, t.ToolCalls.Where(c => IsTool(v, c))).Where(c => result is null || t.ToolResults.Any(r => r.Id == c.Id && r.Step == c.Step && Regex.IsMatch(r.Output, result)))];
+        return [.. WithArgs(v, t.ToolCalls.Where(c => IsTool(v, c, t))).Where(c => result is null || t.ToolResults.Any(r => r.Id == c.Id && r.Step == c.Step && Regex.IsMatch(r.Output, result)))];
     }
 
     private static string Times(JsonNode n) => n.GetValue<int>() == 1 ? "once" : $"{n} times";

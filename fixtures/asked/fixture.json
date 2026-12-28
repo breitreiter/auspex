@@ -8,6 +8,7 @@
   "image": {
     "from": "mcr.microsoft.com/dotnet/sdk:10.0",
     "services": "services",
+    "ask": { "server": "ask", "tool": "user" },
     "ready": {
       "command": "bash -c '</dev/tcp/127.0.0.1/8790'",
       "timeout_s": 60

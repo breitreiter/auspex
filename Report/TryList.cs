@@ -67,7 +67,7 @@ static class TryList
             return new TryLine(first.Try, first.Configuration, first.TryNumber, Answers.MadeAt(first.Try) is { } made ? Answers.Iso(made) : null, state, first.Practice, why,
                 state is Counted or NotCounted ? row!.Held : null, state is Counted or NotCounted ? row!.Of : null,
                 Sum(t => t.Turns), Sum(t => t.ToolCalls),
-                transcripts.Count > 0 ? transcripts.SelectMany(t => t.ToolCalls).GroupBy(c => Ingest.KindOf(c.Name) ?? "unmapped").OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, k => k.Count()) : null,
+                transcripts.Count > 0 ? transcripts.SelectMany(t => t.ToolCalls.Select(t.KindOf)).GroupBy(kind => kind ?? "unmapped").OrderBy(k => k.Key, StringComparer.Ordinal).ToDictionary(k => k.Key, k => k.Count()) : null,
                 trailers.Count > 0 ? trailers.Sum(t => t.Input ?? 0) : null, trailers.Count > 0 ? trailers.Sum(t => t.Output ?? 0) : null,
                 trailers.Any(t => t.CostUsd is not null) ? Math.Round(trailers.Sum(t => t.CostUsd ?? 0), 4) : null,
                 manifests.Any(m => m.DurationMs is not null) ? manifests.Sum(m => m.DurationMs ?? 0) : null,

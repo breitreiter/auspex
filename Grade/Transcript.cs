@@ -76,7 +76,21 @@ sealed class Transcript
     /// the JSONL was empty and the trajectory held nb's result. A trajectory that doesn't parse falls back to the JSONL.
     /// </summary>
     /// <param name="since">The directory of the stage before this one on a chained exam: its diff is taken out of this one's, so the diff read is what this stage changed.</param>
+    /// <summary>The names the simulated user's tool has in this attempt, from what its try kept of the fixture's declaration (the manifest's ask); none where the try kept none.</summary>
+    public IReadOnlySet<string>? AskNames { get; private set; }
+
+    /// <summary>A call's kind (Ingest.KindOf), the simulated user's tool told by what the try kept.</summary>
+    public string? KindOf(ToolCall call) => Ingest.KindOf(call.Name, AskNames);
+
     public static Transcript Read(string attemptDir, string? since = null)
+    {
+        var read = ReadCalls(attemptDir, since);
+        var manifest = Path.Combine(attemptDir, Layout.ManifestFile);
+        if (File.Exists(manifest)) read.AskNames = Runner.ReadJson<Manifest>(manifest)?.Ask?.Names();
+        return read;
+    }
+
+    static Transcript ReadCalls(string attemptDir, string? since)
     {
         var diffFile = Path.Combine(attemptDir, Layout.DiffFile);
         var diff = File.Exists(diffFile) ? File.ReadAllText(diffFile) : null;

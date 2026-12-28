@@ -63,7 +63,7 @@ static class Parts
         if (fixture is not null)
         {
             parts[FixtureSource] = fixture.Hash;
-            parts[FixtureBuilt] = Hash(JsonSerializer.Serialize(new { fixture.Id, fixture.Def.Source, fixture.Def.Stack, fixture.Def.Image }, Exam.JsonOptions));
+            parts[FixtureBuilt] = Hash(JsonSerializer.Serialize(new { fixture.Id, fixture.Def.Source, fixture.Def.Stack, Image = fixture.Def.Image is { } image ? image with { Ask = null } : null }, Exam.JsonOptions));
             if (fixture.Def.Image?.Services is { } services && Path.Combine(fixture.Dir, services) is var dir && Directory.Exists(dir)) parts[FixtureServices] = Tree.Hash(dir, new HashSet<string>());
         }
         if (!a.IsVendor && Path.Combine(exam.Dir, Layout.ProgramTemplateFile) is var template && File.Exists(template)) parts[Program] = FileHash(template);

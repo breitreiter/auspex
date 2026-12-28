@@ -27,7 +27,22 @@ record FixtureSource(string? Path, string? Git, string? Rev, List<string>? Exclu
 /// MCP server, at the agent's localhost (project/plans/ask-tool-seam-2.md; a trial, nb only): each conversation gets an
 /// address of its own under it, <see cref="HarborCompile.UserManifest"/>.
 /// </summary>
-record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>? Env, string? Services = null, List<string>? Params = null, List<int>? Serves = null, List<int>? HostPorts = null, List<string>? AllowedHosts = null, List<FixtureCollect>? Collect = null, Dictionary<string, string>? Hosts = null, FixtureReady? Ready = null, string? User = null, Dictionary<string, FixtureModel>? Models = null);
+record FixtureImage(string? From, List<string>? Run, Dictionary<string, string>? Env, string? Services = null, List<string>? Params = null, List<int>? Serves = null, List<int>? HostPorts = null, List<string>? AllowedHosts = null, List<FixtureCollect>? Collect = null, Dictionary<string, string>? Hosts = null, FixtureReady? Ready = null, string? User = null, Dictionary<string, FixtureModel>? Models = null, FixtureAsk? Ask = null);
+
+/// <summary>
+/// The tool by which the agent asks the fixture's simulated user (image.ask): an MCP server's name, as the checkout's
+/// config names it, and the tool on it. A call to it is kind "ask" (ATIF's elicitation), whatever the agent's own
+/// name for it. It says how a call is read and changes nothing the agent meets, so it is no part of the fixture's
+/// identity; each try keeps the one it was made under (<see cref="Manifest.Ask"/>).
+/// </summary>
+record FixtureAsk(string? Server, string? Tool)
+{
+    /// <summary>
+    /// The names the agents give this tool in a trajectory: nb's (server_tool), Claude Code's and Qwen Code's
+    /// (mcp__server__tool), and the tool's own name, which is all Harbor's Codex trajectory keeps of an MCP call.
+    /// </summary>
+    public HashSet<string> Names() => [$"{Server}_{Tool}", $"mcp__{Server}__{Tool}", Tool!];
+}
 
 /// <summary>
 /// A model one of the fixture's services asks, under the role the service knows it by (image.models): what the model
@@ -155,6 +170,9 @@ sealed record Fixture
             if (image.Run?.Any(string.IsNullOrWhiteSpace) == true) Add("image.run", "a command, not an empty string");
             foreach (var (field, ports) in new[] { ("image.serves", image.Serves), ("image.host_ports", image.HostPorts) })
                 if (ports?.Any(p => p is < 1 or > 65535) == true) Add(field, "ports, each 1 to 65535");
+            if (image.Ask is { } ask)
+                foreach (var (field, value) in new[] { ("server", ask.Server), ("tool", ask.Tool) })
+                    if (value is null || !Regex.IsMatch(value, "^[A-Za-z][A-Za-z0-9_-]*$")) Add($"image.ask.{field}", "required: a name of letters, digits, hyphens and underscores, as the checkout's MCP config has it");
             foreach (var (role, model) in image.Models ?? [])
             {
                 if (!Regex.IsMatch(role, "^[a-z][a-z0-9_]*$")) Add($"image.models.{role}", "a role is lower-case letters, digits and underscores: it names the variables the service is handed (AUSPEX_MODEL_<ROLE>_URL)");

@@ -289,3 +289,19 @@ Sonnet as writer the same day), with the "leave nothing out" prompt and an allow
 Not done, and nobody has asked for it: the Fixture `ask-surface-2` still has the brief prompt and the local writer.
 A Haiku writer makes every Try with a simulated user a paid one, and through Harbor the user's service has no way
 to reach a model yet.
+
+## The user's tool is declared, not named by convention (2026-12-28)
+
+Seam 3 had a provisional rule: a tool called `user` on a server called `ask` is the simulated user's. Read on
+2026-12-28: ATIF v2 has a kind for this (`elicitation`) and keeps which MCP server a call went to beside it; no
+other eval framework looked at has a naming convention to adopt, and Codex's trajectory does not even keep the
+server's name. So the name is no longer Auspex's to know. The Fixture declares the tool (`image.ask`: server and
+tool), each Try keeps that declaration in its Stage's manifest, and a call is kind `ask` when its name is one the
+declaration gives rise to. `Run/Ingest.cs` holds no name for it. The declaration is not part of the Fixture's
+identity, so adding it to the five Fixtures staled nothing.
+
+A Try made before this keeps no declaration: its calls to the user read as `mcp` (Claude Code, Qwen Code) or as
+unmapped (nb, Codex) in the Try list and in `read`. That is every Try of the earlier spike Exams. Their Checks
+ask by the tool's name or the reply's text, so no verdict moved.
+
+Writing the kind into the stored trajectory is a separate task, pinned in `project/todo.md`.

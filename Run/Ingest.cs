@@ -59,10 +59,6 @@ static class Ingest
             ["apply_patch"] = "edit",
             ["update_plan"] = "plan", ["get_goal"] = "plan", ["create_goal"] = "plan", ["update_goal"] = "plan",
             ["request_user_input"] = "ask",
-            // The simulated user's tool (AskUser, below). Harbor's Codex trajectory names an MCP server's tool by the tool's own
-            // name and drops the server's (the rollout has both: server "ask", tool "user"), so it is listed here by that name,
-            // and any other MCP tool on Codex is unmapped until the server's name is kept.
-            ["user"] = "ask",
             ["web_search_call"] = "web", ["web_search"] = "web",
             ["multi_agent_v1"] = "agent",
             // Code mode's one tool, when its script calls no tool (Calls): what it did is then in the script alone.
@@ -100,8 +96,16 @@ static class Ingest
     /// A tool's kind whichever agent called it, for a check that names a kind. No name means two things across the agents
     /// (KindsTests holds that), so the grader needs no agent to ask.
     /// </summary>
-    public static string? KindOf(string tool) => KindIn(ByName, tool);
-    static string? KindIn(Dictionary<string, string> kinds, string tool) => kinds.GetValueOrDefault(tool) ?? (AskUser.Contains(tool) ? "ask" : tool.StartsWith(McpPrefix) ? Mcp : null);
+    public static string? KindOf(string tool, IReadOnlySet<string>? ask = null) => KindIn(ByName, tool, ask);
+
+    /// <summary>
+    /// A tool's kind in one agent's table. The simulated user's tool comes first: no table can list it, since the
+    /// fixture names it (<see cref="FixtureAsk"/>), and it is "ask" under whatever name the agent gave it, before the
+    /// name is read as some MCP tool. Harbor's Codex trajectory drops an MCP server's name, so any other MCP tool on
+    /// Codex is unmapped.
+    /// </summary>
+    static string? KindIn(Dictionary<string, string> kinds, string tool, IReadOnlySet<string>? ask) =>
+        ask?.Contains(tool) == true ? "ask" : kinds.GetValueOrDefault(tool) ?? (tool.StartsWith(McpPrefix) ? Mcp : null);
     static readonly Dictionary<string, string> ByName = Kinds.Values.SelectMany(k => k).GroupBy(k => k.Key).ToDictionary(g => g.Key, g => g.First().Value);
     public static readonly List<string> KindNames = Kinds.Values.SelectMany(k => k.Values).Append(Mcp).Distinct().Order().ToList();
 
@@ -111,12 +115,6 @@ static class Ingest
     /// </summary>
     public const string Mcp = "mcp";
 
-    /// <summary>
-    /// The simulated user's tool (project/plans/ask-tool.md): the tool `user` of an MCP server named `ask`, as nb names it
-    /// and as Claude Code and Qwen Code do; on Codex it is `user` alone (its table). Kind "ask", like an agent's own tool for asking. The trajectory cannot say it is
-    /// one, so the name is the convention; provisional, until the surface says how such a tool is told.
-    /// </summary>
-    static readonly HashSet<string> AskUser = ["ask_user", "mcp__ask__user"];
     const string McpPrefix = "mcp__";
 
     /// <summary>
@@ -256,7 +254,7 @@ static class Ingest
             // nb names its own ending, as on the bare path.
             _ => trajectory.Trajectories.FirstOrDefault()?.Trajectory.Carried()?["result"]?["exit_reason"]?.GetValue<string>() ?? "ok",
         };
-        var (core, unmapped) = Count(trajectory, assistant.Agent!, exitReason);
+        var (core, unmapped) = Count(trajectory, assistant.Agent!, exitReason, manifest.Ask?.Names());
         if (unmapped is not null) return $"adapter_unmapped: {unmapped}";
         // A vendor agent that never took a turn never heard from its model (Codex retries an unreachable endpoint until
         // the timeout): an outage, not an attempt. nb names its own ending, as on the bare path.
@@ -380,7 +378,7 @@ static class Ingest
     /// the agent refused: nb marks them; the vendor agents run with approvals bypassed (Claude Code's bypassPermissions,
     /// Codex's and Qwen Code's only mode in Harbor), so refuse none, and their denial mapping comes with approval.
     /// </summary>
-    public static (CountedCore? Core, string? Unmapped) Count(AtifTrajectoriesDocument document, string agent, string exitReason)
+    public static (CountedCore? Core, string? Unmapped) Count(AtifTrajectoriesDocument document, string agent, string exitReason, IReadOnlySet<string>? ask = null)
     {
         var kinds = Kinds[agent];
         int turns = 0, calls = 0, denied = 0;
@@ -397,7 +395,7 @@ static class Ingest
             {
                 calls++;
                 if (action.Decided().Approved == "deny") denied++;
-                if (KindIn(kinds, name) is { } kind) tally[kind] = tally.GetValueOrDefault(kind) + 1;
+                if (KindIn(kinds, name, ask) is { } kind) tally[kind] = tally.GetValueOrDefault(kind) + 1;
                 // A name the model made up, which the agent answered with an error: the model's slip, not a format change.
                 else if (Refused(action)) tally[NoSuchTool] = tally.GetValueOrDefault(NoSuchTool) + 1;
                 else unmapped ??= $"tool '{name}' has no kind for {agent}";

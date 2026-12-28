@@ -98,6 +98,8 @@ record Manifest
     public int? NbExitCode { get; set; }
     /// <summary>Through Harbor: the agent as the trial reported it, its settings, the Harbor that ran it, and what it used.</summary>
     public AgentTrial? Agent { get; set; }
+    /// <summary>The tool the agent asks the fixture's simulated user by, as the fixture declared it when the try was made (image.ask); what tells such a call's kind when the try is read.</summary>
+    public FixtureAsk? Ask { get; init; }
     /// <summary>An oracle attempt's simulated user on the Harbor path (<see cref="Ingest"/>); absent on the bare path, where nb's oracle is in the program.</summary>
     public OracleOutcome? Oracle { get; set; }
 }
@@ -592,6 +594,7 @@ sealed class Runner(string root, LogEntry entry, Exam exam, AuspexConfig config,
     Manifest NewManifest(Assistant assistant, StageDef task, int n, Fixture? fixture, string programHash) => new()
     {
         Id = Layout.NewAttemptId(), Exam = exam.Id, Log = entry.Id, Configuration = RefOf(assistant), Stage = RefOf(task), TryNumber = n,
+        Ask = fixture?.Def.Image?.Ask,
         Place = entry.Stages!.IndexOf(task.Id!) + 1,
         Runner = assistant.Runner, Harness = assistant.Harness, Provider = assistant.Provider, Model = assistant.Model,
         Fixture = fixture is null ? null : new FixtureRef(fixture.Id, fixture.Hash),
