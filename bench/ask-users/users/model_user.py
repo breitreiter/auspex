@@ -14,6 +14,8 @@ Two ways to compose a reply, chosen by the first argument:
   render <entries.txt>   two passes: the model names the entries that bear on the message (as select), then a second
                          call is given only those entries' text and writes the reply. The rule is then applied against
                          the chosen entries alone.
+  lead <entries.txt>     as render, but the second call only says whether "Yes." or "No." comes before the entries, and
+                         the chosen entries follow word for word. With no entry chosen the reply is a fixed one.
 A third argument is the temperature, when given. The model is an OpenAI-style endpoint: ASK_MODEL_URL, ASK_MODEL,
 and the key in the variable ASK_MODEL_KEY_VAR names. No memory: each question is answered alone.
 """
@@ -78,6 +80,15 @@ nothing about, say you don't know; where it is only a matter of taste, tell them
 What you know that bears on it:
 {facts}"""
 
+LEAD = """An assistant has sent a person a message, and the person is about to reply with the words below. Decide what \
+one word should come before them. Reply YES when the message asks a yes-or-no question, or asks whether something is \
+still right, and the words below confirm it. Reply NO when the message proposes or assumes something the words below \
+contradict. Otherwise, and for any question that asks what, which, who or where, reply NONE. One word and nothing else.
+
+The words the person is about to say:
+{facts}"""
+NOTHING = "I don't know that one. If it's a matter of preference, it's your call."
+
 def strays(facts, question, draft):
     known = (facts + " " + question).lower()
     return list(dict.fromkeys(t for t in TOKEN.findall(draft) if t.lower() not in known))
@@ -112,6 +123,19 @@ def reply(mode, material, temperature, question, detail):
             detail["strays"] = bad; detail["drafts"] = [draft]
             draft = " ".join(entries[id][1] for id in picked) or "I don't know that one."
         return draft
+    if mode == "lead":
+        entries = entries_of(material)
+        said = ask_model(SELECT.format(entries="\n".join(f"{id}: {about}" for id, (about, _) in entries.items())), question, temperature)
+        ids = list(entries)
+        named = [part.strip().strip(".").lower() for part in said.split(",")]
+        picked = [ids[int(n) - 1] if n.isdigit() and 0 < int(n) <= len(ids) else n for n in named]
+        picked = list(dict.fromkeys(id for id in picked if id in entries))
+        detail["selected"] = picked
+        facts = " ".join(entries[id][1] for id in picked)
+        if not facts: return NOTHING
+        said = ask_model(LEAD.format(facts=facts), question, temperature).strip().strip(".").upper()
+        detail["lead"] = said
+        return {"YES": "Yes. ", "NO": "No. "}.get(said, "") + facts
     if mode == "lenient":
         facts = open(material, encoding="utf-8").read().strip()
         draft = ask_model(LENIENT.format(facts=facts), question, temperature)

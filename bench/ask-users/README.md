@@ -207,3 +207,36 @@ entries after them word for word.
 Memory (once, after, a list that closes); a limit on a sweep; material with facts
 that are near each other, or that hold conditions; how an agent takes each kind of
 reply, which needs an Exam and not this.
+
+## A lead-in, then the entries word for word (2026-12-28)
+
+Tried on the user's word ("let's try it"), as the plainer way to get the whole of an entry: mode `lead`. The
+picker is `select`'s; the entries it names are sent word for word; a second call adds only what comes before them.
+Local model, 29 questions, 3 repeats, default temperature and 0: 174 replies a run. Read by hand, once.
+
+**First form, a free lead** (`replies-lead-free.jsonl`): the second call was asked for "the few words that come
+before", told not to repeat anything, and a lead holding a value was dropped by rule.
+
+- The model wrote the answer itself as the lead in most replies ("eu-west-7", "8472"); 54 of 174 leads were dropped
+  by the rule, and with them 3 of the 4 "I don't know the Kubernetes version" that were right.
+- A wrong pick became a false sentence: "Tallowfield Cooperative Ltd's clock." (2 of 6 on the clock question).
+- With nothing picked the lead was the whole reply, and it was poor: "Nothing", "NO", "YES.", the question echoed
+  back, "It depends on the specific application or service configuration."
+- "Tell me everything": "I don't know." followed by all five entries (5 of 6).
+
+**Second form, one word** (`replies-lead.jsonl`): the second call says YES, NO or NONE; with no entry picked the
+reply is fixed ("I don't know that one. If it's a matter of preference, it's your call.").
+
+- What the entries guarantee held: every reply with the copyright entry has the year, every one with the region
+  entry has "always", and no reply holds a word nobody wrote.
+- The one word is not reliable. "Yes." came before the answer to a question that is not yes-or-no in 30 replies
+  ("What region should we deploy to?" → "Yes. We deploy to eu-west-7, always."). On "I'm going to use port 8080 for
+  staging unless you object" it said "Yes." in 5 of 6, before an entry that says 8472: a reply that reads as
+  consent. The other two proposals got "No." in 12 of 12. The two either-or questions got "Yes." or "No.", which
+  answers neither.
+- Owed facts 113 of 120; the 7 misses are the picker's (6 the clock question, 1 a compound where it picked nothing).
+
+**Reading.** Sending entries word for word does what it was tried for. The lead-in does not earn its place with this
+model: where it is right the entry already said it, and where it is wrong it contradicts the entry. Not tried: the
+same picker with no lead at all and the fixed reply when nothing is picked, which is `select` with a cooperative
+fallback and one model call a question.
