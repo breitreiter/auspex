@@ -834,6 +834,21 @@ many facts a reply released, a model's judgement of the question), or where the
 exemplars live (`docs/configuration.md`, "Suggested Checks", is where the others
 are). Plan: `plans/ask-tool.md`.
 
+## Revisit which model picks a simulated user's entries (the user, 2026-12-27)
+
+The simulated user that chooses entries and then writes from only those
+(`bench/ask-users`, `render`) was run with one small local model for both passes.
+The picking pass is where its misses came from. Revisit which model picks, later.
+
+The user is of two minds (2026-12-27):
+
+- it is a cost paid on every run, "which makes extremely-cheap pretty cool";
+- "but if it guesses wrong, it might poison the run, which likely costs more".
+
+What would settle it, as read by Claude and not decided: how often a wrong pick
+happens on questions agents really ask (so far they are short and literal, and the
+picker got all of those), and what a wrong pick does to the Try it lands in.
+
 ## Watch: an answer sheet on a vendor agent (the user, 2026-12-16)
 
 **Halted until a spike** (the user, 2026-12-17). No work on the oracle,

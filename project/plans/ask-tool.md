@@ -263,6 +263,14 @@ giving too much is for a Check to price, not for the user to prevent. What must
 still not happen is a reply that says something false, since that punishes every
 agent that trusts it.
 
+## How a reply is composed: adequate for now (the user, 2026-12-27)
+
+"I am inclined to leave this and move forward. The current strategy seems
+adequate." Read by Claude as the last one tried: a model picks the entries that
+bear on the question, a second call writes the reply from only those, and a rule
+stops a value that is in neither the entries nor the question
+(`bench/ask-users`, `render`). Not a final design; which model picks is a todo.
+
 ## Read with
 
 `learnings/respondent-disclosure.md` (the spike); `learnings/user-simulation.md` (what
