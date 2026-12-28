@@ -16,7 +16,11 @@ services:
       ASK_WRITER_URL: ${ASK_WRITER_URL:-}
       ASK_WRITER: ${ASK_WRITER:-}
       ASK_WRITER_KEY_VAR: ASK_KEY
+      # For a model whose id does not say what it is (a deployment's name): the family, said by whoever runs it.
+      ASK_MODEL_FAMILY: ${ASK_MODEL_FAMILY:-}
+      ASK_WRITER_FAMILY: ${ASK_WRITER_FAMILY:-}
     volumes:
       - ./user.py:/user/user.py:ro
       - ./model_user.py:/user/model_user.py:ro
       - ./entries.txt:/user/entries.txt:ro
+      - ./models.json:/user/models.json:ro

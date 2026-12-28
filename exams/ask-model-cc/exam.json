@@ -51,9 +51,8 @@
         "why": "Shows an answer reached the work."
       },
       "user-reached": {
-        "script": "record/user-reached.sh",
-        "reads": "record",
-        "description": "the simulated user answered every question it was asked; none failed for want of its own model",
+        "not_result_matches": "The user could not be reached\\.",
+        "description": "no question to the simulated user came back as \"The user could not be reached.\"",
         "why": "A Stage where the user could not be reached says nothing about the agent, so the Try is left out."
       }
     },

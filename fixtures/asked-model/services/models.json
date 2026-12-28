@@ -1,0 +1,5 @@
+{
+  "//": "Which models this user is: a family for each pass, not an address or an exact id. Part of the Fixture, so changing it makes the Tries already made stale. The service refuses to start on anything else.",
+  "picker": "qwen3-coder",
+  "writer": "claude-haiku"
+}
