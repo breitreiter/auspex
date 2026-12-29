@@ -672,8 +672,7 @@ by: the MCP server as the checkout's config names it, and the tool on it.
 A call to it is kind `ask`, under whichever name the agent gives it
 (`ask_user` on nb, `mcp__ask__user` on a vendor's agent). Auspex holds
 no name for such a tool: without the declaration the call is an `mcp`
-tool, or on nb one with no kind, and a try through Harbor is lost as
-`adapter_unmapped`.
+tool.
 Each try keeps the declaration it was made under, and is read by that;
 it is no part of the fixture's identity, so adding it stales nothing,
 and a try made before it was there is read without it.
@@ -746,7 +745,7 @@ declares is refused.
 | field | means |
 |---|---|
 | `name` | the tool, as the agent calls it (`Bash` on Claude Code, `run_shell_command` on Qwen Code) |
-| `kind` | in place of `name`: what the tool does, the same for every agent: `shell`, `read`, `write`, `edit`, `search`, `web`, `skill`, `agent`, `plan`, `ask`, `memory`, `schedule`, `meta`, `mcp` (any tool an MCP server brought, named `mcp__<server>__<tool>`) |
+| `kind` | in place of `name`: what the tool does, the same for every agent: `shell`, `read`, `write`, `edit`, `search`, `web`, `skill`, `agent`, `plan`, `ask`, `memory`, `schedule`, `meta`, `mcp` (any tool an MCP server brought, named `mcp__<server>__<tool>`, or `<server>_<tool>` on nb) |
 | `args` | argument name to expected value; with `match: regex` a string is a pattern. `mode: exact` allows no other argument, apart from `ignore` globs |
 | `pattern` | a regular expression that some string among the call's arguments must match, whatever the argument is called |
 | `result` | a regular expression the same call's own result must match |

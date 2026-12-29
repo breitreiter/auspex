@@ -6,6 +6,18 @@ The project was called proctor until 2026-11-28, and entries from before then sa
 Before 1.0 a minor bump means a breaking change to the layout, the file
 formats or the vocabulary; a patch bump does not.
 
+## Unreleased
+
+- **Fixed: an nb Try through Harbor that uses an MCP server is no longer
+  lost** as `adapter_unmapped` (issue 30). nb names such a tool
+  `<server>_<tool>`, which does not say it is a server's; nb now records
+  the server and the tool on the call, and Auspex gives a call so
+  recorded the kind `mcp`, through Harbor and bare. The names are as they
+  were, so a Check that names one still holds. So are nb's own
+  `nb_list_resources` and `nb_read_resource`, offered beside a server's
+  tools. A Try made with an earlier nb is read as before: its record does
+  not say which calls were an MCP server's.
+
 ## 0.11.0 — 2026-12-28
 
 - **Breaking: the oracle is removed; a user the agent can ask is a

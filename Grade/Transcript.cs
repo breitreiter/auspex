@@ -17,6 +17,8 @@ record Trailer(
 
 record ToolCall(string Id, string Name, JsonObject? Arguments, string? Approved, string? ApprovalReason)
 {
+    /// <summary>Whether the agent recorded the call as one to an MCP server's tool, as nb does; a vendor agent's says so in its name.</summary>
+    public bool Mcp { get; init; }
     /// <summary>The ATIF step the call is in, when read from a trajectory; what a verdict's evidence points at (check-evidence.md, C3).</summary>
     public string? Step { get; init; }
     public bool Denied => Approved == "deny";
@@ -72,7 +74,7 @@ sealed class Transcript
     public IReadOnlySet<string>? AskNames { get; private set; }
 
     /// <summary>A call's kind (Ingest.KindOf), the simulated user's tool told by what the try kept.</summary>
-    public string? KindOf(ToolCall call) => Ingest.KindOf(call.Name, AskNames);
+    public string? KindOf(ToolCall call) => Ingest.KindOf(call.Name, AskNames, call.Mcp);
 
     public static Transcript Read(string attemptDir, string? since = null)
     {
@@ -139,7 +141,7 @@ sealed class Transcript
                     {
                         var (approved, reason) = action.Decided();
                         foreach (var (name, args) in Ingest.Calls(action.Name ?? "", action.Arguments))
-                            t.ToolCalls.Add(new ToolCall(action.V1CallId() ?? "", name, args?.DeepClone() as JsonObject, approved, reason) { Step = stepId });
+                            t.ToolCalls.Add(new ToolCall(action.V1CallId() ?? "", name, args?.DeepClone() as JsonObject, approved, reason) { Step = stepId, Mcp = action.ToMcp() });
                     }
                     foreach (var action in (step.Actions ?? []).Where(a => a.HadV1Result()))
                     {
@@ -194,7 +196,7 @@ sealed class Transcript
                     break;
                 case "tool_call":
                     t.ToolCalls.Add(new ToolCall(Str(ev, "id") ?? "", Str(ev, "name") ?? "",
-                        ev["arguments"]?.DeepClone() as JsonObject, Str(ev, "approved"), Str(ev, "approval_reason")));
+                        ev["arguments"]?.DeepClone() as JsonObject, Str(ev, "approved"), Str(ev, "approval_reason")) { Mcp = ev["mcp"] is JsonObject });
                     break;
                 case "tool_result":
                     t.ToolResults.Add(new ToolResult(Str(ev, "id") ?? "", Str(ev, "output") ?? "", ev["result"]?.DeepClone() as JsonObject));

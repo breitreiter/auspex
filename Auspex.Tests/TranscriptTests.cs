@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Atif.Net;
 using Auspex;
 
 namespace Auspex.Tests;
@@ -272,6 +273,50 @@ public class AtifTranscriptTests
         var (core, unmapped) = AtifJson.Count(trajectory, agent, "ok");
         Assert.Null(unmapped);
         Assert.Equal(new Dictionary<string, int> { ["mcp"] = 2 }, core!.Kinds);
+    }
+
+    // nb names an MCP server's tool server_tool, which says nothing of where it came from, and records the server beside
+    // the call (issue 30): in its v1 trajectory (through Harbor), its v2 one (bare) and its JSONL. The lines are nb's.
+    [Fact]
+    public void NbsMcpCall_IsKindMcp_ByWhatNbRecorded_InEachFormItWrites()
+    {
+        const string v1 = """
+            {"schema_version":"ATIF-v1.7","session_id":"s","agent":{"name":"nb","version":"0.10.0","model_name":"m"},"steps":[{"step_id":1,"source":"agent","message":"","tool_calls":[
+              {"tool_call_id":"a","function_name":"my_notes_find_all","arguments":{},"extra":{"approved":"allow","approval_reason":"pre-approved","mcp":{"server":"my_notes","tool":"find_all"}}},
+              {"tool_call_id":"b","function_name":"read_file","arguments":{},"extra":{"mcp":{"server":"read","tool":"file"}}},
+              {"tool_call_id":"c","function_name":"ask_user","arguments":{},"extra":{"mcp":{"server":"ask","tool":"user"}}},
+              {"tool_call_id":"d","function_name":"nb_list_resources","arguments":{}},
+              {"tool_call_id":"e","function_name":"bash","arguments":{}}]}]}
+            """;
+        const string v2 = """
+            {"type":"meta","meta":{"schema_version":"ATIF-v2.0","document_type":"trajectories"}}
+            {"type":"session","session_id":"s","session":{}}
+            {"type":"trajectory","session_id":"s","trajectory_id":"s","trajectory":{"status":"completed","agent":{"name":"nb","version":"0.10.0"}}}
+            {"type":"step","trajectory_id":"s","step":{"step_id":1,"source":"agent","content":[{"type":"action","action_id":"a"}],"actions":[{"action_id":"a","type":"tool","name":"my_notes_find_all","arguments":{},"canonical":{"type":"mcp_tool","mcp":{"server_name":"my_notes","tool_name":"find_all"}}}]}}
+            """;
+        var ask = new FixtureAsk("ask", "user").Names();
+
+        var document = AtifJson.Document(JsonNode.Parse(v1)!.AsObject());
+        var (core, unmapped) = Ingest.Count(document, Assistant.Nb, "ok", ask);
+        Assert.Null(unmapped);
+        Assert.Equal(new Dictionary<string, int> { ["mcp"] = 3, ["ask"] = 1, ["shell"] = 1 }, core!.Kinds);
+        var read = Transcript.FromAtif(document.Trajectories[0], core);
+        Assert.Equal(["mcp", "mcp", "mcp", "mcp", "shell"], read.ToolCalls.Select(read.KindOf));   // no manifest here, so no declared ask
+        Assert.Equal(["mcp", "mcp", "mcp", "mcp", "shell"], Reading.StepsOf(document.Trajectories[0], read).Single().Calls.Select(c => c.Kind));
+
+        var bare = AtifTrajectoriesDocument.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(v2)));
+        Assert.Equal(new Dictionary<string, int> { ["mcp"] = 1 }, Ingest.Count(bare, Assistant.Nb, "ok").Core!.Kinds);
+
+        var jsonl = Transcript.Parse("""{"type":"tool_call","turn":1,"id":"a","name":"my_notes_find_all","arguments":{},"mcp":{"server":"my_notes","tool":"find_all"}}""");
+        Assert.Equal("mcp", jsonl.KindOf(jsonl.ToolCalls.Single()));
+    }
+
+    /// <summary>A name nothing vouches for is still a format change to look at, as nb before issue 30 leaves an MCP call.</summary>
+    [Fact]
+    public void NbsUnknownTool_WithNoRecordOfAServer_StillHasNoKind()
+    {
+        var (_, unmapped) = AtifJson.Count(JsonNode.Parse("""{"schema_version":"ATIF-v1.7","agent":{"name":"nb","version":"0"},"steps":[{"step_id":1,"source":"agent","message":"","tool_calls":[{"tool_call_id":"a","function_name":"my_notes_find_all","arguments":{}}]}]}""")!.AsObject(), Assistant.Nb, "ok");
+        Assert.Equal("tool 'my_notes_find_all' has no kind for nb", unmapped);
     }
 
     [Fact]

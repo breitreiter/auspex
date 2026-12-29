@@ -91,8 +91,7 @@ The names are the ones the checkout's config gives the server and the
 user gives its tool. The call is `ask_user` on nb and `mcp__ask__user`
 on a vendor's agent; with the declaration both are kind
 `ask`, in the Try list, in `auspex read` and to a `tool_args` Check that
-asks by `kind`. Without it the call is some MCP tool, or on nb a tool
-with no kind, and a Try through Harbor is lost.
+asks by `kind`. Without it the call is some MCP tool, kind `mcp`.
 
 ### The models
 

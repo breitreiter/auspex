@@ -22,7 +22,7 @@ record CountedCore(string ExitReason, int Turns, int ToolCalls, int Denied, Dict
 /// and the counted core. Strict: a step or tool the agent's mapping does not know fails the attempt as adapter_unmapped
 /// rather than being dropped, so a vendor or Harbor format change shows on the first attempt after the bump. The one
 /// exception is a tool name the model made up and the agent refused with an error result, counted as kind "none".
-/// A tool an MCP server brought (mcp__server__tool) is kind "mcp" for every agent.
+/// A tool an MCP server brought is kind "mcp" for every agent: told by its name (mcp__server__tool), or by nb's record of the call.
 /// </summary>
 static class Ingest
 {
@@ -84,6 +84,8 @@ static class Ingest
             ["fetch_url"] = "web", ["search_web"] = "web",
             // `todo` is nb's directive; on the wire it is two tools.
             ["todo_write"] = "plan", ["todo_read"] = "plan",
+            // Offered beside any MCP server's tools, to read what the servers publish.
+            ["nb_list_resources"] = Mcp, ["nb_read_resource"] = Mcp,
         },
     };
 
@@ -91,21 +93,23 @@ static class Ingest
     /// A tool's kind whichever agent called it, for a check that names a kind. No name means two things across the agents
     /// (KindsTests holds that), so the grader needs no agent to ask.
     /// </summary>
-    public static string? KindOf(string tool, IReadOnlySet<string>? ask = null) => KindIn(ByName, tool, ask);
+    public static string? KindOf(string tool, IReadOnlySet<string>? ask = null, bool mcp = false) => KindIn(ByName, tool, ask, mcp);
 
     /// <summary>
     /// A tool's kind in one agent's table. The simulated user's tool comes first: no table can list it, since the
     /// fixture names it (<see cref="FixtureAsk"/>), and it is "ask" under whatever name the agent gave it, before the
-    /// name is read as some MCP tool.
+    /// name is read as some MCP tool. A call the agent recorded as an MCP server's (<see cref="CarriedBeside.ToMcp"/>)
+    /// comes before the table, which holds the agent's own tools: nb's name for a server's tool could be one of them.
     /// </summary>
-    static string? KindIn(Dictionary<string, string> kinds, string tool, IReadOnlySet<string>? ask) =>
-        ask?.Contains(tool) == true ? "ask" : kinds.GetValueOrDefault(tool) ?? (tool.StartsWith(McpPrefix) ? Mcp : null);
+    static string? KindIn(Dictionary<string, string> kinds, string tool, IReadOnlySet<string>? ask, bool mcp) =>
+        ask?.Contains(tool) == true ? "ask" : mcp ? Mcp : kinds.GetValueOrDefault(tool) ?? (tool.StartsWith(McpPrefix) ? Mcp : null);
     static readonly Dictionary<string, string> ByName = Kinds.Values.SelectMany(k => k).GroupBy(k => k.Key).ToDictionary(g => g.Key, g => g.First().Value);
     public static readonly List<string> KindNames = Kinds.Values.SelectMany(k => k.Values).Append(Mcp).Distinct().Order().ToList();
 
     /// <summary>
     /// The kind of a tool an MCP server brought, which no table can list: the configuration decides which servers there
     /// are. Claude Code and Qwen Code both name such a tool mcp__&lt;server&gt;__&lt;tool&gt;, and Codex's is given that name (NameMcpCalls).
+    /// nb's is server_tool, and the call says it is an MCP server's.
     /// </summary>
     public const string Mcp = "mcp";
 
@@ -372,7 +376,7 @@ static class Ingest
             {
                 calls++;
                 if (action.Decided().Approved == "deny") denied++;
-                if (KindIn(kinds, name, ask) is { } kind) tally[kind] = tally.GetValueOrDefault(kind) + 1;
+                if (KindIn(kinds, name, ask, action.ToMcp()) is { } kind) tally[kind] = tally.GetValueOrDefault(kind) + 1;
                 // A name the model made up, which the agent answered with an error: the model's slip, not a format change.
                 else if (Refused(action)) tally[NoSuchTool] = tally.GetValueOrDefault(NoSuchTool) + 1;
                 else unmapped ??= $"tool '{name}' has no kind for {agent}";

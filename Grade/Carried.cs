@@ -30,6 +30,12 @@ static class CarriedBeside
         return (Str(kept, "approved"), Str(kept, "approval_reason"));
     }
 
+    /// <summary>
+    /// Whether the agent recorded the call as one to an MCP server's tool: v2's canonical action, or what nb keeps
+    /// beside a v1 call (issue 30). nb names such a tool server_tool, which says nothing of where it came from.
+    /// </summary>
+    public static bool ToMcp(this AtifAction action) => action.Canonical?.Mcp is not null || action.V1CallExtra()?["mcp"] is JsonObject;
+
     /// <summary>A result's structured form, which nb keeps beside the text the model saw.</summary>
     public static JsonObject? Structured(this AtifAction action) =>
         (action.Extensions?[Nb]?["result"] ?? action.V1ResultExtra()?["result"]) as JsonObject;

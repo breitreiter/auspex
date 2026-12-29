@@ -108,7 +108,7 @@ static class Reading
                 var text = action.HadV1Result() ? Ingest.Output(agentName, Transcript.AtifText(action.Output)).Text : null;
                 // A code-mode script's tools share its one result: it is said once, under the last of them.
                 var inner = Ingest.Calls(action.Name ?? "", action.Arguments);
-                return inner.Select((c, i) => new ReadCall(c.Name, Ingest.KindOf(c.Name, transcript.AskNames), c.Arguments?.DeepClone() as JsonObject,
+                return inner.Select((c, i) => new ReadCall(c.Name, Ingest.KindOf(c.Name, transcript.AskNames, action.ToMcp()), c.Arguments?.DeepClone() as JsonObject,
                     i < inner.Count - 1 || text is null ? null : claude ? SaidOnce(text) : text, errors.Contains((id, callId))));
             }).ToList();
             var source = step.Carried()?["source"]?.ToString() is { Length: > 0 } other ? other : step.Source ?? "";
