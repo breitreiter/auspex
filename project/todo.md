@@ -911,6 +911,43 @@ disclose what it knows and connect it to a vendor agent
 of the ways below, if any, is taken. A Harbor release is still read for
 target ATIF, as a note for the spike; nothing is built on it.
 
+(The three notes below are from before the close above, kept for the
+reasoning: `plans/ask-tool.md` is what was built, and
+`plans/oracle-as-a-tool.md` was not taken up.)
+
+**The halt is lifted** (the user, 2026-12-27: "we just did the spike",
+which is `learnings/respondent-disclosure.md`), for the tool, Auspex's
+reading of it and the nb Exam that settles way 3. A vendor's agent in a
+real Exam still waits for that Exam. **The plan to build from is
+`plans/ask-tool.md`**, on branch `ask-tool` in nb and here.
+
+**The plan for this is `plans/oracle-as-a-tool.md`** (2026-12-27, a
+draft with five decisions open): the server first, the oracle pried out
+of Auspex behind it, and the experiments on disclosure that
+`learnings/respondent-disclosure.md` points to. Another session's draft:
+read for how the parts might meet, not as how to build (the user,
+2026-12-27).
+
+**Wanted: an ask-the-user tool in front of the oracle** (the user,
+2026-12-26). We want to explore a tool of the AskUser kind that mediates
+access to the oracle, so the same oracle can serve a vendor harness's
+runs and not only nb's. This is way 3 below, said again as a direction;
+it is exploring, so it is the spike the halt above asks for, and nothing
+is built on it yet. What is new since way 3 was written (Claude, the
+same day, from moving `Run/Ingest.cs` onto Atif.Net, branch
+`ingest-atif-net`):
+- With a tool, an answer is a tool call and its result in the agent's
+  own trajectory. Ingest then has no user steps to match against
+  `oracle-user.json` and mark (`Ingest.Oracle`, which today writes ATIF
+  v1 only and refuses a v2 file). The open question of where the oracle
+  marks go in ATIF v2 may go away for such Tries.
+- The vendor agents already have such tools under their own names
+  (`AskUserQuestion`; Codex's `request_user_input`, which `Ingest.Kinds`
+  maps to `ask`). Whether to answer the harness's own tool or inject one
+  is part of what to explore.
+- nb's side of the same note: `../nb/plans/oracle-resolver.md`, "Open
+  questions".
+
 **Open, and costing us now.** An answer sheet (a simulated user that
 answers the agent from the sheet, unstructured and multi-turn) runs on nb
 only: `Exam/Exam.cs:830` refuses it for a Configuration whose agent is
