@@ -6,7 +6,7 @@ The project was called proctor until 2026-11-28, and entries from before then sa
 Before 1.0 a minor bump means a breaking change to the layout, the file
 formats or the vocabulary; a patch bump does not.
 
-## Unreleased
+## 0.11.0 — 2026-12-28
 
 - **Breaking: the oracle is removed; a user the agent can ask is a
   service of the Fixture.** A Stage's `oracle` (an answer sheet), the
@@ -36,12 +36,15 @@ formats or the vocabulary; a patch bump does not.
   `trajectory.json` names the call `mcp__<server>__<tool>`, as on Claude
   Code and Qwen Code, and its kind is `mcp`. A Check that names a Codex
   MCP tool gives that whole name; `agent/trajectory.json` is Harbor's.
+- **Fixed: an Exam of vendor agents was said to lack `program.nb`** on a
+  machine that serves none of its Fixture's models. Only the missing
+  models are said now.
 - **Layout: `.ask-conversation`** in a workspace is the simulated user's
   conversation id, left out of every Stage's diff.
 
 - **Layout: a bare Try's trajectory is ATIF v2, in
   `trajectory.atif.jsonl`.** Auspex asks nb for that name, and nb (from
-  the release after 0.9.0) writes ATIF v2 to a `.jsonl` file. A Try
+  0.10.0) writes ATIF v2 to a `.jsonl` file. A Try
   through Harbor, and every Try made before, keeps `trajectory.json` in
   the version its agent wrote. An Attempt has one or the other; every
   command and the viewer read whichever is there, and `publish` copies

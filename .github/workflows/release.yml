@@ -17,7 +17,7 @@ on:
 env:
   # nb at the revision this release was made with. Move it knowingly: auspex refuses a Harbor nb whose
   # --version is not the host's, and the two drift.
-  NB_REF: bb7d6b71712840e482ceb1277ba682f680a22209
+  NB_REF: f2441475e7f1c2888dd98fd5369f991d42c79aa3
   TAG: ${{ inputs.check || github.ref_name }}
   DOTNET_NOLOGO: "1"
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
@@ -144,7 +144,7 @@ jobs:
           auspex list readme-answers >/dev/null
           # every Exam is in the release's own form; a judge nobody has configured yet is the one thing a new machine lacks
           auspex list >/dev/null 2>problems || true
-          if grep -v 'in exams/auspex.json judges$' problems; then exit 1; fi
+          if grep -vE 'in exams/auspex.json judges(: add one with .*)?$' problems; then exit 1; fi
 
   latest:
     needs: new-user
