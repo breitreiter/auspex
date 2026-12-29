@@ -473,7 +473,8 @@ sealed class Exam
         var templateFile = Path.Combine(dir, Layout.ProgramTemplateFile);
         var template = "";
         // A vendor's agent takes the stage's prompt and never the template, so an exam whose every configuration is one needs none.
-        var vendorsOnly = configurations is not null && configurations.Wholes.Values.All(w => w.Agent is { } agent && agent != Assistant.Nb);
+        // Configurations left unresolved by an earlier problem say nothing about who does the work, so nothing is asked for.
+        var vendorsOnly = configurations is null || configurations.Wholes.Values.All(w => w.Agent is { } agent && agent != Assistant.Nb);
         if (!File.Exists(templateFile))
         {
             if (!vendorsOnly) problems.Add(new Problem(rel(templateFile), "", "missing program template: the nb program a configuration that runs nb is given"));

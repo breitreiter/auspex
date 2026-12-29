@@ -298,4 +298,16 @@ public class ConfigurationTests
         File.Delete(Path.Combine(repo.Root, "exams", "smoke", "program.nb"));
         Assert.Contains(repo.Problems("smoke"), p => p.File.EndsWith("program.nb") && p.Message.StartsWith("missing program template"));
     }
+
+    /// <summary>A new machine serves none of a fixture's models, which leaves the configurations unresolved: that is the one thing said, never that a vendor's exam lacks nb's program.</summary>
+    [Fact]
+    public void AnExamOfVendorAgents_WhoseFixturesModelsNobodyServes_IsNotAskedForAProgramTemplate()
+    {
+        using var repo = new TestRepo();
+        repo.CopyExam("ask-model-cc");
+        var problems = new List<Problem>();
+        Exam.Load(repo.Root, "ask-model-cc", problems, judges: []);
+        Assert.Contains(problems, p => p.Message.Contains("in exams/auspex.json judges: add one with"));
+        Assert.DoesNotContain(problems, p => p.Message.Contains("program template"));
+    }
 }
